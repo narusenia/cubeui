@@ -36,7 +36,7 @@
 
 ### Acceptance criteria
 
-- [ ] The dump matches a snapshot test
+- [x] The dump matches a snapshot test
 
 ### Dependencies
 

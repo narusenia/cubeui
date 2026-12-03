@@ -12,6 +12,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - No leaves measured by their content (text); added with REQ-TEXT-003
 - A width or height of 0 means "from content", so an explicitly zero-sized element cannot be written; an explicit auto value is added when one is needed
 
+## Styles and elements (REQ-STYLE-001, REQ-STYLE-002)
+
+- No margin (the layout engine has none yet) and no per-side padding beyond `p`, `px`, `py`
+- `hover` is stored but not applied until pointer input exists (REQ-STYLE-004)
+- Only `div`; text and image elements come with REQ-TEXT-003 and REQ-GFX-005
+- Colors are written as `cubeui::rgb(0xRRGGBB)`; named theme tokens come with REQ-STYLE-005
+
 ## Context types (REQ-CORE-006)
 
 - Besides `Cx`, entity functions take the `App` or its entity store (`h.get(&app.entities)`, `h.send(&app, msg)`); folded into `Cx` and `App` methods with REQ-CORE-001

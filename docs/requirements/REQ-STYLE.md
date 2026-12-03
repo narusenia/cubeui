@@ -33,7 +33,8 @@
 
 ### Description
 
-- Elements are written with trailing-body macros, `@div(cx, { ... }) { children };`, so nesting in code matches nesting on screen
+- Elements are written with trailing-body macro methods on `Cx`, `cx.@div({ ... }) { children };`, so nesting in code matches nesting on screen
+- They are methods on `Cx` because C3 requires a module prefix (`cubeui::@div`) for macros from other modules, but not for methods
 
 ### Acceptance criteria
 

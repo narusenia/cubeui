@@ -30,11 +30,11 @@ fn void Counter.update(&self, Cx* cx, CounterMsg msg)
 
 fn void Counter.render(&self, Cx* cx)
 {
-	@div(cx, { .flex = ROW, .gap = 2, .p = 4, .bg = theme::SURFACE })
+	cx.@div({ .flex = ROW, .gap = 2, .p = 4, .bg = theme::SURFACE })
 	{
-		@button(cx, "-", on_click: cx.send(self, CounterMsg.DEC));
+		cx.@button("-", on_click: cx.send(self, CounterMsg.DEC));
 		cubeui::text(cx, string::tformat("%d", self.count));
-		@button(cx, "+", on_click: cx.send(self, CounterMsg.INC));
+		cx.@button("+", on_click: cx.send(self, CounterMsg.INC));
 	};
 }
 ```
