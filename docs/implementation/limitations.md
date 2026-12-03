@@ -33,7 +33,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Windows (REQ-GFX-014 to 016)
 
-- Placing the traffic lights does not work yet: after `setFrameOrigin:` on the buttons, with the right coordinates, they are no longer drawn. The attempt is in the git history of this entry's branch; to be looked at again
+- Placing the traffic lights does not work yet. Tried: read the buttons' frames (`standardWindowButton:`, `frame`), move them with `setFrameOrigin:` (also after the window is shown), optionally grow the title bar container; the coordinates came out right, but the buttons were no longer drawn. To be looked at again
 - SIGINT and SIGTERM end the process without cleanup: SDL's handlers only queue a quit event, which an idle `SDL_WaitEvent` never sees
 
 ## Pointer input (REQ-INPUT-001)
