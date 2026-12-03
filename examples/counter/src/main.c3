@@ -25,8 +25,9 @@ const Style BUTTON = {
 fn void Counter.render(&self, Cx* cx)
 {
 	entity::Handle{Counter} me = entity::current(cx);
-	cx.@div({ .flex = COLUMN, .gap = 24, .p = 40, .align = START, .bg = cubeui::rgb(0x1e1e2e) })
+	cx.@div({ .flex = COLUMN, .gap = 24, .px = 40, .align = START, .bg = cubeui::rgb(0x1e1e2e) })
 	{
+		cx.@div({ .h = 40, .drag = true }) {}; // the transparent title bar, with the traffic lights in it
 		cx.@div({ .gap = 12 })
 		{
 			cx.@div(BUTTON) { cx.on_click(me, CounterMsg.DEC); };
@@ -39,7 +40,7 @@ fn void Counter.render(&self, Cx* cx)
 fn void main()
 {
 	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(&window, "counter", 640, 240)) return;
+	if (catch cubeui_sdl3::open(&window, { .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT })) return;
 	defer window.close();
 	App app;
 	app.init(mem);

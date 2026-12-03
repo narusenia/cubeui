@@ -17,7 +17,7 @@ fn void Hello.render(&self, Cx* cx)
 fn void main()
 {
 	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(&window, "hello", 640, 400)) return;
+	if (catch cubeui_sdl3::open(&window, { .title = "hello", .width = 640, .height = 400 })) return;
 	defer window.close();
 	App app;
 	app.init(mem);
