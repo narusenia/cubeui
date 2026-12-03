@@ -1,0 +1,14 @@
+{
+  "dependencies": [ "flex", "text" ],
+  "dependency-search-paths": [ "../.c3ro/deps" ],
+  "langrev": "1",
+  "version": "0.1.0",
+  "sources": [ "src/**" ],
+  "test-sources": [ "test/**" ],
+  "output": "build",
+  "targets": {
+    "cubeui": { "type": "source-lib" },
+    "cubeui_test": { "type": "test" }
+  },
+  "opt": "O0"
+}

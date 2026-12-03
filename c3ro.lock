@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "c3c": "0.8.6",
+  "packages": [
+    { "name": "flex", "source": "path", "location": "flex", "requested-by": [ "cubeui" ] },
+    { "name": "text", "source": "path", "location": "text", "requested-by": [ "cubeui" ] }
+  ]
+}

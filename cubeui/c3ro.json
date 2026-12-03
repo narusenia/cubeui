@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "flex": { "path": "../flex" },
+    "text": { "path": "../text" }
+  }
+}

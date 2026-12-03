@@ -1,0 +1,14 @@
+{
+  "dependencies": [ ],
+  "dependency-search-paths": [ "../.c3ro/deps" ],
+  "langrev": "1",
+  "version": "0.1.0",
+  "sources": [ "src/**" ],
+  "test-sources": [ "test/**" ],
+  "output": "build",
+  "targets": {
+    "flex": { "type": "source-lib" },
+    "flex_test": { "type": "test" }
+  },
+  "opt": "O0"
+}
