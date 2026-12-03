@@ -205,3 +205,22 @@ extern fn void bind_gpu_vertex_buffers(void* pass, uint first_slot, BufferBindin
 extern fn void push_gpu_vertex_uniform_data(void* cmd, uint slot, void* data, uint length) @cname("SDL_PushGPUVertexUniformData");
 extern fn void push_gpu_fragment_uniform_data(void* cmd, uint slot, void* data, uint length) @cname("SDL_PushGPUFragmentUniformData");
 extern fn void draw_gpu_primitives(void* pass, uint vertices, uint instances, uint first_vertex, uint first_instance) @cname("SDL_DrawGPUPrimitives");
+
+const CInt TEXTUREFORMAT_R8G8B8A8_UNORM = 4;
+const uint TEXTUREUSAGE_COLOR_TARGET = 1 << 1;
+const CInt TRANSFERBUFFERUSAGE_DOWNLOAD = 1;
+
+struct TextureCreateInfo
+{
+	CInt type, format;
+	uint usage, width, height, layer_count_or_depth, num_levels;
+	CInt sample_count;
+	uint props;
+}
+struct TextureRegion { void* texture; uint mip_level, layer, x, y, z, w, h, d; }
+struct TextureTransferInfo { void* transfer_buffer; uint offset, pixels_per_row, rows_per_layer; }
+
+extern fn void* create_gpu_texture(void* device, TextureCreateInfo* info) @cname("SDL_CreateGPUTexture");
+extern fn void release_gpu_texture(void* device, void* texture) @cname("SDL_ReleaseGPUTexture");
+extern fn void download_from_gpu_texture(void* pass, TextureRegion* source, TextureTransferInfo* destination) @cname("SDL_DownloadFromGPUTexture");
+extern fn bool wait_for_gpu_idle(void* device) @cname("SDL_WaitForGPUIdle");
