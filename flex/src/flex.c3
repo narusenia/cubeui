@@ -1,4 +1,126 @@
+// Flex layout over a flat node array (ADR-0007). The caller owns every array; nothing is allocated here.
 module flex;
+import std::math;
 
-<* Add two numbers. *>
-fn int add(int a, int b) => a + b;
+enum Direction { ROW, COLUMN }
+enum Align { STRETCH, START, CENTER, END }          // cross axis; STRETCH first so it is the default, as in CSS
+enum Justify { START, CENTER, END, SPACE_BETWEEN }  // main axis
+
+struct Edges { float top, right, bottom, left; }
+
+struct Style
+{
+	Direction direction;
+	Align align;
+	Justify justify;
+	float gap;
+	Edges padding;
+	float width;  // 0 = from content (shortcut: no explicit auto/zero distinction, add one when a zero-size element is needed)
+	float height; // 0 = from content
+	float grow;
+}
+
+struct Node
+{
+	Style style;
+	uint[] children; // indexes into the same node array
+}
+
+struct Rect { float x, y, w, h; }
+
+<*
+ Lay out the tree under `root` inside a `width` x `height` box at the origin.
+ @require out.len == nodes.len : "one rect per node"
+ @require root < nodes.len
+*>
+fn void compute(Node[] nodes, uint root, float width, float height, Rect[] out)
+{
+	measure(nodes, root, out);
+	place(nodes, root, { 0, 0, width, height }, out);
+}
+
+// Bottom-up: content size of each node into out[i].w / out[i].h.
+fn void measure(Node[] nodes, uint i, Rect[] out) @private
+{
+	Style* s = &nodes[i].style;
+	float main_sum = 0;
+	float cross_max = 0;
+	foreach (c : nodes[i].children)
+	{
+		measure(nodes, c, out);
+		main_sum += main_of(s.direction, out[c]);
+		cross_max = math::max(cross_max, cross_of(s.direction, out[c]));
+	}
+	if (nodes[i].children.len > 1) main_sum += s.gap * (float)(nodes[i].children.len - 1);
+	float w = s.direction == ROW ? main_sum : cross_max;
+	float h = s.direction == ROW ? cross_max : main_sum;
+	out[i].w = s.width > 0 ? s.width : w + s.padding.left + s.padding.right;
+	out[i].h = s.height > 0 ? s.height : h + s.padding.top + s.padding.bottom;
+}
+
+// Top-down: final rect of node i, then its children inside its padding.
+fn void place(Node[] nodes, uint i, Rect rect, Rect[] out) @private
+{
+	out[i] = rect;
+	Style* s = &nodes[i].style;
+	uint[] children = nodes[i].children;
+	if (!children.len) return;
+
+	Rect inner = {
+		rect.x + s.padding.left, rect.y + s.padding.top,
+		rect.w - s.padding.left - s.padding.right, rect.h - s.padding.top - s.padding.bottom
+	};
+	float inner_main = s.direction == ROW ? inner.w : inner.h;
+	float inner_cross = s.direction == ROW ? inner.h : inner.w;
+
+	float used = s.gap * (float)(children.len - 1);
+	float grow_sum = 0;
+	foreach (c : children)
+	{
+		used += main_of(s.direction, out[c]);
+		grow_sum += nodes[c].style.grow;
+	}
+	float free = inner_main - used;
+
+	float offset = 0;
+	float between = s.gap;
+	if (grow_sum <= 0 && free > 0)
+	{
+		switch (s.justify)
+		{
+			case START: break;
+			case CENTER: offset = free / 2;
+			case END: offset = free;
+			case SPACE_BETWEEN: if (children.len > 1) between += free / (float)(children.len - 1);
+		}
+	}
+
+	float pos = (s.direction == ROW ? inner.x : inner.y) + offset;
+	foreach (c : children)
+	{
+		Style* cs = &nodes[c].style;
+		float main = main_of(s.direction, out[c]);
+		if (grow_sum > 0 && free > 0) main += free * cs.grow / grow_sum;
+
+		float cross = cross_of(s.direction, out[c]);
+		bool fixed_cross = (s.direction == ROW ? cs.height : cs.width) > 0;
+		if (s.align == STRETCH && !fixed_cross) cross = inner_cross;
+		float cross_pos;
+		switch (s.align)
+		{
+			case STRETCH:
+			case START: cross_pos = 0;
+			case CENTER: cross_pos = (inner_cross - cross) / 2;
+			case END: cross_pos = inner_cross - cross;
+		}
+
+		Rect r = s.direction == ROW
+			? { pos, inner.y + cross_pos, main, cross }
+			: { inner.x + cross_pos, pos, cross, main };
+		place(nodes, c, r, out);
+		pos += main + between;
+	}
+}
+
+fn float main_of(Direction d, Rect r) @private => d == ROW ? r.w : r.h;
+fn float cross_of(Direction d, Rect r) @private => d == ROW ? r.h : r.w;
