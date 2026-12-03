@@ -72,4 +72,44 @@ fn void App.frame(&self)
 	}
 }
 
+fn bool App.needs_frame(&self)
+{
+	if (self.messages.len()) return true;
+	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty && slot.render) return true;
+	return false;
+}
+
+<* Run until the window is closed. Waits for events while nothing needs drawing. *>
+fn void App.run(&self, Backend backend)
+{
+	bool redraw = true;
+	while (true)
+	{
+		Event event;
+		bool wait = !redraw && !self.needs_frame();
+		while (backend.next_event(&event, wait))
+		{
+			switch (event.kind)
+			{
+				case QUIT: return;
+				case RESIZE:
+				case REDRAW: redraw = true;
+				default: break;
+			}
+			wait = false;
+		}
+		if (!redraw && !self.needs_frame()) continue;
+		self.frame();
+		backend.draw(self.background());
+		redraw = false;
+	}
+}
+
+// shortcut: the root element's background stands in for drawing until the renderer exists
+fn Color App.background(&self)
+{
+	foreach (&slot : self.entities.slots) if (slot.live && slot.tree) return slot.tree.style.bg;
+	return {};
+}
+
 fn void Cx.notify(&self) => self.app.entities.slots[self.entity].dirty = true;
