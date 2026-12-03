@@ -59,7 +59,7 @@
 
 ### Acceptance criteria
 
-- [ ] Rectangles computed for representative layouts match expected values in unit tests, without a GPU
+- [x] Rectangles computed for representative layouts match expected values in unit tests, without a GPU
 
 ### Dependencies
 

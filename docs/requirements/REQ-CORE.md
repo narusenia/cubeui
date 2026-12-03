@@ -38,7 +38,7 @@
 
 ### Acceptance criteria
 
-- [ ] Using a released handle is detected (unit test; `mise run test`)
+- [x] Using a released handle is detected (unit test; `mise run test`)
 
 ### Dependencies
 
@@ -60,7 +60,7 @@
 
 ### Acceptance criteria
 
-- [ ] Only notified entities have `render` called (unit test counting calls)
+- [x] Only notified entities have `render` called (unit test counting calls)
 
 ### Dependencies
 

@@ -12,10 +12,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - No leaves measured by their content (text); added with REQ-TEXT-003
 - A width or height of 0 means "from content", so an explicitly zero-sized element cannot be written; an explicit auto value is added when one is needed
 
-## Entity pointers (REQ-CORE-002)
-
-- The pointer returned by `get` is valid only until the next `create`; how the App holds entities of several types is decided with REQ-CORE-001 and REQ-CORE-003
-
 ## SDL3 dependency (REQ-GFX-003)
 
 - The platform layer and renderer depend on SDL3; replaced by native backends (REQ-GFX-007 to 009, v0.4 to v0.6). Whether SDL3 goes away completely is TBD
