@@ -72,3 +72,26 @@ fn void hover_changes_only_when_the_topmost_element_changes()
 	test::@check(app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 }));
 	test::@check(app.hovered.first_child && app.hovered.click); // the outer box, which holds the inner one
 }
+
+struct Bar { int unused; }
+fn void Bar.render(&self, Cx* cx)
+{
+	cx.@div({ .flex = COLUMN })
+	{
+		cx.@div({ .h = 30, .drag = true }) { cx.@div({ .w = 20, .h = 20 }) {}; };
+		cx.@div({ .h = 50 }) {};
+	};
+}
+
+fn void drag_areas_cover_their_children()
+{
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Bar}(&app.entities, {});
+	app.frame();
+	@pool() { cubeui::layout(app.root_tree(), 100, 80, tmem); };
+	test::@check(app.window_area(10, 10) == DRAG);  // a child of the bar
+	test::@check(app.window_area(50, 10) == DRAG);
+	test::@check(app.window_area(50, 50) == NORMAL);
+}

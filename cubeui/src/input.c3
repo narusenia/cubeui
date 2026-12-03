@@ -23,6 +23,16 @@ fn bool Element.contains(&self, Element* other)
 	return false;
 }
 
+<* DRAG where the topmost element at (x, y), or one of its ancestors, has `.drag`; NORMAL elsewhere. *>
+fn WindowArea App.window_area(&self, float x, float y)
+{
+	Element* root = self.root_tree();
+	for (Element* e = root ? hit_test(root, x, y) : null; e; e = e.parent) if (e.style.drag) return DRAG;
+	return NORMAL;
+}
+
+fn WindowArea app_window_area(void* app, float x, float y) @private => ((App*)app).window_area(x, y);
+
 fn Element* clickable(Element* e) @private
 {
 	for (Element* p = e; p; p = p.parent) if (p.click) return p;

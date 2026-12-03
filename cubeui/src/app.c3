@@ -86,6 +86,7 @@ fn bool App.needs_frame(&self)
 <* Run until the window is closed. Waits for events while nothing needs drawing. *>
 fn void App.run(&self, Backend backend)
 {
+	backend.set_window_area(&app_window_area, self);
 	bool redraw = true;
 	while (true)
 	{

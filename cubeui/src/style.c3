@@ -36,6 +36,7 @@ struct Style
 	Color border_color;
 	Shadow shadow;
 	Hover hover;
+	bool drag;           // dragging here moves the window
 }
 
 fn flex::Style Style.layout(&self)

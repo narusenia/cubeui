@@ -11,6 +11,42 @@ struct Event
 	uint key;     // key code
 }
 
+enum Titlebar
+{
+	STANDARD,     // the system's title bar
+	TRANSPARENT,  // macOS: content extends under a transparent title bar; the traffic lights stay
+	NONE,         // no frame at all; use `.drag` elements to move the window
+}
+
+// How to open a window, as a struct literal: `{ .title = "app", .width = 640, .titlebar = TRANSPARENT }`.
+struct WindowOptions
+{
+	String title;
+	int width, height;          // logical pixels; 0 = 800 x 600
+	int min_width, min_height;  // 0 = no minimum
+	bool fixed_size;            // the user cannot resize the window
+	bool transparent;           // what the app leaves transparent shows the desktop
+	bool always_on_top;
+	Titlebar titlebar;
+}
+
+// What a point of the window does for the window manager; the resize values follow SDL's order.
+enum WindowArea
+{
+	NORMAL,
+	DRAG,
+	RESIZE_TOP_LEFT,
+	RESIZE_TOP,
+	RESIZE_TOP_RIGHT,
+	RESIZE_RIGHT,
+	RESIZE_BOTTOM_RIGHT,
+	RESIZE_BOTTOM,
+	RESIZE_BOTTOM_LEFT,
+	RESIZE_LEFT,
+}
+
+alias WindowAreaFn = fn WindowArea(void* data, float x, float y);
+
 // What the App needs from a platform layer and renderer. Backends live outside cubeui.
 interface Backend
 {
@@ -18,4 +54,6 @@ interface Backend
 	fn bool next_event(Event* event, bool wait);
 	fn float[<2>] size(); // logical size of the window
 	fn void draw(Color clear, Quad[] quads);
+	<* Ask `area` what the point under the pointer does, such as dragging the window. *>
+	fn void set_window_area(WindowAreaFn area, void* data);
 }

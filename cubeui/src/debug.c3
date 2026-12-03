@@ -31,6 +31,7 @@ fn void dump_element(DString* out, Element* e, int depth) @private
 	if (s.shadow.color.a) out.appendf(" shadow=%g,%g,%g,%s", s.shadow.x, s.shadow.y, s.shadow.blur, hex(s.shadow.color));
 	if (s.hover.bg.a) out.appendf(" hover.bg=%s", hex(s.hover.bg));
 	if (s.hover.border_color.a) out.appendf(" hover.border_color=%s", hex(s.hover.border_color));
+	if (s.drag) out.append(" drag");
 	out.appendf("  @%s:%d\n", e.file, e.line);
 	for (Element* c = e.first_child; c; c = c.next) dump_element(out, c, depth + 1);
 }
