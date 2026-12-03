@@ -59,7 +59,7 @@ fn void Renderer.draw(&self, void* cmd, void* target, Color clear, Quad[] quads,
 }
 
 // Copy the quads into the instance buffer, growing it when needed. False when the GPU refused a buffer.
-fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads) @private
+fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads)
 {
 	if (quads.len > self.quad_capacity)
 	{
