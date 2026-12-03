@@ -80,7 +80,7 @@
 
 ### Acceptance criteria
 
-- [ ] Headless renders of rounded corners, borders and shadows match reference images
+- [x] Headless renders of rounded corners, borders and shadows match reference images
 
 ### Dependencies
 
@@ -207,7 +207,7 @@
 
 ### Acceptance criteria
 
-- [ ] Image comparison tests with headless rendering run in CI
+- [x] Image comparison tests with headless rendering run in CI
 
 ### Dependencies
 
