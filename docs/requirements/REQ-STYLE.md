@@ -1,0 +1,133 @@
+# STYLE requirements (Tailwind-like styling, element macros and layout)
+
+## REQ-STYLE-001: Tailwind-like style properties
+
+| Item | Value |
+|------|-------|
+| ID | REQ-STYLE-001 |
+| Priority | Must |
+| Stage | v0.1 |
+| Status | Draft |
+
+### Description
+
+- Styles are struct literals with named fields (ADR-0004): color, padding and margin, corner radius, border, shadow, size
+- Hover styles nest: `.hover = { ... }`
+
+### Acceptance criteria
+
+- [ ] `examples/style` shows every property on macOS, and a snapshot test of the layout result passes
+
+### Dependencies
+
+- REQ-CORE-003
+
+## REQ-STYLE-002: Element tree macros
+
+| Item | Value |
+|------|-------|
+| ID | REQ-STYLE-002 |
+| Priority | Must |
+| Stage | v0.1 |
+| Status | Draft |
+
+### Description
+
+- Elements are written with trailing-body macros, `@div(cx, { ... }) { children };`, so nesting in code matches nesting on screen
+
+### Acceptance criteria
+
+- [ ] The element tree of `examples/counter` is written only with these macros, and mistakes such as an unclosed body are compile errors
+
+### Dependencies
+
+- REQ-CORE-003
+
+## REQ-STYLE-003: Flex layout
+
+| Item | Value |
+|------|-------|
+| ID | REQ-STYLE-003 |
+| Priority | Must |
+| Stage | v0.1 |
+| Status | Draft |
+
+### Description
+
+- Row and column, gap, align, justify, grow
+- The layout engine is written in this repository as its own member, `flex/`, and does not import cubeui (ADR-0007)
+
+### Acceptance criteria
+
+- [ ] Rectangles computed for representative layouts match expected values in unit tests, without a GPU
+
+### Dependencies
+
+- REQ-STYLE-001
+
+## REQ-STYLE-004: Hover styles
+
+| Item | Value |
+|------|-------|
+| ID | REQ-STYLE-004 |
+| Priority | Should |
+| Stage | v0.1 |
+| Status | Draft |
+
+### Description
+
+- The `hover` style applies while the pointer is over the element
+
+### Acceptance criteria
+
+- [ ] In `examples/style`, hovering an element changes its color
+
+### Dependencies
+
+- REQ-STYLE-001
+- REQ-INPUT-001
+
+## REQ-STYLE-005: Theme tokens
+
+| Item | Value |
+|------|-------|
+| ID | REQ-STYLE-005 |
+| Priority | Should |
+| Stage | v0.1 |
+| Status | Draft |
+
+### Description
+
+- Colors, spacing, radii and similar values are named tokens, and styles can refer to tokens
+- Replacing the token set changes the look without changing the element tree
+
+### Acceptance criteria
+
+- [ ] Replacing the theme changes the colors of the same element tree (unit test)
+
+### Dependencies
+
+- REQ-STYLE-001
+
+## REQ-STYLE-006: Theme switching at run time
+
+| Item | Value |
+|------|-------|
+| ID | REQ-STYLE-006 |
+| Priority | Should |
+| Stage | v0.3 |
+| Status | Draft |
+
+### Description
+
+- Switch themes while running (light and dark), and follow the OS appearance setting
+- Colors transition when the theme changes
+
+### Acceptance criteria
+
+- [ ] Switching the theme changes the colors of the same element tree, and changing the macOS appearance switches it
+
+### Dependencies
+
+- REQ-STYLE-005
+- REQ-ANIM-002

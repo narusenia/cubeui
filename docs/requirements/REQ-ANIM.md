@@ -1,0 +1,171 @@
+# ANIM requirements (Animation)
+
+## REQ-ANIM-001: Frame time and continuous drawing while animating
+
+| Item | Value |
+|------|-------|
+| ID | REQ-ANIM-001 |
+| Priority | Must |
+| Stage | v0.3 |
+| Status | Draft |
+
+### Description
+
+- Animations get the frame time, and frames keep being drawn only while an animation runs
+
+### Acceptance criteria
+
+- [ ] After an animation ends the frame counter stops
+
+### Dependencies
+
+- REQ-CORE-005
+
+## REQ-ANIM-002: Style transitions
+
+| Item | Value |
+|------|-------|
+| ID | REQ-ANIM-002 |
+| Priority | Must |
+| Stage | v0.3 |
+| Status | Draft |
+
+### Description
+
+- Transition color, size, position and opacity
+
+### Acceptance criteria
+
+- [ ] Interpolated values at fixed times match expected values (unit test)
+
+### Dependencies
+
+- REQ-ANIM-001
+- REQ-STYLE-001
+
+## REQ-ANIM-003: Easing
+
+| Item | Value |
+|------|-------|
+| ID | REQ-ANIM-003 |
+| Priority | Must |
+| Stage | v0.3 |
+| Status | Draft |
+
+### Description
+
+- A standard set of easing functions and cubic Bézier curves
+
+### Acceptance criteria
+
+- [ ] Values at fixed times match expected values (unit test)
+
+### Dependencies
+
+- REQ-ANIM-002
+
+## REQ-ANIM-004: Springs
+
+| Item | Value |
+|------|-------|
+| ID | REQ-ANIM-004 |
+| Priority | Should |
+| Stage | v0.3 |
+| Status | Draft |
+
+### Description
+
+- Physics-based spring animation
+
+### Acceptance criteria
+
+- [ ] Values at fixed times match expected values (unit test)
+
+### Dependencies
+
+- REQ-ANIM-001
+
+## REQ-ANIM-005: Timelines
+
+| Item | Value |
+|------|-------|
+| ID | REQ-ANIM-005 |
+| Priority | Should |
+| Stage | v0.3 |
+| Status | Draft |
+
+### Description
+
+- Combine animations in sequence and in parallel, with delays and repetition
+
+### Acceptance criteria
+
+- [ ] Values of a combined timeline at each time match expected values (unit test)
+
+### Dependencies
+
+- REQ-ANIM-002
+
+## REQ-ANIM-006: Enter and exit animations
+
+| Item | Value |
+|------|-------|
+| ID | REQ-ANIM-006 |
+| Priority | Should |
+| Stage | v0.3 |
+| Status | Draft |
+
+### Description
+
+- Animate elements when they are added and removed
+
+### Acceptance criteria
+
+- [ ] In `examples/anim` adding and removing an element runs an animation
+
+### Dependencies
+
+- REQ-ANIM-002
+
+## REQ-ANIM-007: Layout animations
+
+| Item | Value |
+|------|-------|
+| ID | REQ-ANIM-007 |
+| Priority | Could |
+| Stage | v0.3 |
+| Status | Draft |
+
+### Description
+
+- Interpolate position and size when the layout changes
+
+### Acceptance criteria
+
+- [ ] Values at fixed times match expected values (unit test)
+
+### Dependencies
+
+- REQ-ANIM-002
+- REQ-STYLE-003
+
+## REQ-ANIM-008: Controllable time
+
+| Item | Value |
+|------|-------|
+| ID | REQ-ANIM-008 |
+| Priority | Must |
+| Stage | v0.3 |
+| Status | Draft |
+
+### Description
+
+- Time can be advanced from outside, to reproduce any moment in tests and debugging
+
+### Acceptance criteria
+
+- [ ] A headless render at a given time matches a reference image
+
+### Dependencies
+
+- REQ-ANIM-001

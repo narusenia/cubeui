@@ -1,0 +1,119 @@
+# Requirements: cubeui
+
+## Overview
+
+cubeui is a GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of gpui. It aims to be fast and lightweight, run on several platforms, and be easy to write, maintain and debug. Application state lives in entities reached through handles, views build an element tree each time they render, and styles are written in a Tailwind-like way with C3 macros.
+
+- **Easy to write**: little code to declare a UI; Tailwind-like styles and element macros
+- **Easy to maintain**: the flow from state to drawing is easy to follow; one-way dependencies between modules
+- **Easy to debug**: the element tree, layout, entity state and messages can be observed
+- **Light and fast**: a small binary, few dependencies, GPU drawing
+- **Cross-platform**: one code base for several operating systems
+
+Decisions and their reasons are recorded in `docs/adr/`.
+
+## Scope
+
+### In scope
+
+- App, entities, element tree, frame loop (`REQ-CORE`)
+- Tailwind-like styles, element macros, flex layout, themes (`REQ-STYLE`)
+- Fonts, shaping, glyph drawing, text input and IME (`REQ-TEXT`)
+- Pointer, keyboard, scrolling, focus, shortcuts (`REQ-INPUT`)
+- Platform and renderer interfaces, SDL3 backend then native backends, images, paths, icons, canvas, custom shaders (`REQ-GFX`)
+- Animation (`REQ-ANIM`)
+- Debugging and inspection (`REQ-DBG`)
+- Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
+- C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
+- Platforms: macOS first; Linux and Windows x64 with their native backends (v0.5, v0.6)
+- Reference environment for testing: macOS on the maintainer's machine (CPU architecture TBD)
+
+### Out of scope
+
+Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, accessibility, hot reload, a bundled icon set, chart widgets.
+
+## Requirements
+
+| ID | Title | Priority | Stage | Status |
+|----|-------|----------|-------|--------|
+| REQ-CORE-001 | App and window lifecycle | Must | v0.1 | Draft |
+| REQ-CORE-002 | Entity handles | Must | v0.1 | Draft |
+| REQ-CORE-003 | View render and element tree | Must | v0.1 | Draft |
+| REQ-CORE-004 | Events as messages to entities | Must | v0.1 | Draft |
+| REQ-CORE-005 | No drawing when nothing changed | Should | v0.1 | Draft |
+| REQ-CORE-006 | One context type | Must | v0.1 | Draft |
+| REQ-CORE-007 | Re-entrant updates are queued | Must | v0.1 | Draft |
+| REQ-STYLE-001 | Tailwind-like style properties | Must | v0.1 | Draft |
+| REQ-STYLE-002 | Element tree macros | Must | v0.1 | Draft |
+| REQ-STYLE-003 | Flex layout | Must | v0.1 | Draft |
+| REQ-STYLE-004 | Hover styles | Should | v0.1 | Draft |
+| REQ-STYLE-005 | Theme tokens | Should | v0.1 | Draft |
+| REQ-STYLE-006 | Theme switching at run time | Should | v0.3 | Draft |
+| REQ-TEXT-001 | Font loading | Must | v0.1 | Draft |
+| REQ-TEXT-002 | Glyph atlas | Must | v0.1 | Draft |
+| REQ-TEXT-003 | Latin and Japanese text, line wrapping | Must | v0.1 | Draft |
+| REQ-TEXT-004 | Fallback fonts | Should | v0.2 | Draft |
+| REQ-TEXT-005 | Text input field | Must | v0.2 | Draft |
+| REQ-TEXT-006 | IME | Must | v0.2 | Draft |
+| REQ-TEXT-007 | macOS native text (CoreText) | Should | v0.4 | Draft |
+| REQ-TEXT-008 | Windows native text (DirectWrite) | Should | v0.6 | Draft |
+| REQ-TEXT-009 | Linux native text (HarfBuzz, FreeType, fontconfig) | Should | v0.5 | Draft |
+| REQ-INPUT-001 | Pointer hit testing | Must | v0.1 | Draft |
+| REQ-INPUT-002 | Scrolling | Must | v0.1 | Draft |
+| REQ-INPUT-003 | Keyboard input and focus | Must | v0.1 (key events), v0.2 (focus) | Draft |
+| REQ-INPUT-004 | Focus navigation | Should | v0.2 | Draft |
+| REQ-INPUT-005 | Shortcuts | Should | v0.2 | Draft |
+| REQ-INPUT-006 | Drag and drop | Could | v0.4 | Draft |
+| REQ-GFX-001 | Platform interface | Must | v0.1 | Draft |
+| REQ-GFX-002 | Renderer interface | Must | v0.1 | Draft |
+| REQ-GFX-003 | SDL3 backend | Must | v0.1 | Draft |
+| REQ-GFX-004 | Rounded corners, borders and shadows in shaders | Must | v0.1 | Draft |
+| REQ-GFX-005 | PNG images | Must | v0.1 | Draft |
+| REQ-GFX-006 | Vector paths | Should | v0.4 | Draft |
+| REQ-GFX-007 | macOS native backend (Cocoa, Metal) | Must | v0.4 | Draft |
+| REQ-GFX-008 | Linux native backend (Wayland / X11, Vulkan) | Should | v0.5 | Draft |
+| REQ-GFX-009 | Windows native backend (Win32, D3D11) | Should | v0.6 | Draft |
+| REQ-GFX-010 | Headless rendering | Should | v0.1 | Draft |
+| REQ-GFX-011 | Icons | Should | v0.4 | Draft |
+| REQ-GFX-012 | Canvas element | Should | v0.4 | Draft |
+| REQ-GFX-013 | Custom shader element | Should | v0.4 | Draft |
+| REQ-ANIM-001 | Frame time and continuous drawing while animating | Must | v0.3 | Draft |
+| REQ-ANIM-002 | Style transitions | Must | v0.3 | Draft |
+| REQ-ANIM-003 | Easing | Must | v0.3 | Draft |
+| REQ-ANIM-004 | Springs | Should | v0.3 | Draft |
+| REQ-ANIM-005 | Timelines | Should | v0.3 | Draft |
+| REQ-ANIM-006 | Enter and exit animations | Should | v0.3 | Draft |
+| REQ-ANIM-007 | Layout animations | Could | v0.3 | Draft |
+| REQ-ANIM-008 | Controllable time | Must | v0.3 | Draft |
+| REQ-DBG-001 | Layout overlay | Must | v0.1 | Draft |
+| REQ-DBG-002 | Element tree dump | Must | v0.1 | Draft |
+| REQ-DBG-003 | Frame statistics | Must | v0.1 | Draft |
+| REQ-DBG-004 | Entity list and state | Should | v0.4 | Draft |
+| REQ-DBG-005 | Message log | Should | v0.4 | Draft |
+| REQ-DBG-006 | Source location of elements | Should | v0.4 | Draft |
+| REQ-DBG-007 | In-app inspector | Could | v0.4 | Draft |
+| REQ-DBG-008 | Debug features left out of release builds | Must | v0.1 | Draft |
+| REQ-OPS-001 | c3ro workspace | Must | v0.1 | Draft |
+| REQ-OPS-002 | mise tools and tasks | Must | v0.1 | Draft |
+| REQ-OPS-003 | Boundary checks | Must | v0.1 | Draft |
+| REQ-OPS-004 | CI | Must | v0.1 | Draft |
+| REQ-OPS-005 | Usable as a c3ro git dependency | Must | v0.1 | Draft |
+| REQ-OPS-006 | API documentation and standalone examples | Must | v0.1 | Draft |
+| REQ-OPS-007 | Benchmarks | Should | v0.1 | Draft |
+| REQ-OPS-008 | Performance targets | Should | v0.4 | Draft |
+| REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
+| REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
+| REQ-FUT-003 | Widget library | Could | later | Draft |
+| REQ-FUT-004 | Multiple windows | Could | later | Draft |
+| REQ-FUT-005 | Accessibility | Could | later | Draft |
+| REQ-FUT-006 | Hot reload | Could | later | Draft |
+| REQ-FUT-007 | Bundled icon set | Could | later | Draft |
+| REQ-FUT-008 | Chart widgets | Could | later | Draft |
+
+## Open questions
+
+- Add a Tailwind-like string notation for styles, if C3 macros can check it at compile time
+- Whether SDL3 is removed completely once every OS has a native backend
+- Final names of the `flex/` and `text/` members when they are split out
+- Which Linux display server (Wayland or X11) the native backend supports first
+- CPU architecture of the reference machine (Apple Silicon or Intel)

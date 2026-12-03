@@ -1,0 +1,43 @@
+# Known limitations (v0.1 to v0.6)
+
+Gaps accepted for the stages in the roadmap. Each entry names where it would be fixed.
+
+## No hinting (REQ-TEXT-002)
+
+- The HarfBuzz-only implementation rasterizes without hinting, so small text on 1x monitors is slightly blurry; fixed by the native text implementations (REQ-TEXT-007 to 009, v0.4 to v0.6)
+
+## SDL3 dependency (REQ-GFX-003)
+
+- The platform layer and renderer depend on SDL3; replaced by native backends (REQ-GFX-007 to 009, v0.4 to v0.6). Whether SDL3 goes away completely is TBD
+
+## macOS only (REQ-GFX-008, REQ-GFX-009)
+
+- v0.1 to v0.4 run on macOS only; Linux in v0.5, Windows in v0.6
+
+## No text input in v0.1 (REQ-TEXT-005, REQ-TEXT-006, REQ-INPUT-004)
+
+- No text input field, IME or focus navigation; added in v0.2
+
+## Element tree not kept between frames (REQ-CORE-003)
+
+- The element tree lives in the frame arena; values to keep go into entities. Not planned to change (ADR-0003)
+
+## No closures for events (REQ-CORE-004)
+
+- Handlers are a handle plus a message value; C3 lambdas do not capture. Not planned to change (ADR-0002)
+
+## Slang needed for custom shaders (REQ-GFX-013)
+
+- Users who write their own shaders need Slang. Not planned to change (ADR-0009)
+
+## No Tailwind class strings (REQ-STYLE-001)
+
+- Styles are struct literals only; whether a string notation is added is TBD (ADR-0004)
+
+## No performance targets (REQ-OPS-008)
+
+- Targets are set from v0.1 measurements in v0.4
+
+## Vendored stb_image (REQ-GFX-005)
+
+- PNG decoding uses stb_image; when it is replaced by cubeui's own decoder is TBD (ADR-0011)
