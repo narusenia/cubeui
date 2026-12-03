@@ -26,7 +26,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
 - C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
 - Platforms: macOS first; Linux and Windows x64 with their native backends (v0.5, v0.6)
-- Reference environment for testing: macOS on the maintainer's machine (CPU architecture TBD)
+- Reference environment for testing: macOS on Apple Silicon (aarch64)
 
 ### Out of scope
 
@@ -119,4 +119,3 @@ Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, 
 - Whether SDL3 is removed completely once every OS has a native backend
 - Final names of the `flex/` and `text/` members when they are split out
 - Which Linux display server (Wayland or X11) the native backend supports first
-- CPU architecture of the reference machine (Apple Silicon or Intel)

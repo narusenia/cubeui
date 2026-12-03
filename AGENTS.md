@@ -21,4 +21,4 @@ cubeui is a GPU-accelerated UI library for C3 (c3c 0.8.x), in the spirit of gpui
 - **No ADR IDs outside `docs/`**: do not write ADR numbers in code comments, README, task descriptions or CI files; link decisions only from `docs/` and this guide.
 - **Edit `.agents/`**, not `.claude/`: `.claude/` only holds symlinks.
 - **Language**: everything in English (docs, code, comments, commit messages).
-- **Docs consistency**: when finishing a piece of work, check whether it affects the requirements, ADRs or roadmap under `docs/`, and if it does, ask the user whether to update them.
+- **Docs consistency**: when finishing a piece of work, check whether it affects the requirements, ADRs or roadmap under `docs/`, and if it does, update them without asking and mention the change in the report.
