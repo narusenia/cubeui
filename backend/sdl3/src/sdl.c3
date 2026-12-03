@@ -101,3 +101,107 @@ extern fn bool wait_and_acquire_gpu_swapchain_texture(void* cmd, void* window, v
 extern fn void* begin_gpu_render_pass(void* cmd, ColorTargetInfo* targets, uint count, void* depth) @cname("SDL_BeginGPURenderPass");
 extern fn void end_gpu_render_pass(void* pass) @cname("SDL_EndGPURenderPass");
 extern fn bool submit_gpu_command_buffer(void* cmd) @cname("SDL_SubmitGPUCommandBuffer");
+
+const uint SHADERSTAGE_VERTEX = 0;
+const uint SHADERSTAGE_FRAGMENT = 1;
+const CInt PRIMITIVETYPE_TRIANGLESTRIP = 1;
+const CInt VERTEXINPUTRATE_INSTANCE = 1;
+const CInt VERTEXELEMENTFORMAT_FLOAT4 = 12;
+const CInt BLENDFACTOR_ONE = 2;
+const CInt BLENDFACTOR_SRC_ALPHA = 7;
+const CInt BLENDFACTOR_ONE_MINUS_SRC_ALPHA = 8;
+const CInt BLENDOP_ADD = 1;
+const uint BUFFERUSAGE_VERTEX = 1;
+const CInt TRANSFERBUFFERUSAGE_UPLOAD = 0;
+
+struct ShaderCreateInfo
+{
+	usz code_size;
+	char* code;
+	ZString entrypoint;
+	uint format, stage;
+	uint num_samplers, num_storage_textures, num_storage_buffers, num_uniform_buffers;
+	uint props;
+}
+
+struct VertexBufferDescription { uint slot, pitch; CInt input_rate; uint instance_step_rate; }
+struct VertexAttribute { uint location, buffer_slot; CInt format; uint offset; }
+struct VertexInputState
+{
+	VertexBufferDescription* vertex_buffer_descriptions;
+	uint num_vertex_buffers;
+	VertexAttribute* vertex_attributes;
+	uint num_vertex_attributes;
+}
+struct StencilOpState { CInt fail_op, pass_op, depth_fail_op, compare_op; }
+struct ColorTargetBlendState
+{
+	CInt src_color_blendfactor, dst_color_blendfactor, color_blend_op;
+	CInt src_alpha_blendfactor, dst_alpha_blendfactor, alpha_blend_op;
+	char color_write_mask;
+	bool enable_blend, enable_color_write_mask;
+	char padding1, padding2;
+}
+struct RasterizerState
+{
+	CInt fill_mode, cull_mode, front_face;
+	float depth_bias_constant_factor, depth_bias_clamp, depth_bias_slope_factor;
+	bool enable_depth_bias, enable_depth_clip;
+	char padding1, padding2;
+}
+struct MultisampleState { CInt sample_count; uint sample_mask; bool enable_mask, enable_alpha_to_coverage; char padding2, padding3; }
+struct DepthStencilState
+{
+	CInt compare_op;
+	StencilOpState back_stencil_state, front_stencil_state;
+	char compare_mask, write_mask;
+	bool enable_depth_test, enable_depth_write, enable_stencil_test;
+	char padding1, padding2, padding3;
+}
+struct ColorTargetDescription { CInt format; ColorTargetBlendState blend_state; }
+struct GraphicsPipelineTargetInfo
+{
+	ColorTargetDescription* color_target_descriptions;
+	uint num_color_targets;
+	CInt depth_stencil_format;
+	bool has_depth_stencil_target;
+	char padding1, padding2, padding3;
+}
+struct GraphicsPipelineCreateInfo
+{
+	void* vertex_shader;
+	void* fragment_shader;
+	VertexInputState vertex_input_state;
+	CInt primitive_type;
+	RasterizerState rasterizer_state;
+	MultisampleState multisample_state;
+	DepthStencilState depth_stencil_state;
+	GraphicsPipelineTargetInfo target_info;
+	uint props;
+}
+struct BufferCreateInfo { uint usage, size, props; }
+struct TransferBufferCreateInfo { CInt usage; uint size, props; }
+struct TransferBufferLocation { void* transfer_buffer; uint offset; }
+struct BufferRegion { void* buffer; uint offset, size; }
+struct BufferBinding { void* buffer; uint offset; }
+
+extern fn float get_window_pixel_density(void* window) @cname("SDL_GetWindowPixelDensity");
+extern fn CInt get_gpu_swapchain_texture_format(void* device, void* window) @cname("SDL_GetGPUSwapchainTextureFormat");
+extern fn void* create_gpu_shader(void* device, ShaderCreateInfo* info) @cname("SDL_CreateGPUShader");
+extern fn void release_gpu_shader(void* device, void* shader) @cname("SDL_ReleaseGPUShader");
+extern fn void* create_gpu_graphics_pipeline(void* device, GraphicsPipelineCreateInfo* info) @cname("SDL_CreateGPUGraphicsPipeline");
+extern fn void release_gpu_graphics_pipeline(void* device, void* pipeline) @cname("SDL_ReleaseGPUGraphicsPipeline");
+extern fn void* create_gpu_buffer(void* device, BufferCreateInfo* info) @cname("SDL_CreateGPUBuffer");
+extern fn void release_gpu_buffer(void* device, void* buffer) @cname("SDL_ReleaseGPUBuffer");
+extern fn void* create_gpu_transfer_buffer(void* device, TransferBufferCreateInfo* info) @cname("SDL_CreateGPUTransferBuffer");
+extern fn void release_gpu_transfer_buffer(void* device, void* buffer) @cname("SDL_ReleaseGPUTransferBuffer");
+extern fn void* map_gpu_transfer_buffer(void* device, void* buffer, bool cycle) @cname("SDL_MapGPUTransferBuffer");
+extern fn void unmap_gpu_transfer_buffer(void* device, void* buffer) @cname("SDL_UnmapGPUTransferBuffer");
+extern fn void* begin_gpu_copy_pass(void* cmd) @cname("SDL_BeginGPUCopyPass");
+extern fn void upload_to_gpu_buffer(void* pass, TransferBufferLocation* source, BufferRegion* destination, bool cycle) @cname("SDL_UploadToGPUBuffer");
+extern fn void end_gpu_copy_pass(void* pass) @cname("SDL_EndGPUCopyPass");
+extern fn void bind_gpu_graphics_pipeline(void* pass, void* pipeline) @cname("SDL_BindGPUGraphicsPipeline");
+extern fn void bind_gpu_vertex_buffers(void* pass, uint first_slot, BufferBinding* bindings, uint count) @cname("SDL_BindGPUVertexBuffers");
+extern fn void push_gpu_vertex_uniform_data(void* cmd, uint slot, void* data, uint length) @cname("SDL_PushGPUVertexUniformData");
+extern fn void push_gpu_fragment_uniform_data(void* cmd, uint slot, void* data, uint length) @cname("SDL_PushGPUFragmentUniformData");
+extern fn void draw_gpu_primitives(void* pass, uint vertices, uint instances, uint first_vertex, uint first_instance) @cname("SDL_DrawGPUPrimitives");
