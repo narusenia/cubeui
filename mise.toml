@@ -3,3 +3,20 @@
 [tools]
 "github:c3lang/c3c" = "0.8.6"
 "github:NaruseNia/c3ro" = "0.3.0"
+
+[tasks.build]
+description = "Build every workspace member"
+run = "c3ro -q build"
+
+[tasks.test]
+description = "Run the unit tests of every member, then the boundary checks"
+run = ["c3ro -q test", "mise run check:deps"]
+
+[tasks."check:deps"]
+shell = "bash -c"
+description = "flex/ and text/ never import cubeui (ADR-0007, ADR-0008, REQ-OPS-003)"
+run = '''
+set -eu
+if grep -rnE '^\s*import[^;]*\bcubeui\b' flex text --include='*.c3'; then echo "flex or text imports cubeui"; exit 1; fi
+echo "boundaries ok"
+'''
