@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "sdl3": { "git": "https://github.com/libsdl-org/SDL.git", "tag": "release-3.4.22" },
+    "cubeui": { "path": "../../cubeui" }
+  }
+}
