@@ -1,5 +1,5 @@
 {
-  "dependencies": [ ],
+  "dependencies": [ "harfbuzz" ],
   "dependency-search-paths": [ "../.c3ro/deps" ],
   "langrev": "1",
   "version": "0.1.0",
