@@ -79,6 +79,9 @@ Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, 
 | REQ-GFX-011 | Icons | Should | v0.4 | Draft |
 | REQ-GFX-012 | Canvas element | Should | v0.4 | Draft |
 | REQ-GFX-013 | Custom shader element | Should | v0.4 | Draft |
+| REQ-GFX-014 | Window options | Should | v0.1 | Draft |
+| REQ-GFX-015 | Frameless windows | Should | v0.1 | Draft |
+| REQ-GFX-016 | macOS transparent title bar and traffic lights | Should | v0.1 | Draft |
 | REQ-ANIM-001 | Frame time and continuous drawing while animating | Must | v0.3 | Draft |
 | REQ-ANIM-002 | Style transitions | Must | v0.3 | Draft |
 | REQ-ANIM-003 | Easing | Must | v0.3 | Draft |

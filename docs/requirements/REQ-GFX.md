@@ -278,3 +278,72 @@
 ### Dependencies
 
 - REQ-GFX-002
+
+## REQ-GFX-014: Window options
+
+| Item | Value |
+|------|-------|
+| ID | REQ-GFX-014 |
+| Priority | Should |
+| Stage | v0.1 |
+| Status | Draft |
+
+### Description
+
+- `WindowOptions` in cubeui, written as a struct literal: title, size, minimum size, `fixed_size`, `transparent`, `always_on_top`, `titlebar`
+- Every field's zero value is the default (C3 has no field defaults), so options are named to be off by default
+
+### Acceptance criteria
+
+- [x] The examples open their windows with `WindowOptions` (`c3ro build -p hello`, `-p counter`, `-p frameless`)
+
+### Dependencies
+
+- REQ-GFX-001
+
+## REQ-GFX-015: Frameless windows
+
+| Item | Value |
+|------|-------|
+| ID | REQ-GFX-015 |
+| Priority | Should |
+| Stage | v0.1 |
+| Status | Draft |
+
+### Description
+
+- `titlebar = NONE` opens a window without a frame
+- Elements with `.drag` move the window; the edges of a resizable frameless window resize it
+
+### Acceptance criteria
+
+- [x] Drag areas cover their children and nothing else (unit test)
+- [x] Edges map to the right resize handles (unit test)
+- [ ] In `examples/frameless` the top bar moves the window and the edges resize it
+
+### Dependencies
+
+- REQ-GFX-014, REQ-INPUT-001
+
+## REQ-GFX-016: macOS transparent title bar and traffic lights
+
+| Item | Value |
+|------|-------|
+| ID | REQ-GFX-016 |
+| Priority | Should |
+| Stage | v0.1 |
+| Status | Draft |
+
+### Description
+
+- `titlebar = TRANSPARENT` hides the title, makes the title bar transparent and extends the content under it, keeping the traffic lights
+- The app can place the traffic lights
+
+### Acceptance criteria
+
+- [x] `examples/counter` shows its content under a transparent title bar with the traffic lights
+- [ ] The traffic lights can be placed at a given position
+
+### Dependencies
+
+- REQ-GFX-014

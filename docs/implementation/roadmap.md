@@ -2,7 +2,7 @@
 
 | Stage | Content | Done when |
 |---|---|---|
-| v0.1 | Smallest UI on macOS with SDL3: REQ-CORE-001 to 007, REQ-STYLE-001 to 005, REQ-TEXT-001 to 003, REQ-INPUT-001 to 003 (key events only), REQ-GFX-001 to 005, REQ-GFX-010, REQ-DBG-001 to 003, REQ-DBG-008, REQ-OPS-001 to 007 | The acceptance criteria of these requirements are met, and `mise run test` passes in macOS CI |
+| v0.1 | Smallest UI on macOS with SDL3: REQ-CORE-001 to 007, REQ-STYLE-001 to 005, REQ-TEXT-001 to 003, REQ-INPUT-001 to 003 (key events only), REQ-GFX-001 to 005, REQ-GFX-010, REQ-GFX-014 to 016, REQ-DBG-001 to 003, REQ-DBG-008, REQ-OPS-001 to 007 | The acceptance criteria of these requirements are met, and `mise run test` passes in macOS CI |
 | v0.2 | Text input, background tasks and timers: REQ-CORE-008, REQ-CORE-009, REQ-TEXT-004 to 006, REQ-INPUT-003 (focus), REQ-INPUT-004, REQ-INPUT-005 | Japanese IME input works in `examples/input` |
 | v0.3 | Animation and theme switching: REQ-ANIM-001 to 008, REQ-STYLE-006 | The acceptance criteria of these requirements are met |
 | v0.4 | macOS native and richer drawing and debugging: REQ-GFX-006, REQ-GFX-007, REQ-GFX-011 to 013, REQ-TEXT-007, REQ-DBG-004 to 007, REQ-INPUT-006, REQ-OPS-008 | Every example runs on macOS without SDL3, and the performance targets are in the docs |

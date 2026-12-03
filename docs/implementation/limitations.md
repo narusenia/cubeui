@@ -31,6 +31,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - Besides `Cx`, entity functions take the `App` or its entity store (`h.get(&app.entities)`, `h.send(&app, msg)`); folded into `Cx` and `App` methods with REQ-CORE-001
 
+## Windows (REQ-GFX-014 to 016)
+
+- Placing the traffic lights does not work yet: after `setFrameOrigin:` on the buttons, with the right coordinates, they are no longer drawn. The attempt is in the git history of this entry's branch; to be looked at again
+- SIGINT and SIGTERM end the process without cleanup: SDL's handlers only queue a quit event, which an idle `SDL_WaitEvent` never sees
+
 ## Pointer input (REQ-INPUT-001)
 
 - A press is forgotten when any view renders before the release, so that click is lost
