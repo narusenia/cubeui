@@ -1,0 +1,77 @@
+// Rounded rectangles with borders and soft shadows, one instance per quad, drawn as a 4-vertex strip.
+
+struct Viewport
+{
+    float2 size;  // logical pixels
+    float scale;  // physical pixels per logical pixel
+    float unused;
+};
+ConstantBuffer<Viewport> viewport;
+
+struct Quad
+{
+    float4 bounds : BOUNDS;           // x, y, width, height in logical pixels
+    float4 background : BACKGROUND;   // straight alpha
+    float4 border_color : BORDER_COLOR;
+    float4 params : PARAMS;           // corner radius, border width, shadow blur (0 = not a shadow), unused
+};
+
+struct Varyings
+{
+    float4 position : SV_Position;
+    float2 local : LOCAL;             // position relative to the center, logical pixels
+    nointerpolation float2 half_size : HALF_SIZE;
+    nointerpolation float4 background : BACKGROUND;
+    nointerpolation float4 border_color : BORDER_COLOR;
+    nointerpolation float4 params : PARAMS;
+};
+
+[shader("vertex")]
+Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
+{
+    float2 corner = float2(vertex_id & 1, vertex_id >> 1);
+    float blur = quad.params.z;
+    float2 origin = quad.bounds.xy - blur;           // shadows reach `blur` beyond their rectangle
+    float2 size = quad.bounds.zw + 2 * blur;
+    float2 pixel = origin + corner * size;
+    float2 clip = pixel / viewport.size * 2 - 1;
+
+    Varyings out;
+    out.position = float4(clip.x, -clip.y, 0, 1);
+    out.local = pixel - (quad.bounds.xy + quad.bounds.zw / 2);
+    out.half_size = quad.bounds.zw / 2;
+    out.background = quad.background;
+    out.border_color = quad.border_color;
+    out.params = quad.params;
+    return out;
+}
+
+float rounded_box(float2 p, float2 half_size, float radius)
+{
+    float2 q = abs(p) - half_size + radius;
+    return length(max(q, 0)) + min(max(q.x, q.y), 0) - radius;
+}
+
+[shader("fragment")]
+float4 fragment_main(Varyings v) : SV_Target
+{
+    float radius = min(v.params.x, min(v.half_size.x, v.half_size.y));
+    float border = v.params.y;
+    float blur = v.params.z;
+    float d = rounded_box(v.local, v.half_size, radius);
+
+    if (blur > 0)
+    {
+        float shadow = 1 - smoothstep(-blur, blur, d);
+        return float4(v.background.rgb, v.background.a * shadow);
+    }
+
+    float coverage = saturate(0.5 - d * viewport.scale);
+    float4 color = v.background;
+    if (border > 0)
+    {
+        float inside_border = saturate(0.5 - (d + border) * viewport.scale);
+        color = lerp(v.border_color, v.background, inside_border);
+    }
+    return float4(color.rgb, color.a * coverage);
+}
