@@ -1,5 +1,5 @@
 {
   "c3c": "0.8.6",
-  "workspace": { "members": [ "flex", "text", "cubeui", "backend/sdl3", "examples/hello" ] },
+  "workspace": { "members": [ "flex", "text", "cubeui", "backend/sdl3", "examples/hello", "examples/counter" ] },
   "dependencies": {}
 }

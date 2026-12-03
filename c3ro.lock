@@ -2,8 +2,8 @@
   "version": 1,
   "c3c": "0.8.6",
   "packages": [
-    { "name": "cubeui", "source": "path", "location": "cubeui", "requested-by": [ "cubeui_sdl3", "hello", "sdl3" ] },
-    { "name": "cubeui_sdl3", "source": "path", "location": "backend/sdl3", "requested-by": [ "hello" ] },
+    { "name": "cubeui", "source": "path", "location": "cubeui", "requested-by": [ "counter", "cubeui_sdl3", "hello", "sdl3" ] },
+    { "name": "cubeui_sdl3", "source": "path", "location": "backend/sdl3", "requested-by": [ "counter", "hello" ] },
     { "name": "flex", "source": "path", "location": "flex", "requested-by": [ "cubeui" ] },
     { "name": "sdl3", "source": "git", "location": "https://github.com/libsdl-org/SDL.git", "request": "tag:release-3.4.22", "commit": "4efb4a0d95e8187a77f2574d197e6843e483c5bf", "recipe": "0b6767047b8a36bd894c062ad9854e2578d87484d1dd797e54cd6ff58cb3a3bd", "requested-by": [ "cubeui_sdl3", "sdl3" ] },
     { "name": "text", "source": "path", "location": "text", "requested-by": [ "cubeui" ] }
