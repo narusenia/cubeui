@@ -12,6 +12,16 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - No leaves measured by their content (text); added with REQ-TEXT-003
 - A width or height of 0 means "from content", so an explicitly zero-sized element cannot be written; an explicit auto value is added when one is needed
 
+## Context types (REQ-CORE-006)
+
+- Besides `Cx`, entity functions take the `App` or its entity store (`h.get(&app.entities)`, `h.send(&app, msg)`); folded into `Cx` and `App` methods with REQ-CORE-001
+
+## Messages (REQ-CORE-004)
+
+- Messages are delivered, but no input produces them yet; the click in `examples/counter` comes with REQ-INPUT-001 and the element macros
+- A message to an entity released after the send is dropped silently
+- Messages that keep sending each other forever are not stopped
+
 ## SDL3 dependency (REQ-GFX-003)
 
 - The platform layer and renderer depend on SDL3; replaced by native backends (REQ-GFX-007 to 009, v0.4 to v0.6). Whether SDL3 goes away completely is TBD

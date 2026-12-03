@@ -146,7 +146,7 @@
 
 ### Acceptance criteria
 
-- [ ] A unit test that triggers re-entry does not panic and the messages are handled in order
+- [x] A unit test that triggers re-entry does not panic and the messages are handled in order
 
 ### Dependencies
 
