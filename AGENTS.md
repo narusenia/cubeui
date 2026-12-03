@@ -18,6 +18,7 @@ cubeui is a GPU-accelerated UI library for C3 (c3c 0.8.x), in the spirit of gpui
 - **Boundaries** (ADR-0007, ADR-0008, ADR-0012): `flex/` and `text/` never import cubeui; dependencies go `examples` → `backend/*` → `cubeui` → `flex`, `text`; examples do not import `cubeui::internal::*`; no SDL type in the public API.
 - **Git**: lightweight trunk-based development until the project is stable. Cut short-lived branches with a Conventional prefix and a concrete kebab-case name (`feat/flex-row-layout`), and merge them into `main` fast-forward only. CI runs on every push to branches and to `main` and must pass.
 - **Commits**: Conventional Commits prefix, one logical unit per commit, one English line.
+- **No ADR IDs outside `docs/`**: do not write ADR numbers in code comments, README, task descriptions or CI files; link decisions only from `docs/` and this guide.
 - **Edit `.agents/`**, not `.claude/`: `.claude/` only holds symlinks.
 - **Language**: everything in English (docs, code, comments, commit messages).
 - **Docs consistency**: when finishing a piece of work, check whether it affects the requirements, ADRs or roadmap under `docs/`, and if it does, ask the user whether to update them.

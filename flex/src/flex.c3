@@ -1,4 +1,4 @@
-// Flex layout over a flat node array (ADR-0007). The caller owns every array; nothing is allocated here.
+// Flex layout over a flat node array. The caller owns every array; nothing is allocated here.
 module flex;
 import std::math;
 

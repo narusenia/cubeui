@@ -1,4 +1,4 @@
-// Entities live in a store and are reached through generational handles, not pointers (ADR-0002).
+// Entities live in a store and are reached through generational handles, not pointers.
 module cubeui::entity;
 
 excuse STALE_HANDLE;

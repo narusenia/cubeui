@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux and Windows join with their native backends (ADR-0006)
+        # Linux and Windows join with their native backends
         os: [macos-latest]
     runs-on: ${{ matrix.os }}
     steps:

@@ -12,7 +12,7 @@ Status: early. The repository holds the requirements, decisions and the workspac
 
 ## The shape of the API
 
-A sketch of where the API is heading ([ADR-0002](docs/adr/0002-entity-state-model.md), [ADR-0004](docs/adr/0004-struct-literal-styles-and-element-macros.md)); it does not compile yet.
+A sketch of where the API is heading; it does not compile yet.
 
 ```c3
 struct Counter { int count; }
@@ -45,7 +45,7 @@ fn void Counter.render(&self, Cx* cx)
 
 ## Layout
 
-The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace ([ADR-0001](docs/adr/0001-repository-workspace.md)):
+The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 
 | Member | Content |
 |---|---|
