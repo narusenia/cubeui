@@ -80,7 +80,7 @@ fn void Store.drop(&self, Slot* slot)
 }
 
 module cubeui::entity <Type>;
-import cubeui;
+import cubeui, cubeui::message;
 
 struct Handle
 {
@@ -114,3 +114,23 @@ fn void? Handle.notify(self, Store* store)
 }
 
 fn void render_of(void* entity, Cx* cx) @if($defined(Type.render)) => ((Type*)entity).render(cx);
+
+<* The handle of the entity being updated or rendered. *>
+fn Handle current(Cx* cx) => { cx.entity, cx.app.entities.slots[cx.entity].generation };
+
+<* Queue `msg` for this entity's update. `ctx` is the App or a Cx. *>
+macro void Handle.send(self, ctx, msg)
+{
+	$if $defined(ctx.app):
+		App* app = ctx.app;
+	$else
+		App* app = ctx;
+	$endif
+	app.messages.push({
+		.index = self.index,
+		.generation = self.generation,
+		.type = Type::typeid,
+		.deliver = &message::deliver{Type, $Typeof(msg)},
+		.msg = alloc::clone(&app.message_arena, msg),
+	});
+}

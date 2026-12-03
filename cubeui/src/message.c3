@@ -1,0 +1,19 @@
+// Messages are queued and handled in send order at the start of a frame, so an update never runs inside another.
+module cubeui::message;
+import cubeui;
+
+alias DeliverFn = fn void(void* entity, Cx* cx, void* msg);
+
+struct Envelope
+{
+	uint index;
+	uint generation;
+	typeid type;
+	DeliverFn deliver;
+	void* msg; // copy in the App's message arena
+}
+
+module cubeui::message <Type, Msg>;
+import cubeui;
+
+fn void deliver(void* entity, Cx* cx, void* msg) => ((Type*)entity).update(cx, *(Msg*)msg);

@@ -1,11 +1,14 @@
 module cubeui;
-import cubeui::entity, std::core::mem::allocators;
+import cubeui::entity, cubeui::message, std::core::mem::allocators, std::collections::list;
 
 const sz ELEMENT_ARENA_PAGE = 4096;
+const sz MESSAGE_ARENA_PAGE = 4096;
 
 struct App
 {
 	entity::Store entities;
+	List{Envelope} messages;
+	DynamicArenaAllocator message_arena;
 }
 
 // The one context type: what render and update get.
@@ -19,14 +22,37 @@ struct Cx
 fn App* App.init(&self, Allocator allocator)
 {
 	self.entities.init(allocator);
+	self.messages.init(allocator);
+	self.message_arena.init(allocator, MESSAGE_ARENA_PAGE);
 	return self;
 }
 
-fn void App.free(&self) => self.entities.free();
+fn void App.free(&self)
+{
+	self.entities.free();
+	self.messages.free();
+	self.message_arena.free();
+}
+
+<* Deliver queued messages in send order, including those sent while delivering. *>
+fn void App.deliver_messages(&self)
+{
+	for (sz i = 0; i < self.messages.len(); i++)
+	{
+		Envelope e = self.messages[i]; // a copy: delivering may grow the list
+		entity::Slot*? slot = self.entities.slot(e.index, e.generation, e.type);
+		if (catch slot) continue; // the entity was released after the send
+		Cx cx = { self, e.index, null };
+		e.deliver(slot.value.ptr, &cx, e.msg);
+	}
+	self.messages.clear();
+	self.message_arena.reset();
+}
 
 <* Render every dirty entity that has a render method; the others keep their last element tree. *>
 fn void App.frame(&self)
 {
+	self.deliver_messages();
 	entity::Store* store = &self.entities;
 	foreach (i, &slot : store.slots)
 	{
