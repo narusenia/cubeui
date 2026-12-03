@@ -128,11 +128,17 @@ macro void Handle.send(self, ctx, msg)
 	$else
 		App* app = ctx;
 	$endif
-	app.messages.push({
+	app.messages.push(self.envelope(&app.message_arena, msg));
+}
+
+<* `msg` for this entity, copied into `allocator`, ready to queue. *>
+macro Envelope Handle.envelope(self, Allocator allocator, msg)
+{
+	return {
 		.index = self.index,
 		.generation = self.generation,
 		.type = Type::typeid,
 		.deliver = &message::deliver{Type, $Typeof(msg)},
-		.msg = alloc::clone(&app.message_arena, msg),
-	});
+		.msg = alloc::clone(allocator, msg),
+	};
 }

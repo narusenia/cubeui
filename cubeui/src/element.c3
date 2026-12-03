@@ -1,5 +1,5 @@
 module cubeui;
-import flex;
+import flex, cubeui::message;
 
 struct Element
 {
@@ -11,6 +11,13 @@ struct Element
 	Element* next;
 	String file;       // where the element macro was called
 	int line;
+	Envelope* click;   // queued when the element is clicked; lives in the view's element arena
+}
+
+<* Inside an element's body: send `msg` to `handle` when that element is clicked. *>
+macro void Cx.on_click(&self, handle, msg)
+{
+	self.parent.click = alloc::new(self.elements, Envelope, handle.envelope(self.elements, msg));
 }
 
 <* A box with children: `cx.@div({ .p = 4 }) { ... };` *>
