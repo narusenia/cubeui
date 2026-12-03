@@ -19,6 +19,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Only `div`; text and image elements come with REQ-TEXT-003 and REQ-GFX-005
 - Colors are written as `cubeui::rgb(0xRRGGBB)`; named theme tokens come with REQ-STYLE-005
 
+## Drawing (REQ-GFX-002)
+
+- The backend only clears the window to the root element's background; drawing elements comes with the renderer interface and shaders
+
 ## Context types (REQ-CORE-006)
 
 - Besides `Cx`, entity functions take the `App` or its entity store (`h.get(&app.entities)`, `h.send(&app, msg)`); folded into `Cx` and `App` methods with REQ-CORE-001
@@ -30,6 +34,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Messages that keep sending each other forever are not stopped
 
 ## SDL3 dependency (REQ-GFX-003)
+
+- SDL3 is built from source by `recipes/sdl3.lua` (video and events only), so the first build needs `cmake`, a C compiler and network access
 
 - The platform layer and renderer depend on SDL3; replaced by native backends (REQ-GFX-007 to 009, v0.4 to v0.6). Whether SDL3 goes away completely is TBD
 

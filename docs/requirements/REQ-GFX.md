@@ -16,7 +16,7 @@
 
 ### Acceptance criteria
 
-- [ ] No SDL type appears in the public API of cubeui (a `mise run check:*` task checks imports)
+- [x] No SDL type appears in the public API of cubeui (a `mise run check:*` task checks imports)
 
 ### Dependencies
 

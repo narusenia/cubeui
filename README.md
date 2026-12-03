@@ -52,8 +52,10 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `cubeui/` | The core: App, entities, element tree, styles, input, animation, debugging |
 | `flex/` | The flex layout engine; does not import cubeui, so it can be split out |
 | `text/` | Fonts, shaping and the glyph atlas; does not import cubeui, so it can be split out |
+| `backend/sdl3/` | The SDL3 backend (window, events, GPU); native backends will sit next to it |
+| `examples/hello/` | Opens a window: `c3ro run -p hello` |
 
-Backends (`backend/sdl3/`, later native ones) and `examples/` are added as their code arrives.
+The first build clones SDL3 and builds it with CMake (`recipes/sdl3.lua`), so it needs `cmake`, a C compiler and network access.
 
 ## Development
 
