@@ -100,16 +100,28 @@ fn void App.run(&self, Backend backend)
 		}
 		if (!redraw && !self.needs_frame()) continue;
 		self.frame();
-		backend.draw(self.background());
+		@pool()
+		{
+			List{Quad} quads;
+			quads.tinit();
+			Element* root = self.root_tree();
+			if (root)
+			{
+				float[<2>] size = backend.size();
+				layout(root, size.x, size.y, tmem);
+				draw_list(root, &quads);
+			}
+			backend.draw(root ? root.style.bg : {}, quads.array_view());
+		};
 		redraw = false;
 	}
 }
 
-// shortcut: the root element's background stands in for drawing until the renderer exists
-fn Color App.background(&self)
+// shortcut: the first entity with an element tree is the window's root view, until the App names one
+fn Element* App.root_tree(&self)
 {
-	foreach (&slot : self.entities.slots) if (slot.live && slot.tree) return slot.tree.style.bg;
-	return {};
+	foreach (&slot : self.entities.slots) if (slot.live && slot.tree) return slot.tree;
+	return null;
 }
 
 fn void Cx.notify(&self) => self.app.entities.slots[self.entity].dirty = true;

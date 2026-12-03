@@ -17,5 +17,5 @@ interface Backend
 	<* Take the next event; with `wait`, block until one arrives. False when there is none. *>
 	fn bool next_event(Event* event, bool wait);
 	fn float[<2>] size(); // logical size of the window
-	fn void draw(Color clear);
+	fn void draw(Color clear, Quad[] quads);
 }
