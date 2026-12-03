@@ -1,0 +1,38 @@
+module cubeui;
+
+<* The tree under `root` as text: one line per element with its rect, the style fields that are set, and its source line. *>
+fn String dump(Element* root, Allocator allocator)
+{
+	DString out;
+	out.init(allocator);
+	dump_element(&out, root, 0);
+	return out.str_view();
+}
+
+fn void dump_element(DString* out, Element* e, int depth) @private
+{
+	for (int i = 0; i < depth; i++) out.append("  ");
+	out.appendf("div %g,%g %gx%g", e.rect.x, e.rect.y, e.rect.w, e.rect.h);
+	Style* s = &e.style;
+	if (s.flex == COLUMN) out.append(" column");
+	if (s.align != STRETCH) out.appendf(" align=%s", s.align);
+	if (s.justify != START) out.appendf(" justify=%s", s.justify);
+	if (s.gap) out.appendf(" gap=%g", s.gap);
+	if (s.p) out.appendf(" p=%g", s.p);
+	if (s.px) out.appendf(" px=%g", s.px);
+	if (s.py) out.appendf(" py=%g", s.py);
+	if (s.w) out.appendf(" w=%g", s.w);
+	if (s.h) out.appendf(" h=%g", s.h);
+	if (s.grow) out.appendf(" grow=%g", s.grow);
+	if (s.bg.a) out.appendf(" bg=%s", hex(s.bg));
+	if (s.rounded) out.appendf(" rounded=%g", s.rounded);
+	if (s.border) out.appendf(" border=%g", s.border);
+	if (s.border_color.a) out.appendf(" border_color=%s", hex(s.border_color));
+	if (s.shadow.color.a) out.appendf(" shadow=%g,%g,%g,%s", s.shadow.x, s.shadow.y, s.shadow.blur, hex(s.shadow.color));
+	if (s.hover.bg.a) out.appendf(" hover.bg=%s", hex(s.hover.bg));
+	if (s.hover.border_color.a) out.appendf(" hover.border_color=%s", hex(s.hover.border_color));
+	out.appendf("  @%s:%d\n", e.file, e.line);
+	for (Element* c = e.first_child; c; c = c.next) dump_element(out, c, depth + 1);
+}
+
+fn String hex(Color c) @private => string::tformat("#%02x%02x%02x%02x", c.r, c.g, c.b, c.a);
