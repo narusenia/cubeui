@@ -1,0 +1,23 @@
+# cubeui — agent guide
+
+cubeui is a GPU-accelerated UI library for C3 (c3c 0.8.x), in the spirit of gpui, built as a c3ro workspace.
+
+## Where things are
+
+- Requirements: `docs/requirements/` (`REQ-{SCOPE}-{SEQ}`; start at `overview.md`)
+- Plan: `docs/implementation/roadmap.md`; accepted gaps: `docs/implementation/limitations.md`
+- Decisions: `docs/adr/`
+- Session handoffs: `docs/handoff/` as `handoff_YYYY-MM-DD.md` (never at the repository root)
+- Agent skills and rules: `.agents/skills/`, `.agents/rules/` (`.claude/` only holds symlinks into `.agents/`). The `c3` skill and rule are copied from c3ro; keep them in sync by hand until the skill moves to its own repository
+- Source layout (ADR-0001): workspace members `cubeui/` (core), `flex/` (layout engine), `text/` (fonts and shaping), `backend/sdl3/` (later `backend/<os>/`), `examples/*`; `test/` at the root
+
+## Rules
+
+- **Tools and tasks**: managed with mise (`mise.toml`). Run `mise install` once, then `mise run <task>`; add new tools and repeatable commands there, not in ad hoc scripts. `c3c` is pinned there.
+- **C3 code**: read the `c3` skill before writing C3. Do not guess syntax or APIs from C or other languages; check the skill references or `lib/std` of the installed c3c. Verify with `c3c` after writing.
+- **Boundaries** (ADR-0007, ADR-0008, ADR-0012): `flex/` and `text/` never import cubeui; dependencies go `examples` → `backend/*` → `cubeui` → `flex`, `text`; examples do not import `cubeui::internal::*`; no SDL type in the public API.
+- **Git**: lightweight trunk-based development until the project is stable. Cut short-lived branches with a Conventional prefix and a concrete kebab-case name (`feat/flex-row-layout`), and merge them into `main` fast-forward only. CI runs on every push to branches and to `main` and must pass.
+- **Commits**: Conventional Commits prefix, one logical unit per commit, one English line.
+- **Edit `.agents/`**, not `.claude/`: `.claude/` only holds symlinks.
+- **Language**: everything in English (docs, code, comments, commit messages).
+- **Docs consistency**: when finishing a piece of work, check whether it affects the requirements, ADRs or roadmap under `docs/`, and if it does, ask the user whether to update them.
