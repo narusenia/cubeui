@@ -32,9 +32,14 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - Besides `Cx`, entity functions take the `App` or its entity store (`h.get(&app.entities)`, `h.send(&app, msg)`); folded into `Cx` and `App` methods with REQ-CORE-001
 
+## Pointer input (REQ-INPUT-001)
+
+- A press is forgotten when any view renders before the release, so that click is lost
+- Hover applies to the topmost element and its ancestors only; there are no enter / leave messages
+- Only the left-button click is a message; other buttons and double clicks are not told apart
+
 ## Messages (REQ-CORE-004)
 
-- Messages are delivered, but no input produces them yet; the click in `examples/counter` comes with REQ-INPUT-001 and the element macros
 - A message to an entity released after the send is dropped silently
 - Messages that keep sending each other forever are not stopped
 

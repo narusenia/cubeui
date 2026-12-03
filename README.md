@@ -54,6 +54,7 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `text/` | Fonts, shaping and the glyph atlas; does not import cubeui, so it can be split out |
 | `backend/sdl3/` | The SDL3 backend (window, events, GPU); native backends will sit next to it |
 | `examples/hello/` | Opens a window with rounded, bordered and shadowed boxes: `c3ro run -p hello` |
+| `examples/counter/` | Buttons that send messages to an entity: `c3ro run -p counter` |
 
 The first build clones SDL3 and builds it with CMake (`recipes/sdl3.lua`), so it needs `cmake`, a C compiler and network access.
 

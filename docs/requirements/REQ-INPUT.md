@@ -15,7 +15,7 @@
 
 ### Acceptance criteria
 
-- [ ] With overlapping elements only the topmost receives the click (unit test, no GPU)
+- [x] With overlapping elements only the topmost receives the click (unit test, no GPU)
 
 ### Dependencies
 
