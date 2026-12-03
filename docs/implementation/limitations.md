@@ -2,6 +2,11 @@
 
 Gaps accepted for the stages in the roadmap. Each entry names where it would be fixed.
 
+## Fonts (REQ-TEXT-001)
+
+- No font is bundled yet; tests use macOS system fonts (Arial, Hiragino Sans), which only works while CI runs on macOS
+- HarfBuzz is built from source by `recipes/harfbuzz.lua`, like SDL3
+
 ## No hinting (REQ-TEXT-002)
 
 - The HarfBuzz-only implementation rasterizes without hinting, so small text on 1x monitors is slightly blurry; fixed by the native text implementations (REQ-TEXT-007 to 009, v0.4 to v0.6)
