@@ -1,0 +1,81 @@
+module cubeui;
+import flex;
+
+struct Element
+{
+	Style style;
+	flex::Rect rect;   // set by layout
+	Element* parent;
+	Element* first_child;
+	Element* last_child;
+	Element* next;
+	String file;       // where the element macro was called
+	int line;
+}
+
+<* A box with children: `cx.@div({ .p = 4 }) { ... };` *>
+macro void Cx.@div(&self, Style style = {}; @body())
+{
+	self.open(style, $$FILE, $$LINE);
+	@body();
+	self.close();
+}
+
+fn void Cx.open(&self, Style style, String file, int line)
+{
+	Element* e = alloc::new(self.elements, Element, { .style = style, .parent = self.parent, .file = file, .line = line });
+	if (!self.parent)
+	{
+		self.root = e;
+	}
+	else
+	{
+		if (self.parent.last_child)
+		{
+			self.parent.last_child.next = e;
+		}
+		else
+		{
+			self.parent.first_child = e;
+		}
+		self.parent.last_child = e;
+	}
+	self.parent = e;
+}
+
+<* @require self.parent != null : "close without open" *>
+fn void Cx.close(&self) => self.parent = self.parent.parent;
+
+<* Lay out the tree under `root` in a `width` x `height` box; scratch memory comes from `scratch`. *>
+fn void layout(Element* root, float width, float height, Allocator scratch)
+{
+	uint count = 0;
+	count_elements(root, &count);
+	flex::Node[] nodes = alloc::new_array(scratch, flex::Node, count);
+	flex::Rect[] rects = alloc::new_array(scratch, flex::Rect, count);
+	Element*[] order = alloc::new_array(scratch, Element*, count);
+	uint next = 0;
+	to_nodes(root, nodes, order, &next, scratch);
+	flex::compute(nodes, 0, width, height, rects);
+	foreach (i, e : order) e.rect = rects[i];
+}
+
+fn void count_elements(Element* e, uint* count) @private
+{
+	(*count)++;
+	for (Element* c = e.first_child; c; c = c.next) count_elements(c, count);
+}
+
+// Pre-order: the node index of an element is its position in `order`.
+fn uint to_nodes(Element* e, flex::Node[] nodes, Element*[] order, uint* next, Allocator scratch) @private
+{
+	uint index = (*next)++;
+	order[index] = e;
+	uint children = 0;
+	for (Element* c = e.first_child; c; c = c.next) children++;
+	uint[] child_indexes = alloc::new_array(scratch, uint, children);
+	uint k = 0;
+	for (Element* c = e.first_child; c; c = c.next) child_indexes[k++] = to_nodes(c, nodes, order, next, scratch);
+	nodes[index] = { .style = e.style.layout(), .children = child_indexes };
+	return index;
+}

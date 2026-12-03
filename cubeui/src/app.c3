@@ -17,6 +17,8 @@ struct Cx
 	App* app;
 	uint entity;        // slot index of the entity being rendered or updated
 	Allocator elements; // the element tree of this render goes here
+	Element* root;      // first element opened in this render
+	Element* parent;    // element that new elements go into
 }
 
 fn App* App.init(&self, Allocator allocator)
@@ -42,7 +44,7 @@ fn void App.deliver_messages(&self)
 		Envelope e = self.messages[i]; // a copy: delivering may grow the list
 		entity::Slot*? slot = self.entities.slot(e.index, e.generation, e.type);
 		if (catch slot) continue; // the entity was released after the send
-		Cx cx = { self, e.index, null };
+		Cx cx = { .app = self, .entity = e.index };
 		e.deliver(slot.value.ptr, &cx, e.msg);
 	}
 	self.messages.clear();
@@ -64,8 +66,9 @@ fn void App.frame(&self)
 		}
 		slot.arena.reset();
 		slot.dirty = false; // before render, so a notify during render asks for another frame
-		Cx cx = { self, (uint)i, slot.arena };
+		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena };
 		slot.render(slot.value.ptr, &cx);
+		slot.tree = cx.root;
 	}
 }
 

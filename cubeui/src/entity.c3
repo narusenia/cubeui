@@ -14,6 +14,7 @@ struct Slot
 	bool dirty;                      // render again on the next frame
 	RenderFn render;                 // null when the type has no render method
 	DynamicArenaAllocator* arena;    // the element tree of the last render; reset only when rendering again
+	Element* tree;                   // root of that tree, in `arena`
 }
 
 struct Store
@@ -76,6 +77,7 @@ fn void Store.drop(&self, Slot* slot)
 		slot.arena.free();
 		alloc::free(self.allocator, slot.arena);
 		slot.arena = null;
+		slot.tree = null;
 	}
 }
 
