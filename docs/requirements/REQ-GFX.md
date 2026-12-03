@@ -37,7 +37,7 @@
 
 ### Acceptance criteria
 
-- [ ] No SDL type appears in the public API of cubeui (same check as REQ-GFX-001)
+- [x] No SDL type appears in the public API of cubeui (same check as REQ-GFX-001)
 
 ### Dependencies
 

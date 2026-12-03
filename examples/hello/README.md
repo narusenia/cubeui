@@ -1,6 +1,6 @@
 # hello
 
-Opens a window with the SDL3 backend and fills it with the root element's background. Close the window to quit.
+Opens a window with the SDL3 backend and draws three boxes: rounded, bordered, and shadowed. Close the window to quit.
 
 ```sh
 c3ro run -p hello   # from the repository root

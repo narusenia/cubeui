@@ -19,9 +19,14 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Only `div`; text and image elements come with REQ-TEXT-003 and REQ-GFX-005
 - Colors are written as `cubeui::rgb(0xRRGGBB)`; named theme tokens come with REQ-STYLE-005
 
-## Drawing (REQ-GFX-002)
+## Drawing (REQ-GFX-002, REQ-GFX-004)
 
-- The backend only clears the window to the root element's background; drawing elements comes with the renderer interface and shaders
+- Only quads (background, rounded corners, border, shadow); text and images come with REQ-TEXT-002 and REQ-GFX-005
+- No clipping, opacity or transforms yet
+- Shadows fade with a smoothstep over the blur radius, not a true Gaussian
+- Shaders are generated for Metal only; SPIR-V and DXIL are added when the SDL3 backend has to run on Linux or Windows (it does not before the native backends, ADR-0006)
+- The window's root view is the first entity that has an element tree; the App names it with REQ-CORE-001
+- No headless rendering yet, so reference-image checks of REQ-GFX-004 wait for REQ-GFX-010
 
 ## Context types (REQ-CORE-006)
 
