@@ -58,7 +58,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/hello` runs on macOS with the SDL3 backend
+- [x] `examples/hello` runs on macOS with the SDL3 backend
 
 ### Dependencies
 
