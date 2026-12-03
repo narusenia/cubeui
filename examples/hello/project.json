@@ -1,0 +1,13 @@
+{
+  "dependencies": [ "cubeui", "cubeui_sdl3", "flex", "sdl3", "text" ],
+  "dependency-search-paths": [ "../../.c3ro/deps" ],
+  "langrev": "1",
+  "version": "0.1.0",
+  "sources": [ "src/**" ],
+  "test-sources": [ "test/**" ],
+  "output": "build",
+  "targets": {
+    "hello": { "type": "executable" }
+  },
+  "opt": "O0"
+}

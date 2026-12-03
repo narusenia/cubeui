@@ -14,9 +14,10 @@ run = ["c3ro -q test", "mise run check:deps"]
 
 [tasks."check:deps"]
 shell = "bash -c"
-description = "flex/ and text/ never import cubeui"
+description = "flex/ and text/ never import cubeui; cubeui never imports a backend"
 run = '''
 set -eu
 if grep -rnE '^\s*import[^;]*\bcubeui\b' flex text --include='*.c3'; then echo "flex or text imports cubeui"; exit 1; fi
+if grep -rnE '^\s*import[^;]*\bcubeui_' cubeui --include='*.c3'; then echo "cubeui imports a backend"; exit 1; fi
 echo "boundaries ok"
 '''
