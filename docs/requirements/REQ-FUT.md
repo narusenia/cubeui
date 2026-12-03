@@ -167,3 +167,24 @@
 ### Dependencies
 
 - REQ-GFX-012
+
+## REQ-FUT-009: General async library
+
+| Item | Value |
+|------|-------|
+| ID | REQ-FUT-009 |
+| Priority | Could |
+| Stage | later |
+| Status | Draft |
+
+### Description
+
+- A general async library (coroutines or an await equivalent), independent of cubeui (ADR-0013)
+
+### Acceptance criteria
+
+- [ ] Written when work starts
+
+### Dependencies
+
+- None

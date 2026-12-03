@@ -16,7 +16,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 
 ### In scope
 
-- App, entities, element tree, frame loop (`REQ-CORE`)
+- App, entities, element tree, frame loop, background tasks and timers (`REQ-CORE`)
 - Tailwind-like styles, element macros, flex layout, themes (`REQ-STYLE`)
 - Fonts, shaping, glyph drawing, text input and IME (`REQ-TEXT`)
 - Pointer, keyboard, scrolling, focus, shortcuts (`REQ-INPUT`)
@@ -30,7 +30,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 
 ### Out of scope
 
-Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, accessibility, hot reload, a bundled icon set, chart widgets.
+Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, accessibility, hot reload, a bundled icon set, chart widgets, a general async library.
 
 ## Requirements
 
@@ -43,6 +43,8 @@ Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, 
 | REQ-CORE-005 | No drawing when nothing changed | Should | v0.1 | Draft |
 | REQ-CORE-006 | One context type | Must | v0.1 | Draft |
 | REQ-CORE-007 | Re-entrant updates are queued | Must | v0.1 | Draft |
+| REQ-CORE-008 | Background tasks | Must | v0.2 | Draft |
+| REQ-CORE-009 | Timers | Should | v0.2 | Draft |
 | REQ-STYLE-001 | Tailwind-like style properties | Must | v0.1 | Draft |
 | REQ-STYLE-002 | Element tree macros | Must | v0.1 | Draft |
 | REQ-STYLE-003 | Flex layout | Must | v0.1 | Draft |
@@ -109,6 +111,7 @@ Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, 
 | REQ-FUT-006 | Hot reload | Could | later | Draft |
 | REQ-FUT-007 | Bundled icon set | Could | later | Draft |
 | REQ-FUT-008 | Chart widgets | Could | later | Draft |
+| REQ-FUT-009 | General async library | Could | later | Draft |
 
 ## Open questions
 

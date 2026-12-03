@@ -151,3 +151,47 @@
 ### Dependencies
 
 - REQ-CORE-004
+
+## REQ-CORE-008: Background tasks
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-008 |
+| Priority | Must |
+| Stage | v0.2 |
+| Status | Draft |
+
+### Description
+
+- Run a function with its data on a worker thread, and deliver the result to an entity as a message on the UI thread (ADR-0013)
+- Delivering a result wakes the frame loop
+
+### Acceptance criteria
+
+- [ ] Results computed on workers reach the entity's `update` on the UI thread in the order they were sent (unit test)
+- [ ] In `examples/fetch` the window stays responsive while heavy work runs
+
+### Dependencies
+
+- REQ-CORE-004
+
+## REQ-CORE-009: Timers
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-009 |
+| Priority | Should |
+| Stage | v0.2 |
+| Status | Draft |
+
+### Description
+
+- Deliver a message to an entity after a delay, or at a fixed interval
+
+### Acceptance criteria
+
+- [ ] With controllable time, a timer message arrives at the expected time (unit test)
+
+### Dependencies
+
+- REQ-CORE-004
