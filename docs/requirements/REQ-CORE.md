@@ -82,7 +82,7 @@
 
 ### Acceptance criteria
 
-- [ ] In `examples/counter`, clicking the `div` that acts as a button increments the count
+- [x] In `examples/counter`, clicking the `div` that acts as a button increments the count
 
 ### Dependencies
 

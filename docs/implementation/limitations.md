@@ -15,7 +15,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Styles and elements (REQ-STYLE-001, REQ-STYLE-002)
 
 - No margin (the layout engine has none yet) and no per-side padding beyond `p`, `px`, `py`
-- `hover` is stored but not applied until pointer input exists (REQ-STYLE-004)
 - Only `div`; text and image elements come with REQ-TEXT-003 and REQ-GFX-005
 - Colors are written as `cubeui::rgb(0xRRGGBB)`; named theme tokens come with REQ-STYLE-005
 

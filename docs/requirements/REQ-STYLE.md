@@ -38,7 +38,7 @@
 
 ### Acceptance criteria
 
-- [ ] The element tree of `examples/counter` is written only with these macros, and mistakes such as an unclosed body are compile errors
+- [x] The element tree of `examples/counter` is written only with these macros, and mistakes such as an unclosed body are compile errors
 
 ### Dependencies
 
@@ -81,7 +81,7 @@
 
 ### Acceptance criteria
 
-- [ ] In `examples/style`, hovering an element changes its color
+- [x] In `examples/style`, hovering an element changes its color
 
 ### Dependencies
 
