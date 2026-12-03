@@ -85,6 +85,7 @@ struct ColorTargetInfo
 }
 
 extern fn bool init(uint flags) @cname("SDL_Init");
+extern fn bool set_hint(ZString name, ZString value) @cname("SDL_SetHint");
 extern fn void quit() @cname("SDL_Quit");
 extern fn ZString get_error() @cname("SDL_GetError");
 extern fn void* create_window(ZString title, CInt w, CInt h, ulong flags) @cname("SDL_CreateWindow");
@@ -224,3 +225,16 @@ extern fn void* create_gpu_texture(void* device, TextureCreateInfo* info) @cname
 extern fn void release_gpu_texture(void* device, void* texture) @cname("SDL_ReleaseGPUTexture");
 extern fn void download_from_gpu_texture(void* pass, TextureRegion* source, TextureTransferInfo* destination) @cname("SDL_DownloadFromGPUTexture");
 extern fn bool wait_for_gpu_idle(void* device) @cname("SDL_WaitForGPUIdle");
+
+const ulong WINDOW_BORDERLESS = 0x10;
+const ulong WINDOW_ALWAYS_ON_TOP = 0x10000;
+const ulong WINDOW_TRANSPARENT = 0x40000000;
+const ZString PROP_WINDOW_COCOA_WINDOW_POINTER = "SDL.window.cocoa.window";
+
+struct Point { CInt x, y; }
+alias HitTestFn = fn CInt(void* window, Point* area, void* data);
+
+extern fn bool set_window_hit_test(void* window, HitTestFn callback, void* data) @cname("SDL_SetWindowHitTest");
+extern fn bool set_window_minimum_size(void* window, CInt w, CInt h) @cname("SDL_SetWindowMinimumSize");
+extern fn uint get_window_properties(void* window) @cname("SDL_GetWindowProperties");
+extern fn void* get_pointer_property(uint props, ZString name, void* default_value) @cname("SDL_GetPointerProperty");

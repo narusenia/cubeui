@@ -1,19 +1,38 @@
 // cubeui's Backend on SDL3: a window and its events; drawing goes through the Renderer.
 module cubeui_sdl3;
-import cubeui, cubeui_sdl3::sdl;
+import cubeui, cubeui_sdl3::sdl, cubeui_sdl3::cocoa;
+
+const float RESIZE_EDGE = 6; // logical pixels at the edge of a frameless window that resize it
 
 struct Window (Backend)
 {
 	void* window;
 	void* device;
 	Renderer renderer;
+	WindowOptions options;
+	WindowAreaFn area;
+	void* area_data;
 }
 
-fn Window*? open(Window* self, String title, int width, int height)
+fn Window*? open(Window* self, WindowOptions options)
 {
+	self.options = options;
+	// SDL's handlers only queue a quit event, which an idle wait never sees; let SIGINT / SIGTERM end the process
+	sdl::set_hint("SDL_NO_SIGNAL_HANDLERS", "1");
 	if (!sdl::init(sdl::INIT_VIDEO)) return failed("SDL_Init")~;
-	self.window = sdl::create_window(title.zstr_tcopy(), width, height, sdl::WINDOW_RESIZABLE | sdl::WINDOW_HIGH_PIXEL_DENSITY);
+	ulong flags = sdl::WINDOW_HIGH_PIXEL_DENSITY;
+	if (!options.fixed_size) flags |= sdl::WINDOW_RESIZABLE;
+	if (options.titlebar == NONE) flags |= sdl::WINDOW_BORDERLESS;
+	if (options.transparent) flags |= sdl::WINDOW_TRANSPARENT;
+	if (options.always_on_top) flags |= sdl::WINDOW_ALWAYS_ON_TOP;
+	self.window = sdl::create_window(options.title.zstr_tcopy(),
+		options.width ? options.width : 800, options.height ? options.height : 600, flags);
 	if (!self.window) return failed("SDL_CreateWindow")~;
+	if (options.min_width || options.min_height) sdl::set_window_minimum_size(self.window, options.min_width, options.min_height);
+	if (!sdl::set_window_hit_test(self.window, &hit_test, self)) return failed("SDL_SetWindowHitTest")~;
+	$if env::DARWIN:
+		if (options.titlebar == TRANSPARENT) cocoa::transparent_titlebar(self.nswindow());
+	$endif
 	self.device = sdl::create_gpu_device(sdl::SHADERFORMAT_MSL, false, null);
 	if (!self.device) return failed("SDL_CreateGPUDevice")~;
 	if (!sdl::claim_window_for_gpu_device(self.device, self.window)) return failed("SDL_ClaimWindowForGPUDevice")~;
@@ -39,6 +58,48 @@ fn bool Window.next_event(&self, Event* event, bool wait) @dynamic
 	if (!(wait ? sdl::wait_event(&e) : sdl::poll_event(&e))) return false;
 	*event = translate(&e);
 	return true;
+}
+
+fn void Window.set_window_area(&self, WindowAreaFn area, void* data) @dynamic
+{
+	self.area = area;
+	self.area_data = data;
+}
+
+fn void* Window.nswindow(&self) => sdl::get_pointer_property(sdl::get_window_properties(self.window), sdl::PROP_WINDOW_COCOA_WINDOW_POINTER, null);
+
+<* Resize handles at the edges of a frameless, resizable window, or NORMAL. *>
+fn WindowArea edge_area(float x, float y, float w, float h)
+{
+	bool left = x < RESIZE_EDGE;
+	bool right = x >= w - RESIZE_EDGE;
+	bool top = y < RESIZE_EDGE;
+	bool bottom = y >= h - RESIZE_EDGE;
+	if (top && left) return RESIZE_TOP_LEFT;
+	if (top && right) return RESIZE_TOP_RIGHT;
+	if (bottom && left) return RESIZE_BOTTOM_LEFT;
+	if (bottom && right) return RESIZE_BOTTOM_RIGHT;
+	if (top) return RESIZE_TOP;
+	if (bottom) return RESIZE_BOTTOM;
+	if (left) return RESIZE_LEFT;
+	if (right) return RESIZE_RIGHT;
+	return NORMAL;
+}
+
+// SDL asks this, while it handles events, what a point of the window does.
+fn CInt hit_test(void* sdl_window, Point* area, void* data) @private
+{
+	Window* self = data;
+	float x = area.x;
+	float y = area.y;
+	if (self.options.titlebar == NONE && !self.options.fixed_size)
+	{
+		float[<2>] size = self.size();
+		WindowArea edge = edge_area(x, y, size.x, size.y);
+		if (edge != NORMAL) return (CInt)edge.ordinal;
+	}
+	if (!self.area) return 0;
+	return (CInt)self.area(self.area_data, x, y).ordinal; // WindowArea follows SDL_HitTestResult's order
 }
 
 fn float[<2>] Window.size(&self) @dynamic
