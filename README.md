@@ -64,3 +64,7 @@ mise run test         # unit tests, then the boundary checks
 ```
 
 Agents and contributors start at [AGENTS.md](AGENTS.md).
+
+## License
+
+Dual-licensed under MIT ([LICENSE-MIT](LICENSE-MIT)) or Apache-2.0 ([LICENSE-APACHE](LICENSE-APACHE)).
