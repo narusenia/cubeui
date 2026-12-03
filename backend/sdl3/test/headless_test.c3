@@ -1,0 +1,81 @@
+module cubeui_sdl3 @test;
+import cubeui, cubeui::entity, cubeui_sdl3::reference, std::collections::list;
+
+struct Boxes { int unused; }
+fn void Boxes.render(&self, Cx* cx)
+{
+	cx.@div({ .bg = cubeui::rgb(0x1e1e2e), .p = 8, .gap = 8, .align = START })
+	{
+		cx.@div({ .w = 24, .h = 24, .bg = cubeui::rgb(0x89b4fa), .rounded = 6 }) {};
+		cx.@div({ .w = 24, .h = 24, .bg = cubeui::rgb(0x313244), .rounded = 4, .border = 2, .border_color = cubeui::rgb(0xf38ba8) }) {};
+		cx.@div({ .w = 24, .h = 24, .bg = cubeui::rgb(0xa6e3a1), .rounded = 12, .shadow = { .y = 3, .blur = 4, .color = { 0, 0, 0, 160 } } }) {};
+	};
+}
+
+fn void rounded_bordered_and_shadowed_boxes_match_reference()
+{
+	Headless target;
+	open_headless(&target, 104, 44, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Boxes}(&app.entities, {});
+	app.frame();
+	Element* root = app.root_tree();
+	@pool()
+	{
+		cubeui::layout(root, 104, 44, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		reference::check("boxes", pixels, target.width, target.height);
+	};
+}
+
+
+module cubeui_sdl3::reference;
+import std::io, std::os::env;
+
+// Images live in test/reference as binary PPM; CUBEUI_UPDATE_REFERENCE=1 rewrites them instead of comparing.
+const String REFERENCE_DIR = "test/reference/";
+const int TOLERANCE = 2; // per channel, for differences between GPUs
+
+fn void check(String name, char[] rgba, uint width, uint height)
+{
+	String path = REFERENCE_DIR.tconcat(name).tconcat(".ppm");
+	char[] actual = ppm(rgba, width, height);
+	if (env::tget_var("CUBEUI_UPDATE_REFERENCE") ?? "" == "1" || !file::exists(path))
+	{
+		file::save(path, actual)!!;
+		io::printfn("wrote %s", path);
+		return;
+	}
+	char[] expected = file::load_temp(path)!!;
+	test::eq(expected.len, actual.len);
+	int worst = 0;
+	foreach (i, b : expected)
+	{
+		int d = (int)b - (int)actual[i];
+		if (d < 0) d = -d;
+		if (d > worst) worst = d;
+	}
+	if (worst > TOLERANCE) file::save(path.tconcat(".actual.ppm"), actual)!!;
+	test::@check(worst <= TOLERANCE, "%s differs by %d (see %s.actual.ppm)", path, worst, path);
+}
+
+// Binary PPM (RGB); alpha is dropped because the targets are cleared opaque.
+fn char[] ppm(char[] rgba, uint width, uint height)
+{
+	DString out;
+	out.tinit();
+	out.appendf("P6\n%d %d\n255\n", width, height);
+	for (usz i = 0; i < rgba.len; i += 4)
+	{
+		out.append_char(rgba[i]);
+		out.append_char(rgba[i + 1]);
+		out.append_char(rgba[i + 2]);
+	}
+	return out.str_view();
+}
