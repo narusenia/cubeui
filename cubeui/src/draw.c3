@@ -10,10 +10,19 @@ struct Quad
 	float[4] params;       // corner radius, border width, shadow blur (0 = not a shadow), unused
 }
 
-<* Quads for the laid-out tree under `root`, back to front: each element's shadow, then the element. *>
-fn void draw_list(Element* root, List{Quad}* out)
+<*
+ Quads for the laid-out tree under `root`, back to front: each element's shadow, then the element.
+ `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors.
+*>
+fn void draw_list(Element* root, List{Quad}* out, Element* hovered = null)
 {
-	Style* s = &root.style;
+	Style style = root.style;
+	if (hovered && root.contains(hovered))
+	{
+		if (style.hover.bg.a) style.bg = style.hover.bg;
+		if (style.hover.border_color.a) style.border_color = style.hover.border_color;
+	}
+	Style* s = &style;
 	flex::Rect r = root.rect;
 	if (s.shadow.color.a)
 	{
@@ -32,7 +41,7 @@ fn void draw_list(Element* root, List{Quad}* out)
 			.params = { s.rounded, s.border, 0, 0 },
 		});
 	}
-	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out);
+	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered);
 }
 
 fn float[4] to_float(Color c) => { c.r / 255f, c.g / 255f, c.b / 255f, c.a / 255f };

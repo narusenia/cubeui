@@ -9,6 +9,9 @@ struct App
 	entity::Store entities;
 	List{Envelope} messages;
 	DynamicArenaAllocator message_arena;
+	Element* hovered;  // topmost element under the pointer, from the last layout
+	Element* pressed;  // clickable element the pointer went down on
+	float pointer_x, pointer_y;
 }
 
 // The one context type: what render and update get.
@@ -67,6 +70,7 @@ fn void App.frame(&self)
 		slot.arena.reset();
 		slot.dirty = false; // before render, so a notify during render asks for another frame
 		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena };
+		self.hovered = self.pressed = null; // they pointed into trees that are being rebuilt
 		slot.render(slot.value.ptr, &cx);
 		slot.tree = cx.root;
 	}
@@ -94,6 +98,9 @@ fn void App.run(&self, Backend backend)
 				case QUIT: return;
 				case RESIZE:
 				case REDRAW: redraw = true;
+				case POINTER_MOVE:
+				case POINTER_DOWN:
+				case POINTER_UP: if (self.pointer(event)) redraw = true;
 				default: break;
 			}
 			wait = false;
@@ -109,7 +116,8 @@ fn void App.run(&self, Backend backend)
 			{
 				float[<2>] size = backend.size();
 				layout(root, size.x, size.y, tmem);
-				draw_list(root, &quads);
+				self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
+				draw_list(root, &quads, self.hovered);
 			}
 			backend.draw(root ? root.style.bg : {}, quads.array_view());
 		};
