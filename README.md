@@ -71,6 +71,7 @@ mise run build        # build every member
 mise run fonts        # download the bundled font (also run by `mise run test`)
 mise run test         # unit tests, then the format, boundary, shader and release checks
 mise run test:examples  # run every example as its README says; each draws a frame and exits
+mise run bench        # binary size, start-up time, peak memory and frame time
 mise run fmt          # format the C3 sources
 ```
 

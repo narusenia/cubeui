@@ -141,7 +141,7 @@
 
 ### Acceptance criteria
 
-- [ ] `mise run bench` prints the numbers
+- [x] `mise run bench` prints the numbers
 
 ### Dependencies
 

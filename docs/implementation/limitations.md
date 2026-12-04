@@ -135,6 +135,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - `mise run test:examples` runs the command in each README with `CUBEUI_QUIT_AFTER_FIRST_FRAME=1`: it checks that the example builds, opens its window, draws a frame and exits with 0, not what the frame shows or how it reacts to input
 
+## Benchmarks (REQ-OPS-007)
+
+- `mise run bench` measures on the machine it runs on, macOS only (`stat -f`, `/usr/bin/time -l`), and is not run in CI
+- Start-up and memory are of `examples/style` in its debug build; the frame time is headless, so its GPU part includes reading the pixels back and no waiting for the display
+
 ## No performance targets (REQ-OPS-008)
 
 - Targets are set from v0.1 measurements in v0.4
