@@ -35,13 +35,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Styles and elements (REQ-STYLE-001, REQ-STYLE-002)
 
 - No margin (the layout engine has none yet) and no per-side padding beyond `p`, `px`, `py`
-- Only `div`; text and image elements come with REQ-TEXT-003 and REQ-GFX-005
+- Only `div` and `text`; image elements come with REQ-GFX-005
 - Colors are written as `cubeui::rgb(0xRRGGBB)`; named theme tokens come with REQ-STYLE-005
 
 ## Drawing (REQ-GFX-002, REQ-GFX-004)
 
-- Only quads (background, rounded corners, border, shadow); text and images come with REQ-TEXT-002 and REQ-GFX-005
-- No clipping, opacity or transforms yet
+- Quads (background, rounded corners, border, shadow) and glyphs; images come with REQ-GFX-005
+- Only scroll regions clip, to a rectangle; no opacity or transforms yet
 - Shadows fade with a smoothstep over the blur radius, not a true Gaussian
 - Shaders are generated for Metal only; SPIR-V and DXIL are added when the SDL3 backend has to run on Linux or Windows (it does not before the native backends, ADR-0006)
 - The window's root view is the first entity that has an element tree; the App names it with REQ-CORE-001
@@ -84,7 +84,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Frame statistics (REQ-DBG-003)
 
-- `App.stats` is read from code only; nothing shows it on screen yet
+- The layout overlay (F12, REQ-DBG-001) shows the statistics of the frame before; it needs a loaded font for them, and the key is fixed
 - `frame_time` includes the backend's draw call, which can wait for the display, so it is not the CPU time of the frame
 
 ## Messages (REQ-CORE-004)
