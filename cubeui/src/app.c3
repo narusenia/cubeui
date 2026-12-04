@@ -1,11 +1,17 @@
 module cubeui;
-import cubeui::entity, cubeui::message, std::core::mem::allocators, std::collections::list, std::time;
+import cubeui::entity, cubeui::message, cubeui::logging, std::core::mem::allocators, std::collections::list, std::time;
 
 <* Page size of each entity's element arena, in bytes. *>
 const sz ELEMENT_ARENA_PAGE = 4096;
 
 <* Page size of the arena that holds queued messages, in bytes. *>
 const sz MESSAGE_ARENA_PAGE = 4096;
+
+<*
+ Most messages delivered in one frame, those sent while delivering included. The rest are dropped, so entities that
+ keep sending each other messages cannot hang the app.
+*>
+const sz MAX_MESSAGES_PER_FRAME = 100_000;
 
 <*
  Whether the debugging tools (the layout overlay and `dump`) are compiled in: in safe builds (-O0, -O1), not in
@@ -42,6 +48,7 @@ struct App {
 	uint root_generation;
 	Theme theme; // LIGHT after init; replace it with set_theme
 	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY and OVERLAY_MODS
+	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
 }
 
 <* The one context type: what render and update get. *>
@@ -74,9 +81,20 @@ fn void App.free(&self) {
 	self.images.free(self.allocator);
 }
 
-<* Deliver queued messages in send order, including those sent while delivering. *>
+<* Deliver queued messages in send order, including those sent while delivering, up to MAX_MESSAGES_PER_FRAME. *>
 fn void App.deliver_messages(&self) {
 	for (sz i = 0; i < self.messages.len(); i++) {
+		if (i == MAX_MESSAGES_PER_FRAME) {
+			if (!self.warned_message_loop) {
+				logging::warn(
+					"dropped %d messages over %d in one frame; do entities keep sending each other messages?",
+					self.messages.len() - i,
+					MAX_MESSAGES_PER_FRAME
+				);
+				self.warned_message_loop = true;
+			}
+			break;
+		}
 		Envelope e = self.messages[i]; // a copy: delivering may grow the list
 		entity::Slot*? slot = self.entities.slot(e.index, e.generation, e.type);
 		if (catch slot) continue; // the entity was released after the send
