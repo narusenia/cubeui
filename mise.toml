@@ -10,9 +10,17 @@ description = "Build every workspace member"
 run = "c3ro -q build"
 
 [tasks.test]
-description = "Run the unit tests of every member, then the boundary checks"
+description = "Run the unit tests of every member, then the format, boundary and shader checks"
 depends = ["fonts"]
-run = ["c3ro -q test", "mise run check:deps", "mise run check:shaders"]
+run = ["c3ro -q test", "mise run check:fmt", "mise run check:deps", "mise run check:shaders"]
+
+[tasks.fmt]
+description = "Format the C3 sources of every member with c3fmt, as set in c3ro.json"
+run = "c3ro -q fmt --workspace"
+
+[tasks."check:fmt"]
+description = "Every C3 source is formatted"
+run = "c3ro -q fmt --workspace --check"
 
 [tasks.fonts]
 shell = "bash -c"
