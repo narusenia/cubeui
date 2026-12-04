@@ -1,0 +1,28 @@
+name: Release
+
+# Publishing a GitHub Release attaches the libraries for plain c3c to it. Run by hand, it only keeps them as an
+# artifact of the run.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  libraries:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || 'dev' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: mise run package:release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cubeui-libraries
+          path: dist/cubeui-*.zip
+      - if: github.event_name == 'release'
+        run: gh release upload "$RELEASE_TAG" dist/cubeui-*.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
