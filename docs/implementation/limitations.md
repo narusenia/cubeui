@@ -91,6 +91,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - The layout overlay (Cmd+Option+I, REQ-DBG-001) shows the statistics of the frame before; it needs a loaded font for them, and the key is fixed
 - `frame_time` includes the backend's draw call, which can wait for the display, so it is not the CPU time of the frame
 
+## Debugging tools in release builds (REQ-DBG-008)
+
+- The layout overlay and `dump` exist only in safe builds (`-O0`, `-O1`); a release build (`-O2` and up) has neither, and there is no switch to keep them
+- `App.stats` is still counted in release builds; it costs a clock read per frame
+
 ## Messages (REQ-CORE-004)
 
 - A message to an entity released after the send is dropped silently

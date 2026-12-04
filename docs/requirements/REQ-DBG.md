@@ -163,7 +163,7 @@
 
 ### Acceptance criteria
 
-- [ ] The release binary contains no debug symbols of these features (checked with `nm` or similar)
+- [x] The release binary contains no debug symbols of these features (checked with `nm` or similar: `mise run check:release`)
 
 ### Dependencies
 
