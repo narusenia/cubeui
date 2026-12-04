@@ -38,9 +38,10 @@ fn Line[] Font.wrap(&self, String s, float size, float max_width, Allocator allo
 			}
 
 			if (p > start && can_break(prev, c)) brk = p;
-			if (!is_space(c) && prefix[p + n] - prefix[start] > max_width && brk > start) {
-				lines.push(line(s, prefix, start, brk));
-				start = brk;
+			if (!is_space(c) && prefix[p + n] - prefix[start] > max_width && p > start) {
+				sz at = brk > start ? brk : p; // a word longer than the line breaks between characters
+				lines.push(line(s, prefix, start, at));
+				start = at;
 				brk = -1;
 			}
 

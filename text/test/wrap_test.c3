@@ -30,10 +30,18 @@ fn void latin_breaks_after_spaces_and_drops_them() {
 	};
 }
 
-fn void a_long_word_overflows_instead_of_splitting() {
+fn void a_word_longer_than_the_line_breaks_between_characters() {
 	@with_font(; Font* f) {
-		String[] l = wrap(f, "supercalifragilistic word", 30);
-		test::@check(l.len == 2 && l[0] == "supercalifragilistic", "%s", l);
+		float w = f.width("abcd", 16);
+		String[] l = wrap(f, "abcdefghij kl", w + 1);
+		test::@check(l.len >= 3 && l[0] == "abcd", "%s", l);
+		foreach (line : f.wrap("abcdefghij kl", 16, w + 1, tmem)) test::@check(line.width <= w + 1);
+	};
+}
+
+fn void every_line_keeps_at_least_one_character() {
+	@with_font(; Font* f) {
+		test::@check(wrap(f, "abc", 0).len == 3);
 	};
 }
 
