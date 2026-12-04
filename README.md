@@ -64,6 +64,19 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 
 The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler and network access.
 
+## Using cubeui in another project
+
+Add the SDL3 backend as a c3ro git dependency; cubeui, flex and text come from the same commit, and SDL3 and HarfBuzz are built with the recipes in this repository:
+
+```sh
+c3ro new myapp && cd myapp
+c3ro add "github:NaruseNia/cubeui#<commit>" --name cubeui_sdl3   # a tag (@v0.1.0) once releases exist
+```
+
+Then write `src/main.c3` as in `examples/hello/` and put a font where it loads one. The first build needs `cmake`, a C compiler and network access, as above.
+
+Without c3ro, `c3ro package` at the root writes `dist/flex`, `text`, `cubeui` and `cubeui_sdl3` as `.c3l` files for c3c; SDL3 and HarfBuzz are not in them and must be built separately.
+
 ## Development
 
 ```sh
@@ -76,7 +89,7 @@ mise run bench        # binary size, start-up time, peak memory and frame time
 mise run fmt          # format the C3 sources
 ```
 
-cubeui logs through `std::core::log` under the categories `text` and `sdl3`. Set `CUBEUI_LOG` to `verbose`, `debug`, `info`, `warn` (the default) or `error`:
+cubeui logs through `std::core::log` under the categories `cubeui`, `text` and `sdl3`. Set `CUBEUI_LOG` to `verbose`, `debug`, `info`, `warn` (the default) or `error`:
 
 ```sh
 CUBEUI_LOG=info c3ro run counter   # window, GPU driver and font loading
