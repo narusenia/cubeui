@@ -20,10 +20,16 @@ struct Style
 	float grow;
 }
 
+<* Content size of a leaf, such as text, given the width available to it. *>
+struct Size { float w, h; }
+alias MeasureFn = fn Size(void* data, float max_width);
+
 struct Node
 {
 	Style style;
-	uint[] children; // indexes into the same node array
+	uint[] children;   // indexes into the same node array
+	MeasureFn measure; // leaves only; null = no content of its own
+	void* data;        // passed to `measure`
 }
 
 struct Rect { float x, y, w, h; }
@@ -35,19 +41,28 @@ struct Rect { float x, y, w, h; }
 *>
 fn void compute(Node[] nodes, uint root, float width, float height, Rect[] out)
 {
-	measure(nodes, root, out);
+	measure(nodes, root, width, out);
 	place(nodes, root, { 0, 0, width, height }, out);
 }
 
-// Bottom-up: content size of each node into out[i].w / out[i].h.
-fn void measure(Node[] nodes, uint i, Rect[] out) @private
+// Bottom-up: content size of each node into out[i].w / out[i].h. `available` is the width the
+// parent offers, which leaves that measure themselves (text) wrap to.
+// shortcut: every child of a row is offered the whole row, so wrapped text in a row can overflow; split the width when flex shrink arrives
+fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private
 {
 	Style* s = &nodes[i].style;
+	float inner = (s.width > 0 ? s.width : available) - s.padding.left - s.padding.right;
 	float main_sum = 0;
 	float cross_max = 0;
+	if (nodes[i].measure)
+	{
+		Size content = nodes[i].measure(nodes[i].data, inner);
+		main_sum = s.direction == ROW ? content.w : content.h;
+		cross_max = s.direction == ROW ? content.h : content.w;
+	}
 	foreach (c : nodes[i].children)
 	{
-		measure(nodes, c, out);
+		measure(nodes, c, inner, out);
 		main_sum += main_of(s.direction, out[c]);
 		cross_max = math::max(cross_max, cross_of(s.direction, out[c]));
 	}

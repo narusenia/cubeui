@@ -81,3 +81,30 @@ fn void nested_size_comes_from_content()
 	@expect(out[2], 3, 2, 10, 5);
 	@expect(out[3], 3, 7, 6, 5);
 }
+
+fn void measured_leaf_wraps_to_the_width_it_is_offered()
+{
+	float total = 150;
+	Node[3] n = {
+		{ .style = { .align = START }, .children = { 1 } },
+		{ .style = { .direction = COLUMN, .width = 100, .padding = { 5, 5, 5, 5 } }, .children = { 2 } },
+		{ .measure = &fake::words, .data = &total },
+	};
+	Rect[3] out;
+	flex::compute(&n, 0, 300, 300, &out);
+	@expect(out[2], 5, 5, 90, 20); // 90 px of words per line, two lines
+	n[1].style.width = 0;
+	flex::compute(&n, 0, 300, 300, &out);
+	@expect(out[2], 5, 5, 150, 10); // offered the whole box: one line
+}
+
+module flex_test::fake;
+import flex, std::math;
+
+// Words of 10 x 10 px, `*data` px of them in total.
+fn Size words(void* data, float max_width)
+{
+	float total = *(float*)data;
+	float per_line = math::max(10.0f, math::floor(max_width / 10) * 10);
+	return { math::min(total, per_line), math::ceil(total / per_line) * 10 };
+}
