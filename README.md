@@ -49,7 +49,8 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 
 | Member | Content |
 |---|---|
-| `cubeui/` | The core: App, entities, element tree, styles, input, animation, debugging |
+| `cubeui/` | The library applications add: the core and the platform's default backend, with `cubeui::open_window` |
+| `core/` | The core (`cubeui_core`): App, entities, element tree, styles, input, animation, debugging |
 | `flex/` | The flex layout engine; does not import cubeui, so it can be split out |
 | `text/` | Fonts, shaping and the glyph atlas; does not import cubeui, so it can be split out |
 | `backend/sdl3/` | The SDL3 backend (window, events, GPU); native backends will sit next to it |
@@ -66,16 +67,16 @@ The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`)
 
 ## Using cubeui in another project
 
-Add the SDL3 backend as a c3ro git dependency; cubeui, flex and text come from the same commit, and SDL3 and HarfBuzz are built with the recipes in this repository:
+Add cubeui as a c3ro git dependency. The core, flex, text and the default backend come from the same commit, and SDL3 and HarfBuzz are built with the recipes in this repository:
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:NaruseNia/cubeui#<commit>" --name cubeui_sdl3   # a tag (@v0.1.0) once releases exist
+c3ro add "github:NaruseNia/cubeui#<commit>"   # a tag (@v0.1.0) once releases exist
 ```
 
-Then write `src/main.c3` as in `examples/hello/` and put a font where it loads one. The first build needs `cmake`, a C compiler and network access, as above.
+Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `Window window;`, `cubeui::open_window(&window, { ... })`) and put a font where it loads one. The first build needs `cmake`, a C compiler and network access, as above.
 
-Without c3ro, `c3ro package` at the root writes `dist/flex`, `text`, `cubeui` and `cubeui_sdl3` as `.c3l` files for c3c; SDL3 and HarfBuzz are not in them and must be built separately.
+Without c3ro, `c3ro package` at the root writes `dist/flex`, `text`, `cubeui_core`, `cubeui_sdl3` and `cubeui` as `.c3l` files for c3c; SDL3 and HarfBuzz are not in them and must be built separately.
 
 ## Development
 
