@@ -158,7 +158,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Use from other projects (REQ-OPS-005)
 
 - The `cubeui` library picks SDL3 as the backend on every OS; it chooses per target when native backends exist
-- Checked with a scaffold that adds `github:NaruseNia/cubeui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; there is no release tag yet, so users name a commit
+- Checked with a scaffold that adds `github:NaruseNia/cubeui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
 - `core/project.json` passes `-mmacosx-version-min=12.0` to the C compiler for stb_image, to match SDL3 and HarfBuzz; it is macOS-only and has to move per target when Linux and Windows builds start
 - The `.c3l` files from `c3ro package` do not include SDL3 and HarfBuzz
 

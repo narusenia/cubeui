@@ -8,7 +8,7 @@ A GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of [gp
 - **Light and fast**: a small binary, few dependencies, GPU drawing
 - **Cross-platform**: macOS first, then Linux and Windows with native backends
 
-Status: early. Windows open on macOS through SDL3 and draw boxes and text; input covers pointer hover and clicks. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
+Status: v0.1.0 ([release notes](https://github.com/NaruseNia/cubeui/releases/tag/v0.1.0)), macOS only, through SDL3: windows (framed, frameless, transparent title bar), styled boxes, Latin and Japanese text, PNG images, scrolling, pointer and keyboard input, nested views, and debugging overlays. Text input comes in v0.2. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
 
 ## The shape of the API
 
@@ -71,7 +71,7 @@ Add cubeui as a c3ro git dependency (c3ro 0.5.0 or later). The core, flex, text 
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:NaruseNia/cubeui#<commit>"   # a tag (@v0.1.0) once releases exist
+c3ro add "github:NaruseNia/cubeui@v0.1.0"
 ```
 
 Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `Window window;`, `cubeui::open_window(&window, { ... })`) and put a font where it loads one. The first build needs `cmake`, a C compiler and network access, as above.
@@ -79,7 +79,7 @@ Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `Window wind
 To choose the backend yourself, add it by name instead of `cubeui`; the core comes with it, and the code names the backend:
 
 ```sh
-c3ro add "github:NaruseNia/cubeui#<commit>" --name cubeui_sdl3
+c3ro add "github:NaruseNia/cubeui@v0.1.0" --name cubeui_sdl3
 ```
 
 ```c3
