@@ -109,6 +109,7 @@ Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, 
 | REQ-OPS-006 | API documentation and standalone examples | Must | v0.1 | Draft |
 | REQ-OPS-007 | Benchmarks | Should | v0.1 | Draft |
 | REQ-OPS-008 | Performance targets | Should | v0.4 | Draft |
+| REQ-OPS-009 | Libraries for plain c3c in releases | Should | v0.2 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library | Could | later | Draft |

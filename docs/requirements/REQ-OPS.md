@@ -167,3 +167,27 @@
 ### Dependencies
 
 - REQ-OPS-007
+
+## REQ-OPS-009: Libraries for plain c3c in releases
+
+| Item | Value |
+|------|-------|
+| ID | REQ-OPS-009 |
+| Priority | Should |
+| Stage | v0.2 |
+| Status | Draft |
+
+### Description
+
+- Publishing a GitHub Release attaches `cubeui-<tag>-<target>.zip`, whose `lib/` holds every library as `<name>.c3l`, so a project without c3ro builds with c3c alone (`.github/workflows/release.yml`, `mise run package:release`)
+- The cubeui libraries come from `c3ro package`; SDL3 and HarfBuzz are the recipe-built libraries, with their static libraries inside
+- c3c finds a library by its file name and does not load the libraries a library depends on, so the files carry no version and an app lists all of them
+
+### Acceptance criteria
+
+- [ ] In CI, `examples/hello` builds with c3c alone against the zip's libraries and draws a frame
+- [ ] The v0.2.0 release has the zip attached
+
+### Dependencies
+
+- REQ-OPS-004, REQ-OPS-005

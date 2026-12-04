@@ -91,7 +91,16 @@ if (catch cubeui_sdl3::open(&window, { .title = "app" })) return 1;
 
 `App.run` takes any backend, so the rest of the application is the same. SDL3 is the only backend until the native ones arrive (v0.4 to v0.6).
 
-Without c3ro, `c3ro package` at the root writes `dist/flex`, `text`, `cubeui_core`, `cubeui_sdl3` and `cubeui` as `.c3l` files for c3c; SDL3 and HarfBuzz are not in them and must be built separately.
+Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/cubeui/releases) (from v0.2.0). Its `lib/` holds every library as a `.c3l` for c3c, SDL3 and HarfBuzz built in. c3c does not load the libraries a library depends on, so list all of them:
+
+```json
+{
+  "dependency-search-paths": [ "lib" ],
+  "dependencies": [ "cubeui", "cubeui_core", "cubeui_sdl3", "flex", "text", "harfbuzz", "sdl3" ]
+}
+```
+
+`mise run package:release` writes the same zip from a checkout.
 
 ## Development
 
