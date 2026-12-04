@@ -8,6 +8,7 @@ fn void loads_and_scales_metrics() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
+
 	test::eq(f.units_per_em, 1000);
 	Metrics m = f.metrics(16);
 	// Noto Sans JP: hhea ascender 1160, descender -288 font units
@@ -21,6 +22,7 @@ fn void kerning_makes_av_narrower_than_its_letters() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
+
 	test::@check(f.width("AV", 100) < f.width("A", 100) + f.width("V", 100));
 }
 
@@ -28,6 +30,7 @@ fn void japanese_shapes_without_missing_glyphs() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
+
 	@pool() {
 		Glyph[] g = f.shape("日本語のテキスト", 16, tmem);
 		test::@check(g.len == 8);
@@ -51,9 +54,11 @@ fn void heavier_weights_have_more_ink() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
+
 	@pool() {
 		uint id = f.shape("I", 32, tmem)[0].id;
 		uint regular = ink(&f, id);
+
 		f.set_weight(900);
 		test::@check(ink(&f, id) > regular * 3 / 2);
 	};

@@ -10,12 +10,14 @@ fn void a_glyph_is_rasterized_once_and_reused() {
 	Atlas a;
 	a.init(mem);
 	defer a.free();
+
 	@pool() {
 		uint id = f.shape("あ", 16, tmem)[0].id;
 		AtlasGlyph first = a.get(&f, id, 16)!!;
 		AtlasGlyph again = a.get(&f, id, 16)!!;
 		test::@check(a.rasterized == 1, "%s", a.rasterized);
 		test::@check(first.x == again.x && first.y == again.y && first.width == again.width);
+
 		a.get(&f, id, 24)!!;
 		test::@check(a.rasterized == 2, "%s", a.rasterized); // another size is another bitmap
 	};
@@ -28,12 +30,14 @@ fn void glyphs_do_not_overlap_and_have_ink() {
 	Atlas a;
 	a.init(mem);
 	defer a.free();
+
 	@pool() {
 		Glyph[] g = f.shape("Ig", 32, tmem);
 		AtlasGlyph i = a.get(&f, g[0].id, 32)!!;
 		AtlasGlyph j = a.get(&f, g[1].id, 32)!!;
 		test::@check(j.x >= i.x + i.width);
 		test::@check(i.top > 20 && j.top - (int)j.height < 0, "g descends below the baseline");
+
 		// the stem of I is solid in its middle row, and the padding ring is empty
 		uint mid = i.y + i.height / 2;
 		bool solid;
@@ -50,6 +54,7 @@ fn void spaces_take_no_room() {
 	Atlas a;
 	a.init(mem);
 	defer a.free();
+
 	@pool() {
 		AtlasGlyph s = a.get(&f, f.shape(" ", 16, tmem)[0].id, 16)!!;
 		test::@check(s.width == 0, "%s", s.width);
@@ -64,6 +69,7 @@ fn void a_full_atlas_fails() {
 	Atlas a;
 	a.init(mem, 16, 16);
 	defer a.free();
+
 	@pool() {
 		test::eq(@catch(a.get(&f, f.shape("あ", 64, tmem)[0].id, 64)), text::ATLAS_FULL);
 	};

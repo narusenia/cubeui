@@ -2,8 +2,12 @@
 module text;
 import text::hb, std::io, std::math;
 
+// c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
+<* The file has no glyphs, so it is not a font HarfBuzz can use. *>
 excuse FONT_INVALID;
+// c3fmt on
 
+<* A font face with the HarfBuzz objects that shape and draw it. *>
 struct Font {
 	char[] data; // the font file; HarfBuzz reads it in place
 	void* blob;
@@ -13,25 +17,32 @@ struct Font {
 	float units_per_em;
 }
 
+<* Vertical metrics in pixels. The descender is negative, as in the font. *>
 struct Metrics {
 	float ascender, descender, line_gap;
-} // descender is negative, as in the font
+}
 
+<* One shaped glyph. Advance and offsets are in pixels. *>
 struct Glyph {
 	uint id; // glyph index in the font; 0 is the missing glyph
 	uint cluster; // byte offset of the text it came from
 	float advance, x_offset, y_offset;
 }
 
-<* Load face `index` of the font file at `path`. *>
+<*
+ Load face `index` of the font file at `path`. The file is read into memory from `allocator`; release it with
+ `free` and the same allocator.
+*>
 fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0) {
 	self.data = file::load(allocator, path)!;
+
 	self.blob = hb::blob_create(self.data.ptr, (uint)self.data.len, hb::MEMORY_MODE_READONLY, null, null);
 	self.face = hb::face_create(self.blob, index);
 	if (hb::face_get_glyph_count(self.face) == 0) {
 		self.free(allocator);
 		return FONT_INVALID~;
 	}
+
 	self.font = hb::font_create(self.face);
 	self.draw_funcs = new_draw_funcs();
 	self.set_weight(400);
@@ -45,6 +56,7 @@ fn void Font.set_weight(&self, float weight) {
 	hb::font_set_variations(self.font, &v, 1);
 }
 
+<* Destroy the HarfBuzz objects and release the file data, with the allocator given to `load`. *>
 fn void Font.free(&self, Allocator allocator) {
 	if (self.draw_funcs) hb::draw_funcs_destroy(self.draw_funcs);
 	if (self.font) hb::font_destroy(self.font);
@@ -54,6 +66,7 @@ fn void Font.free(&self, Allocator allocator) {
 	*self = { };
 }
 
+<* Vertical metrics at `size` pixels. *>
 fn Metrics Font.metrics(&self, float size) {
 	FontExtents e;
 	hb::font_get_h_extents(self.font, &e);
@@ -61,13 +74,15 @@ fn Metrics Font.metrics(&self, float size) {
 	return { e.ascender * k, e.descender * k, e.line_gap * k };
 }
 
-<* Shape `s` at `size` pixels into glyphs, in visual order. *>
+<* Shape `s` at `size` pixels into glyphs, in visual order. The array is allocated from `allocator`. *>
 fn Glyph[] Font.shape(&self, String s, float size, Allocator allocator) {
 	void* buffer = hb::buffer_create();
 	defer hb::buffer_destroy(buffer);
+
 	hb::buffer_add_utf8(buffer, s.ptr, (CInt)s.len, 0, (CInt)s.len);
 	hb::buffer_guess_segment_properties(buffer);
 	hb::shape(self.font, buffer, null, 0);
+
 	uint count;
 	GlyphInfo* infos = hb::buffer_get_glyph_infos(buffer, &count);
 	GlyphPosition* positions = hb::buffer_get_glyph_positions(buffer, &count);
@@ -101,11 +116,15 @@ struct Bitmap {
 	int left, top;
 }
 
-<* Rasterize glyph `id` at `size` pixels. Glyphs without an outline, such as spaces, give an empty bitmap. *>
+<*
+ Rasterize glyph `id` at `size` pixels into pixels allocated from `allocator`. Glyphs without an outline, such as
+ spaces, give an empty bitmap with no pixels.
+*>
 fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
 	GlyphExtents e;
 	hb::font_get_glyph_extents(self.font, id, &e);
 	if (e.width == 0 || e.height == 0) return { };
+
 	float k = size / self.units_per_em;
 	// one pixel of padding on each side keeps antialiased edges and the rasterizer's spill inside
 	int x0 = (int)math::floor(e.x_bearing * k) - 1;
@@ -114,6 +133,7 @@ fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
 	int bottom = (int)math::floor((float)(e.y_bearing + e.height) * k) - 1;
 	Bitmap b = { .width = (uint)(x1 - x0), .height = (uint)(top - bottom), .left = x0, .top = top };
 	b.pixels = alloc::new_array(allocator, char, (sz)b.width * b.height);
+
 	@pool() {
 		GlyphDraw d = { .k = k, .dx = (float)-x0, .dy = (float)top };
 		d.raster.init(tmem, b.width, b.height);
@@ -123,6 +143,7 @@ fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
 	return b;
 }
 
+<* Release the pixels, with the allocator given to `Font.rasterize`. *>
 fn void Bitmap.free(&self, Allocator allocator) => alloc::free(allocator, self.pixels.ptr);
 
 struct GlyphDraw @private {

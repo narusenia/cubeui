@@ -8,6 +8,7 @@ macro char[] square(float x0, float y0, float x1, float y1, uint size) {
 	r.line_to(x1, y0);
 	r.line_to(x1, y1);
 	r.line_to(x0, y1);
+
 	char[] out = mem::temp_array(char, (sz)size * size);
 	r.fill(out);
 	return out;
@@ -42,8 +43,10 @@ fn void curves_stay_inside_their_control_box() {
 		r.init(tmem, 8, 8);
 		r.move_to(1, 7);
 		r.quadratic_to(4, -5, 7, 7); // peaks at y = 1
+
 		char[] out = mem::temp_array(char, 64);
 		r.fill(out);
+
 		test::@check(out[0 * 8 + 4] == 0, "above the peak %d", out[4]);
 		test::@check(out[5 * 8 + 4] == 255);
 	};

@@ -2,7 +2,10 @@
 module text;
 import std::collections::map, std::math;
 
+// c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
+<* The atlas has no room left for a glyph. *>
 excuse ATLAS_FULL;
+// c3fmt on
 
 <* Where a glyph sits in the atlas, and where to place it relative to the pen (see Bitmap). *>
 struct AtlasGlyph {
@@ -10,6 +13,7 @@ struct AtlasGlyph {
 	int left, top;
 }
 
+<* A coverage texture with glyphs packed on shelves, and where each glyph sits in it. *>
 struct Atlas {
 	Allocator allocator;
 	char[] pixels; // width * height coverage bytes, row by row
@@ -20,14 +24,17 @@ struct Atlas {
 	bool dirty; // pixels changed since the renderer last uploaded them
 }
 
-const uint GAP = 1; // empty pixels between glyphs so linear sampling never reads a neighbour
+<* Empty pixels between glyphs, so linear sampling never reads a neighbour. *>
+const uint GAP = 1;
 
+<* Start an empty `width` x `height` atlas whose memory comes from `allocator`; release it with `free`. *>
 fn void Atlas.init(&self, Allocator allocator, uint width = 1024, uint height = 1024) {
 	*self = { .allocator = allocator, .width = width, .height = height };
 	self.pixels = alloc::new_array(allocator, char, (sz)width * height);
 	self.glyphs.init(allocator);
 }
 
+<* Release the pixels and the glyph table. *>
 fn void Atlas.free(&self) {
 	self.glyphs.free();
 	alloc::free(self.allocator, self.pixels.ptr);
@@ -41,6 +48,7 @@ fn void Atlas.free(&self) {
 fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size) {
 	ulong key = (ulong)id << 32 | (ulong)(size * 64); // sizes differ from 1/64 px up
 	if (try g = self.glyphs.get(key)) return g;
+
 	AtlasGlyph g;
 	@pool() {
 		Bitmap b = font.rasterize(id, size, tmem);
@@ -53,17 +61,20 @@ fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size) {
 				self.shelf_height = 0;
 			}
 			if (b.width > self.width || self.shelf_y + b.height > self.height) return ATLAS_FULL~;
+
 			g.x = self.shelf_x;
 			g.y = self.shelf_y;
 			for (uint row = 0; row < b.height; row++) {
 				sz at = (sz)(g.y + row) * self.width + g.x;
 				self.pixels[at:b.width] = b.pixels[(sz)row * b.width:b.width];
 			}
+
 			self.shelf_x += b.width + GAP;
 			self.shelf_height = math::max(self.shelf_height, b.height);
 			self.dirty = true;
 		}
 	};
+
 	self.glyphs.set(key, g);
 	return g;
 }

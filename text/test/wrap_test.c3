@@ -15,6 +15,7 @@ macro void @with_font(; @body(Font* f)) {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
+
 	@pool() {
 		@body(&f);
 	};
@@ -47,6 +48,7 @@ fn void closing_punctuation_and_small_kana_never_start_a_line() {
 	@with_font(; Font* f) {
 		String[] l = wrap(f, "あいう。えお", 16 * 3 + 1);
 		test::@check(l[0] == "あい" && l[1] == "う。え" && l[2] == "お", "%s", l);
+
 		l = wrap(f, "あいっえお", 16 * 2 + 1);
 		test::@check(l[0] == "あ" && l[1] == "いっ", "%s", l);
 	};

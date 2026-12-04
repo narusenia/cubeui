@@ -9,19 +9,25 @@ struct Line {
 	float width;
 }
 
-<* Break `s` into lines no wider than `max_width` pixels where the text allows; '\n' always breaks. *>
+<*
+ Break `s`, set at `size` pixels, into lines no wider than `max_width` pixels where the text allows; '\n' always
+ breaks. The returned array is allocated from `allocator`.
+*>
 fn Line[] Font.wrap(&self, String s, float size, float max_width, Allocator allocator) {
 	List{Line} lines;
 	lines.init(allocator);
+
 	@pool() {
 		float[] prefix = self.prefix_widths(s, size);
 		sz start = 0;
 		sz brk = -1; // latest place a line may break, as a byte offset
 		Char32 prev = 0;
+
 		for (sz p = 0; p < s.len;) {
 			sz n = s.len - p;
 			Char32 c = conv::utf8_to_char32(&s[p], &n) ?? 0xFFFD;
 			if (n < 1) n = 1;
+
 			if (c == '\n') {
 				lines.push(line(s, prefix, start, p));
 				start = p + n;
@@ -30,21 +36,27 @@ fn Line[] Font.wrap(&self, String s, float size, float max_width, Allocator allo
 				p += n;
 				continue;
 			}
+
 			if (p > start && can_break(prev, c)) brk = p;
 			if (!is_space(c) && prefix[p + n] - prefix[start] > max_width && brk > start) {
 				lines.push(line(s, prefix, start, brk));
 				start = brk;
 				brk = -1;
 			}
+
 			prev = c;
 			p += n;
 		}
 		lines.push(line(s, prefix, start, s.len));
 	};
+
 	return lines.array_view();
 }
 
-// prefix[i] = width of bytes [0, i); a cluster's advance counts at its first byte.
+<*
+ Running widths of `s` at `size` pixels: prefix[i] is the width of bytes [0, i), and a cluster's advance counts at
+ its first byte. The array comes from the temp allocator, so call this inside `@pool`.
+*>
 fn float[] Font.prefix_widths(&self, String s, float size) {
 	float[] prefix = mem::temp_array(float, s.len + 1);
 	foreach (g : self.shape(s, size, tmem)) prefix[g.cluster + 1] += g.advance;
