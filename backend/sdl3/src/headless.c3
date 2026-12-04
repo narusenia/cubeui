@@ -2,6 +2,7 @@
 module cubeui_sdl3;
 import cubeui, text, cubeui_sdl3::sdl;
 
+<* An offscreen RGBA texture and a buffer to read it back through, with the renderer that draws into it. *>
 struct Headless {
 	void* device;
 	void* texture;
@@ -13,10 +14,12 @@ struct Headless {
 
 <* A `width` x `height` logical-pixel target at `scale` physical pixels per logical pixel. *>
 fn Headless*? open_headless(Headless* self, uint width, uint height, float scale = 1) {
-	if (!sdl::init(sdl::INIT_VIDEO)) return failed("SDL_Init")~; // SDL creates GPU devices only with video initialized
+	// SDL creates GPU devices only with video initialized
+	if (!sdl::init(sdl::INIT_VIDEO)) return failed("SDL_Init")~;
 	self.scale = scale;
 	self.width = (uint)(width * scale);
 	self.height = (uint)(height * scale);
+
 	self.device = sdl::create_gpu_device(sdl::SHADERFORMAT_MSL, false, null);
 	if (!self.device) return failed("SDL_CreateGPUDevice")~;
 	self.texture = sdl::create_gpu_texture(
@@ -43,6 +46,7 @@ fn Headless*? open_headless(Headless* self, uint width, uint height, float scale
 	return self;
 }
 
+<* Release the renderer, the texture, the buffer, the device and SDL; does nothing when no device was created. *>
 fn void Headless.close(&self) {
 	if (!self.device) return;
 	self.renderer.free();
@@ -52,10 +56,14 @@ fn void Headless.close(&self) {
 	sdl::quit();
 }
 
-<* Draw and return the RGBA pixels, row by row from the top. *>
+<*
+ Draw and return the RGBA pixels, row by row from the top. The pixels are allocated with `allocator`; the caller
+ frees them.
+*>
 fn char[]? Headless.render(&self, Color clear, Quad[] quads, Allocator allocator, text::Atlas* glyphs = null) {
 	void* cmd = sdl::acquire_gpu_command_buffer(self.device);
 	if (!cmd) return failed("SDL_AcquireGPUCommandBuffer")~;
+
 	float[<2>] size = { self.width / self.scale, self.height / self.scale };
 	self.renderer.draw(cmd, self.texture, clear, quads, size, self.scale, glyphs);
 	void* copy = sdl::begin_gpu_copy_pass(cmd);
@@ -67,6 +75,7 @@ fn char[]? Headless.render(&self, Color clear, Quad[] quads, Allocator allocator
 	sdl::end_gpu_copy_pass(copy);
 	if (!sdl::submit_gpu_command_buffer(cmd)) return failed("SDL_SubmitGPUCommandBuffer")~;
 	sdl::wait_for_gpu_idle(self.device);
+
 	char* mapped = sdl::map_gpu_transfer_buffer(self.device, self.download, false);
 	if (!mapped) return failed("SDL_MapGPUTransferBuffer")~;
 	char[] pixels = alloc::clone_slice(allocator, mapped[:self.width * self.height * 4]);

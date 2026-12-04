@@ -1,8 +1,10 @@
 // The macOS title bar: transparent, with the content under it, and the traffic lights where the app wants them.
 module cubeui_sdl3::cocoa @feat(DARWIN);
 
-
+<* AppKit's NSWindowStyleMaskFullSizeContentView: the content view extends under the title bar. *>
 const ulong STYLE_FULL_SIZE_CONTENT_VIEW = 1 << 15;
+
+<* AppKit's NSWindowTitleHidden. *>
 const long TITLE_HIDDEN = 1;
 
 extern fn void* sel_register_name(ZString name) @cname("sel_registerName");
@@ -22,10 +24,12 @@ alias SendRect = fn void(void* obj, void* sel, NSRect arg);
 struct NSPoint {
 	double x, y;
 }
+
 struct NSRect {
 	double x, y, w, h;
 }
 
+<* Make the title bar of `window`, an NSWindow, transparent with its title hidden, and put the content under it. *>
 fn void transparent_titlebar(void* window) {
 	((SendBool)&objc_msg_send)(window, sel_register_name("setTitlebarAppearsTransparent:"), true);
 	((SendLong)&objc_msg_send)(window, sel_register_name("setTitleVisibility:"), TITLE_HIDDEN);
@@ -44,6 +48,7 @@ fn void place_traffic_lights(void* window, double x, double y) {
 		buttons[i] = ((GetPtrLong)&objc_msg_send)(window, sel_register_name("standardWindowButton:"), i);
 		if (!buttons[i]) return;
 	}
+
 	GetRect frame = (GetRect)&objc_msg_send;
 	void* frame_sel = sel_register_name("frame");
 	void* superview = sel_register_name("superview");
@@ -53,6 +58,7 @@ fn void place_traffic_lights(void* window, double x, double y) {
 	void* container = ((GetPtr)&objc_msg_send)(bar, superview); // NSTitlebarContainerView
 	void* theme = ((GetPtr)&objc_msg_send)(container, superview); // the window's frame view
 	if (!bar || !container || !theme) return;
+
 	NSRect window_frame = frame(theme, frame_sel);
 	double height = 2 * y + close.h;
 	// AppKit's y axis points up: the container sits at the top of the frame view, the buttons at its top
@@ -61,9 +67,9 @@ fn void place_traffic_lights(void* window, double x, double y) {
 		sel_register_name("setFrame:"),
 		(NSRect) { 0, window_frame.h - height, window_frame.w, height }
 	);
-	foreach (i, b : buttons) {
+	foreach (i, button : buttons) {
 		((SendPoint)&objc_msg_send)(
-			b,
+			button,
 			sel_register_name("setFrameOrigin:"),
 			(NSPoint) { x + i * spacing, height - y - close.h }
 		);

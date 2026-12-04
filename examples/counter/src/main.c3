@@ -61,6 +61,7 @@ fn void main() {
 		{ .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT, .traffic_lights = { 16, 13 } }
 	)) return;
 	defer window.close();
+
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -68,6 +69,7 @@ fn void main() {
 		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
 		return;
 	}
+
 	entity::create{Counter}(&app.entities, { });
 	app.run(&window);
 }

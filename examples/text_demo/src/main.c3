@@ -30,6 +30,7 @@ fn void main() {
 	cubeui_sdl3::Window window;
 	if (catch cubeui_sdl3::open(&window, { .title = "text", .width = 640, .height = 480 })) return;
 	defer window.close();
+
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -37,6 +38,7 @@ fn void main() {
 		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
 		return;
 	}
+
 	entity::create{Article}(&app.entities, { });
 	app.run(&window);
 }

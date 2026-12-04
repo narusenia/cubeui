@@ -4,6 +4,7 @@ import cubeui, cubeui::entity, cubeui_sdl3::reference, std::collections::list;
 struct Boxes {
 	int unused;
 }
+
 fn void Boxes.render(&self, Cx* cx) {
 	cx.@div({ .bg = cubeui::rgb(0x1e1e2e), .p = 8, .gap = 8, .align = START }) {
 		cx.@div({ .w = 24, .h = 24, .bg = cubeui::rgb(0x89b4fa), .rounded = 6 }) {
@@ -39,9 +40,11 @@ fn void rounded_bordered_and_shadowed_boxes_match_reference() {
 	App app;
 	app.init(mem);
 	defer app.free();
+
 	entity::create{Boxes}(&app.entities, { });
 	app.frame();
 	Element* root = app.root_tree();
+
 	@pool() {
 		cubeui::layout(root, 104, 44, tmem);
 		List{Quad} quads;
@@ -52,10 +55,10 @@ fn void rounded_bordered_and_shadowed_boxes_match_reference() {
 	};
 }
 
-
 struct Paragraphs {
 	int unused;
 }
+
 fn void Paragraphs.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .bg = cubeui::rgb(0xffffff), .p = 6, .gap = 4 }) {
 		cx.text("Text wraps at spaces.", { .font_size = 14 });
@@ -73,9 +76,11 @@ fn void text_matches_reference_at_two_widths() {
 		app.init(mem);
 		defer app.free();
 		app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+
 		entity::create{Paragraphs}(&app.entities, { });
 		app.frame();
 		Element* root = app.root_tree();
+
 		@pool() {
 			cubeui::layout(root, width, 90, tmem, &app.fonts);
 			List{Quad} quads;
@@ -86,7 +91,6 @@ fn void text_matches_reference_at_two_widths() {
 		};
 	}
 }
-
 
 module cubeui_sdl3::reference;
 import std::io, std::os::env;
@@ -103,14 +107,16 @@ fn void check(String name, char[] rgba, uint width, uint height) {
 		io::printfn("wrote %s", path);
 		return;
 	}
+
 	char[] expected = file::load_temp(path)!!;
 	test::eq(expected.len, actual.len);
 	int worst = 0;
-	foreach (i, b : expected) {
-		int d = (int)b - (int)actual[i];
-		if (d < 0) d = -d;
-		if (d > worst) worst = d;
+	foreach (i, channel : expected) {
+		int diff = (int)channel - (int)actual[i];
+		if (diff < 0) diff = -diff;
+		if (diff > worst) worst = diff;
 	}
+
 	if (worst > TOLERANCE) file::save(path.tconcat(".actual.ppm"), actual)!!;
 	test::@check(worst <= TOLERANCE, "%s differs by %d (see %s.actual.ppm)", path, worst, path);
 }
@@ -120,6 +126,7 @@ fn char[] ppm(char[] rgba, uint width, uint height) {
 	DString out;
 	out.tinit();
 	out.appendf("P6\n%d %d\n255\n", width, height);
+
 	for (usz i = 0; i < rgba.len; i += 4) {
 		out.append_char(rgba[i]);
 		out.append_char(rgba[i + 1]);

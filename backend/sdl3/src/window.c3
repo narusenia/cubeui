@@ -2,8 +2,10 @@
 module cubeui_sdl3;
 import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa;
 
-const float RESIZE_EDGE = 6; // logical pixels at the edge of a frameless window that resize it
+<* Width of the band at the edge of a frameless window that resizes it, in logical pixels. *>
+const float RESIZE_EDGE = 6;
 
+<* The SDL3 Backend: a window, the GPU device claimed for it, and the Renderer that draws into it. *>
 struct Window (Backend) {
 	void* window;
 	void* device;
@@ -15,11 +17,16 @@ struct Window (Backend) {
 	void* redraw_data;
 }
 
+<*
+ Open a window as `options` says, claim it for a new GPU device and set up the renderer, all in `self`.
+ Returns `self`; when SDL refuses a step, prints SDL's reason and fails with SDL_FAILED. Call `close` either way.
+*>
 fn Window*? open(Window* self, WindowOptions options) {
 	self.options = options;
 	// SDL's handlers only queue a quit event, which an idle wait never sees; let SIGINT / SIGTERM end the process
 	sdl::set_hint("SDL_NO_SIGNAL_HANDLERS", "1");
 	if (!sdl::init(sdl::INIT_VIDEO)) return failed("SDL_Init")~;
+
 	ulong flags = sdl::WINDOW_HIGH_PIXEL_DENSITY;
 	if (!options.fixed_size) flags |= sdl::WINDOW_RESIZABLE;
 	if (options.titlebar == NONE) flags |= sdl::WINDOW_BORDERLESS;
@@ -42,6 +49,7 @@ fn Window*? open(Window* self, WindowOptions options) {
 	$if env::DARWIN:
 		if (options.titlebar == TRANSPARENT) cocoa::transparent_titlebar(self.nswindow());
 	$endif
+
 	self.device = sdl::create_gpu_device(sdl::SHADERFORMAT_MSL, false, null);
 	if (!self.device) return failed("SDL_CreateGPUDevice")~;
 	if (!sdl::claim_window_for_gpu_device(self.device, self.window)) return failed("SDL_ClaimWindowForGPUDevice")~;
@@ -49,6 +57,7 @@ fn Window*? open(Window* self, WindowOptions options) {
 	return self;
 }
 
+<* Release the renderer, the GPU device, the window and SDL; also cleans up after an `open` that failed part way. *>
 fn void Window.close(&self) {
 	sdl::remove_event_watch(&watch, self);
 	if (self.device) {
@@ -60,6 +69,10 @@ fn void Window.close(&self) {
 	sdl::quit();
 }
 
+<*
+ Take the next SDL event as a cubeui Event; with `wait`, block until one arrives. False when there is none.
+ Events cubeui does not handle come back with kind NONE.
+*>
 fn bool Window.next_event(&self, Event* event, bool wait) @dynamic {
 	SdlEvent e;
 	if (!(wait ? sdl::wait_event(&e) : sdl::poll_event(&e))) return false;
@@ -67,11 +80,16 @@ fn bool Window.next_event(&self, Event* event, bool wait) @dynamic {
 	return true;
 }
 
+<* Ask `area`, with `data`, what a point of the window does when SDL hit-tests it. *>
 fn void Window.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {
 	self.area = area;
 	self.area_data = data;
 }
 
+<*
+ Call `redraw` with `data` when SDL reports the window exposed, which during a live resize happens while `next_event`
+ waits.
+*>
 fn void Window.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
 	self.redraw = redraw;
 	self.redraw_data = data;
@@ -85,6 +103,7 @@ fn bool watch(void* data, SdlEvent* e) @private {
 	return true;
 }
 
+<* The window's NSWindow on macOS; null where SDL has none. *>
 fn void* Window.nswindow(
 	&self
 ) => sdl::get_pointer_property(sdl::get_window_properties(self.window), sdl::PROP_WINDOW_COCOA_WINDOW_POINTER, null);
@@ -95,6 +114,7 @@ fn WindowArea edge_area(float x, float y, float w, float h) {
 	bool right = x >= w - RESIZE_EDGE;
 	bool top = y < RESIZE_EDGE;
 	bool bottom = y >= h - RESIZE_EDGE;
+
 	if (top && left) return RESIZE_TOP_LEFT;
 	if (top && right) return RESIZE_TOP_RIGHT;
 	if (bottom && left) return RESIZE_BOTTOM_LEFT;
@@ -111,35 +131,46 @@ fn CInt hit_test(void* sdl_window, Point* area, void* data) @private {
 	Window* self = data;
 	float x = area.x;
 	float y = area.y;
+
 	if (self.options.titlebar == NONE && !self.options.fixed_size) {
 		float[<2>] size = self.size();
 		WindowArea edge = edge_area(x, y, size.x, size.y);
 		if (edge != NORMAL) return (CInt)edge.ordinal;
 	}
+
 	if (!self.area) return 0;
 	return (CInt)self.area(self.area_data, x, y).ordinal; // WindowArea follows SDL_HitTestResult's order
 }
 
+<* The window's size in logical pixels. *>
 fn float[<2>] Window.size(&self) @dynamic {
 	CInt w, h;
 	sdl::get_window_size(self.window, &w, &h);
 	return { w, h };
 }
 
+<* Physical pixels per logical pixel. *>
 fn float Window.scale(&self) @dynamic => sdl::get_window_pixel_density(self.window);
 
+<*
+ Clear the window to `clear`, draw `quads` and present the frame; glyph quads sample `glyphs`.
+ Skips the frame when SDL gives no command buffer. On macOS it then puts the traffic lights back where `options` wants
+ them.
+*>
 fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dynamic {
 	void* cmd = sdl::acquire_gpu_command_buffer(self.device);
 	if (!cmd) return;
+
 	void* target;
 	if (sdl::wait_and_acquire_gpu_swapchain_texture(cmd, self.window, &target, null, null) && target) {
 		self.renderer.draw(cmd, target, clear, quads, self.size(), self.scale(), glyphs);
 	}
 	sdl::submit_gpu_command_buffer(cmd);
+
 	$if env::DARWIN:
-		WindowOptions* o = &self.options;
-		if (o.titlebar == TRANSPARENT && (o.traffic_lights.x || o.traffic_lights.y)) {
-			cocoa::place_traffic_lights(self.nswindow(), o.traffic_lights.x, o.traffic_lights.y);
+		WindowOptions* options = &self.options;
+		if (options.titlebar == TRANSPARENT && (options.traffic_lights.x || options.traffic_lights.y)) {
+			cocoa::place_traffic_lights(self.nswindow(), options.traffic_lights.x, options.traffic_lights.y);
 		}
 	$endif
 }

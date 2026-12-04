@@ -24,9 +24,11 @@ fn void main() {
 		{ .title = "frameless", .width = 480, .height = 320, .min_width = 240, .min_height = 160, .titlebar = NONE }
 	)) return;
 	defer window.close();
+
 	App app;
 	app.init(mem);
 	defer app.free();
+
 	entity::create{Frameless}(&app.entities, { });
 	app.run(&window);
 }

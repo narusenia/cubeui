@@ -6,7 +6,9 @@ fn void union_matches_sdl_size() => test::eq(SdlEvent::size, 128);
 fn void mouse_button_fields_land_where_sdl_puts_them() {
 	SdlEvent e;
 	e.button = { .type = sdl::EVENT_MOUSE_BUTTON_DOWN, .button = 1, .x = 12, .y = 34 };
+
 	Event got = translate(&e);
+
 	test::@check(got.kind == POINTER_DOWN);
 	test::@check(got.button == 1);
 	test::@check(got.x == 12);

@@ -37,9 +37,11 @@ fn void main() {
 	cubeui_sdl3::Window window;
 	if (catch cubeui_sdl3::open(&window, { .title = "hello", .width = 640, .height = 400 })) return;
 	defer window.close();
+
 	App app;
 	app.init(mem);
 	defer app.free();
+
 	entity::create{Hello}(&app.entities, { });
 	app.run(&window);
 }

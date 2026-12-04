@@ -2,8 +2,12 @@
 module cubeui_sdl3;
 import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::shaders, std::io;
 
+// c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
+<* An SDL call failed; its name and SDL's reason were printed to stderr. *>
 excuse SDL_FAILED;
+// c3fmt on
 
+<* Draws quads on a GPU device; owns its pipeline, buffers, sampler and atlas texture, which `free` releases. *>
 struct Renderer {
 	void* device;
 	void* pipeline;
@@ -16,13 +20,17 @@ struct Renderer {
 	uint glyphs_width, glyphs_height;
 }
 
-// Uniforms of the quad shader; matches `Viewport` in quad.slang.
+<* Uniforms of the quad shader; matches `Viewport` in quad.slang. *>
 struct Viewport {
 	float[2] size;
 	float scale;
 	float unused;
 }
 
+<*
+ Create on `device` the pipeline for target textures of `format`, the sampler and a 2 x 2 atlas texture.
+ Returns `self`; when SDL refuses, prints SDL's reason and fails with SDL_FAILED. Call `free` either way.
+*>
 fn Renderer*? Renderer.init(&self, void* device, CInt format) {
 	self.device = device;
 	self.pipeline = quad_pipeline(device, format)!;
@@ -42,6 +50,7 @@ fn Renderer*? Renderer.init(&self, void* device, CInt format) {
 	return self;
 }
 
+<* Release what the renderer created on its device; the device itself stays. *>
 fn void Renderer.free(&self) {
 	if (self.quads) sdl::release_gpu_buffer(self.device, self.quads);
 	if (self.upload) sdl::release_gpu_transfer_buffer(self.device, self.upload);
@@ -51,11 +60,12 @@ fn void Renderer.free(&self) {
 	if (self.glyph_upload) sdl::release_gpu_transfer_buffer(self.device, self.glyph_upload);
 }
 
-// Replace the atlas texture and its upload buffer with ones of the given size.
+<* Replace the atlas texture and its upload buffer with ones of `width` x `height` pixels. *>
 fn void? Renderer.resize_glyphs(&self, uint width, uint height) {
 	if (self.glyphs) sdl::release_gpu_texture(self.device, self.glyphs);
 	if (self.glyph_upload) sdl::release_gpu_transfer_buffer(self.device, self.glyph_upload);
 	self.glyphs_width = self.glyphs_height = 0;
+
 	self.glyphs = sdl::create_gpu_texture(
 		self.device,
 		&&(TextureCreateInfo) {
@@ -78,17 +88,22 @@ fn void? Renderer.resize_glyphs(&self, uint width, uint height) {
 	self.glyphs_height = height;
 }
 
-// Copy the atlas to the GPU when it changed. False when the GPU refused.
+<*
+ Copy the atlas to the GPU on `cmd` when its size changed or it is dirty, and clear `dirty`.
+ False when the GPU refused.
+*>
 fn bool Renderer.upload_glyphs(&self, void* cmd, text::Atlas* atlas) {
 	if (atlas.width != self.glyphs_width || atlas.height != self.glyphs_height) {
 		if (catch self.resize_glyphs(atlas.width, atlas.height)) return false;
 	} else if (!atlas.dirty) {
 		return true;
 	}
+
 	void* mapped = sdl::map_gpu_transfer_buffer(self.device, self.glyph_upload, true);
 	if (!mapped) return false;
 	mem::copy(mapped, atlas.pixels.ptr, atlas.pixels.len);
 	sdl::unmap_gpu_transfer_buffer(self.device, self.glyph_upload);
+
 	void* copy = sdl::begin_gpu_copy_pass(cmd);
 	sdl::upload_to_gpu_texture(
 		copy,
@@ -117,6 +132,7 @@ fn void Renderer.draw(
 ) {
 	if (glyphs && !self.upload_glyphs(cmd, glyphs)) quads = { };
 	if (quads.len && !self.upload_quads(cmd, quads)) quads = { };
+
 	ColorTargetInfo info = {
 		.texture = target,
 		.clear_color = cubeui::to_float(clear),
@@ -136,7 +152,7 @@ fn void Renderer.draw(
 	sdl::end_gpu_render_pass(pass);
 }
 
-// Copy the quads into the instance buffer, growing it when needed. False when the GPU refused a buffer.
+<* Copy `quads` into the instance buffer on `cmd`, growing it when needed. False when the GPU refused a buffer. *>
 fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads) {
 	if (quads.len > self.quad_capacity) {
 		if (self.quads) sdl::release_gpu_buffer(self.device, self.quads);
@@ -156,11 +172,13 @@ fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads) {
 			return false;
 		}
 	}
+
 	uint bytes = (uint)quads.len * Quad::size;
 	void* mapped = sdl::map_gpu_transfer_buffer(self.device, self.upload, true);
 	if (!mapped) return false;
 	mem::copy(mapped, quads.ptr, bytes);
 	sdl::unmap_gpu_transfer_buffer(self.device, self.upload);
+
 	void* copy = sdl::begin_gpu_copy_pass(cmd);
 	sdl::upload_to_gpu_buffer(
 		copy,
@@ -198,6 +216,7 @@ fn void*? quad_pipeline(void* device, CInt format) @private {
 			.alpha_blend_op = sdl::BLENDOP_ADD,
 		},
 	};
+
 	GraphicsPipelineCreateInfo info = {
 		.vertex_shader = vert,
 		.fragment_shader = frag,
@@ -220,9 +239,9 @@ fn void*? shader(void* device, char[] code, uint stage, ZString entry, uint samp
 		.num_samplers = samplers,
 		.num_uniform_buffers = 1,
 	};
-	void* s = sdl::create_gpu_shader(device, &info);
-	if (!s) return failed("SDL_CreateGPUShader")~;
-	return s;
+	void* compiled = sdl::create_gpu_shader(device, &info);
+	if (!compiled) return failed("SDL_CreateGPUShader")~;
+	return compiled;
 }
 
 // Print SDL's reason and return the fault to raise.
