@@ -92,6 +92,31 @@ fn void text_matches_reference_at_two_widths() {
 	}
 }
 
+fn void the_layout_overlay_matches_reference() {
+	Headless target;
+	open_headless(&target, 320, 80, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.stats = { .frames = 12, .renders = 3, .quads = 40 };
+
+	entity::create{Boxes}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 320, 80, tmem, &app.fonts);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+		cubeui::draw_outlines(root, &quads);
+		app.draw_stats(&quads, 2);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas)!!;
+		reference::check("overlay", pixels, target.width, target.height);
+	};
+}
 
 fn void quads_are_cut_to_their_clip_rect() {
 	Headless target;
