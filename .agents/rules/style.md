@@ -14,6 +14,7 @@ The C3 language rules are in `c3.md`. This file covers what the formatter does n
 - Format before committing. Do not hand-align code or trailing comments; the formatter undoes it.
 - Commit a formatting-only change separately from a change in behavior.
 - Generated files (`backend/sdl3/src/shaders/*.c3`) are written by `mise run shaders`, not edited.
+- c3fmt 0.3.4 does not know `excuse` and indents it; wrap the declaration and its doc comment in `// c3fmt off` / `// c3fmt on`.
 
 ## Blank lines
 
@@ -24,7 +25,8 @@ The C3 language rules are in `c3.md`. This file covers what the formatter does n
 ## Comments
 
 - In English. Write why, a limit or a unit; do not repeat what the code says.
-- Every public `fn`, `macro`, `struct` and `const` outside tests gets a `<* *>` doc comment: one sentence on what it does or holds, then preconditions, ownership of returned memory and units when they matter. Contracts (`@require`, `@param`) go in the same comment.
+- Every public `fn`, `macro`, `struct`, `enum`, `const`, `alias` and `excuse` outside tests gets a `<* *>` doc comment: one sentence on what it does or holds, then preconditions, ownership of returned memory and units when they matter. Contracts (`@require`, `@param`) go in the same comment.
+- Exceptions: tests, examples, `@private` declarations, and C bindings (declarations that mirror a C header, such as `sdl.c3` and `hb.c3`). A binding module says once at the top which header it mirrors; a binding gets its own comment only where it differs from the header.
 - Trailing comments are for short notes on a field or a line (`// physical pixels`). If the formatter would wrap the line because of the comment, move the comment to the line above.
 - A known limit is written `// shortcut: <the limit>, <when to upgrade>`.
 - No ADR numbers or task IDs outside `docs/`.
