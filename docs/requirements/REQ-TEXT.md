@@ -58,7 +58,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/text` shows English and Japanese text, and changing the width moves the wrap points (snapshot)
+- [x] `examples/text_demo` shows English and Japanese text, and changing the width moves the wrap points (snapshot)
 
 ### Dependencies
 
@@ -144,7 +144,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/text` is shown with the CoreText implementation, and metrics differ from the HarfBuzz implementation by no more than a threshold (TBD when work starts)
+- [ ] `examples/text_demo` is shown with the CoreText implementation, and metrics differ from the HarfBuzz implementation by no more than a threshold (TBD when work starts)
 
 ### Dependencies
 
@@ -166,7 +166,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/text` is shown with the DirectWrite implementation, within the same threshold as REQ-TEXT-007
+- [ ] `examples/text_demo` is shown with the DirectWrite implementation, within the same threshold as REQ-TEXT-007
 
 ### Dependencies
 
@@ -189,7 +189,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/text` is shown with this implementation on Linux, within the same threshold as REQ-TEXT-007
+- [ ] `examples/text_demo` is shown with this implementation on Linux, within the same threshold as REQ-TEXT-007
 
 ### Dependencies
 

@@ -8,7 +8,7 @@ A GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of [gp
 - **Light and fast**: a small binary, few dependencies, GPU drawing
 - **Cross-platform**: macOS first, then Linux and Windows with native backends
 
-Status: early. The repository holds the requirements, decisions and the workspace skeleton; nothing draws yet. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
+Status: early. Windows open on macOS through SDL3 and draw boxes and text; input covers pointer hover and clicks. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
 
 ## The shape of the API
 
@@ -56,6 +56,7 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `examples/hello/` | Opens a window with rounded, bordered and shadowed boxes: `c3ro run -p hello` |
 | `examples/counter/` | Buttons that send messages to an entity, under a transparent title bar: `c3ro run -p counter` |
 | `examples/frameless/` | A window without a frame, moved by its top bar: `c3ro run -p frameless` |
+| `examples/text_demo/` | English and Japanese paragraphs that wrap to the window: `c3ro run -p text_demo` |
 
 The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler and network access.
 
