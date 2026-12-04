@@ -52,15 +52,30 @@ echo "boundaries ok"
 
 [tasks."check:release"]
 shell = "bash -c"
-description = "A release build (-O2) of examples/hello has none of the debugging tools; a debug build has them"
+description = "A release build (-O2) of test/release has none of the debugging tools; its debug build has them"
 run = '''
 set -eu
-c3ro -q build -p hello hello
-c3ro -q build -p hello hello_release
+c3ro -q build -p release app_debug
+c3ro -q build -p release app_release
 pattern='cubeui\.(draw_outlines|App\.draw_stats|App\.overlay_key|dump)$'
-if ! nm examples/hello/build/hello | grep -qE "$pattern"; then echo "the debug build lost its debugging tools; check the pattern"; exit 1; fi
-if nm examples/hello/build/hello_release | grep -E "$pattern"; then echo "debugging tools in the release build"; exit 1; fi
+if ! nm test/release/build/app_debug | grep -qE "$pattern"; then echo "the debug build lost its debugging tools; check the pattern"; exit 1; fi
+if nm test/release/build/app_release | grep -E "$pattern"; then echo "debugging tools in the release build"; exit 1; fi
 echo "release ok"
+'''
+
+[tasks."test:examples"]
+shell = "bash -c"
+description = "Run every example with the command in its README; each must draw a frame and exit with status 0"
+depends = ["fonts"]
+run = '''
+set -eu
+failed=0
+for readme in examples/*/README.md; do
+	cmd=$(grep -oE 'c3ro run -p [a-z_]+' "$readme" | head -1)
+	if [ -z "$cmd" ]; then echo "no run command in $readme"; failed=1; continue; fi
+	if CUBEUI_QUIT_AFTER_FIRST_FRAME=1 $cmd -q > /dev/null; then echo "ok   $cmd"; else echo "FAIL $cmd"; failed=1; fi
+done
+exit $failed
 '''
 
 [tasks.shaders]
