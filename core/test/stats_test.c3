@@ -8,9 +8,9 @@ struct Script (Backend) {
 	bool handed;
 }
 
-fn bool Script.next_event(&self, Event* event, bool wait) @dynamic {
+fn bool Script.next_event(&self, Event* event, long wait_ms) @dynamic {
 	// look empty between events, so the loop gets to draw
-	if (!wait && self.handed) {
+	if (!wait_ms && self.handed) {
 		self.handed = false;
 		return false;
 	}

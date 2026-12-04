@@ -97,7 +97,7 @@ const int SIGNAL_POLL_MS = 250;
  Events cubeui does not handle come back with kind NONE. With CUBEUI_QUIT_AFTER_FIRST_FRAME=1 in the environment,
  QUIT comes once a frame was drawn.
 *>
-fn bool Window.next_event(&self, Event* event, bool wait) @dynamic {
+fn bool Window.next_event(&self, Event* event, long wait_ms) @dynamic {
 	if (self.quit_after_frame && self.drawn) {
 		*event = { .kind = QUIT };
 		return true;
@@ -105,7 +105,8 @@ fn bool Window.next_event(&self, Event* event, bool wait) @dynamic {
 
 	SdlEvent e;
 	// SDL turns SIGINT and SIGTERM into QUIT events, but they do not wake a wait; the timeout picks them up
-	if (!(wait ? sdl::wait_event_timeout(&e, SIGNAL_POLL_MS) : sdl::poll_event(&e))) return false;
+	int timeout = wait_ms < 0 || wait_ms > SIGNAL_POLL_MS ? SIGNAL_POLL_MS : (int)wait_ms;
+	if (!(wait_ms ? sdl::wait_event_timeout(&e, timeout) : sdl::poll_event(&e))) return false;
 	*event = translate(&e);
 	if (event.kind == RESIZE) {
 		float[<2>] size = self.size();

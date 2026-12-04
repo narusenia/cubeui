@@ -133,8 +133,11 @@ alias RedrawFn = fn void(void* data);
 
 <* What the App needs from a platform layer and renderer. Backends live outside cubeui. *>
 interface Backend {
-	<* Take the next event; with `wait`, block until one arrives. False when there is none. *>
-	fn bool next_event(Event* event, bool wait);
+	<*
+	 Take the next event. `wait_ms`: 0 returns at once, below 0 blocks until an event arrives, else blocks at most
+	 that many milliseconds. False when there is none.
+	*>
+	fn bool next_event(Event* event, long wait_ms);
 	<* The size of the window in logical pixels. *>
 	fn float[<2>] size();
 	<* Physical pixels per logical pixel. *>

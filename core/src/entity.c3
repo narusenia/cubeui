@@ -93,7 +93,7 @@ fn void Store.drop(&self, Slot* slot) {
 }
 
 module cubeui::entity <Type>;
-import cubeui, cubeui::message;
+import cubeui, cubeui::message, std::time;
 
 <* A generational reference to an entity of type `Type`; it goes stale when the entity is released. *>
 struct Handle {
@@ -156,6 +156,26 @@ fn Handle current(Cx* cx) => { cx.entity, cx.app.entities.slots[cx.entity].gener
 macro void Handle.send(self, ctx, msg) {
 	App* app = cubeui::app_of(ctx);
 	app.messages.push(self.envelope(&app.message_arena, msg));
+}
+
+<*
+ Send `msg` to this entity once `delay` has passed (std::time Duration, microseconds). `ctx` is the App or a Cx.
+ Returns the timer, for `cancel_timer`.
+ @require (long)delay >= 0
+*>
+macro TimerId Handle.send_after(self, ctx, Duration delay, msg) {
+	App* app = cubeui::app_of(ctx);
+	return app.add_timer(self.envelope(app.allocator, msg), $Typeof(msg)::size, delay, (Duration)0);
+}
+
+<*
+ Send `msg` to this entity every `interval` (std::time Duration, microseconds), first when one interval has passed.
+ `ctx` is the App or a Cx. Returns the timer, for `cancel_timer`.
+ @require (long)interval > 0
+*>
+macro TimerId Handle.send_every(self, ctx, Duration interval, msg) {
+	App* app = cubeui::app_of(ctx);
+	return app.add_timer(self.envelope(app.allocator, msg), $Typeof(msg)::size, interval, interval);
 }
 
 <* `msg` for this entity, copied into `allocator`, ready to queue. *>

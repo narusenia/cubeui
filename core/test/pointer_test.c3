@@ -116,7 +116,7 @@ struct Cursors (Backend) {
 	int n;
 }
 
-fn bool Cursors.next_event(&self, Event* event, bool wait) @dynamic => false;
+fn bool Cursors.next_event(&self, Event* event, long wait_ms) @dynamic => false;
 fn float[<2>] Cursors.size(&self) @dynamic => { 200, 100 };
 fn float Cursors.scale(&self) @dynamic => 1;
 fn void Cursors.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {

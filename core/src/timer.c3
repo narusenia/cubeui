@@ -1,0 +1,101 @@
+// Timers queue a message for an entity once a delay has passed, or again and again at an interval.
+module cubeui;
+import cubeui::message, std::time, std::collections::list;
+
+<* Names a timer for `cancel_timer`; 0 is no timer. *>
+typedef TimerId = ulong;
+
+<* A message waiting for its time. The message lives in the App's allocator until the timer ends. *>
+struct Timer {
+	TimerId id;
+	Duration due; // since the App started
+	Duration interval; // 0: once
+	Envelope envelope;
+	sz size; // of the message
+}
+
+<* Time since the App started, as timers see it. *>
+fn Duration App.now(&self) => self.time_fixed ? self.fixed_time : (Duration)((long)self.started.to_now() / 1000);
+
+<* Make timers see `now` as the time since the App started, from now on; for tests. *>
+fn void App.set_time(&self, Duration now) {
+	self.time_fixed = true;
+	self.fixed_time = now;
+}
+
+<*
+ Start a timer for `envelope`, whose message of `size` bytes is in the App's allocator; `Handle.send_after` and
+ `Handle.send_every` call it.
+ @require (long)delay >= 0 && (long)interval >= 0
+*>
+fn TimerId App.add_timer(&self, Envelope envelope, sz size, Duration delay, Duration interval) {
+	TimerId id = ++self.last_timer;
+	self.timers.push({ .id = id, .due = self.now() + delay, .interval = interval, .envelope = envelope, .size = size });
+	return id;
+}
+
+<* Stop the timer `id`; one that already ended is ignored. *>
+fn void App.cancel_timer(&self, TimerId id) {
+	foreach (i, t : self.timers) {
+		if (t.id != id) continue;
+		self.end_timer(i);
+		return;
+	}
+}
+
+<* Stop the timer `id`; one that already ended is ignored. *>
+fn void Cx.cancel_timer(&self, TimerId id) => self.app.cancel_timer(id);
+
+<* End the timer at index `i` of `timers` and free its message. *>
+fn void App.end_timer(&self, sz i) {
+	alloc::free(self.allocator, self.timers[i].envelope.msg);
+	self.timers.remove_at(i);
+}
+
+<* When the next timer is due, or NOT_FOUND without timers. *>
+fn Duration? App.next_due(&self) {
+	if (!self.timers.len()) return NOT_FOUND~;
+	Duration due = self.timers[0].due;
+	foreach (t : self.timers) if (t.due < due) due = t.due;
+	return due;
+}
+
+<* How long the run loop may wait for events: until the next timer is due, else -1 for as long as it takes. *>
+fn long App.wait_ms(&self) {
+	if (catch self.next_due()) return -1;
+	Duration left = self.next_due()!! - self.now();
+	return (long)left <= 0 ? 0 : ((long)left + 999) / 1000;
+}
+
+<* Whether a timer is due. *>
+fn bool App.timer_due(&self) => @ok(self.next_due()) && self.next_due()!! <= self.now();
+
+<*
+ Queue the messages of the timers that are due, the earliest first. A repeating timer is next due one interval
+ after the last time it was due; intervals missed while the app was busy send nothing more. Timers of released
+ entities end.
+*>
+fn void App.fire_timers(&self) {
+	Duration now = self.now();
+	while (true) {
+		sz first = -1;
+		foreach (i, t : self.timers) {
+			if (t.due <= now && (first < 0 || t.due < self.timers[first].due)) first = i;
+		}
+		if (first < 0) return;
+		Timer* t = &self.timers[first];
+		if (!@ok(self.entities.slot(t.envelope.index, t.envelope.generation, t.envelope.type))) {
+			self.end_timer(first);
+			continue;
+		}
+		Envelope e = t.envelope;
+		e.msg = alloc::malloc(&self.message_arena, t.size);
+		mem::copy(e.msg, t.envelope.msg, t.size);
+		self.messages.push(e);
+		if (!(long)t.interval) {
+			self.end_timer(first);
+			continue;
+		}
+		while (t.due <= now) t.due += t.interval;
+	}
+}

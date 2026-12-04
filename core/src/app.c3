@@ -51,6 +51,11 @@ struct App {
 	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
 	uint link_pass; // counts link_views calls; slots are stamped with it
 	bool warned_view_twice; // a view was mounted twice once; warned only the first time
+	List{Timer} timers;
+	TimerId last_timer;
+	Clock started; // timers count from here
+	bool time_fixed; // set_time was called: timers see fixed_time
+	Duration fixed_time;
 }
 
 <* The one context type: what render and update get. *>
@@ -69,6 +74,8 @@ fn App* App.init(&self, Allocator allocator) {
 	self.messages.init(allocator);
 	self.hover_keys.init(allocator);
 	self.message_arena.init(allocator, MESSAGE_ARENA_PAGE);
+	self.timers.init(allocator);
+	self.started = clock::now();
 	self.theme = LIGHT;
 	return self;
 }
@@ -79,6 +86,8 @@ fn void App.free(&self) {
 	self.messages.free();
 	self.hover_keys.free();
 	self.message_arena.free();
+	foreach (t : self.timers) alloc::free(self.allocator, t.envelope.msg);
+	self.timers.free();
 	self.free_font();
 	self.images.free(self.allocator);
 }
@@ -110,6 +119,7 @@ fn void App.deliver_messages(&self) {
 
 <* Render every dirty entity that has a render method; the others keep their last element tree. *>
 fn void App.frame(&self) {
+	self.fire_timers();
 	self.deliver_messages();
 
 	entity::Store* store = &self.entities;
@@ -132,14 +142,14 @@ fn void App.frame(&self) {
 	self.link_views();
 }
 
-<* Whether messages are queued or a live entity with a render method is dirty. *>
+<* Whether messages are queued, a timer is due, or a live entity with a render method is dirty. *>
 fn bool App.needs_frame(&self) {
-	if (self.messages.len()) return true;
+	if (self.messages.len() || self.timer_due()) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty && slot.render) return true;
 	return false;
 }
 
-<* Run until the window is closed. Waits for events while nothing needs drawing. *>
+<* Run until the window is closed. Waits for events, or the next timer, while nothing needs drawing. *>
 fn void App.run(&self, Backend backend) {
 	self.backend = backend;
 	backend.set_window_area(&app_window_area, self);
@@ -148,8 +158,8 @@ fn void App.run(&self, Backend backend) {
 	bool redraw = true;
 	while (true) {
 		Event event;
-		bool wait = !redraw && !self.needs_frame();
-		while (backend.next_event(&event, wait)) {
+		long wait_ms = redraw || self.needs_frame() ? 0 : self.wait_ms();
+		while (backend.next_event(&event, wait_ms)) {
 			switch (event.kind) {
 				case QUIT: return;
 				case RESIZE:
@@ -169,7 +179,7 @@ fn void App.run(&self, Backend backend) {
 					self.key(event); // a queued message makes needs_frame true
 				default: break;
 			}
-			wait = false;
+			wait_ms = 0;
 		}
 
 		if (!redraw && !self.needs_frame()) continue;
