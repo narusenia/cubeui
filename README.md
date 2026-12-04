@@ -67,7 +67,7 @@ The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`)
 
 ## Using cubeui in another project
 
-Add cubeui as a c3ro git dependency. The core, flex, text and the default backend come from the same commit, and SDL3 and HarfBuzz are built with the recipes in this repository:
+Add cubeui as a c3ro git dependency (c3ro 0.5.0 or later). The core, flex, text and the default backend come from the same commit, and SDL3 and HarfBuzz are built with the recipes in this repository:
 
 ```sh
 c3ro new myapp && cd myapp
@@ -95,7 +95,7 @@ Without c3ro, `c3ro package` at the root writes `dist/flex`, `text`, `cubeui_cor
 ## Development
 
 ```sh
-mise install          # c3c 0.8.6 and c3ro 0.4.0
+mise install          # c3c 0.8.6 and c3ro 0.5.0
 mise run build        # build every member
 mise run fonts        # download the bundled font (also run by `mise run test`)
 mise run test         # unit tests, then the format, boundary, shader and release checks
