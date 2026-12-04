@@ -56,6 +56,7 @@ struct App {
 	bool text_input; // the backend sends TEXT and COMPOSE events
 	float[4] text_caret; // where the backend was told the caret is
 	DString clipboard; // the clipboard without a backend, as in tests
+	List{Global} globals;
 	List{Timer} timers;
 	TimerId last_timer;
 	Clock started; // timers count from here
@@ -80,6 +81,7 @@ fn App* App.init(&self, Allocator allocator) {
 	self.hover_keys.init(allocator);
 	self.message_arena.init(allocator, MESSAGE_ARENA_PAGE);
 	self.timers.init(allocator);
+	self.globals.init(allocator);
 	self.started = clock::now();
 	self.theme = LIGHT;
 	return self;
@@ -93,6 +95,7 @@ fn void App.free(&self) {
 	self.message_arena.free();
 	foreach (t : self.timers) alloc::free(self.allocator, t.envelope.msg);
 	self.timers.free();
+	self.globals.free();
 	self.clipboard.free();
 	self.free_font();
 	self.images.free(self.allocator);
