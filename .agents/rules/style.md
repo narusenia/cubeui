@@ -1,0 +1,37 @@
+---
+paths:
+  - "**/*.c3"
+  - "**/*.c3i"
+---
+
+# cubeui coding style
+
+The C3 language rules are in `c3.md`. This file covers what the formatter does not decide.
+
+## Formatting
+
+- `mise run fmt` formats every member; `mise run test` fails when a file is not formatted. The settings are in `c3ro.json` (`"fmt"`): K&R braces (`if (x) {`, `} else {`, `fn void f() {`), 120 columns, tabs, no alignment of `=`.
+- Format before committing. Do not hand-align code or trailing comments; the formatter undoes it.
+- Commit a formatting-only change separately from a change in behavior.
+- Generated files (`backend/sdl3/src/shaders/*.c3`) are written by `mise run shaders`, not edited.
+
+## Blank lines
+
+- One blank line between top-level declarations.
+- Inside a function, one blank line between steps that do different things (set up, the work, clean up), none inside a step.
+- A function that needs more than three such steps, or about 40 lines, is split into named functions.
+
+## Comments
+
+- In English. Write why, a limit or a unit; do not repeat what the code says.
+- Every public `fn`, `macro`, `struct` and `const` outside tests gets a `<* *>` doc comment: one sentence on what it does or holds, then preconditions, ownership of returned memory and units when they matter. Contracts (`@require`, `@param`) go in the same comment.
+- Trailing comments are for short notes on a field or a line (`// physical pixels`). If the formatter would wrap the line because of the comment, move the comment to the line above.
+- A known limit is written `// shortcut: <the limit>, <when to upgrade>`.
+- No ADR numbers or task IDs outside `docs/`.
+- No commented-out code; delete it (git keeps it).
+
+## Names
+
+- Beyond what the compiler enforces: whole words, except common short names (`x`, `y`, `w`, `h`, `i`, `n`, `e` for an element, `rect`, `msg`).
+- Booleans read as a fact: `loaded`, `dirty`, `has_text`.
+- Tests are named as the behavior they check: `narrower_boxes_wrap_into_more_lines`.
