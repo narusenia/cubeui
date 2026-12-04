@@ -26,8 +26,15 @@ fn void dump_element(DString* out, Element* e, int depth) @private {
 	if (s.p) out.appendf(" p=%g", s.p);
 	if (s.px) out.appendf(" px=%g", s.px);
 	if (s.py) out.appendf(" py=%g", s.py);
+	if (s.m) out.appendf(" m=%g", s.m);
+	if (s.mx) out.appendf(" mx=%g", s.mx);
+	if (s.my) out.appendf(" my=%g", s.my);
 	if (s.w) out.appendf(" w=%g", s.w);
 	if (s.h) out.appendf(" h=%g", s.h);
+	if (s.min_w) out.appendf(" min_w=%g", s.min_w);
+	if (s.max_w) out.appendf(" max_w=%g", s.max_w);
+	if (s.min_h) out.appendf(" min_h=%g", s.min_h);
+	if (s.max_h) out.appendf(" max_h=%g", s.max_h);
 	if (s.grow) out.appendf(" grow=%g", s.grow);
 	if (s.bg.a) out.appendf(" bg=%s", hex(s.bg));
 	if (s.rounded) out.appendf(" rounded=%g", s.rounded);

@@ -52,7 +52,9 @@ struct Style {
 	flex::Justify justify;
 	float gap;
 	float p, px, py; // padding: all sides, then horizontal / vertical override it
-	float w, h;
+	float m, mx, my; // margin, the same way
+	float w, h; // a set width never shrinks
+	float min_w, max_w, min_h, max_h; // 0 = no limit
 	float grow;
 	Color bg;
 	float rounded; // corner radius
@@ -68,10 +70,12 @@ struct Style {
 	Scroll* scroll; // makes the element a scroll region that clips its children
 }
 
-<* The layout part of the style for the flex engine, with `px` and `py` applied over `p`. *>
+<* The layout part of the style for the flex engine, with `px` / `py` applied over `p`, and `mx` / `my` over `m`. *>
 fn flex::Style Style.layout(&self) {
 	float x = self.px > 0 ? self.px : self.p;
 	float y = self.py > 0 ? self.py : self.p;
+	float mx = self.mx > 0 ? self.mx : self.m;
+	float my = self.my > 0 ? self.my : self.m;
 
 	return {
 		.direction = self.flex,
@@ -79,8 +83,13 @@ fn flex::Style Style.layout(&self) {
 		.justify = self.justify,
 		.gap = self.gap,
 		.padding = { y, x, y, x },
+		.margin = { my, mx, my, mx },
 		.width = self.w,
 		.height = self.h,
+		.min_width = self.min_w,
+		.max_width = self.max_w,
+		.min_height = self.min_h,
+		.max_height = self.max_h,
 		.grow = self.grow,
 		.scroll = self.scroll != null,
 	};
