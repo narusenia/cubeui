@@ -1,5 +1,5 @@
 module views;
-import cubeui, cubeui::entity, cubeui_sdl3, std::io;
+import cubeui, cubeui::entity, std::io;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };
@@ -81,8 +81,8 @@ fn void Board.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(&window, { .title = "views", .width = 640, .height = 320 })) return 1;
+	Window window;
+	if (catch cubeui::open_window(&window, { .title = "views", .width = 640, .height = 320 })) return 1;
 	defer window.close();
 
 	App app;

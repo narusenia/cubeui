@@ -1,5 +1,5 @@
 module scroll;
-import cubeui, cubeui::entity, cubeui_sdl3, std::io;
+import cubeui, cubeui::entity, std::io;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const int ROWS = 200;
@@ -41,8 +41,8 @@ fn void List.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(&window, { .title = "scroll", .width = 480, .height = 600 })) return 1;
+	Window window;
+	if (catch cubeui::open_window(&window, { .title = "scroll", .width = 480, .height = 600 })) return 1;
 	defer window.close();
 
 	App app;

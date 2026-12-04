@@ -137,7 +137,7 @@ fn void images_match_reference() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Pictures}(&app, { app.load_image("../../cubeui/test/assets/pixels.png")!! });
+	entity::create{Pictures}(&app, { app.load_image("../../core/test/assets/pixels.png")!! });
 	app.frame();
 	Element* root = app.root_tree();
 

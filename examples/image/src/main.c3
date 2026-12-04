@@ -1,5 +1,5 @@
 module image_example;
-import cubeui, cubeui::entity, cubeui_sdl3, std::io;
+import cubeui, cubeui::entity, std::io;
 
 // from the repository root, where `c3ro run` is started
 const String CUBE = "examples/image/assets/cube.png";
@@ -18,8 +18,8 @@ fn void Pictures.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(&window, { .title = "image", .width = 480, .height = 260 })) return 1;
+	Window window;
+	if (catch cubeui::open_window(&window, { .title = "image", .width = 480, .height = 260 })) return 1;
 	defer window.close();
 
 	App app;

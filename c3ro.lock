@@ -2,11 +2,12 @@
   "version": 1,
   "c3c": "0.8.6",
   "packages": [
-    { "name": "cubeui", "source": "path", "location": "cubeui", "requested-by": [ "counter", "cubeui_sdl3", "frameless", "hello", "sdl3" ] },
-    { "name": "cubeui_sdl3", "source": "path", "location": "backend/sdl3", "requested-by": [ "counter", "frameless", "hello" ] },
-    { "name": "flex", "source": "path", "location": "flex", "requested-by": [ "cubeui" ] },
+    { "name": "cubeui", "source": "path", "location": "cubeui", "requested-by": [ "counter", "frameless", "hello", "image", "release", "scroll", "style", "text_demo", "views" ] },
+    { "name": "cubeui_core", "source": "path", "location": "core", "requested-by": [ "bench", "cubeui", "cubeui_sdl3", "sdl3" ] },
+    { "name": "cubeui_sdl3", "source": "path", "location": "backend/sdl3", "requested-by": [ "bench", "cubeui" ] },
+    { "name": "flex", "source": "path", "location": "flex", "requested-by": [ "core", "cubeui_core" ] },
     { "name": "harfbuzz", "source": "git", "location": "https://github.com/harfbuzz/harfbuzz.git", "request": "tag:15.2.0", "commit": "ed51d202cfd0c29372d3ee056eb0dc715688a410", "recipe": "c9081d92224cb634ae77d2b1f20bb06c1ba2768b5ec7cbf27121378e120f9e59", "requested-by": [ "text" ] },
     { "name": "sdl3", "source": "git", "location": "https://github.com/libsdl-org/SDL.git", "request": "tag:release-3.4.22", "commit": "4efb4a0d95e8187a77f2574d197e6843e483c5bf", "recipe": "0b6767047b8a36bd894c062ad9854e2578d87484d1dd797e54cd6ff58cb3a3bd", "requested-by": [ "cubeui_sdl3", "sdl3" ] },
-    { "name": "text", "source": "path", "location": "text", "requested-by": [ "cubeui" ] }
+    { "name": "text", "source": "path", "location": "text", "requested-by": [ "core", "cubeui_core" ] }
   ]
 }

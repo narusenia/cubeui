@@ -1,6 +1,6 @@
 // The smallest app, built as debug and as release; `mise run check:release` compares their symbols.
 module release_check;
-import cubeui, cubeui::entity, cubeui_sdl3;
+import cubeui, cubeui::entity;
 
 struct View {
 	int unused;
@@ -12,8 +12,8 @@ fn void View.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(&window, { .title = "release check" })) return 1;
+	Window window;
+	if (catch cubeui::open_window(&window, { .title = "release check" })) return 1;
 	defer window.close();
 
 	App app;

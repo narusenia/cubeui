@@ -1,11 +1,11 @@
 module gallery;
-import cubeui, cubeui::entity, cubeui_sdl3, std::io;
+import cubeui, cubeui::entity, std::io;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 
 fn int main() {
-	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(&window, { .title = "style", .width = 720, .height = 640 })) return 1;
+	Window window;
+	if (catch cubeui::open_window(&window, { .title = "style", .width = 720, .height = 640 })) return 1;
 	defer window.close();
 
 	App app;

@@ -1,5 +1,5 @@
 module counter;
-import cubeui, cubeui::entity, cubeui_sdl3, std::io;
+import cubeui, cubeui::entity, std::io;
 
 enum CounterMsg {
 	INC,
@@ -56,8 +56,8 @@ fn void Counter.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(
+	Window window;
+	if (catch cubeui::open_window(
 		&window,
 		{ .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT, .traffic_lights = { 16, 13 } }
 	)) return 1;

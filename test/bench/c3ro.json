@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "cubeui": { "path": "../../cubeui" },
+    "cubeui_core": { "path": "../../core" },
     "cubeui_sdl3": { "path": "../../backend/sdl3" }
   }
 }

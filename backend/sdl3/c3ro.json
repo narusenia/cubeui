@@ -1,6 +1,6 @@
 {
   "dependencies": {
     "sdl3": { "git": "https://github.com/libsdl-org/SDL.git", "tag": "release-3.4.22", "build": "../../recipes/sdl3.lua" },
-    "cubeui": { "path": "../../cubeui" }
+    "cubeui_core": { "path": "../../core" }
   }
 }
