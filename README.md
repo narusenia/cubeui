@@ -69,7 +69,7 @@ The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`)
 mise install          # c3c 0.8.6 and c3ro 0.4.0
 mise run build        # build every member
 mise run fonts        # download the bundled font (also run by `mise run test`)
-mise run test         # unit tests, then the format, boundary and shader checks
+mise run test         # unit tests, then the format, boundary, shader and release checks
 mise run fmt          # format the C3 sources
 ```
 
