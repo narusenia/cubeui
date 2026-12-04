@@ -1,6 +1,6 @@
 // Fonts and shaping on HarfBuzz. Sizes are in pixels; HarfBuzz works in font units, converted here.
 module text;
-import text::hb, std::io, std::math;
+import text::hb, text::logging, std::io, std::math;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* The file has no glyphs, so it is not a font HarfBuzz can use. *>
@@ -34,11 +34,17 @@ struct Glyph {
  `free` and the same allocator.
 *>
 fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0) {
-	self.data = file::load(allocator, path)!;
+	char[]? data = file::load(allocator, path);
+	if (catch err = data) {
+		logging::error("cannot read font %s: %s", path, err);
+		return err~;
+	}
+	self.data = data;
 
 	self.blob = hb::blob_create(self.data.ptr, (uint)self.data.len, hb::MEMORY_MODE_READONLY, null, null);
 	self.face = hb::face_create(self.blob, index);
 	if (hb::face_get_glyph_count(self.face) == 0) {
+		logging::error("%s has no glyphs in face %d", path, index);
 		self.free(allocator);
 		return FONT_INVALID~;
 	}
@@ -47,6 +53,12 @@ fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0) {
 	self.draw_funcs = new_draw_funcs();
 	self.set_weight(400);
 	self.units_per_em = hb::face_get_upem(self.face);
+	logging::info(
+		"loaded %s: %d glyphs, %d units per em",
+		path,
+		hb::face_get_glyph_count(self.face),
+		self.units_per_em
+	);
 	return self;
 }
 

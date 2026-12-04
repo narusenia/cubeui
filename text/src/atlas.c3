@@ -1,6 +1,6 @@
 // Glyph atlas: one 8-bit coverage texture that glyphs are rasterized into once and reused from.
 module text;
-import std::collections::map, std::math;
+import text::logging, std::collections::map, std::math;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* The atlas has no room left for a glyph. *>
@@ -22,6 +22,7 @@ struct Atlas {
 	HashMap{ulong, AtlasGlyph} glyphs;
 	uint rasterized; // glyphs rasterized so far
 	bool dirty; // pixels changed since the renderer last uploaded them
+	bool full; // a glyph did not fit; warned once
 }
 
 <* Empty pixels between glyphs, so linear sampling never reads a neighbour. *>
@@ -60,7 +61,18 @@ fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size) {
 				self.shelf_x = 0;
 				self.shelf_height = 0;
 			}
-			if (b.width > self.width || self.shelf_y + b.height > self.height) return ATLAS_FULL~;
+			if (b.width > self.width || self.shelf_y + b.height > self.height) {
+				if (!self.full) {
+					logging::warn(
+						"the %dx%d glyph atlas is full after %d glyphs; glyphs that do not fit are not drawn",
+						self.width,
+						self.height,
+						self.rasterized
+					);
+					self.full = true;
+				}
+				return ATLAS_FULL~;
+			}
 
 			g.x = self.shelf_x;
 			g.y = self.shelf_y;
