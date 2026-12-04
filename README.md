@@ -62,6 +62,7 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `examples/style/` | Every style property, light and dark themes, and the layout overlay on Cmd+Option+I: `c3ro run -p style` |
 | `examples/image/` | A PNG drawn at its own size and scaled: `c3ro run -p image` |
 | `examples/views/` | A board that places three counter views, each rendering on its own: `c3ro run -p views` |
+| `examples/input/` | Text fields with focus, Tab, selection, the clipboard and Japanese input: `c3ro run -p input` |
 
 The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler and network access.
 
