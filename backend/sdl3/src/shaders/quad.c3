@@ -6,11 +6,12 @@ const String QUAD_VERT = `#include <metal_stdlib>
 #include <metal_texture>
 using namespace metal;
 
-#line 19 "backend/sdl3/shaders/quad.slang"
+#line 23 "backend/sdl3/shaders/quad.slang"
 struct vertex_main_Result_0
 {
     float4 position_0 [[position]];
     float2 local_0 [[user(LOCAL)]];
+    float2 uv_0 [[user(UV)]];
     float2 half_size_0 [[user(HALF_SIZE)]];
     float4 background_0 [[user(BACKGROUND)]];
     float4 border_color_0 [[user(BORDER_COLOR)]];
@@ -18,17 +19,18 @@ struct vertex_main_Result_0
 };
 
 
-#line 19
+#line 23
 struct vertexInput_0
 {
     float4 bounds_0 [[attribute(0)]];
     float4 background_1 [[attribute(1)]];
     float4 border_color_1 [[attribute(2)]];
     float4 params_1 [[attribute(3)]];
+    float4 uv_1 [[attribute(4)]];
 };
 
 
-#line 3
+#line 4
 struct Viewport_0
 {
     float2 size_0;
@@ -37,11 +39,12 @@ struct Viewport_0
 };
 
 
-#line 19
+#line 23
 struct Varyings_0
 {
     float4 position_1;
     float2 local_1;
+    float2 uv_2;
     [[flat]] float2 half_size_1;
     [[flat]] float4 background_2;
     [[flat]] float4 border_color_2;
@@ -49,17 +52,18 @@ struct Varyings_0
 };
 
 
-#line 19
+#line 23
 [[vertex]] vertex_main_Result_0 vertex_main(vertexInput_0 _S1 [[stage_in]], uint vertex_id_0 [[vertex_id]], Viewport_0 constant* viewport_0 [[buffer(0)]])
 {
 
-#line 33
+#line 37
+    float2 corner_0 = float2(float(vertex_id_0 & 1U), float(vertex_id_0 >> 1U));
     float blur_0 = _S1.params_1.z;
     float2 _S2 = _S1.bounds_0.xy;
     float2 _S3 = _S1.bounds_0.zw;
-    float2 pixel_0 = _S2 - float2(blur_0)  + float2(float(vertex_id_0 & 1U), float(vertex_id_0 >> 1U)) * (_S3 + float2((2.0f * blur_0)) );
+    float2 pixel_0 = _S2 - float2(blur_0)  + corner_0 * (_S3 + float2((2.0f * blur_0)) );
 
-#line 36
+#line 41
     float2 _S4 = float2(2.0f) ;
     float2 clip_0 = pixel_0 / viewport_0->size_0 * _S4 - float2(1.0f) ;
 
@@ -70,29 +74,33 @@ struct Varyings_0
     (&out_0)->background_2 = _S1.background_1;
     (&out_0)->border_color_2 = _S1.border_color_1;
     (&out_0)->params_2 = _S1.params_1;
+    (&out_0)->uv_2 = _S1.uv_1.xy + corner_0 * _S1.uv_1.zw;
 
-#line 45
+#line 51
     thread vertex_main_Result_0 _S5;
 
-#line 45
+#line 51
     (&_S5)->position_0 = out_0.position_1;
 
-#line 45
+#line 51
     (&_S5)->local_0 = out_0.local_1;
 
-#line 45
+#line 51
+    (&_S5)->uv_0 = out_0.uv_2;
+
+#line 51
     (&_S5)->half_size_0 = out_0.half_size_1;
 
-#line 45
+#line 51
     (&_S5)->background_0 = out_0.background_2;
 
-#line 45
+#line 51
     (&_S5)->border_color_0 = out_0.border_color_2;
 
-#line 45
+#line 51
     (&_S5)->params_0 = out_0.params_2;
 
-#line 45
+#line 51
     return _S5;
 }
 
@@ -103,7 +111,7 @@ const String QUAD_FRAG = `#include <metal_stdlib>
 #include <metal_texture>
 using namespace metal;
 
-#line 49 "backend/sdl3/shaders/quad.slang"
+#line 55 "backend/sdl3/shaders/quad.slang"
 float rounded_box_0(float2 p_0, float2 half_size_0, float radius_0)
 {
     float2 q_0 = abs(p_0) - half_size_0 + float2(radius_0) ;
@@ -122,6 +130,7 @@ struct pixelOutput_0
 struct pixelInput_0
 {
     float2 local_0 [[user(LOCAL)]];
+    float2 uv_0 [[user(UV)]];
     [[flat]] float2 half_size_1 [[user(HALF_SIZE)]];
     [[flat]] float4 background_0 [[user(BACKGROUND)]];
     [[flat]] float4 border_color_0 [[user(BORDER_COLOR)]];
@@ -129,7 +138,7 @@ struct pixelInput_0
 };
 
 
-#line 3 "backend/sdl3/shaders/quad.slang"
+#line 4 "backend/sdl3/shaders/quad.slang"
 struct Viewport_0
 {
     float2 size_0;
@@ -138,22 +147,39 @@ struct Viewport_0
 };
 
 
-#line 9
+#line 10
 struct KernelContext_0
 {
+    texture2d<float, access::sample> atlas_0;
+    sampler atlas_sampler_0;
     Viewport_0 constant* viewport_0;
 };
 
 
-#line 56
-[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S1 [[stage_in]], float4 position_0 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]])
+#line 62
+[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S1 [[stage_in]], float4 position_0 [[position]], texture2d<float, access::sample> atlas_1 [[texture(0)]], sampler atlas_sampler_1 [[sampler(0)]], Viewport_0 constant* viewport_1 [[buffer(0)]])
 {
 
-#line 56
+#line 62
     thread KernelContext_0 kernelContext_0;
 
-#line 56
+#line 62
+    (&kernelContext_0)->atlas_0 = atlas_1;
+
+#line 62
+    (&kernelContext_0)->atlas_sampler_0 = atlas_sampler_1;
+
+#line 62
     (&kernelContext_0)->viewport_0 = viewport_1;
+
+    if((_S1.params_0.w) > 0.0f)
+    {
+
+#line 64
+        pixelOutput_0 _S2 = { float4(_S1.background_0.xyz, _S1.background_0.w * (((&kernelContext_0)->atlas_0).sample(((&kernelContext_0)->atlas_sampler_0), (_S1.uv_0)).x)) };
+
+        return _S2;
+    }
 
 
     float border_0 = _S1.params_0.y;
@@ -163,40 +189,40 @@ struct KernelContext_0
     if(blur_0 > 0.0f)
     {
 
-#line 63
-        pixelOutput_0 _S2 = { float4(_S1.background_0.xyz, _S1.background_0.w * (1.0f - smoothstep(- blur_0, blur_0, d_0))) };
+#line 74
+        pixelOutput_0 _S3 = { float4(_S1.background_0.xyz, _S1.background_0.w * (1.0f - smoothstep(- blur_0, blur_0, d_0))) };
 
 
-        return _S2;
+        return _S3;
     }
 
     float coverage_0 = saturate(0.5f - d_0 * (&kernelContext_0)->viewport_0->scale_0);
 
-#line 69
+#line 80
     float4 color_0;
 
     if(border_0 > 0.0f)
     {
 
-#line 71
+#line 82
         color_0 = mix(_S1.border_color_0, _S1.background_0, float4(saturate(0.5f - (d_0 + border_0) * (&kernelContext_0)->viewport_0->scale_0)) );
 
-#line 71
+#line 82
     }
     else
     {
 
-#line 71
+#line 82
         color_0 = _S1.background_0;
 
-#line 71
+#line 82
     }
 
-#line 71
-    pixelOutput_0 _S3 = { float4(color_0.xyz, color_0.w * coverage_0) };
+#line 82
+    pixelOutput_0 _S4 = { float4(color_0.xyz, color_0.w * coverage_0) };
 
-#line 76
-    return _S3;
+#line 87
+    return _S4;
 }
 
 `;

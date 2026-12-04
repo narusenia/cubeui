@@ -1,6 +1,6 @@
 // Rendering into an offscreen texture and reading the pixels back, for image tests.
 module cubeui_sdl3;
-import cubeui, cubeui_sdl3::sdl;
+import cubeui, text, cubeui_sdl3::sdl;
 
 struct Headless
 {
@@ -50,12 +50,12 @@ fn void Headless.close(&self)
 }
 
 <* Draw and return the RGBA pixels, row by row from the top. *>
-fn char[]? Headless.render(&self, Color clear, Quad[] quads, Allocator allocator)
+fn char[]? Headless.render(&self, Color clear, Quad[] quads, Allocator allocator, text::Atlas* glyphs = null)
 {
 	void* cmd = sdl::acquire_gpu_command_buffer(self.device);
 	if (!cmd) return failed("SDL_AcquireGPUCommandBuffer")~;
 	float[<2>] size = { self.width / self.scale, self.height / self.scale };
-	self.renderer.draw(cmd, self.texture, clear, quads, size, self.scale);
+	self.renderer.draw(cmd, self.texture, clear, quads, size, self.scale, glyphs);
 	void* copy = sdl::begin_gpu_copy_pass(cmd);
 	sdl::download_from_gpu_texture(copy,
 		&&(TextureRegion){ .texture = self.texture, .w = self.width, .h = self.height, .d = 1 },

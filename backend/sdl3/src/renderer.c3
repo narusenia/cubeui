@@ -1,6 +1,6 @@
 // Draws quads into a GPU texture; shared by the window and headless rendering.
 module cubeui_sdl3;
-import cubeui, cubeui_sdl3::sdl, cubeui_sdl3::shaders, std::io;
+import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::shaders, std::io;
 
 excuse SDL_FAILED;
 
@@ -11,6 +11,10 @@ struct Renderer
 	void* quads;           // instance buffer on the GPU
 	void* upload;          // transfer buffer of the same size
 	uint quad_capacity;
+	void* sampler;
+	void* glyphs;          // the atlas texture; 2 x 2 until an atlas is drawn with
+	void* glyph_upload;
+	uint glyphs_width, glyphs_height;
 }
 
 // Uniforms of the quad shader; matches `Viewport` in quad.slang.
@@ -25,6 +29,16 @@ fn Renderer*? Renderer.init(&self, void* device, CInt format)
 {
 	self.device = device;
 	self.pipeline = quad_pipeline(device, format)!;
+	self.sampler = sdl::create_gpu_sampler(device, &&(SamplerCreateInfo){
+		.min_filter = sdl::FILTER_LINEAR,
+		.mag_filter = sdl::FILTER_LINEAR,
+		.mipmap_mode = sdl::SAMPLERMIPMAPMODE_NEAREST,
+		.address_mode_u = sdl::SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+		.address_mode_v = sdl::SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+		.address_mode_w = sdl::SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+	});
+	if (!self.sampler) return failed("SDL_CreateGPUSampler")~;
+	self.resize_glyphs(2, 2)!; // SDL needs a bound texture, and transfer buffers of 4 bytes or more
 	return self;
 }
 
@@ -33,11 +47,64 @@ fn void Renderer.free(&self)
 	if (self.quads) sdl::release_gpu_buffer(self.device, self.quads);
 	if (self.upload) sdl::release_gpu_transfer_buffer(self.device, self.upload);
 	if (self.pipeline) sdl::release_gpu_graphics_pipeline(self.device, self.pipeline);
+	if (self.sampler) sdl::release_gpu_sampler(self.device, self.sampler);
+	if (self.glyphs) sdl::release_gpu_texture(self.device, self.glyphs);
+	if (self.glyph_upload) sdl::release_gpu_transfer_buffer(self.device, self.glyph_upload);
 }
 
-<* Record a pass that clears `target` and draws `quads`; `size` is the logical size, `scale` the pixel density. *>
-fn void Renderer.draw(&self, void* cmd, void* target, Color clear, Quad[] quads, float[<2>] size, float scale)
+// Replace the atlas texture and its upload buffer with ones of the given size.
+fn void? Renderer.resize_glyphs(&self, uint width, uint height)
 {
+	if (self.glyphs) sdl::release_gpu_texture(self.device, self.glyphs);
+	if (self.glyph_upload) sdl::release_gpu_transfer_buffer(self.device, self.glyph_upload);
+	self.glyphs_width = self.glyphs_height = 0;
+	self.glyphs = sdl::create_gpu_texture(self.device, &&(TextureCreateInfo){
+		.type = sdl::TEXTURETYPE_2D,
+		.format = sdl::TEXTUREFORMAT_R8_UNORM,
+		.usage = sdl::TEXTUREUSAGE_SAMPLER,
+		.width = width,
+		.height = height,
+		.layer_count_or_depth = 1,
+		.num_levels = 1,
+	});
+	if (!self.glyphs) return failed("SDL_CreateGPUTexture")~;
+	self.glyph_upload = sdl::create_gpu_transfer_buffer(self.device, &&(TransferBufferCreateInfo){ .usage = sdl::TRANSFERBUFFERUSAGE_UPLOAD, .size = width * height });
+	if (!self.glyph_upload) return failed("SDL_CreateGPUTransferBuffer")~;
+	self.glyphs_width = width;
+	self.glyphs_height = height;
+}
+
+// Copy the atlas to the GPU when it changed. False when the GPU refused.
+fn bool Renderer.upload_glyphs(&self, void* cmd, text::Atlas* atlas)
+{
+	if (atlas.width != self.glyphs_width || atlas.height != self.glyphs_height)
+	{
+		if (catch self.resize_glyphs(atlas.width, atlas.height)) return false;
+	}
+	else if (!atlas.dirty)
+	{
+		return true;
+	}
+	void* mapped = sdl::map_gpu_transfer_buffer(self.device, self.glyph_upload, true);
+	if (!mapped) return false;
+	mem::copy(mapped, atlas.pixels.ptr, atlas.pixels.len);
+	sdl::unmap_gpu_transfer_buffer(self.device, self.glyph_upload);
+	void* copy = sdl::begin_gpu_copy_pass(cmd);
+	sdl::upload_to_gpu_texture(copy,
+		&&(TextureTransferInfo){ .transfer_buffer = self.glyph_upload },
+		&&(TextureRegion){ .texture = self.glyphs, .w = atlas.width, .h = atlas.height, .d = 1 }, true);
+	sdl::end_gpu_copy_pass(copy);
+	atlas.dirty = false;
+	return true;
+}
+
+<*
+ Record a pass that clears `target` and draws `quads`; `size` is the logical size, `scale` the pixel density.
+ Glyph quads sample `glyphs`, uploaded first when it changed.
+*>
+fn void Renderer.draw(&self, void* cmd, void* target, Color clear, Quad[] quads, float[<2>] size, float scale, text::Atlas* glyphs = null)
+{
+	if (glyphs && !self.upload_glyphs(cmd, glyphs)) quads = {};
 	if (quads.len && !self.upload_quads(cmd, quads)) quads = {};
 	ColorTargetInfo info = {
 		.texture = target,
@@ -51,6 +118,7 @@ fn void Renderer.draw(&self, void* cmd, void* target, Color clear, Quad[] quads,
 		Viewport viewport = { { size.x, size.y }, scale, 0 };
 		sdl::bind_gpu_graphics_pipeline(pass, self.pipeline);
 		sdl::bind_gpu_vertex_buffers(pass, 0, &&(BufferBinding){ self.quads, 0 }, 1);
+		sdl::bind_gpu_fragment_samplers(pass, 0, &&(TextureSamplerBinding){ self.glyphs, self.sampler }, 1);
 		sdl::push_gpu_vertex_uniform_data(cmd, 0, &viewport, Viewport::size);
 		sdl::push_gpu_fragment_uniform_data(cmd, 0, &viewport, Viewport::size);
 		sdl::draw_gpu_primitives(pass, 4, (uint)quads.len, 0, 0);
@@ -88,14 +156,15 @@ fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads)
 
 fn void*? quad_pipeline(void* device, CInt format) @private
 {
-	void* vert = shader(device, shaders::QUAD_VERT, sdl::SHADERSTAGE_VERTEX, "vertex_main")!;
+	void* vert = shader(device, shaders::QUAD_VERT, sdl::SHADERSTAGE_VERTEX, "vertex_main", 0)!;
 	defer sdl::release_gpu_shader(device, vert);
-	void* frag = shader(device, shaders::QUAD_FRAG, sdl::SHADERSTAGE_FRAGMENT, "fragment_main")!;
+	void* frag = shader(device, shaders::QUAD_FRAG, sdl::SHADERSTAGE_FRAGMENT, "fragment_main", 1)!;
 	defer sdl::release_gpu_shader(device, frag);
 
 	VertexBufferDescription buffer = { .slot = 0, .pitch = Quad::size, .input_rate = sdl::VERTEXINPUTRATE_INSTANCE };
-	VertexAttribute[4] attributes;
-	for (uint i = 0; i < 4; i++) attributes[i] = { .location = i, .format = sdl::VERTEXELEMENTFORMAT_FLOAT4, .offset = i * 16 };
+	const uint ATTRIBUTES = Quad::size / 16; // one float4 per Quad field
+	VertexAttribute[ATTRIBUTES] attributes;
+	for (uint i = 0; i < ATTRIBUTES; i++) attributes[i] = { .location = i, .format = sdl::VERTEXELEMENTFORMAT_FLOAT4, .offset = i * 16 };
 	ColorTargetDescription target = {
 		.format = format,
 		.blend_state = {
@@ -111,7 +180,7 @@ fn void*? quad_pipeline(void* device, CInt format) @private
 	GraphicsPipelineCreateInfo info = {
 		.vertex_shader = vert,
 		.fragment_shader = frag,
-		.vertex_input_state = { &buffer, 1, &attributes, 4 },
+		.vertex_input_state = { &buffer, 1, &attributes, ATTRIBUTES },
 		.primitive_type = sdl::PRIMITIVETYPE_TRIANGLESTRIP,
 		.target_info = { .color_target_descriptions = &target, .num_color_targets = 1 },
 	};
@@ -120,7 +189,7 @@ fn void*? quad_pipeline(void* device, CInt format) @private
 	return pipeline;
 }
 
-fn void*? shader(void* device, char[] code, uint stage, ZString entry) @private
+fn void*? shader(void* device, char[] code, uint stage, ZString entry, uint samplers) @private
 {
 	ShaderCreateInfo info = {
 		.code_size = code.len,
@@ -128,6 +197,7 @@ fn void*? shader(void* device, char[] code, uint stage, ZString entry) @private
 		.entrypoint = entry,
 		.format = sdl::SHADERFORMAT_MSL,
 		.stage = stage,
+		.num_samplers = samplers,
 		.num_uniform_buffers = 1,
 	};
 	void* s = sdl::create_gpu_shader(device, &info);

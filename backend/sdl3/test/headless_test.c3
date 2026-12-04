@@ -35,6 +35,44 @@ fn void rounded_bordered_and_shadowed_boxes_match_reference()
 }
 
 
+struct Paragraphs { int unused; }
+fn void Paragraphs.render(&self, Cx* cx)
+{
+	cx.@div({ .flex = COLUMN, .bg = cubeui::rgb(0xffffff), .p = 6, .gap = 4 })
+	{
+		cx.text("Text wraps at spaces.", { .font_size = 14 });
+		cx.text("日本語は文字の間で折り返す。", { .font_size = 14, .color = cubeui::rgb(0x1e66f5) });
+	};
+}
+
+// The same paragraphs at two widths: the wrap points move.
+fn void text_matches_reference_at_two_widths()
+{
+	foreach (width : (uint[]){ 220, 110 })
+	{
+		Headless target;
+		open_headless(&target, width, 90, 2)!!;
+		defer target.close();
+		App app;
+		app.init(mem);
+		defer app.free();
+		app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+		entity::create{Paragraphs}(&app.entities, {});
+		app.frame();
+		Element* root = app.root_tree();
+		@pool()
+		{
+			cubeui::layout(root, width, 90, tmem, &app.fonts);
+			List{Quad} quads;
+			quads.tinit();
+			cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+			char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas)!!;
+			reference::check(string::tformat("text_%d", width), pixels, target.width, target.height);
+		};
+	}
+}
+
+
 module cubeui_sdl3::reference;
 import std::io, std::os::env;
 

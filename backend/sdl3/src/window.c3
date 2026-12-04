@@ -1,6 +1,6 @@
 // cubeui's Backend on SDL3: a window and its events; drawing goes through the Renderer.
 module cubeui_sdl3;
-import cubeui, cubeui_sdl3::sdl, cubeui_sdl3::cocoa;
+import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa;
 
 const float RESIZE_EDGE = 6; // logical pixels at the edge of a frameless window that resize it
 
@@ -109,14 +109,16 @@ fn float[<2>] Window.size(&self) @dynamic
 	return { w, h };
 }
 
-fn void Window.draw(&self, Color clear, Quad[] quads) @dynamic
+fn float Window.scale(&self) @dynamic => sdl::get_window_pixel_density(self.window);
+
+fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dynamic
 {
 	void* cmd = sdl::acquire_gpu_command_buffer(self.device);
 	if (!cmd) return;
 	void* target;
 	if (sdl::wait_and_acquire_gpu_swapchain_texture(cmd, self.window, &target, null, null) && target)
 	{
-		self.renderer.draw(cmd, target, clear, quads, self.size(), sdl::get_window_pixel_density(self.window));
+		self.renderer.draw(cmd, target, clear, quads, self.size(), self.scale(), glyphs);
 	}
 	sdl::submit_gpu_command_buffer(cmd);
 }

@@ -225,6 +225,31 @@ extern fn void* create_gpu_texture(void* device, TextureCreateInfo* info) @cname
 extern fn void release_gpu_texture(void* device, void* texture) @cname("SDL_ReleaseGPUTexture");
 extern fn void download_from_gpu_texture(void* pass, TextureRegion* source, TextureTransferInfo* destination) @cname("SDL_DownloadFromGPUTexture");
 extern fn bool wait_for_gpu_idle(void* device) @cname("SDL_WaitForGPUIdle");
+extern fn void upload_to_gpu_texture(void* pass, TextureTransferInfo* source, TextureRegion* destination, bool cycle) @cname("SDL_UploadToGPUTexture");
+
+const CInt TEXTURETYPE_2D = 0;
+const CInt TEXTUREFORMAT_R8_UNORM = 2;
+const uint TEXTUREUSAGE_SAMPLER = 1 << 0;
+const CInt FILTER_LINEAR = 1;
+const CInt SAMPLERMIPMAPMODE_NEAREST = 0;
+const CInt SAMPLERADDRESSMODE_CLAMP_TO_EDGE = 2;
+
+struct SamplerCreateInfo
+{
+	CInt min_filter, mag_filter, mipmap_mode;
+	CInt address_mode_u, address_mode_v, address_mode_w;
+	float mip_lod_bias, max_anisotropy;
+	CInt compare_op;
+	float min_lod, max_lod;
+	bool enable_anisotropy, enable_compare;
+	char padding1, padding2;
+	uint props;
+}
+struct TextureSamplerBinding { void* texture; void* sampler; }
+
+extern fn void* create_gpu_sampler(void* device, SamplerCreateInfo* info) @cname("SDL_CreateGPUSampler");
+extern fn void release_gpu_sampler(void* device, void* sampler) @cname("SDL_ReleaseGPUSampler");
+extern fn void bind_gpu_fragment_samplers(void* pass, uint first_slot, TextureSamplerBinding* bindings, uint count) @cname("SDL_BindGPUFragmentSamplers");
 
 const ulong WINDOW_BORDERLESS = 0x10;
 const ulong WINDOW_ALWAYS_ON_TOP = 0x10000;

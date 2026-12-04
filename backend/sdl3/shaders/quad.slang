@@ -1,4 +1,5 @@
-// Rounded rectangles with borders and soft shadows, one instance per quad, drawn as a 4-vertex strip.
+// Rounded rectangles with borders and soft shadows, and glyphs from the atlas, one instance per quad,
+// drawn as a 4-vertex strip.
 
 struct Viewport
 {
@@ -7,19 +8,23 @@ struct Viewport
     float unused;
 };
 ConstantBuffer<Viewport> viewport;
+Texture2D<float> atlas;               // glyph coverage
+SamplerState atlas_sampler;
 
 struct Quad
 {
     float4 bounds : BOUNDS;           // x, y, width, height in logical pixels
     float4 background : BACKGROUND;   // straight alpha
     float4 border_color : BORDER_COLOR;
-    float4 params : PARAMS;           // corner radius, border width, shadow blur (0 = not a shadow), unused
+    float4 params : PARAMS;           // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph
+    float4 uv : UV;                   // glyphs: x, y, width, height in the atlas, 0..1
 };
 
 struct Varyings
 {
     float4 position : SV_Position;
     float2 local : LOCAL;             // position relative to the center, logical pixels
+    float2 uv : UV;
     nointerpolation float2 half_size : HALF_SIZE;
     nointerpolation float4 background : BACKGROUND;
     nointerpolation float4 border_color : BORDER_COLOR;
@@ -43,6 +48,7 @@ Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
     out.background = quad.background;
     out.border_color = quad.border_color;
     out.params = quad.params;
+    out.uv = quad.uv.xy + corner * quad.uv.zw;
     return out;
 }
 
@@ -55,6 +61,11 @@ float rounded_box(float2 p, float2 half_size, float radius)
 [shader("fragment")]
 float4 fragment_main(Varyings v) : SV_Target
 {
+    if (v.params.w > 0)
+    {
+        return float4(v.background.rgb, v.background.a * atlas.Sample(atlas_sampler, v.uv));
+    }
+
     float radius = min(v.params.x, min(v.half_size.x, v.half_size.y));
     float border = v.params.y;
     float blur = v.params.z;
