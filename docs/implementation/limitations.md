@@ -43,7 +43,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Only scroll regions clip, to a rectangle; no opacity or transforms yet
 - Shadows fade with a smoothstep over the blur radius, not a true Gaussian
 - Shaders are generated for Metal only; SPIR-V and DXIL are added when the SDL3 backend has to run on Linux or Windows (it does not before the native backends, ADR-0006)
-- The window's root view is the first entity that has an element tree; the App names it with REQ-CORE-001
+- Entities do not nest: the root view's element tree is the whole window, and other entities only draw when they are the root
 - Reference images are binary PPM without alpha, compared with a tolerance of 2 per channel
 
 ## Theme tokens (REQ-STYLE-005)
