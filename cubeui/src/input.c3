@@ -23,10 +23,16 @@ fn bool Element.contains(&self, Element* other) {
 	return false;
 }
 
-<* DRAG where the topmost element at (x, y), or one of its ancestors, has `.drag`; NORMAL elsewhere. *>
+<*
+ DRAG where the topmost element at (x, y), or one of its ancestors, has `.drag`; NORMAL elsewhere, and over
+ clickable elements inside a drag area, so buttons in a title bar still get their clicks.
+*>
 fn WindowArea App.window_area(&self, float x, float y) {
 	Element* root = self.root_tree();
-	for (Element* e = root ? hit_test(root, x, y) : null; e; e = e.parent) if (e.style.drag) return DRAG;
+	for (Element* e = root ? hit_test(root, x, y) : null; e; e = e.parent) {
+		if (e.click) return NORMAL;
+		if (e.style.drag) return DRAG;
+	}
 	return NORMAL;
 }
 

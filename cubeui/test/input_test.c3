@@ -89,10 +89,18 @@ fn void hover_changes_only_when_the_topmost_element_changes() {
 struct Bar {
 	int unused;
 }
+fn void Bar.update(&self, Cx* cx, int msg) {
+}
+
 fn void Bar.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN }) {
 		cx.@div({ .h = 30, .drag = true }) {
 			cx.@div({ .w = 20, .h = 20 }) {
+			};
+			cx.@div({ .w = 20, .h = 20 }) {
+				cx.on_click(entity::current{Bar}(cx), 1);
+				cx.@div({ .w = 10, .h = 10 }) {
+				};
 			};
 		};
 		cx.@div({ .h = 50 }) {
@@ -100,7 +108,7 @@ fn void Bar.render(&self, Cx* cx) {
 	};
 }
 
-fn void drag_areas_cover_their_children() {
+fn void drag_areas_cover_their_children_except_buttons() {
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -113,6 +121,8 @@ fn void drag_areas_cover_their_children() {
 	test::@check(app.window_area(10, 10) == DRAG); // a child of the bar
 	test::@check(app.window_area(50, 10) == DRAG);
 	test::@check(app.window_area(50, 50) == NORMAL);
+	test::@check(app.window_area(25, 5) == NORMAL); // a button in the bar, through its child
+	test::@check(app.window_area(35, 15) == NORMAL);
 }
 
 struct Editor {
