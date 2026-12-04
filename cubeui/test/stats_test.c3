@@ -61,7 +61,7 @@ fn void nothing_is_drawn_again_while_nothing_changes() {
 		{
 			{ .kind = POINTER_MOVE, .x = 150, .y = 10 },
 			{ .kind = POINTER_MOVE, .x = 160, .y = 20 },
-			{ .kind = KEY_DOWN, .key = 'a' }, // Page has no key method
+			{ .kind = KEY_DOWN, .key = (Key)'a' }, // Page has no key method
 			{ .kind = SCROLL, .x = 150, .y = 10, .dy = 10 }, // and no scroll region
 		}
 	);

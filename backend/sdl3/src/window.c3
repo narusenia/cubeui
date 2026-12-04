@@ -199,6 +199,15 @@ fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dyna
 	$endif
 }
 
+fn Modifiers modifiers(
+	ushort mod
+) @private => {
+	.shift = (mod & sdl::KMOD_SHIFT) != 0,
+	.ctrl = (mod & sdl::KMOD_CTRL) != 0,
+	.alt = (mod & sdl::KMOD_ALT) != 0,
+	.cmd = (mod & sdl::KMOD_GUI) != 0,
+};
+
 fn Event translate(SdlEvent* e) @private {
 	switch (e.type) {
 		case sdl::EVENT_QUIT:
@@ -217,8 +226,14 @@ fn Event translate(SdlEvent* e) @private {
 				.dx = e.wheel.x * SCROLL_UNIT,
 				.dy = -e.wheel.y * SCROLL_UNIT
 			};
-		case sdl::EVENT_KEY_DOWN: return { .kind = KEY_DOWN, .key = e.key.key };
-		case sdl::EVENT_KEY_UP: return { .kind = KEY_UP, .key = e.key.key };
+		case sdl::EVENT_KEY_DOWN:
+		case sdl::EVENT_KEY_UP:
+			return {
+				.kind = e.type == sdl::EVENT_KEY_DOWN ? KEY_DOWN : KEY_UP,
+				.key = (Key)e.key.key, // cubeui's key values are SDL's keycodes
+				.mods = modifiers(e.key.mod),
+				.repeat = e.key.repeat
+			};
 		default: return { .kind = NONE };
 	}
 }

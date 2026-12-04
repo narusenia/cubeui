@@ -41,3 +41,17 @@ fn void wheel_scrolls_at_the_pointer_in_logical_pixels() {
 	test::@check(got.dx == 0.5 * SCROLL_UNIT && got.dy == -2 * SCROLL_UNIT);
 	test::eq($reflect(sdl::MouseWheelEvent.mouse_x).offset, 36); // offsetof(SDL_MouseWheelEvent, mouse_x)
 }
+
+fn void keys_keep_their_code_and_report_modifiers_and_repeats() {
+	SdlEvent e;
+	// SDLK_LEFT; SDL_KMOD_LSHIFT | SDL_KMOD_RGUI
+	e.key = { .type = sdl::EVENT_KEY_DOWN, .key = 0x40000050, .mod = 0x0001 | 0x0800, .repeat = true };
+
+	Event got = translate(&e);
+
+	test::@check(got.kind == KEY_DOWN);
+	test::@check(got.key == Key.LEFT);
+	test::@check(got.mods.shift && got.mods.cmd && !got.mods.ctrl && !got.mods.alt);
+	test::@check(got.repeat);
+	test::eq($reflect(sdl::KeyboardEvent.key).offset, 28); // offsetof(SDL_KeyboardEvent, key)
+}

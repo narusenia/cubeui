@@ -94,7 +94,7 @@ fn bool App.key(&self, Event event) {
 	entity::Slot* slot = &self.entities.slots[index];
 	if (!slot.key) return false;
 
-	KeyEvent key = { .key = event.key, .down = event.kind == KEY_DOWN };
+	KeyEvent key = { .key = event.key, .mods = event.mods, .down = event.kind == KEY_DOWN, .repeat = event.repeat };
 	self.messages.push(
 		{
 			.index = (uint)index,

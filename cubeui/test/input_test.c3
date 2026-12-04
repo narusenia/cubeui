@@ -139,9 +139,9 @@ fn void key_presses_reach_the_root_view_as_messages() {
 	entity::Handle{Editor} h = entity::create(&app, { });
 	app.frame();
 
-	test::@check(app.key({ .kind = KEY_DOWN, .key = 'a' }));
-	test::@check(app.key({ .kind = KEY_UP, .key = 'a' }));
-	test::@check(app.key({ .kind = KEY_DOWN, .key = 'b' }));
+	test::@check(app.key({ .kind = KEY_DOWN, .key = (Key)'a' }));
+	test::@check(app.key({ .kind = KEY_UP, .key = (Key)'a' }));
+	test::@check(app.key({ .kind = KEY_DOWN, .key = (Key)'b' }));
 	Editor* editor = h.get(&app)!!;
 	test::eq(editor.n, 0); // nothing runs until the frame
 
@@ -155,11 +155,11 @@ fn void key_presses_without_a_key_method_are_dropped() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	test::@check(!app.key({ .kind = KEY_DOWN, .key = 'a' })); // no root view yet
+	test::@check(!app.key({ .kind = KEY_DOWN, .key = (Key)'a' })); // no root view yet
 
 	entity::create{Plain}(&app, { });
 	app.frame();
-	test::@check(!app.key({ .kind = KEY_DOWN, .key = 'a' }));
+	test::@check(!app.key({ .kind = KEY_DOWN, .key = (Key)'a' }));
 	test::@check(!app.needs_frame());
 }
 

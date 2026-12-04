@@ -16,6 +16,11 @@ const uint EVENT_WINDOW_PIXEL_SIZE_CHANGED = 0x207;
 const uint EVENT_WINDOW_CLOSE_REQUESTED = 0x210;
 const uint EVENT_KEY_DOWN = 0x300;
 const uint EVENT_KEY_UP = 0x301;
+
+const ushort KMOD_SHIFT = 0x0003;
+const ushort KMOD_CTRL = 0x00c0;
+const ushort KMOD_ALT = 0x0300;
+const ushort KMOD_GUI = 0x0c00;
 const uint EVENT_MOUSE_MOTION = 0x400;
 const uint EVENT_MOUSE_BUTTON_DOWN = 0x401;
 const uint EVENT_MOUSE_BUTTON_UP = 0x402;

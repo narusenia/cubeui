@@ -21,14 +21,57 @@ struct Event {
 	float x, y; // pointer position, in logical pixels
 	float dx, dy; // SCROLL: how far to scroll, in logical pixels; positive moves toward the end (right, down)
 	uint button; // pointer button
-	uint key; // key code
+	Key key;
+	Modifiers mods; // KEY_DOWN, KEY_UP
+	bool repeat; // KEY_DOWN: sent again while the key is held
+}
+
+<*
+ A key, as the character it types for printable keys (letters as lowercase ASCII) and as one of these constants
+ for the others. The values follow SDL's keycodes.
+*>
+constset Key : inline uint {
+	BACKSPACE = 8,
+	TAB = 9,
+	ENTER = 13,
+	ESCAPE = 27,
+	SPACE = 32,
+	DELETE = 127,
+	F1 = 0x4000003A,
+	F2,
+	F3,
+	F4,
+	F5,
+	F6,
+	F7,
+	F8,
+	F9,
+	F10,
+	F11,
+	F12,
+	INSERT = 0x40000049,
+	HOME,
+	PAGE_UP,
+	END = 0x4000004D,
+	PAGE_DOWN,
+	RIGHT,
+	LEFT,
+	DOWN,
+	UP,
+}
+
+<* Modifier keys held during a key event; left and right are not told apart. *>
+struct Modifiers {
+	bool shift, ctrl, alt;
+	bool cmd; // Command on macOS, the Windows key elsewhere
 }
 
 <* A key going down or up, as the entity's `key` method gets it. *>
 struct KeyEvent {
-	// shortcut: the backend's key code (SDL keycodes, letters as lowercase ASCII), until cubeui has its own key enum
-	uint key;
+	Key key;
+	Modifiers mods;
 	bool down;
+	bool repeat; // sent again while the key is held
 }
 
 <* How the window's title bar looks. *>
