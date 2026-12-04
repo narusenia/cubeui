@@ -34,6 +34,8 @@ struct App {
 	Images images;
 	Backend backend; // set by run
 	Stats stats;
+	uint root_index; // the root view set with set_root; generation 0 = not set
+	uint root_generation;
 	Theme theme; // LIGHT after init; replace it with set_theme
 	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY and OVERLAY_MODS
 }
@@ -188,9 +190,22 @@ fn void app_redraw(void* data) @private {
 	app.draw(app.backend);
 }
 
-<* Slot index of the window's root view, or -1 when no entity has an element tree. *>
+<* Make the entity of `handle` the window's root view: its element tree fills the window and it gets the keys. *>
+macro void App.set_root(&self, handle) {
+	self.root_index = handle.index;
+	self.root_generation = handle.generation;
+}
+
+<*
+ Slot index of the window's root view, or -1 when it has no element tree yet or was released. Without `set_root`,
+ the first entity with an element tree.
+*>
 fn int App.root_entity(&self) {
-	// shortcut: the first entity with an element tree is the window's root view, until the App names one
+	if (self.root_generation) {
+		if (self.root_index >= self.entities.slots.len()) return -1;
+		entity::Slot* slot = &self.entities.slots[self.root_index];
+		return slot.live && slot.generation == self.root_generation && slot.tree ? (int)self.root_index : -1;
+	}
 	foreach (i, &slot : self.entities.slots) if (slot.live && slot.tree) return (int)i;
 	return -1;
 }

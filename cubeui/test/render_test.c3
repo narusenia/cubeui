@@ -53,3 +53,28 @@ fn void app_frees_entities_and_element_arenas() {
 		app.free();
 	};
 }
+
+struct Screen {
+	int unused;
+}
+
+fn void Screen.render(&self, Cx* cx) {
+	cx.@div({ }) {
+	};
+}
+
+fn void the_root_view_is_the_first_tree_unless_one_is_set() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Screen} first = entity::create(&app, { });
+	entity::Handle{Screen} second = entity::create(&app, { });
+	app.frame();
+	test::eq(app.root_entity(), (int)first.index);
+
+	app.set_root(second);
+	test::eq(app.root_entity(), (int)second.index);
+
+	second.release(&app)!!;
+	test::eq(app.root_entity(), -1); // released: no root, rather than another entity
+}
