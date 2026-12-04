@@ -26,6 +26,7 @@ const Style BUTTON = {
 	.justify = CENTER,
 	.bg = { 0x45, 0x47, 0x5a, 255 },
 	.hover = { .bg = { 0x58, 0x5b, 0x70, 255 } },
+	.cursor = POINTER,
 };
 
 const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };

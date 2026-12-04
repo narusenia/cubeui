@@ -3,7 +3,7 @@ div 0,0 720x1200 column bg=#eff1f5ff  @gallery.c3:29
     div 24,24 538x64.816 column gap=4 grow=1  @gallery.c3:31
       text 24,24 538x40.544 "style" color=#4c4f69ff font_size=28  @gallery.c3:32
       text 24,68.544 538x20.272 "Every style property. Cmd+Option+I shows the layout overlay." color=#8c8fa1ff font_size=14  @gallery.c3:33
-    div 578,36.824 118x39.168 px=16 py=8 bg=#1e66f5ff rounded=8  @gallery.c3:38
+    div 578,36.824 118x39.168 px=16 py=8 bg=#1e66f5ff rounded=8 cursor=POINTER  @gallery.c3:38
       text 594,44.824 86x23.168 "dark theme" color=#ffffffff  @gallery.c3:40
   div 0,112.816 720x1087.18 column gap=24 px=24 py=8 grow=1 scroll=0,0  @gallery.c3:43
     div 24,120.816 672x151.168 column gap=8  @gallery.c3:60

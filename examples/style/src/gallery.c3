@@ -35,7 +35,7 @@ fn void Gallery.render(&self, Cx* cx) {
 					{ .font_size = 14, .color = t.muted }
 				);
 			};
-			cx.@div({ .px = t.space * 2, .py = t.space, .rounded = t.radius, .bg = t.primary }) {
+			cx.@div({ .px = t.space * 2, .py = t.space, .rounded = t.radius, .bg = t.primary, .cursor = POINTER }) {
 				cx.on_click(entity::current{Gallery}(cx), GalleryMsg.TOGGLE_THEME);
 				cx.text(self.dark ? "light theme" : "dark theme", { .color = t.on_primary });
 			};
