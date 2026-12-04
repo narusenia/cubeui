@@ -62,7 +62,10 @@ fn bool App.pointer(&self, Event event) {
 	Element* hit = root ? hit_test(root, event.x, event.y) : null;
 	bool changed = hit != self.hovered;
 	self.hovered = hit;
-	if (changed) enter_and_leave(self, root, hit);
+	if (changed) {
+		enter_and_leave(self, root, hit);
+		self.update_cursor();
+	}
 
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
@@ -86,6 +89,20 @@ fn bool App.pointer(&self, Event event) {
 			break;
 	}
 	return changed;
+}
+
+<* The cursor of the hovered element: its own, else the nearest ancestor's, else DEFAULT. *>
+fn Cursor App.hovered_cursor(&self) {
+	for (Element* e = self.hovered; e; e = e.parent) if (e.style.cursor != DEFAULT) return e.style.cursor;
+	return DEFAULT;
+}
+
+<* Tell the backend the hovered element's cursor when it changed. *>
+fn void App.update_cursor(&self) {
+	Cursor cursor = self.hovered_cursor();
+	if (cursor == self.cursor || !self.backend) return;
+	self.cursor = cursor;
+	self.backend.set_cursor(cursor);
 }
 
 // Queue `leave` for handlers no longer under the pointer and `enter` for new ones, outermost first.

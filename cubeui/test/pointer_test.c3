@@ -1,5 +1,5 @@
 module cubeui::pointer_test @test;
-import cubeui, cubeui::entity;
+import cubeui, cubeui::entity, text;
 
 enum Act {
 	CLICK,
@@ -108,4 +108,54 @@ fn void entering_and_leaving_send_messages_once() {
 	app.frame();
 	test::eq(pad.count[Act.LEAVE_INNER.ordinal], 1);
 	test::eq(pad.count[Act.LEAVE_OUTER.ordinal], 1);
+}
+
+// A backend that only records the cursors it is asked to show.
+struct Cursors (Backend) {
+	Cursor[4] shown;
+	int n;
+}
+
+fn bool Cursors.next_event(&self, Event* event, bool wait) @dynamic => false;
+fn float[<2>] Cursors.size(&self) @dynamic => { 200, 100 };
+fn float Cursors.scale(&self) @dynamic => 1;
+fn void Cursors.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
+}
+fn void Cursors.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {
+}
+fn void Cursors.set_cursor(&self, Cursor cursor) @dynamic => self.shown[self.n++] = cursor;
+fn void Cursors.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
+}
+
+struct Links {
+	int unused;
+}
+
+// a link at 0..50 holding a text field at 10..40; 60.. is plain
+fn void Links.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.@div({ .w = 50, .h = 50, .p = 10, .cursor = POINTER }) {
+			cx.@div({ .w = 30, .h = 30, .cursor = TEXT }) {
+			};
+		};
+	};
+}
+
+fn void the_cursor_follows_the_hovered_element_and_its_ancestors() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	Cursors backend;
+	app.backend = &backend;
+	entity::create{Links}(&app, { });
+	app.frame();
+	@lay_out(&app);
+
+	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
+	app.pointer({ .kind = POINTER_MOVE, .x = 6, .y = 6 }); // the same element: nothing to tell
+	app.pointer({ .kind = POINTER_MOVE, .x = 20, .y = 20 });
+	app.pointer({ .kind = POINTER_MOVE, .x = 100, .y = 5 });
+
+	test::eq(backend.n, 3);
+	test::@check(backend.shown[0] == POINTER && backend.shown[1] == TEXT && backend.shown[2] == DEFAULT);
 }

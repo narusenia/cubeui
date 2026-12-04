@@ -63,6 +63,7 @@ struct Style {
 	Shadow shadow;
 	Hover hover;
 	bool drag; // dragging here moves the window
+	Cursor cursor; // the pointer's shape over the element; DEFAULT = the parent's
 	// text: unset values come from the nearest ancestor that sets them, then the defaults
 	Color color; // zero = inherited, else DEFAULT_TEXT_COLOR
 	float font_size; // zero = inherited, else DEFAULT_FONT_SIZE

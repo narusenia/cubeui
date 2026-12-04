@@ -30,6 +30,9 @@ fn void Script.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Image
 fn void Script.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {
 }
 
+fn void Script.set_cursor(&self, Cursor cursor) @dynamic {
+}
+
 fn void Script.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
 }
 

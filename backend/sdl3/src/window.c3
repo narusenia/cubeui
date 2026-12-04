@@ -18,6 +18,7 @@ struct Window (Backend) {
 	void* area_data;
 	RedrawFn redraw;
 	void* redraw_data;
+	void*[Cursor::len] cursors; // made on first use
 	bool quit_after_frame; // CUBEUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
 	bool drawn;
 }
@@ -83,6 +84,7 @@ fn void Window.close(&self) {
 		sdl::release_window_from_gpu_device(self.device, self.window);
 		sdl::destroy_gpu_device(self.device);
 	}
+	foreach (cursor : self.cursors) if (cursor) sdl::destroy_cursor(cursor);
 	if (self.window) sdl::destroy_window(self.window);
 	sdl::quit();
 	logging::info("closed window \"%s\"", self.options.title);
@@ -107,6 +109,13 @@ fn bool Window.next_event(&self, Event* event, bool wait) @dynamic {
 		logging::debug("window resized to %.0fx%.0f at pixel density %.2f", size.x, size.y, self.scale());
 	}
 	return true;
+}
+
+<* Show `cursor`, one of SDL's system cursors, made the first time it is asked for. *>
+fn void Window.set_cursor(&self, Cursor cursor) @dynamic {
+	void** made = &self.cursors[cursor.ordinal];
+	if (!*made) *made = sdl::create_system_cursor((CInt)cursor.ordinal);
+	if (!*made || !sdl::set_cursor(*made)) logging::warn("cannot show the %s cursor: %s", cursor, sdl::get_error());
 }
 
 <* Ask `area`, with `data`, what a point of the window does when SDL hit-tests it. *>

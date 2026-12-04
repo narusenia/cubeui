@@ -75,6 +75,22 @@ struct KeyEvent {
 	bool repeat; // sent again while the key is held
 }
 
+<* The pointer's shape over an element; the order is SDL's system cursors. *>
+enum Cursor {
+	DEFAULT, // the arrow; in a style: the parent's cursor
+	TEXT, // an I-beam
+	WAIT,
+	CROSSHAIR,
+	PROGRESS,
+	NWSE_RESIZE,
+	NESW_RESIZE,
+	EW_RESIZE,
+	NS_RESIZE,
+	MOVE,
+	NOT_ALLOWED,
+	POINTER, // a pointing hand, for links and buttons
+}
+
 <* How the window's title bar looks. *>
 enum Titlebar {
 	STANDARD, // the system's title bar
@@ -127,6 +143,8 @@ interface Backend {
 	fn void draw(Color clear, Quad[] quads, text::Atlas* glyphs, Images* images);
 	<* Ask `area` what the point under the pointer does, such as dragging the window. *>
 	fn void set_window_area(WindowAreaFn area, void* data);
+	<* Show `cursor` while the pointer is over the window. *>
+	fn void set_cursor(Cursor cursor);
 	<*
 	 Ask `redraw` for a frame when the OS needs one at once, such as during a live resize, while `next_event` waits.
 	*>

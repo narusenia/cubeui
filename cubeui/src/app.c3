@@ -28,6 +28,7 @@ struct App {
 	List{Envelope} messages;
 	DynamicArenaAllocator message_arena;
 	Element* hovered; // topmost element under the pointer, from the last layout
+	Cursor cursor; // the cursor the backend shows
 	ulong pressed; // key of the element a button went down on, so a render before the release keeps the click
 	uint pressed_button; // 0 = none
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
@@ -168,6 +169,7 @@ fn void App.draw(&self, Backend backend) {
 			float[<2>] size = backend.size();
 			layout(root, size.x, size.y, tmem, &self.fonts);
 			self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
+			self.update_cursor();
 			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
 			$if DEBUG_TOOLS:
 				if (self.overlay) {

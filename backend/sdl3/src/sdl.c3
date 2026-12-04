@@ -86,6 +86,9 @@ struct ColorTargetInfo {
 extern fn bool init(uint flags) @cname("SDL_Init");
 extern fn bool set_hint(ZString name, ZString value) @cname("SDL_SetHint");
 extern fn void quit() @cname("SDL_Quit");
+extern fn void* create_system_cursor(CInt id) @cname("SDL_CreateSystemCursor");
+extern fn bool set_cursor(void* cursor) @cname("SDL_SetCursor");
+extern fn void destroy_cursor(void* cursor) @cname("SDL_DestroyCursor");
 extern fn uint get_key_from_scancode(CInt scancode, ushort mod, bool key_event) @cname("SDL_GetKeyFromScancode");
 extern fn ZString get_error() @cname("SDL_GetError");
 extern fn void* create_window(ZString title, CInt w, CInt h, ulong flags) @cname("SDL_CreateWindow");

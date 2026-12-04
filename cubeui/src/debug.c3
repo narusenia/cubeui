@@ -50,6 +50,7 @@ fn void dump_element(DString* out, Element* e, int depth) @private {
 	if (s.hover.bg.a) out.appendf(" hover.bg=%s", hex(s.hover.bg));
 	if (s.hover.border_color.a) out.appendf(" hover.border_color=%s", hex(s.hover.border_color));
 	if (s.drag) out.append(" drag");
+	if (s.cursor != DEFAULT) out.appendf(" cursor=%s", s.cursor);
 	if (s.scroll) out.appendf(" scroll=%g,%g", s.scroll.x, s.scroll.y);
 	if (s.color.a) out.appendf(" color=%s", hex(s.color));
 	if (s.font_size) out.appendf(" font_size=%g", s.font_size);
