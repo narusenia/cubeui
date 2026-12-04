@@ -26,9 +26,9 @@ fn void Article.render(&self, Cx* cx) {
 	};
 }
 
-fn void main() {
+fn int main() {
 	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(&window, { .title = "text", .width = 640, .height = 480 })) return;
+	if (catch cubeui_sdl3::open(&window, { .title = "text", .width = 640, .height = 480 })) return 1;
 	defer window.close();
 
 	App app;
@@ -36,9 +36,10 @@ fn void main() {
 	defer app.free();
 	if (catch app.load_font(FONT)) {
 		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
-		return;
+		return 1;
 	}
 
 	entity::create{Article}(&app, { });
 	app.run(&window);
+	return 0;
 }

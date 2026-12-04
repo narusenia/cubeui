@@ -17,12 +17,12 @@ fn void Frameless.render(&self, Cx* cx) {
 	};
 }
 
-fn void main() {
+fn int main() {
 	cubeui_sdl3::Window window;
 	if (catch cubeui_sdl3::open(
 		&window,
 		{ .title = "frameless", .width = 480, .height = 320, .min_width = 240, .min_height = 160, .titlebar = NONE }
-	)) return;
+	)) return 1;
 	defer window.close();
 
 	App app;
@@ -31,4 +31,5 @@ fn void main() {
 
 	entity::create{Frameless}(&app, { });
 	app.run(&window);
+	return 0;
 }
