@@ -1,11 +1,19 @@
 module cubeui;
-import cubeui::entity, cubeui::message, std::core::mem::allocators, std::collections::list;
+import cubeui::entity, cubeui::message, std::core::mem::allocators, std::collections::list, std::time;
 
 <* Page size of each entity's element arena, in bytes. *>
 const sz ELEMENT_ARENA_PAGE = 4096;
 
 <* Page size of the arena that holds queued messages, in bytes. *>
 const sz MESSAGE_ARENA_PAGE = 4096;
+
+<* Counters for spotting wasted work, kept in `App.stats`. *>
+struct Stats {
+	ulong frames; // frames drawn
+	ulong renders; // calls of entity render methods
+	sz quads; // quads drawn in the last frame
+	NanoDuration frame_time; // render, layout and draw of the last frame
+}
 
 <* The application: its entities, the message queue, pointer state, fonts and the backend it runs on. *>
 struct App {
@@ -18,6 +26,7 @@ struct App {
 	float pointer_x, pointer_y;
 	Fonts fonts;
 	Backend backend; // set by run
+	Stats stats;
 }
 
 <* The one context type: what render and update get. *>
@@ -78,6 +87,7 @@ fn void App.frame(&self) {
 		@pool() {
 			slot.render(slot.value.ptr, &cx);
 		}; // temp strings in render are freed here; elements copy what they keep
+		self.stats.renders++;
 		slot.tree = cx.root;
 	}
 }
@@ -123,6 +133,7 @@ fn void App.run(&self, Backend backend) {
 
 <* Render what changed, lay out at the backend's current size and draw. *>
 fn void App.draw(&self, Backend backend) {
+	Clock start = clock::now();
 	self.frame();
 
 	@pool() {
@@ -136,7 +147,11 @@ fn void App.draw(&self, Backend backend) {
 			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
 		}
 		backend.draw(root ? root.style.bg : { }, quads.array_view(), self.fonts.loaded ? &self.fonts.atlas : null);
+		self.stats.quads = quads.len();
 	};
+
+	self.stats.frames++;
+	self.stats.frame_time = start.to_now();
 }
 
 fn void app_redraw(void* data) @private {
