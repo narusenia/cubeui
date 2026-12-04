@@ -138,7 +138,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Benchmarks (REQ-OPS-007)
 
 - `mise run bench` measures on the machine it runs on, macOS only (`stat -f`, `/usr/bin/time -l`), and is not run in CI
-- Start-up and memory are of `examples/style` in its debug build; the frame time is headless, so its GPU part includes reading the pixels back and no waiting for the display
+- Start-up and memory are one run of `examples/style` in its debug build, so they vary (a run of several seconds was seen once); the frame time is headless, so its GPU part includes reading the pixels back and no waiting for the display
 
 ## No performance targets (REQ-OPS-008)
 
