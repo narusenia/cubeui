@@ -99,7 +99,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Messages (REQ-CORE-004)
 
 - A message to an entity released after the send is dropped silently
-- Messages that keep sending each other forever are not stopped
+- At most 100,000 messages are delivered per frame; the rest are dropped with one warning, so a message loop stops but loses messages, and so would a burst larger than the limit
 
 ## SDL3 dependency (REQ-GFX-003)
 
