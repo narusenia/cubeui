@@ -73,8 +73,6 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, float[
 	float[4] color = to_float(e.style.text_color());
 	text::Metrics metrics = font.metrics(size);
 	float line_spacing = metrics.ascender - metrics.descender + metrics.line_gap;
-	float atlas_w = fonts.atlas.width;
-	float atlas_h = fonts.atlas.height;
 
 	@pool() {
 		foreach (i, line : font.wrap(e.text, size, e.rect.w, tmem)) {
@@ -94,12 +92,7 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, float[
 							.bounds = { x / scale, y / scale, glyph.width / scale, glyph.height / scale },
 							.background = color,
 							.params = { 0, 0, 0, 1 },
-							.uv = {
-								glyph.x / atlas_w,
-								glyph.y / atlas_h,
-								glyph.width / atlas_w,
-								glyph.height / atlas_h
-							},
+							.uv = { glyph.x, glyph.y, glyph.width, glyph.height },
 						},
 						clip
 					);

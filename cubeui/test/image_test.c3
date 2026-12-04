@@ -65,6 +65,6 @@ fn void images_take_their_size_and_keep_the_aspect_ratio() {
 		test::eq(quads.len(), 2);
 		test::eq(quads[1].params[3], 2); // an image quad
 		test::eq(quads[1].params[0], 4);
-		test::eq(quads[1].uv[2], 4f / cubeui::IMAGE_ATLAS_SIZE);
+		test::eq(quads[1].uv[2], 4); // atlas pixels
 	};
 }

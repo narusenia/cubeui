@@ -7,7 +7,7 @@ struct Quad {
 	float[4] background; // straight alpha, 0..1
 	float[4] border_color;
 	float[4] params; // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph, 2 = image
-	float[4] uv; // glyphs and images: x, y, width, height in their atlas, 0..1
+	float[4] uv; // glyphs and images: x, y, width, height in their atlas, in pixels, so the atlas may grow
 	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
 }
 

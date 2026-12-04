@@ -247,11 +247,27 @@ struct KernelContext_0
 #line 76
     if(_S4 == 1.0f)
     {
+        thread float2 size_1;
 
-#line 76
-        pixelOutput_0 _S5 = { float4(_S1.background_0.xyz, _S1.background_0.w * (((&kernelContext_0)->atlas_0).sample(((&kernelContext_0)->atlas_sampler_0), (_S1.uv_0)).x)) };
+#line 78
+        thread float _S5 = size_1.x;
 
-        return _S5;
+#line 78
+        thread float _S6 = size_1.y;
+
+#line 78
+        texture2d<float, access::sample> _S7 = (&kernelContext_0)->atlas_0;
+        (*((&_S5)) = (_S7).get_width(0)),(*((&_S6)) = (_S7).get_height(0));
+
+#line 79
+        size_1.y = _S6;
+
+#line 79
+        size_1.x = _S5;
+
+#line 79
+        pixelOutput_0 _S8 = { float4(_S1.background_0.xyz, _S1.background_0.w * (((&kernelContext_0)->atlas_0).sample(((&kernelContext_0)->atlas_sampler_0), (_S1.uv_0 / size_1)).x)) };
+        return _S8;
     }
 
 
@@ -261,50 +277,67 @@ struct KernelContext_0
 
     if(_S4 == 2.0f)
     {
-        float4 texel_0 = (((&kernelContext_0)->images_0).sample(((&kernelContext_0)->image_sampler_0), (_S1.uv_0)));
+        thread float2 size_2;
 
-#line 88
-        pixelOutput_0 _S6 = { float4(texel_0.xyz, texel_0.w * saturate(0.5f - d_0 * (&kernelContext_0)->viewport_0->scale_0)) };
-        return _S6;
+#line 90
+        thread float _S9 = size_2.x;
+
+#line 90
+        thread float _S10 = size_2.y;
+
+#line 90
+        texture2d<float, access::sample> _S11 = (&kernelContext_0)->images_0;
+        (*((&_S9)) = (_S11).get_width(0)),(*((&_S10)) = (_S11).get_height(0));
+
+#line 91
+        size_2.y = _S10;
+
+#line 91
+        size_2.x = _S9;
+        float4 texel_0 = (((&kernelContext_0)->images_0).sample(((&kernelContext_0)->image_sampler_0), (_S1.uv_0 / size_2)));
+
+#line 92
+        pixelOutput_0 _S12 = { float4(texel_0.xyz, texel_0.w * saturate(0.5f - d_0 * (&kernelContext_0)->viewport_0->scale_0)) };
+        return _S12;
     }
 
     if(blur_0 > 0.0f)
     {
 
-#line 92
-        pixelOutput_0 _S7 = { float4(_S1.background_0.xyz, _S1.background_0.w * (1.0f - smoothstep(- blur_0, blur_0, d_0))) };
+#line 96
+        pixelOutput_0 _S13 = { float4(_S1.background_0.xyz, _S1.background_0.w * (1.0f - smoothstep(- blur_0, blur_0, d_0))) };
 
 
-        return _S7;
+        return _S13;
     }
 
     float coverage_0 = saturate(0.5f - d_0 * (&kernelContext_0)->viewport_0->scale_0);
 
-#line 98
+#line 102
     float4 color_0;
 
     if(border_0 > 0.0f)
     {
 
-#line 100
+#line 104
         color_0 = mix(_S1.border_color_0, _S1.background_0, float4(saturate(0.5f - (d_0 + border_0) * (&kernelContext_0)->viewport_0->scale_0)) );
 
-#line 100
+#line 104
     }
     else
     {
 
-#line 100
+#line 104
         color_0 = _S1.background_0;
 
-#line 100
+#line 104
     }
 
-#line 100
-    pixelOutput_0 _S8 = { float4(color_0.xyz, color_0.w * coverage_0) };
+#line 104
+    pixelOutput_0 _S14 = { float4(color_0.xyz, color_0.w * coverage_0) };
 
-#line 105
-    return _S8;
+#line 109
+    return _S14;
 }
 
 `;

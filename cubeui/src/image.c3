@@ -98,15 +98,13 @@ fn float[<2>] image_size(Image image, Style* style) @private {
 <* The quad of an image element, sampling its pixels from the image atlas. *>
 fn void push_image(Element* e, List{Quad}* out, float[4] clip) @private {
 	Image image = e.image;
-	float aw = IMAGE_ATLAS_SIZE;
-	float ah = IMAGE_ATLAS_SIZE;
 	push_clipped(
 		out,
 		{
 			.bounds = { e.rect.x, e.rect.y, e.rect.w, e.rect.h },
 			.background = { 1, 1, 1, 1 },
 			.params = { e.style.rounded, 0, 0, 2 },
-			.uv = { image.x / aw, image.y / ah, image.width / aw, image.height / ah },
+			.uv = { image.x, image.y, image.width, image.height },
 		},
 		clip
 	);

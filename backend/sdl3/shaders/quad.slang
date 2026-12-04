@@ -19,7 +19,7 @@ struct Quad
     float4 background : BACKGROUND;   // straight alpha
     float4 border_color : BORDER_COLOR;
     float4 params : PARAMS;           // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph, 2 = image
-    float4 uv : UV;                   // glyphs and images: x, y, width, height in their atlas, 0..1
+    float4 uv : UV;                   // glyphs and images: x, y, width, height in their atlas, in pixels
     float4 clip : CLIP;               // x, y, width, height in logical pixels; width 0 = no clip
 };
 
@@ -27,7 +27,7 @@ struct Varyings
 {
     float4 position : SV_Position;
     float2 local : LOCAL;             // position relative to the center, logical pixels
-    float2 uv : UV;
+    float2 uv : UV;                   // atlas pixels
     float2 pixel : PIXEL;             // logical pixels from the window's top-left
     nointerpolation float4 clip : CLIP;
     nointerpolation float2 half_size : HALF_SIZE;
@@ -75,7 +75,9 @@ float4 fragment_main(Varyings v) : SV_Target
 
     if (v.params.w == 1)
     {
-        return float4(v.background.rgb, v.background.a * atlas.Sample(atlas_sampler, v.uv));
+        float2 size;
+        atlas.GetDimensions(size.x, size.y);
+        return float4(v.background.rgb, v.background.a * atlas.Sample(atlas_sampler, v.uv / size));
     }
 
     float radius = min(v.params.x, min(v.half_size.x, v.half_size.y));
@@ -85,7 +87,9 @@ float4 fragment_main(Varyings v) : SV_Target
 
     if (v.params.w == 2)
     {
-        float4 texel = images.Sample(image_sampler, v.uv);
+        float2 size;
+        images.GetDimensions(size.x, size.y);
+        float4 texel = images.Sample(image_sampler, v.uv / size);
         return float4(texel.rgb, texel.a * saturate(0.5 - d * viewport.scale));
     }
 
