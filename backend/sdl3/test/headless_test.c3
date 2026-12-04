@@ -118,6 +118,39 @@ fn void the_layout_overlay_matches_reference() {
 	};
 }
 
+struct Pictures {
+	Image image;
+}
+
+fn void Pictures.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0x1e1e2e), .p = 4, .gap = 4, .align = START }) {
+		cx.image(self.image, { .w = 32 });
+		cx.image(self.image, { .w = 32, .rounded = 6 });
+	};
+}
+
+fn void images_match_reference() {
+	Headless target;
+	open_headless(&target, 76, 24, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Pictures}(&app, { app.load_image("../../cubeui/test/assets/pixels.png")!! });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 76, 24, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, null, &app.images)!!;
+		reference::check("images", pixels, target.width, target.height);
+	};
+}
+
 fn void quads_are_cut_to_their_clip_rect() {
 	Headless target;
 	defer target.close();
