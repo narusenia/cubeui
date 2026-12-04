@@ -1,0 +1,76 @@
+div 0,0 720x1200 column bg=#1e1e2eff  @gallery.c3:18
+  div 0,0 720x112.816 column gap=4 p=24 drag  @gallery.c3:19
+    text 24,24 672x40.544 "style" color=#cdd6f4ff font_size=28  @gallery.c3:20
+    text 24,68.544 672x20.272 "Every style property. F12 shows the layout overlay." color=#7f849cff font_size=14  @gallery.c3:21
+  div 0,112.816 720x1087.18 column gap=24 px=24 py=8 grow=1 scroll=0,0  @gallery.c3:23
+    div 24,120.816 672x151.168 column gap=8  @gallery.c3:40
+      text 24,120.816 672x23.168 "flex, gap" color=#cdd6f4ff font_size=16  @gallery.c3:40
+      div 24,151.984 672x120 align=START gap=16  @gallery.c3:41
+        div 24,151.984 120x48 gap=4 p=8 bg=#313244ff  @gallery.c3:42
+          div 32,159.984 32x32 w=32 h=32 bg=#89b4faff rounded=6  @gallery.c3:43
+          div 68,159.984 32x32 w=32 h=32 bg=#89b4faff rounded=6  @gallery.c3:43
+          div 104,159.984 32x32 w=32 h=32 bg=#89b4faff rounded=6  @gallery.c3:43
+        div 160,151.984 48x120 column gap=4 p=8 bg=#313244ff  @gallery.c3:46
+          div 168,159.984 32x32 w=32 h=32 bg=#89b4faff rounded=6  @gallery.c3:47
+          div 168,195.984 32x32 w=32 h=32 bg=#89b4faff rounded=6  @gallery.c3:47
+          div 168,231.984 32x32 w=32 h=32 bg=#89b4faff rounded=6  @gallery.c3:47
+    div 24,295.984 672x95.168 column gap=8  @gallery.c3:52
+      text 24,295.984 672x23.168 "align: STRETCH, START, CENTER, END" color=#cdd6f4ff font_size=16  @gallery.c3:52
+      div 24,327.152 672x64 gap=8  @gallery.c3:53
+        div 24,327.152 96x64 p=8 w=96 h=64 bg=#313244ff  @gallery.c3:55
+          div 32,335.152 32x48 w=32 bg=#a6e3a1ff  @gallery.c3:56
+        div 128,327.152 96x64 align=START p=8 w=96 h=64 bg=#313244ff  @gallery.c3:55
+          div 136,335.152 32x24 w=32 h=24 bg=#a6e3a1ff  @gallery.c3:56
+        div 232,327.152 96x64 align=CENTER p=8 w=96 h=64 bg=#313244ff  @gallery.c3:55
+          div 240,347.152 32x24 w=32 h=24 bg=#a6e3a1ff  @gallery.c3:56
+        div 336,327.152 96x64 align=END p=8 w=96 h=64 bg=#313244ff  @gallery.c3:55
+          div 344,359.152 32x24 w=32 h=24 bg=#a6e3a1ff  @gallery.c3:56
+    div 24,415.152 672x151.168 column gap=8  @gallery.c3:62
+      text 24,415.152 672x23.168 "justify: START, CENTER, END, SPACE_BETWEEN" color=#cdd6f4ff font_size=16  @gallery.c3:62
+      div 24,446.32 672x120 column gap=8  @gallery.c3:63
+        div 24,446.32 672x24 gap=4 p=4 bg=#313244ff  @gallery.c3:65
+          div 28,450.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+          div 56,450.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+          div 84,450.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+        div 24,478.32 672x24 justify=CENTER gap=4 p=4 bg=#313244ff  @gallery.c3:65
+          div 320,482.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+          div 348,482.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+          div 376,482.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+        div 24,510.32 672x24 justify=END gap=4 p=4 bg=#313244ff  @gallery.c3:65
+          div 612,514.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+          div 640,514.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+          div 668,514.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+        div 24,542.32 672x24 justify=SPACE_BETWEEN gap=4 p=4 bg=#313244ff  @gallery.c3:65
+          div 28,546.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+          div 348,546.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+          div 668,546.32 24x16 w=24 h=16 bg=#a6e3a1ff  @gallery.c3:66
+    div 24,590.32 672x95.168 column gap=8  @gallery.c3:75
+      text 24,590.32 672x23.168 "p, px, py" color=#cdd6f4ff font_size=16  @gallery.c3:75
+      div 24,621.488 672x64 align=START gap=8  @gallery.c3:76
+        div 24,621.488 64x64 p=16 bg=#313244ff  @gallery.c3:77
+          div 40,637.488 32x32 w=32 h=32 bg=#89b4faff rounded=6  @gallery.c3:78
+        div 96,621.488 96x40 px=32 py=4 bg=#313244ff  @gallery.c3:81
+          div 128,625.488 32x32 w=32 h=32 bg=#89b4faff rounded=6  @gallery.c3:82
+        div 200,621.488 64x64 p=16 bg=#313244ff  @gallery.c3:85
+          div 216,637.488 32x32 w=32 h=32 bg=#89b4faff rounded=6  @gallery.c3:86
+    div 24,709.488 672x63.168 column gap=8  @gallery.c3:91
+      text 24,709.488 672x23.168 "w, h, grow" color=#cdd6f4ff font_size=16  @gallery.c3:91
+      div 24,740.656 672x32 gap=8  @gallery.c3:92
+        div 24,740.656 80x32 w=80 h=32 bg=#f38ba8ff  @gallery.c3:93
+        div 112,740.656 192x32 h=32 grow=1 bg=#89b4faff  @gallery.c3:95
+        div 312,740.656 384x32 h=32 grow=2 bg=#a6e3a1ff  @gallery.c3:97
+    div 24,796.656 672x111.168 column gap=8  @gallery.c3:104
+      text 24,796.656 672x23.168 "bg, rounded, border, shadow, hover" color=#cdd6f4ff font_size=16  @gallery.c3:104
+      div 24,827.824 672x80 gap=24 p=8  @gallery.c3:105
+        div 32,835.824 64x64 w=64 h=64 bg=#89b4faff  @gallery.c3:106
+        div 120,835.824 64x64 w=64 h=64 bg=#89b4faff rounded=16  @gallery.c3:108
+        div 208,835.824 64x64 w=64 h=64 rounded=8 border=3 border_color=#f38ba8ff  @gallery.c3:110
+        div 296,835.824 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 shadow=0,6,12,#000000a0  @gallery.c3:112
+        div 384,835.824 64x64 w=64 h=64 bg=#313244ff rounded=8 border=2 border_color=#7f849cff hover.bg=#89b4faff hover.border_color=#cdd6f4ff  @gallery.c3:122
+    div 24,931.824 672x83.296 column gap=8  @gallery.c3:139
+      text 24,931.824 672x23.168 "color, font_size" color=#cdd6f4ff font_size=16  @gallery.c3:139
+      div 24,962.992 672x52.128 align=END gap=16  @gallery.c3:140
+        text 24,997.744 31x17.376 "small" color=#7f849cff font_size=12  @gallery.c3:141
+        text 71,991.952 53x23.168 "default"  @gallery.c3:142
+        text 140,980.368 56x34.752 "large" color=#f38ba8ff font_size=24  @gallery.c3:143
+        text 212,962.992 98x52.128 "larger" color=#a6e3a1ff font_size=36  @gallery.c3:144
