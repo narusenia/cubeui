@@ -166,6 +166,28 @@ fn void quads_are_cut_to_their_clip_rect() {
 	};
 }
 
+fn void quads_are_cut_to_the_rounded_corners_of_their_clip() {
+	Headless target;
+	defer target.close();
+	open_headless(&target, 40, 40, 1)!!;
+
+	@pool() {
+		Quad[] quads = {
+			{
+				.bounds = { 0, 0, 40, 40 },
+				.background = { 1, 0, 0, 1 },
+				.clip = { 0, 0, 40, 40 },
+				.clip_radius = { 16, 0, 0, 0 }
+			}
+		};
+		char[] pixels = target.render(cubeui::rgb(0x000000), quads, tmem)!!;
+
+		test::eq(pixels[(1 * 40 + 1) * 4], 0); // outside the rounded top-left corner
+		test::eq(pixels[(1 * 40 + 38) * 4], 255); // the top-right corner is square
+		test::eq(pixels[(20 * 40 + 20) * 4], 255);
+	};
+}
+
 module cubeui_sdl3::reference;
 import std::io, std::os::env;
 

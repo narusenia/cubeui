@@ -213,3 +213,42 @@ fn void the_scroll_bar_takes_its_width_and_color_from_the_style() {
 		test::eq(thumb.params[0], 5);
 	};
 }
+
+struct Nested {
+	Scroll outer;
+	Scroll inner;
+}
+
+// A rounded 100 px region with a 40 px spacer and then a square region that reaches its bottom.
+fn void Nested.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		cx.@div({ .flex = COLUMN, .h = 100, .rounded = 12, .scroll = &self.outer }) {
+			cx.@div({ .h = 40 }) {
+			};
+			cx.@div({ .flex = COLUMN, .h = 60, .scroll = &self.inner }) {
+				cx.@div({ .h = 60, .bg = cubeui::rgb(0x336699) }) {
+				};
+			};
+		};
+	};
+}
+
+fn void children_take_the_rounded_corners_their_clip_shares_with_the_region() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::create{Nested}(&app, { });
+	app.frame();
+
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(app.root_tree(), &quads);
+
+		test::eq(quads.len(), 1);
+		test::eq(quads[0].clip[1], 40);
+		float[4] radius = { 0, 0, 12, 12 }; // only the bottom corners are the rounded region's
+		test::eq(quads[0].clip_radius, radius);
+	};
+}
