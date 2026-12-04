@@ -18,6 +18,7 @@ struct Atlas {
 	Allocator allocator;
 	char[] pixels; // width * height coverage bytes, row by row
 	uint width, height;
+	uint max_height; // the atlas doubles its height when full, up to this
 	uint shelf_x, shelf_y, shelf_height; // glyphs are packed left to right on shelves stacked downwards
 	HashMap{ulong, AtlasGlyph} glyphs;
 	uint rasterized; // glyphs rasterized so far
@@ -28,11 +29,26 @@ struct Atlas {
 <* Empty pixels between glyphs, so linear sampling never reads a neighbour. *>
 const uint GAP = 1;
 
-<* Start an empty `width` x `height` atlas whose memory comes from `allocator`; release it with `free`. *>
-fn void Atlas.init(&self, Allocator allocator, uint width = 1024, uint height = 1024) {
-	*self = { .allocator = allocator, .width = width, .height = height };
+<*
+ Start an empty `width` x `height` atlas whose memory comes from `allocator`; release it with `free`. When full it
+ grows downwards, doubling its height up to `max_height`; glyph positions never move.
+*>
+fn void Atlas.init(&self, Allocator allocator, uint width = 1024, uint height = 1024, uint max_height = 8192) {
+	*self = { .allocator = allocator, .width = width, .height = height, .max_height = max(height, max_height) };
 	self.pixels = alloc::new_array(allocator, char, (sz)width * height);
 	self.glyphs.init(allocator);
+}
+
+// Double the height, up to max_height; the rows already packed keep their place.
+fn void grow(Atlas* self) @private {
+	uint height = min(self.height * 2, self.max_height);
+	char[] pixels = alloc::new_array(self.allocator, char, (sz)self.width * height);
+	pixels[:self.pixels.len] = self.pixels[..];
+	alloc::free(self.allocator, self.pixels.ptr);
+	self.pixels = pixels;
+	self.height = height;
+	self.dirty = true;
+	logging::debug("glyph atlas grown to %dx%d after %d glyphs", self.width, height, self.rasterized);
 }
 
 <* Release the pixels and the glyph table. *>
@@ -60,6 +76,9 @@ fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size) {
 				self.shelf_y += self.shelf_height + GAP;
 				self.shelf_x = 0;
 				self.shelf_height = 0;
+			}
+			while (b.width <= self.width && self.shelf_y + b.height > self.height && self.height < self.max_height) {
+				grow(self);
 			}
 			if (b.width > self.width || self.shelf_y + b.height > self.height) {
 				if (!self.full) {

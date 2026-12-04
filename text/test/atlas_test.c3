@@ -67,10 +67,34 @@ fn void a_full_atlas_fails() {
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
 	Atlas a;
-	a.init(mem, 16, 16);
+	a.init(mem, 16, 16, 32);
 	defer a.free();
 
 	@pool() {
 		test::eq(@catch(a.get(&f, f.shape("あ", 64, tmem)[0].id, 64)), text::ATLAS_FULL);
+	};
+}
+
+fn void a_full_atlas_grows_and_keeps_its_glyphs() {
+	Font f;
+	f.load(mem, NOTO)!!;
+	defer f.free(mem);
+	Atlas a;
+	a.init(mem, 64, 64, 1024);
+	defer a.free();
+
+	@pool() {
+		Glyph[] glyphs = f.shape("あいうえおかきくけこさしすせそ", 24, tmem);
+		AtlasGlyph first = a.get(&f, glyphs[0].id, 24)!!;
+		sz row_start = (sz)(first.y + first.height / 2) * a.width + first.x;
+		char[] first_row = mem::temp_array(char, first.width);
+		first_row[..] = a.pixels[row_start:first.width];
+		foreach (g : glyphs) a.get(&f, g.id, 24)!!;
+
+		test::@check(a.height > 64 && a.height <= 1024, "%s", a.height);
+		test::eq(a.pixels.len, (sz)a.width * a.height);
+		AtlasGlyph again = a.get(&f, glyphs[0].id, 24)!!;
+		test::@check(again.x == first.x && again.y == first.y);
+		test::eq(a.pixels[row_start:first.width], first_row);
 	};
 }
