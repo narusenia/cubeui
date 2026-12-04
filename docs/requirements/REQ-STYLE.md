@@ -104,7 +104,7 @@
 
 ### Acceptance criteria
 
-- [ ] Replacing the theme changes the colors of the same element tree (unit test)
+- [x] Replacing the theme changes the colors of the same element tree (unit test)
 
 ### Dependencies
 

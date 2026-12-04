@@ -36,7 +36,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - No margin (the layout engine has none yet) and no per-side padding beyond `p`, `px`, `py`
 - Only `div` and `text`; image elements come with REQ-GFX-005
-- Colors are written as `cubeui::rgb(0xRRGGBB)`; named theme tokens come with REQ-STYLE-005
 
 ## Drawing (REQ-GFX-002, REQ-GFX-004)
 
@@ -46,6 +45,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Shaders are generated for Metal only; SPIR-V and DXIL are added when the SDL3 backend has to run on Linux or Windows (it does not before the native backends, ADR-0006)
 - The window's root view is the first entity that has an element tree; the App names it with REQ-CORE-001
 - Reference images are binary PPM without alpha, compared with a tolerance of 2 per channel
+
+## Theme tokens (REQ-STYLE-005)
+
+- `Theme` has a fixed set of tokens (colors, one spacing unit, one radius, the body font size); an app that needs more keeps its own values next to it
+- Styles take the token's value when render runs, so `set_theme` renders every entity again; nothing follows the OS appearance yet (REQ-STYLE-006, v0.3)
 
 ## Context types (REQ-CORE-006)
 
