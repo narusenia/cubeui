@@ -100,6 +100,22 @@ fn void measured_leaf_wraps_to_the_width_it_is_offered() {
 	@expect(out[2], 5, 5, 150, 10); // offered the whole box: one line
 }
 
+
+fn void scroll_nodes_grow_into_the_space_left_instead_of_taking_their_content_size() {
+	Node[5] n = {
+		{ .style = { .direction = COLUMN }, .children = { 1, 2 } },
+		{ .style = { .height = 40 } },
+		{ .style = { .direction = COLUMN, .grow = 1, .scroll = true }, .children = { 3, 4 } },
+		{ .style = { .height = 300 } },
+		{ .style = { .height = 300 } },
+	};
+	Rect[5] out;
+
+	flex::compute(&n, 0, 200, 240, &out);
+	@expect(out[2], 0, 40, 200, 200); // the rest of the column, not 600
+	@expect(out[4], 0, 340, 200, 300); // children keep their size and overflow; the caller clips and scrolls
+}
+
 module flex_test::fake;
 import flex, std::math;
 

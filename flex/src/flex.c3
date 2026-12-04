@@ -39,6 +39,7 @@ struct Style {
 	float width; // 0 = from content
 	float height; // 0 = from content
 	float grow;
+	bool scroll; // the content scrolls inside: it does not size the node, which takes width, height, grow or stretch
 }
 
 <* Content size of a leaf, such as text, given the width available to it. *>
@@ -96,6 +97,10 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 
 	float w = s.direction == ROW ? main_sum : cross_max;
 	float h = s.direction == ROW ? cross_max : main_sum;
+	if (s.scroll) {
+		w = 0;
+		h = 0;
+	}
 	out[i].w = s.width > 0 ? s.width : w + s.padding.left + s.padding.right;
 	out[i].h = s.height > 0 ? s.height : h + s.padding.top + s.padding.bottom;
 }
