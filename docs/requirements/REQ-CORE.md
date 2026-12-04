@@ -186,11 +186,13 @@
 
 ### Description
 
-- Deliver a message to an entity after a delay, or at a fixed interval
+- Deliver a message to an entity after a delay (`handle.send_after`), or at a fixed interval (`handle.send_every`); both return a `TimerId` for `cancel_timer`
+- Due timers are delivered earliest first at the start of a frame. A repeating timer that missed intervals while the app was busy sends once, then keeps its rhythm. Timers of released entities end
+- While nothing needs drawing, the run loop sleeps until the next timer is due; `App.set_time` fixes the time timers see, for tests
 
 ### Acceptance criteria
 
-- [ ] With controllable time, a timer message arrives at the expected time (unit test)
+- [x] With controllable time, a timer message arrives at the expected time (unit test)
 
 ### Dependencies
 
