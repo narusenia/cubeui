@@ -57,13 +57,14 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `examples/counter/` | Buttons that send messages to an entity, under a transparent title bar: `c3ro run -p counter` |
 | `examples/frameless/` | A window without a frame, moved by its top bar: `c3ro run -p frameless` |
 
-The first build clones SDL3 and builds it with CMake (`recipes/sdl3.lua`), so it needs `cmake`, a C compiler and network access.
+The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler and network access.
 
 ## Development
 
 ```sh
 mise install          # c3c 0.8.6 and c3ro 0.3.0
 mise run build        # build every member
+mise run fonts        # download the bundled font (also run by `mise run test`)
 mise run test         # unit tests, then the boundary checks
 ```
 

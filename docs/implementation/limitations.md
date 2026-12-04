@@ -4,7 +4,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Fonts (REQ-TEXT-001)
 
-- No font is bundled yet; tests use macOS system fonts (Arial, Hiragino Sans), which only works while CI runs on macOS
+- The bundled font, Noto Sans JP (SIL OFL), is not committed: `mise run fonts` downloads it into `assets/fonts/` from a pinned google/fonts commit and checks its hash, so the first test run needs network access
 - HarfBuzz is built from source by `recipes/harfbuzz.lua`, like SDL3
 
 ## No hinting (REQ-TEXT-002)

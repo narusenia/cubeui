@@ -16,7 +16,7 @@
 
 ### Acceptance criteria
 
-- [ ] A bundled font loads and its glyph metrics match expected values (unit test)
+- [x] A bundled font loads and its glyph metrics match expected values (unit test)
 
 ### Dependencies
 
