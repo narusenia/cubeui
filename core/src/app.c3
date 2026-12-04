@@ -127,6 +127,7 @@ fn void App.deliver_messages(&self) {
 fn void App.frame(&self) {
 	self.fire_timers();
 	self.deliver_messages();
+	self.spread_changes();
 
 	entity::Store* store = &self.entities;
 	foreach (i, &slot : store.slots) {
@@ -137,6 +138,7 @@ fn void App.frame(&self) {
 		}
 		slot.arena.reset();
 		slot.dirty = false; // before render, so a notify during render asks for another frame
+		slot.reads.clear(); // render records what it reads again
 		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena };
 		self.hovered = null; // it pointed into a tree that is being rebuilt
 		@pool() {
@@ -145,13 +147,14 @@ fn void App.frame(&self) {
 		self.stats.renders++;
 		slot.tree = cx.root;
 	}
+	foreach (&slot : store.slots) if (!slot.render) slot.dirty = false; // its readers were marked above
 	self.link_views();
 }
 
-<* Whether messages are queued, a timer is due, or a live entity with a render method is dirty. *>
+<* Whether messages are queued, a timer is due, or a live entity is dirty. *>
 fn bool App.needs_frame(&self) {
 	if (self.messages.len() || self.timer_due()) return true;
-	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty && slot.render) return true;
+	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty) return true;
 	return false;
 }
 

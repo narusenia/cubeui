@@ -27,6 +27,7 @@ struct Slot {
 	Element* tree; // root of that tree, in `arena`
 	uint mounted; // App.link_pass when another view's tree places this one
 	uint linked; // App.link_pass when its tree was linked into the window's tree
+	List{ulong} reads; // entities its last render read, as index << 32 | generation
 }
 
 <* Every entity of an App, indexed by slot; released slots are reused. *>
@@ -97,6 +98,7 @@ fn void Store.remove(&self, uint index) {
 <* Free the entity value of `slot` and its element arena; the slot stays live. *>
 fn void Store.drop(&self, Slot* slot) {
 	if (slot.dispose) slot.dispose(slot.value.ptr);
+	slot.reads.free();
 	alloc::free(self.allocator, slot.value.ptr);
 	if (slot.arena) {
 		slot.arena.free();
@@ -124,8 +126,16 @@ struct Handle {
 *>
 macro Handle create(ctx, Type value) => add(&cubeui::app_of(ctx).entities, value);
 
-<* The entity, or STALE_HANDLE. The pointer stays valid until the entity is released. `ctx` is the App or a Cx. *>
-macro Type*? Handle.get(self, ctx) => get_in(self, &cubeui::app_of(ctx).entities);
+<*
+ The entity, or STALE_HANDLE. The pointer stays valid until the entity is released. `ctx` is the App or a Cx;
+ inside render, the view is rendered again whenever the entity is notified.
+*>
+macro Type*? Handle.get(self, ctx) {
+	$if $defined(ctx.elements):
+		if (ctx.elements) ctx.app.note_read(ctx.entity, self.index, self.generation);
+	$endif
+	return get_in(self, &cubeui::app_of(ctx).entities);
+}
 
 <* Free the entity; STALE_HANDLE when it is already gone. `ctx` is the App or a Cx. *>
 macro void? Handle.release(self, ctx) => release_in(self, &cubeui::app_of(ctx).entities);
