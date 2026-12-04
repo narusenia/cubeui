@@ -240,8 +240,8 @@
 
 ### Acceptance criteria
 
-- [ ] A view that read another entity in its render renders again when that entity is notified, and a view that did not read it does not (unit test counting renders)
-- [ ] After a render that no longer reads the entity, notifying it does not render the view again (unit test)
+- [x] A view that read another entity in its render renders again when that entity is notified, and a view that did not read it does not (unit test counting renders)
+- [x] After a render that no longer reads the entity, notifying it does not render the view again (unit test)
 
 ### Dependencies
 

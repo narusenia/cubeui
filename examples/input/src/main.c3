@@ -12,6 +12,9 @@ fn void Form.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .gap = theme.space, .p = theme.space * 3, .grow = 1, .bg = theme.background }) {
 		cx.text("Name", { .color = theme.muted });
 		cx.view(self.name);
+		// reading the field here renders the form again whenever the field changes
+		String name = self.name.get(cx)!!.content();
+		cx.text(name.len ? string::tformat("Hello, %s!", name) : "Type your name above");
 		cx.text("Note (try a Japanese input method)", { .color = theme.muted });
 		cx.view(self.note);
 	};
