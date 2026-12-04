@@ -7,6 +7,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - The bundled font, Noto Sans JP (SIL OFL), is not committed: `mise run fonts` downloads it into `assets/fonts/` from a pinned google/fonts commit and checks its hash, so the first test run needs network access
 - HarfBuzz is built from source by `recipes/harfbuzz.lua`, like SDL3
 
+## Glyph atlas (REQ-TEXT-002)
+
+- One atlas serves one font: its key is glyph and size only; a font id is added with fallback fonts (REQ-TEXT-004, v0.2)
+- The atlas has a fixed size (1024 x 1024 by default) and neither grows nor evicts; a full atlas returns `ATLAS_FULL`
+- Variable fonts load at weight 400; `Font.set_weight` changes it, and the atlas key does not include the weight, so change it before drawing
+
 ## No hinting (REQ-TEXT-002)
 
 - The HarfBuzz-only implementation rasterizes without hinting, so small text on 1x monitors is slightly blurry; fixed by the native text implementations (REQ-TEXT-007 to 009, v0.4 to v0.6)

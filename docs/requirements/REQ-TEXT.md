@@ -37,7 +37,7 @@
 
 ### Acceptance criteria
 
-- [ ] A glyph is rasterized once and reused from the atlas afterwards (unit test counting rasterizations)
+- [x] A glyph is rasterized once and reused from the atlas afterwards (unit test counting rasterizations)
 
 ### Dependencies
 
