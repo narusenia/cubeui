@@ -53,7 +53,7 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `flex/` | The flex layout engine; does not import cubeui, so it can be split out |
 | `text/` | Fonts, shaping and the glyph atlas; does not import cubeui, so it can be split out |
 | `backend/sdl3/` | The SDL3 backend (window, events, GPU); native backends will sit next to it |
-| `examples/hello/` | Opens a window with rounded, bordered and shadowed boxes: `c3ro run -p hello` |
+| `examples/hello/` | Opens a window with text and rounded, bordered and shadowed boxes: `c3ro run -p hello` |
 | `examples/counter/` | Buttons that send messages to an entity, under a transparent title bar: `c3ro run -p counter` |
 | `examples/frameless/` | A window without a frame, moved by its top bar: `c3ro run -p frameless` |
 | `examples/text_demo/` | English and Japanese paragraphs that wrap to the window: `c3ro run -p text_demo` |

@@ -15,7 +15,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/hello` opens a window on macOS, shows text, and exits with status 0 when the window is closed
+- [x] `examples/hello` opens a window on macOS, shows text, and exits with status 0 when the window is closed
 
 ### Dependencies
 
