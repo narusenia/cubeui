@@ -18,7 +18,10 @@ fn void Gallery.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .bg = cubeui::rgb(0x1e1e2e) }) {
 		cx.@div({ .flex = COLUMN, .gap = 4, .p = 24, .drag = true }) {
 			cx.text("style", { .font_size = 28, .color = TEXT });
-			cx.text("Every style property. F12 shows the layout overlay.", { .font_size = 14, .color = MUTED });
+			cx.text(
+				"Every style property. Cmd+Option+I shows the layout overlay.",
+				{ .font_size = 14, .color = MUTED }
+			);
 		};
 		cx.@div({ .flex = COLUMN, .grow = 1, .gap = 24, .px = 24, .py = 8, .scroll = &self.page }) {
 			flex_section(cx);
