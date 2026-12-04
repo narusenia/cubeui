@@ -1,27 +1,44 @@
 // Every style property, one section each; the page scrolls.
 module gallery;
-import cubeui;
+import cubeui, cubeui::entity;
 
-const Color TEXT = { 0xcd, 0xd6, 0xf4, 255 };
-const Color MUTED = { 0x7f, 0x84, 0x9c, 255 };
-const Color PANEL = { 0x31, 0x32, 0x44, 255 };
-const Color BLUE = { 0x89, 0xb4, 0xfa, 255 };
+// colors outside the theme, for contrast with its tokens
 const Color GREEN = { 0xa6, 0xe3, 0xa1, 255 };
 const Color PINK = { 0xf3, 0x8b, 0xa8, 255 };
-const Style BOX = { .w = 32, .h = 32, .rounded = 6, .bg = BLUE };
+enum GalleryMsg {
+	TOGGLE_THEME
+}
 
 struct Gallery {
 	Scroll page;
+	bool dark;
 }
 
+fn void Gallery.update(&self, Cx* cx, GalleryMsg msg) {
+	switch (msg) {
+		case TOGGLE_THEME:
+			self.dark = !self.dark;
+			cx.app.set_theme(self.dark ? cubeui::DARK : cubeui::LIGHT);
+	}
+}
+
+fn Style box(Cx* cx) => { .w = 32, .h = 32, .rounded = cx.theme().radius, .bg = cx.theme().primary };
+
 fn void Gallery.render(&self, Cx* cx) {
-	cx.@div({ .flex = COLUMN, .bg = cubeui::rgb(0x1e1e2e) }) {
-		cx.@div({ .flex = COLUMN, .gap = 4, .p = 24, .drag = true }) {
-			cx.text("style", { .font_size = 28, .color = TEXT });
-			cx.text(
-				"Every style property. Cmd+Option+I shows the layout overlay.",
-				{ .font_size = 14, .color = MUTED }
-			);
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .bg = t.background }) {
+		cx.@div({ .gap = 16, .p = 24, .align = CENTER, .drag = true }) {
+			cx.@div({ .flex = COLUMN, .gap = 4, .grow = 1 }) {
+				cx.text("style", { .font_size = 28, .color = t.text });
+				cx.text(
+					"Every style property. Cmd+Option+I shows the layout overlay.",
+					{ .font_size = 14, .color = t.muted }
+				);
+			};
+			cx.@div({ .px = t.space * 2, .py = t.space, .rounded = t.radius, .bg = t.primary }) {
+				cx.on_click(entity::current{Gallery}(cx), GalleryMsg.TOGGLE_THEME);
+				cx.text(self.dark ? "light theme" : "dark theme", { .color = t.on_primary });
+			};
 		};
 		cx.@div({ .flex = COLUMN, .grow = 1, .gap = 24, .px = 24, .py = 8, .scroll = &self.page }) {
 			flex_section(cx);
@@ -34,7 +51,7 @@ fn void Gallery.render(&self, Cx* cx) {
 
 macro void @section(Cx* cx, String title; @body()) {
 	cx.@div({ .flex = COLUMN, .gap = 8 }) {
-		cx.text(title, { .font_size = 16, .color = TEXT });
+		cx.text(title, { .font_size = 16, .color = cx.theme().text });
 		@body();
 	};
 }
@@ -42,12 +59,12 @@ macro void @section(Cx* cx, String title; @body()) {
 fn void flex_section(Cx* cx) {
 	@section(cx, "flex, gap") {
 		cx.@div({ .gap = 16, .align = START }) {
-			cx.@div({ .flex = ROW, .gap = 4, .p = 8, .bg = PANEL }) {
-				for (int i = 0; i < 3; i++) cx.@div(BOX) {
+			cx.@div({ .flex = ROW, .gap = 4, .p = 8, .bg = cx.theme().surface }) {
+				for (int i = 0; i < 3; i++) cx.@div(box(cx)) {
 				};
 			};
-			cx.@div({ .flex = COLUMN, .gap = 4, .p = 8, .bg = PANEL }) {
-				for (int i = 0; i < 3; i++) cx.@div(BOX) {
+			cx.@div({ .flex = COLUMN, .gap = 4, .p = 8, .bg = cx.theme().surface }) {
+				for (int i = 0; i < 3; i++) cx.@div(box(cx)) {
 				};
 			};
 		};
@@ -55,7 +72,7 @@ fn void flex_section(Cx* cx) {
 	@section(cx, "align: STRETCH, START, CENTER, END") {
 		cx.@div({ .gap = 8 }) {
 			foreach (align : Align::values) {
-				cx.@div({ .w = 96, .h = 64, .p = 8, .align = align, .bg = PANEL }) {
+				cx.@div({ .w = 96, .h = 64, .p = 8, .align = align, .bg = cx.theme().surface }) {
 					cx.@div({ .w = 32, .bg = GREEN, .h = align == STRETCH ? 0 : 24 }) {
 					};
 				};
@@ -65,7 +82,7 @@ fn void flex_section(Cx* cx) {
 	@section(cx, "justify: START, CENTER, END, SPACE_BETWEEN") {
 		cx.@div({ .flex = COLUMN, .gap = 8 }) {
 			foreach (justify : Justify::values) {
-				cx.@div({ .gap = 4, .p = 4, .justify = justify, .bg = PANEL }) {
+				cx.@div({ .gap = 4, .p = 4, .justify = justify, .bg = cx.theme().surface }) {
 					for (int i = 0; i < 3; i++) cx.@div({ .w = 24, .h = 16, .bg = GREEN }) {
 					};
 				};
@@ -77,16 +94,16 @@ fn void flex_section(Cx* cx) {
 fn void size_section(Cx* cx) {
 	@section(cx, "p, px, py") {
 		cx.@div({ .gap = 8, .align = START }) {
-			cx.@div({ .p = 16, .bg = PANEL }) {
-				cx.@div(BOX) {
+			cx.@div({ .p = 16, .bg = cx.theme().surface }) {
+				cx.@div(box(cx)) {
 				};
 			};
-			cx.@div({ .px = 32, .py = 4, .bg = PANEL }) {
-				cx.@div(BOX) {
+			cx.@div({ .px = 32, .py = 4, .bg = cx.theme().surface }) {
+				cx.@div(box(cx)) {
 				};
 			};
-			cx.@div({ .p = 16, .py = 0, .bg = PANEL }) {
-				cx.@div(BOX) {
+			cx.@div({ .p = 16, .py = 0, .bg = cx.theme().surface }) {
+				cx.@div(box(cx)) {
 				};
 			};
 		};
@@ -95,7 +112,7 @@ fn void size_section(Cx* cx) {
 		cx.@div({ .gap = 8 }) {
 			cx.@div({ .w = 80, .h = 32, .bg = PINK }) {
 			};
-			cx.@div({ .grow = 1, .h = 32, .bg = BLUE }) {
+			cx.@div({ .grow = 1, .h = 32, .bg = cx.theme().primary }) {
 			};
 			cx.@div({ .grow = 2, .h = 32, .bg = GREEN }) {
 			};
@@ -106,9 +123,9 @@ fn void size_section(Cx* cx) {
 fn void paint_section(Cx* cx) {
 	@section(cx, "bg, rounded, border, shadow, hover") {
 		cx.@div({ .gap = 24, .p = 8 }) {
-			cx.@div({ .w = 64, .h = 64, .bg = BLUE }) {
+			cx.@div({ .w = 64, .h = 64, .bg = cx.theme().primary }) {
 			};
-			cx.@div({ .w = 64, .h = 64, .bg = BLUE, .rounded = 16 }) {
+			cx.@div({ .w = 64, .h = 64, .bg = cx.theme().primary, .rounded = 16 }) {
 			};
 			cx.@div({ .w = 64, .h = 64, .rounded = 8, .border = 3, .border_color = PINK }) {
 			};
@@ -128,9 +145,9 @@ fn void paint_section(Cx* cx) {
 					.h = 64,
 					.rounded = 8,
 					.border = 2,
-					.bg = PANEL,
-					.border_color = MUTED,
-					.hover = { .bg = BLUE, .border_color = TEXT }
+					.bg = cx.theme().surface,
+					.border_color = cx.theme().muted,
+					.hover = { .bg = cx.theme().primary, .border_color = cx.theme().text }
 				}
 			) {
 			};
@@ -141,8 +158,8 @@ fn void paint_section(Cx* cx) {
 fn void text_section(Cx* cx) {
 	@section(cx, "color, font_size") {
 		cx.@div({ .gap = 16, .align = END }) {
-			cx.text("small", { .font_size = 12, .color = MUTED });
-			cx.text("default");
+			cx.text("small", { .font_size = 12, .color = cx.theme().muted });
+			cx.text("default", { .color = cx.theme().text });
 			cx.text("large", { .font_size = 24, .color = PINK });
 			cx.text("larger", { .font_size = 36, .color = GREEN });
 		};
