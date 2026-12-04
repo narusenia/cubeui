@@ -2,6 +2,9 @@
 module cubeui_sdl3;
 import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa, cubeui_sdl3::logging;
 
+<* Logical pixels per unit of SDL's wheel amounts. *>
+const float SCROLL_UNIT = 10;
+
 <* Width of the band at the edge of a frameless window that resizes it, in logical pixels. *>
 const float RESIZE_EDGE = 6;
 
@@ -203,7 +206,15 @@ fn Event translate(SdlEvent* e) @private {
 		case sdl::EVENT_MOUSE_MOTION: return { .kind = POINTER_MOVE, .x = e.motion.x, .y = e.motion.y };
 		case sdl::EVENT_MOUSE_BUTTON_DOWN: return { .kind = POINTER_DOWN, .x = e.button.x, .y = e.button.y, .button = e.button.button };
 		case sdl::EVENT_MOUSE_BUTTON_UP: return { .kind = POINTER_UP, .x = e.button.x, .y = e.button.y, .button = e.button.button };
-		case sdl::EVENT_MOUSE_WHEEL: return { .kind = SCROLL, .x = e.wheel.x, .y = e.wheel.y };
+		case sdl::EVENT_MOUSE_WHEEL:
+			// shortcut: macOS units (SDL gives a tenth of a point for trackpads, lines for wheels); measure on each OS
+			return {
+				.kind = SCROLL,
+				.x = e.wheel.mouse_x,
+				.y = e.wheel.mouse_y,
+				.dx = e.wheel.x * SCROLL_UNIT,
+				.dy = -e.wheel.y * SCROLL_UNIT
+			};
 		case sdl::EVENT_KEY_DOWN: return { .kind = KEY_DOWN, .key = e.key.key };
 		case sdl::EVENT_KEY_UP: return { .kind = KEY_UP, .key = e.key.key };
 		default: return { .kind = NONE };

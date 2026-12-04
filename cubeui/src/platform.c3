@@ -18,7 +18,8 @@ enum EventKind {
 <* Platform events in cubeui's own types; backends translate theirs into these. *>
 struct Event {
 	EventKind kind;
-	float x, y; // pointer position or scroll amount, in logical pixels
+	float x, y; // pointer position, in logical pixels
+	float dx, dy; // SCROLL: how far to scroll, in logical pixels; positive moves toward the end (right, down)
 	uint button; // pointer button
 	uint key; // key code
 }

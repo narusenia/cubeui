@@ -28,3 +28,16 @@ fn void frameless_edges_resize() {
 	test::@check(edge_area(50, 50, 100, 100) == NORMAL);
 	test::eq(WindowArea.RESIZE_LEFT.ordinal, 9); // SDL_HITTEST_RESIZE_LEFT
 }
+
+fn void wheel_scrolls_at_the_pointer_in_logical_pixels() {
+	SdlEvent e;
+	e.wheel = { .type = sdl::EVENT_MOUSE_WHEEL, .x = 0.5, .y = 2, .mouse_x = 12, .mouse_y = 34 };
+
+	Event got = translate(&e);
+
+	test::@check(got.kind == SCROLL);
+	test::@check(got.x == 12 && got.y == 34);
+	// SDL's y grows away from the user, which shows content nearer the start
+	test::@check(got.dx == 0.5 * SCROLL_UNIT && got.dy == -2 * SCROLL_UNIT);
+	test::eq($reflect(sdl::MouseWheelEvent.mouse_x).offset, 36); // offsetof(SDL_MouseWheelEvent, mouse_x)
+}
