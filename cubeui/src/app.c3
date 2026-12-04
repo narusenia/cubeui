@@ -33,6 +33,7 @@ struct App {
 	uint pressed_button; // 0 = none
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
 	float pointer_x, pointer_y;
+	ThumbDrag thumb_drag; // a scroll bar thumb held down by the pointer
 	Fonts fonts;
 	Images images;
 	Backend backend; // set by run

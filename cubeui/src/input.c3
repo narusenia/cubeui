@@ -29,6 +29,7 @@ fn bool Element.contains(&self, Element* other) {
 *>
 fn WindowArea App.window_area(&self, float x, float y) {
 	Element* root = self.root_tree();
+	if (root && thumb_at(root, x, y).scroll) return NORMAL;
 	for (Element* e = root ? hit_test(root, x, y) : null; e; e = e.parent) {
 		if (clickable(e, LEFT_BUTTON) || clickable(e, RIGHT_BUTTON)) return NORMAL;
 		if (e.style.drag) return DRAG;
@@ -57,6 +58,7 @@ const uint RIGHT_BUTTON = 3;
 fn bool App.pointer(&self, Event event) {
 	self.pointer_x = event.x;
 	self.pointer_y = event.y;
+	if (self.drag_thumb(event)) return true;
 
 	Element* root = self.root_tree();
 	Element* hit = root ? hit_test(root, event.x, event.y) : null;
@@ -89,6 +91,68 @@ fn bool App.pointer(&self, Event event) {
 			break;
 	}
 	return changed;
+}
+
+<*
+ A scroll bar thumb held down by the pointer. `scroll` belongs to the entity at `entity`; the drag ends when
+ that entity is released.
+*>
+struct ThumbDrag {
+	Scroll* scroll; // null = no drag
+	uint entity;
+	uint generation;
+	bool vertical;
+	float start_pointer; // pointer position along the thumb's axis at the press
+	float start_scroll;
+	float per_pixel; // content pixels per pointer pixel
+}
+
+<* Start, follow or end a drag of a scroll bar thumb; true when the event belonged to one. *>
+fn bool App.drag_thumb(&self, Event event) {
+	ThumbDrag* drag = &self.thumb_drag;
+	if (drag.scroll) {
+		entity::Slot* slot = &self.entities.slots[drag.entity];
+		if (!slot.live || slot.generation != drag.generation) {
+			drag.scroll = null;
+			return false;
+		}
+		float along = drag.vertical ? event.y : event.x;
+		float* position = drag.vertical ? &drag.scroll.y : &drag.scroll.x;
+		float max = drag.vertical ? drag.scroll.max_y : drag.scroll.max_x;
+		*position = math::clamp(drag.start_scroll + (along - drag.start_pointer) * drag.per_pixel, 0f, max);
+		slot.dirty = true; // its render may show the position
+		if (event.kind == POINTER_UP) drag.scroll = null;
+		return true;
+	}
+
+	Element* root = self.root_tree();
+	if (event.kind != POINTER_DOWN || event.button != LEFT_BUTTON || !root) return false;
+	ThumbDrag found = thumb_at(root, event.x, event.y);
+	if (!found.scroll) return false;
+	*drag = found;
+	drag.generation = self.entities.slots[drag.entity].generation;
+	self.pressed_button = 0;
+	return true;
+}
+
+// The drag that a press at (x, y) would start: the innermost scroll region under it whose thumb contains the point.
+fn ThumbDrag thumb_at(Element* root, float x, float y) @private {
+	for (Element* e = hit_test(root, x, y); e; e = e.parent) {
+		Scroll* scroll = e.style.scroll;
+		if (!scroll) continue;
+		Thumbs thumbs = scroll_thumbs(e);
+		if (thumbs.vertical.w && thumbs.vertical.contains(x, y)) {
+			float travel = e.rect.h - 2 * SCROLL_BAR_GAP - thumbs.vertical.h;
+			if (scroll.max_x > 0) travel -= thumbs.vertical.w + SCROLL_BAR_GAP;
+			return { scroll, e.entity, 0, true, y, scroll.y, travel > 0 ? scroll.max_y / travel : 0 };
+		}
+		if (thumbs.horizontal.w && thumbs.horizontal.contains(x, y)) {
+			float travel = e.rect.w - 2 * SCROLL_BAR_GAP - thumbs.horizontal.w;
+			if (scroll.max_y > 0) travel -= thumbs.horizontal.h + SCROLL_BAR_GAP;
+			return { scroll, e.entity, 0, false, x, scroll.x, travel > 0 ? scroll.max_x / travel : 0 };
+		}
+	}
+	return { };
 }
 
 <* The cursor of the hovered element: its own, else the nearest ancestor's, else DEFAULT. *>
