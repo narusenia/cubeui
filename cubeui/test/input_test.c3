@@ -29,8 +29,8 @@ fn void Clicks.render(&self, Cx* cx) {
 }
 
 macro void click(App* app, float x, float y) {
-	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y });
-	app.pointer({ .kind = POINTER_UP, .x = x, .y = y });
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = 1 });
 }
 
 macro void setup(App* app, entity::Handle{Clicks}* h) {
@@ -66,8 +66,8 @@ fn void release_on_another_element_is_not_a_click() {
 	setup(&app, &h);
 	defer app.free();
 
-	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5 });
-	app.pointer({ .kind = POINTER_UP, .x = 70, .y = 20 });
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = 70, .y = 20, .button = 1 });
 	app.deliver_messages();
 
 	Clicks* c = h.get(&app)!!;
@@ -83,7 +83,7 @@ fn void hover_changes_only_when_the_topmost_element_changes() {
 	test::@check(app.pointer({ .kind = POINTER_MOVE, .x = 20, .y = 20 }));
 	test::@check(!app.pointer({ .kind = POINTER_MOVE, .x = 25, .y = 25 }));
 	test::@check(app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 }));
-	test::@check(app.hovered.first_child && app.hovered.click); // the outer box, which holds the inner one
+	test::@check(app.hovered.first_child && app.hovered.on); // the outer box, which holds the inner one
 }
 
 struct Bar {
