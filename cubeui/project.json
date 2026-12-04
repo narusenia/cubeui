@@ -4,6 +4,7 @@
   "langrev": "1",
   "version": "0.1.0",
   "sources": [ "src/**" ],
+  "c-sources": [ "vendor/stb/stb_image.c" ],
   "test-sources": [ "test/**" ],
   "output": "build",
   "targets": {
