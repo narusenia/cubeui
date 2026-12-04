@@ -10,6 +10,9 @@ excuse STALE_HANDLE;
 <* Renders the entity at `entity` into `cx`. *>
 alias RenderFn = fn void(void* entity, Cx* cx);
 
+<* Frees what the entity at `entity` owns, before its own memory is freed. *>
+alias FreeFn = fn void(void* entity);
+
 <* One entity in the store, live or free. *>
 struct Slot {
 	any value; // heap copy; its address never moves
@@ -19,6 +22,7 @@ struct Slot {
 	RenderFn render; // null when the type has no render method
 	DeliverFn key; // hands a KeyEvent to the type's key method; null when it has none
 	DeliverFn text; // hands a TextEvent to the type's text method; null when it has none
+	FreeFn dispose; // the type's free method; null when it has none
 	DynamicArenaAllocator* arena; // the element tree of the last render; reset only when rendering again
 	Element* tree; // root of that tree, in `arena`
 	uint mounted; // App.link_pass when another view's tree places this one
@@ -92,6 +96,7 @@ fn void Store.remove(&self, uint index) {
 
 <* Free the entity value of `slot` and its element arena; the slot stays live. *>
 fn void Store.drop(&self, Slot* slot) {
+	if (slot.dispose) slot.dispose(slot.value.ptr);
 	alloc::free(self.allocator, slot.value.ptr);
 	if (slot.arena) {
 		slot.arena.free();
@@ -114,7 +119,8 @@ struct Handle {
  Copy `value` into the App's store as a new entity, which renders on the next frame when `Type` has a render
  method. A `key(&self, Cx* cx, KeyEvent event)` method receives key events, and a `text(&self, Cx* cx, TextEvent
  event)` method typed and composed text, while the entity has the focus (key events: or is the window's root view
- and no focused entity takes them). `ctx` is the App or a Cx.
+ and no focused entity takes them). A `free(&self)` method is called when the entity is released, or with the App,
+ to free what it owns. `ctx` is the App or a Cx.
 *>
 macro Handle create(ctx, Type value) => add(&cubeui::app_of(ctx).entities, value);
 
@@ -144,6 +150,9 @@ fn Handle add(Store* store, Type value) @private {
 	$endif
 
 	uint index = store.insert(copy, render, key, text);
+	$if $defined(Type.free):
+		store.slots[index].dispose = &free_of;
+	$endif
 	return { index, store.slots[index].generation };
 }
 
@@ -160,6 +169,9 @@ fn void? notify_in(Handle handle, Store* store) @private {
 	Slot* slot = store.slot(handle.index, handle.generation, Type::typeid)!;
 	slot.dirty = true;
 }
+
+<* Calls `Type.free`; the FreeFn stored for entities of `Type`. *>
+fn void free_of(void* entity) @if($defined(Type.free)) => ((Type*)entity).free();
 
 <* Calls `Type.render`; the RenderFn stored for entities of `Type`. *>
 fn void render_of(void* entity, Cx* cx) @if($defined(Type.render)) => ((Type*)entity).render(cx);
