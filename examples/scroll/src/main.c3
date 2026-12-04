@@ -17,10 +17,22 @@ fn void List.render(&self, Cx* cx) {
 			);
 		};
 
-		cx.@div({ .flex = COLUMN, .grow = 1, .p = 8, .gap = 4, .scroll = &self.scroll }) {
+		// rows reach the card's edges; its rounded corners cut them
+		cx.@div(
+			{
+				.flex = COLUMN,
+				.grow = 1,
+				.m = 12,
+				.gap = 1,
+				.rounded = 16,
+				.bg = cubeui::rgb(0xccd0da),
+				.scroll = &self.scroll,
+				.scroll_bar = { .color = cubeui::rgb(0x1e66f5) }
+			}
+		) {
 			for (int i = 1; i <= ROWS; i++) {
 				Color bg = i % 2 ? cubeui::rgb(0xffffff) : cubeui::rgb(0xeff1f5);
-				cx.@div({ .px = 12, .py = 8, .bg = bg, .rounded = 6, .hover = { .bg = cubeui::rgb(0xdce0e8) } }) {
+				cx.@div({ .px = 20, .py = 8, .bg = bg, .hover = { .bg = cubeui::rgb(0xdce0e8) } }) {
 					cx.text(string::tformat("Row %d", i));
 				};
 			}
