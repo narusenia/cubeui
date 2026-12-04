@@ -21,6 +21,7 @@ struct Quad
     float4 params : PARAMS;           // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph, 2 = image
     float4 uv : UV;                   // glyphs and images: x, y, width, height in their atlas, in pixels
     float4 clip : CLIP;               // x, y, width, height in logical pixels; width 0 = no clip
+    float4 clip_radius : CLIP_RADIUS; // corner radii of the clip: top-left, top-right, bottom-right, bottom-left
 };
 
 struct Varyings
@@ -30,6 +31,7 @@ struct Varyings
     float2 uv : UV;                   // atlas pixels
     float2 pixel : PIXEL;             // logical pixels from the window's top-left
     nointerpolation float4 clip : CLIP;
+    nointerpolation float4 clip_radius : CLIP_RADIUS;
     nointerpolation float2 half_size : HALF_SIZE;
     nointerpolation float4 background : BACKGROUND;
     nointerpolation float4 border_color : BORDER_COLOR;
@@ -56,6 +58,7 @@ Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
     out.uv = quad.uv.xy + corner * quad.uv.zw;
     out.pixel = pixel;
     out.clip = quad.clip;
+    out.clip_radius = quad.clip_radius;
     return out;
 }
 
@@ -73,6 +76,22 @@ float4 fragment_main(Varyings v) : SV_Target
         discard;
     }
 
+    float4 color = shade(v);
+    if (any(v.clip_radius > 0))
+    {
+        // the radius of the corner in this pixel's quarter of the clip
+        float2 half_clip = v.clip.zw / 2;
+        float2 p = v.pixel - (v.clip.xy + half_clip);
+        float radius = p.x < 0 ? (p.y < 0 ? v.clip_radius.x : v.clip_radius.w)
+                               : (p.y < 0 ? v.clip_radius.y : v.clip_radius.z);
+        radius = min(radius, min(half_clip.x, half_clip.y));
+        color.a *= saturate(0.5 - rounded_box(p, half_clip, radius) * viewport.scale);
+    }
+    return color;
+}
+
+float4 shade(Varyings v)
+{
     if (v.params.w == 1)
     {
         float2 size;
