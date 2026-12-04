@@ -42,6 +42,12 @@ struct Scroll {
 	float max_x, max_y; // set by layout, after render: render sees the values of the last frame
 }
 
+<* Look of a scroll region's thumbs; zero values take SCROLL_BAR_WIDTH and SCROLL_BAR_COLOR. *>
+struct ScrollBar {
+	float width; // logical pixels
+	Color color;
+}
+
 <*
  Tailwind-like style, written as a struct literal: `{ .flex = ROW, .gap = 2, .p = 4, .bg = ... }`.
  Lengths are in logical pixels; 0 means "not set" (sizes then come from content).
@@ -69,6 +75,7 @@ struct Style {
 	float font_size; // zero = inherited, else DEFAULT_FONT_SIZE
 	float line_height; // multiple of the font size; zero = inherited, else the font's own
 	Scroll* scroll; // makes the element a scroll region that clips its children
+	ScrollBar scroll_bar;
 }
 
 <* The layout part of the style for the flex engine, with `px` / `py` applied over `p`, and `mx` / `my` over `m`. *>

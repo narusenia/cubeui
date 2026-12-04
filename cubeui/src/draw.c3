@@ -66,39 +66,60 @@ fn void draw_list(
 		if (child_clip[2] <= 0 || child_clip[3] <= 0) return;
 	}
 	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered, fonts, scale, child_clip);
-	if (s.scroll) push_scroll_bars(rect, s.scroll, out, child_clip);
+	if (s.scroll) push_scroll_bars(root, out, child_clip);
 }
 
-<* Width of a scroll bar thumb, and its gap to the region's edge, in logical pixels. *>
-const float SCROLL_BAR = 6;
+<* Default width of a scroll bar thumb, in logical pixels. *>
+const float SCROLL_BAR_WIDTH = 6;
+<* Gap between a thumb and the region's edge, in logical pixels. *>
 const float SCROLL_BAR_GAP = 2;
-<* Mid gray, half transparent, so the thumb shows on light and dark backgrounds. *>
+<* Default thumb color: mid gray, half transparent, so it shows on light and dark backgrounds. *>
 const Color SCROLL_BAR_COLOR = { 128, 128, 128, 140 };
 
-// Thumbs along the right and bottom edges of a scroll region whose content overflows; their length is the visible
-// part of the content.
-fn void push_scroll_bars(flex::Rect rect, Scroll* scroll, List{Quad}* out, float[4] clip) @private {
-	float edge = SCROLL_BAR + SCROLL_BAR_GAP;
+<* The thumbs of a scroll region; a width of 0 means the content fits that way and there is none. *>
+struct Thumbs {
+	flex::Rect vertical;
+	flex::Rect horizontal;
+}
+
+<*
+ Thumbs along the right and bottom edges of scroll region `e`, after layout; their length is the visible part of
+ the content and their place the scroll position.
+ @require e.style.scroll != null
+*>
+fn Thumbs scroll_thumbs(Element* e) {
+	Scroll* scroll = e.style.scroll;
+	flex::Rect rect = e.rect;
+	float width = e.style.scroll_bar.width ?: SCROLL_BAR_WIDTH;
+	float edge = width + SCROLL_BAR_GAP;
+	Thumbs thumbs;
 	if (scroll.max_y > 0) {
 		float track = rect.h - 2 * SCROLL_BAR_GAP - (scroll.max_x > 0 ? edge : 0);
-		float length = math::max(SCROLL_BAR * 2, track * rect.h / (rect.h + scroll.max_y));
+		float length = math::max(width * 2, track * rect.h / (rect.h + scroll.max_y));
 		float y = rect.y + SCROLL_BAR_GAP + (track - length) * scroll.y / scroll.max_y;
-		push_thumb(out, { rect.x + rect.w - edge, y, SCROLL_BAR, length }, clip);
+		thumbs.vertical = { rect.x + rect.w - edge, y, width, length };
 	}
 	if (scroll.max_x > 0) {
 		float track = rect.w - 2 * SCROLL_BAR_GAP - (scroll.max_y > 0 ? edge : 0);
-		float length = math::max(SCROLL_BAR * 2, track * rect.w / (rect.w + scroll.max_x));
+		float length = math::max(width * 2, track * rect.w / (rect.w + scroll.max_x));
 		float x = rect.x + SCROLL_BAR_GAP + (track - length) * scroll.x / scroll.max_x;
-		push_thumb(out, { x, rect.y + rect.h - edge, length, SCROLL_BAR }, clip);
+		thumbs.horizontal = { x, rect.y + rect.h - edge, length, width };
 	}
+	return thumbs;
 }
 
-fn void push_thumb(List{Quad}* out, float[4] bounds, float[4] clip) @private {
-	push_clipped(
-		out,
-		{ .bounds = bounds, .background = to_float(SCROLL_BAR_COLOR), .params = { SCROLL_BAR / 2, 0, 0, 0 } },
-		clip
-	);
+fn void push_scroll_bars(Element* e, List{Quad}* out, float[4] clip) @private {
+	Thumbs thumbs = scroll_thumbs(e);
+	Color color = e.style.scroll_bar.color.a ? e.style.scroll_bar.color : SCROLL_BAR_COLOR;
+	foreach (r : (flex::Rect[]) { thumbs.vertical, thumbs.horizontal }) {
+		if (!r.w) continue;
+		float radius = math::min(r.w, r.h) / 2;
+		push_clipped(
+			out,
+			{ .bounds = { r.x, r.y, r.w, r.h }, .background = to_float(color), .params = { radius, 0, 0, 0 } },
+			clip
+		);
+	}
 }
 
 // Push `quad` cut to `clip`, or nothing when it lies outside.
