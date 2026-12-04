@@ -53,7 +53,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Windows (REQ-GFX-014 to 016)
 
-- The traffic lights are placed again after every draw, because AppKit lays them out again after showing and resizing the window; whether they flicker back during a live resize has not been checked
+- The traffic lights are placed again after every draw, because AppKit lays them out again after showing and resizing the window; during a live resize the window is drawn from SDL's EXPOSED event watch, which keeps them in place
 - Placing them resizes AppKit's title bar container to 2 * y + the button height, and that area handles clicks as title bar (dragging, double-click to zoom) instead of passing them to the content
 - The placement uses private view classes (`NSTitlebarView`, `NSTitlebarContainerView`) found through `superview`; a macOS release that changes this nesting breaks it silently
 - The `NSRect` return through `objc_msgSend` assumes arm64; Intel Macs need `objc_msgSend_stret`
