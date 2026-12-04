@@ -29,7 +29,7 @@ fn void Counter.render(&self, Cx* cx)
 	entity::Handle{Counter} me = entity::current(cx);
 	cx.@div({ .flex = COLUMN, .gap = 24, .px = 40, .align = START, .bg = cubeui::rgb(0x1e1e2e) })
 	{
-		cx.@div({ .h = 40, .drag = true }) {}; // the transparent title bar, with the traffic lights in it
+		cx.@div({ .h = 40, .drag = true }) {}; // the transparent title bar; the traffic lights are centered in it
 		cx.@div({ .gap = 12 })
 		{
 			cx.@div(BUTTON)
@@ -54,7 +54,7 @@ fn void Counter.render(&self, Cx* cx)
 fn void main()
 {
 	cubeui_sdl3::Window window;
-	if (catch cubeui_sdl3::open(&window, { .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT })) return;
+	if (catch cubeui_sdl3::open(&window, { .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT, .traffic_lights = { 16, 13 } })) return;
 	defer window.close();
 	App app;
 	app.init(mem);
