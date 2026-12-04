@@ -1,0 +1,13 @@
+{
+  "dependencies": [ "cubeui", "cubeui_sdl3", "flex", "harfbuzz", "sdl3", "text" ],
+  "dependency-search-paths": [ "../../.c3ro/deps" ],
+  "langrev": "1",
+  "version": "0.1.0",
+  "sources": [ "src/**" ],
+  "output": "build",
+  "targets": {
+    "app_debug": { "type": "executable" },
+    "app_release": { "type": "executable", "opt": "O2" }
+  },
+  "opt": "O0"
+}

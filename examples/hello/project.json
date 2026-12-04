@@ -6,8 +6,7 @@
   "sources": [ "src/**" ],
   "output": "build",
   "targets": {
-    "hello": { "type": "executable" },
-    "hello_release": { "type": "executable", "opt": "O2" }
+    "hello": { "type": "executable" }
   },
   "opt": "O0"
 }
