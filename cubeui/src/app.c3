@@ -49,6 +49,8 @@ struct App {
 	Theme theme; // LIGHT after init; replace it with set_theme
 	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY and OVERLAY_MODS
 	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
+	uint link_pass; // counts link_views calls; slots are stamped with it
+	bool warned_view_twice; // a view was mounted twice once; warned only the first time
 }
 
 <* The one context type: what render and update get. *>
@@ -127,6 +129,7 @@ fn void App.frame(&self) {
 		self.stats.renders++;
 		slot.tree = cx.root;
 	}
+	self.link_views();
 }
 
 <* Whether messages are queued or a live entity with a render method is dirty. *>
@@ -223,7 +226,7 @@ macro void App.set_root(&self, handle) {
 
 <*
  Slot index of the window's root view, or -1 when it has no element tree yet or was released. Without `set_root`,
- the first entity with an element tree.
+ the first entity with an element tree that no other view places.
 *>
 fn int App.root_entity(&self) {
 	if (self.root_generation) {
@@ -231,12 +234,16 @@ fn int App.root_entity(&self) {
 		entity::Slot* slot = &self.entities.slots[self.root_index];
 		return slot.live && slot.generation == self.root_generation && slot.tree ? (int)self.root_index : -1;
 	}
-	foreach (i, &slot : self.entities.slots) if (slot.live && slot.tree) return (int)i;
+	// a view placed by another view is not the window's root
+	foreach (i, &slot : self.entities.slots) {
+		if (slot.live && slot.tree && (slot.mounted != self.link_pass || !self.link_pass)) return (int)i;
+	}
 	return -1;
 }
 
 <* The element tree of the window's root view, or null when no entity has one. *>
 fn Element* App.root_tree(&self) {
+	if (self.entities.released) self.link_views(); // mounts may still point into a released view's tree
 	int index = self.root_entity();
 	return index < 0 ? null : self.entities.slots[index].tree;
 }

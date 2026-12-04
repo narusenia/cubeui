@@ -15,6 +15,8 @@ struct Element {
 	String text; // set for text elements; lives in the view's element arena
 	Image image; // set for image elements; width 0 = none
 	uint entity; // slot index of the entity whose render made the element
+	uint view_index; // set by cx.view: the slot of the child view that takes this element's place
+	uint view_generation; // 0 = not a mount
 }
 
 <* Messages an element sends when the pointer acts on it; they live in the view's element arena. *>
@@ -71,6 +73,17 @@ fn ulong Element.key(&self) {
 macro void Cx.@div(&self, Style style = { }; @body()) {
 	self.open(style, $$FILE, $$LINE);
 	@body();
+	self.close();
+}
+
+<*
+ Place the view of `handle`, an entity with a render method, here: its root element takes this place in the
+ layout. The view renders on its own; the caller keeps the handle and releases the entity.
+*>
+macro void Cx.view(&self, handle) {
+	self.open({ }, $$FILE, $$LINE);
+	self.parent.view_index = handle.index;
+	self.parent.view_generation = handle.generation;
 	self.close();
 }
 

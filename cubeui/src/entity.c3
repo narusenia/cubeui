@@ -20,6 +20,8 @@ struct Slot {
 	DeliverFn key; // hands a KeyEvent to the type's key method; null when it has none
 	DynamicArenaAllocator* arena; // the element tree of the last render; reset only when rendering again
 	Element* tree; // root of that tree, in `arena`
+	uint mounted; // App.link_pass when another view's tree places this one
+	uint linked; // App.link_pass when its tree was linked into the window's tree
 }
 
 <* Every entity of an App, indexed by slot; released slots are reused. *>
@@ -27,6 +29,7 @@ struct Store {
 	Allocator allocator;
 	List{Slot} slots;
 	List{uint} free_slots;
+	bool released; // an entity was released since the views were last linked
 }
 
 <* Set up an empty store whose entities live in `allocator`. *>
@@ -74,6 +77,7 @@ fn void Store.remove(&self, uint index) {
 	self.drop(slot);
 	slot.live = false;
 	slot.generation++; // handles to the old entity no longer match
+	self.released = true;
 	self.free_slots.push(index);
 }
 
