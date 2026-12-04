@@ -70,6 +70,7 @@ mise install          # c3c 0.8.6 and c3ro 0.4.0
 mise run build        # build every member
 mise run fonts        # download the bundled font (also run by `mise run test`)
 mise run test         # unit tests, then the format, boundary, shader and release checks
+mise run test:examples  # run every example as its README says; each draws a frame and exits
 mise run fmt          # format the C3 sources
 ```
 

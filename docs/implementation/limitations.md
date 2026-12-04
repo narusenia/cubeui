@@ -131,6 +131,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - Styles are struct literals only; whether a string notation is added is TBD (ADR-0004)
 
+## Example checks (REQ-OPS-006)
+
+- `mise run test:examples` runs the command in each README with `CUBEUI_QUIT_AFTER_FIRST_FRAME=1`: it checks that the example builds, opens its window, draws a frame and exits with 0, not what the frame shows or how it reacts to input
+
 ## No performance targets (REQ-OPS-008)
 
 - Targets are set from v0.1 measurements in v0.4

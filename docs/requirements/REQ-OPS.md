@@ -120,7 +120,7 @@
 
 ### Acceptance criteria
 
-- [ ] Every example works as its README says (`mise run test:examples`)
+- [x] Every example works as its README says (`mise run test:examples`)
 
 ### Dependencies
 
