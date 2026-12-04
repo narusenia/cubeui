@@ -118,6 +118,28 @@ fn void size_section(Cx* cx) {
 			};
 		};
 	};
+	@section(cx, "m, mx, my, min_w, max_w") {
+		cx.@div({ .bg = cx.theme().surface, .align = START }) {
+			cx.@div({ .m = 8, .w = 32, .h = 32, .bg = PINK }) {
+			};
+			cx.@div({ .mx = 24, .my = 4, .w = 32, .h = 32, .bg = PINK }) {
+			};
+			cx.@div({ .grow = 1, .max_w = 120, .h = 32, .bg = cx.theme().primary }) {
+			};
+			cx.@div({ .min_w = 64, .h = 32, .bg = GREEN }) {
+			};
+		};
+	};
+	@section(cx, "shrink: text in a row wraps instead of overflowing") {
+		cx.@div({ .gap = 8, .align = START }) {
+			cx.@div({ .w = 48, .h = 48, .rounded = cx.theme().radius, .bg = cx.theme().primary }) {
+			};
+			cx.text(
+				"A long line of text next to a fixed box. When the window is narrower than the text, the row shrinks it and the text wraps.",
+				{ .color = cx.theme().text }
+			);
+		};
+	};
 }
 
 fn void paint_section(Cx* cx) {

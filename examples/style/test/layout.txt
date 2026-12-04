@@ -62,18 +62,30 @@ div 0,0 720x1200 column bg=#eff1f5ff  @gallery.c3:29
         div 24,740.656 80x32 w=80 h=32 bg=#f38ba8ff  @gallery.c3:113
         div 112,740.656 192x32 h=32 grow=1 bg=#1e66f5ff  @gallery.c3:115
         div 312,740.656 384x32 h=32 grow=2 bg=#a6e3a1ff  @gallery.c3:117
-    div 24,796.656 672x111.168 column gap=8  @gallery.c3:124
-      text 24,796.656 672x23.168 "bg, rounded, border, shadow, hover" color=#4c4f69ff font_size=16  @gallery.c3:124
-      div 24,827.824 672x80 gap=24 p=8  @gallery.c3:125
-        div 32,835.824 64x64 w=64 h=64 bg=#1e66f5ff  @gallery.c3:126
-        div 120,835.824 64x64 w=64 h=64 bg=#1e66f5ff rounded=16  @gallery.c3:128
-        div 208,835.824 64x64 w=64 h=64 rounded=8 border=3 border_color=#f38ba8ff  @gallery.c3:130
-        div 296,835.824 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 shadow=0,6,12,#000000a0  @gallery.c3:132
-        div 384,835.824 64x64 w=64 h=64 bg=#ffffffff rounded=8 border=2 border_color=#8c8fa1ff hover.bg=#1e66f5ff hover.border_color=#4c4f69ff  @gallery.c3:142
-    div 24,931.824 672x83.296 column gap=8  @gallery.c3:159
-      text 24,931.824 672x23.168 "color, font_size" color=#4c4f69ff font_size=16  @gallery.c3:159
-      div 24,962.992 672x52.128 align=END gap=16  @gallery.c3:160
-        text 24,997.744 31x17.376 "small" color=#8c8fa1ff font_size=12  @gallery.c3:161
-        text 71,991.952 53x23.168 "default" color=#4c4f69ff  @gallery.c3:162
-        text 140,980.368 56x34.752 "large" color=#f38ba8ff font_size=24  @gallery.c3:163
-        text 212,962.992 98x52.128 "larger" color=#a6e3a1ff font_size=36  @gallery.c3:164
+    div 24,796.656 672x79.168 column gap=8  @gallery.c3:121
+      text 24,796.656 672x23.168 "m, mx, my, min_w, max_w" color=#4c4f69ff font_size=16  @gallery.c3:121
+      div 24,827.824 672x48 align=START bg=#ffffffff  @gallery.c3:122
+        div 32,835.824 32x32 m=8 w=32 h=32 bg=#f38ba8ff  @gallery.c3:123
+        div 96,831.824 32x32 mx=24 my=4 w=32 h=32 bg=#f38ba8ff  @gallery.c3:125
+        div 152,827.824 120x32 h=32 max_w=120 grow=1 bg=#1e66f5ff  @gallery.c3:127
+        div 272,827.824 64x32 h=32 min_w=64 bg=#a6e3a1ff  @gallery.c3:129
+    div 24,899.824 672x79.168 column gap=8  @gallery.c3:133
+      text 24,899.824 672x23.168 "shrink: text in a row wraps instead of overflowing" color=#4c4f69ff font_size=16  @gallery.c3:133
+      div 24,930.992 672x48 align=START gap=8  @gallery.c3:134
+        div 24,930.992 48x48 w=48 h=48 bg=#1e66f5ff rounded=8  @gallery.c3:135
+        text 80,930.992 597x46.336 "A long line of text next to a fixed box. When the window is narrower than the text, the row shrinks it and the text wraps." color=#4c4f69ff  @gallery.c3:137
+    div 24,1002.99 672x111.168 column gap=8  @gallery.c3:146
+      text 24,1002.99 672x23.168 "bg, rounded, border, shadow, hover" color=#4c4f69ff font_size=16  @gallery.c3:146
+      div 24,1034.16 672x80 gap=24 p=8  @gallery.c3:147
+        div 32,1042.16 64x64 w=64 h=64 bg=#1e66f5ff  @gallery.c3:148
+        div 120,1042.16 64x64 w=64 h=64 bg=#1e66f5ff rounded=16  @gallery.c3:150
+        div 208,1042.16 64x64 w=64 h=64 rounded=8 border=3 border_color=#f38ba8ff  @gallery.c3:152
+        div 296,1042.16 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 shadow=0,6,12,#000000a0  @gallery.c3:154
+        div 384,1042.16 64x64 w=64 h=64 bg=#ffffffff rounded=8 border=2 border_color=#8c8fa1ff hover.bg=#1e66f5ff hover.border_color=#4c4f69ff  @gallery.c3:164
+    div 24,1138.16 672x83.296 column gap=8  @gallery.c3:181
+      text 24,1138.16 672x23.168 "color, font_size" color=#4c4f69ff font_size=16  @gallery.c3:181
+      div 24,1169.33 672x52.128 align=END gap=16  @gallery.c3:182
+        text 24,1204.08 31x17.376 "small" color=#8c8fa1ff font_size=12  @gallery.c3:183
+        text 71,1198.29 53x23.168 "default" color=#4c4f69ff  @gallery.c3:184
+        text 140,1186.7 56x34.752 "large" color=#f38ba8ff font_size=24  @gallery.c3:185
+        text 212,1169.33 98x52.128 "larger" color=#a6e3a1ff font_size=36  @gallery.c3:186
