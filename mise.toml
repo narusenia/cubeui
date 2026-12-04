@@ -10,9 +10,9 @@ description = "Build every workspace member"
 run = "c3ro -q build"
 
 [tasks.test]
-description = "Run the unit tests of every member, then the format, boundary and shader checks"
+description = "Run the unit tests of every member, then the format, boundary, shader and release checks"
 depends = ["fonts"]
-run = ["c3ro -q test", "mise run check:fmt", "mise run check:deps", "mise run check:shaders"]
+run = ["c3ro -q test", "mise run check:fmt", "mise run check:deps", "mise run check:shaders", "mise run check:release"]
 
 [tasks.fmt]
 description = "Format the C3 sources of every member with c3fmt, as set in c3ro.json"
@@ -48,6 +48,19 @@ set -eu
 if grep -rnE '^\s*import[^;]*\bcubeui\b' flex text --include='*.c3' --exclude-dir=build; then echo "flex or text imports cubeui"; exit 1; fi
 if grep -rnE '^\s*import[^;]*\bcubeui_' cubeui --include='*.c3' --exclude-dir=build; then echo "cubeui imports a backend"; exit 1; fi
 echo "boundaries ok"
+'''
+
+[tasks."check:release"]
+shell = "bash -c"
+description = "A release build (-O2) of examples/hello has none of the debugging tools; a debug build has them"
+run = '''
+set -eu
+c3ro -q build -p hello hello
+c3ro -q build -p hello hello_release
+pattern='cubeui\.(draw_outlines|App\.draw_stats|App\.overlay_key|dump)$'
+if ! nm examples/hello/build/hello | grep -qE "$pattern"; then echo "the debug build lost its debugging tools; check the pattern"; exit 1; fi
+if nm examples/hello/build/hello_release | grep -E "$pattern"; then echo "debugging tools in the release build"; exit 1; fi
+echo "release ok"
 '''
 
 [tasks.shaders]
