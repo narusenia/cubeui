@@ -6,7 +6,7 @@ const String QUAD_VERT = `#include <metal_stdlib>
 #include <metal_texture>
 using namespace metal;
 
-#line 24 "backend/sdl3/shaders/quad.slang"
+#line 26 "backend/sdl3/shaders/quad.slang"
 struct vertex_main_Result_0
 {
     float4 position_0 [[position]];
@@ -21,7 +21,7 @@ struct vertex_main_Result_0
 };
 
 
-#line 24
+#line 26
 struct vertexInput_0
 {
     float4 bounds_0 [[attribute(0)]];
@@ -42,7 +42,7 @@ struct Viewport_0
 };
 
 
-#line 24
+#line 26
 struct Varyings_0
 {
     float4 position_1;
@@ -57,18 +57,18 @@ struct Varyings_0
 };
 
 
-#line 24
+#line 26
 [[vertex]] vertex_main_Result_0 vertex_main(vertexInput_0 _S1 [[stage_in]], uint vertex_id_0 [[vertex_id]], Viewport_0 constant* viewport_0 [[buffer(0)]])
 {
 
-#line 40
+#line 42
     float2 corner_0 = float2(float(vertex_id_0 & 1U), float(vertex_id_0 >> 1U));
     float blur_0 = _S1.params_1.z;
     float2 _S2 = _S1.bounds_0.xy;
     float2 _S3 = _S1.bounds_0.zw;
     float2 pixel_2 = _S2 - float2(blur_0)  + corner_0 * (_S3 + float2((2.0f * blur_0)) );
 
-#line 44
+#line 46
     float2 _S4 = float2(2.0f) ;
     float2 clip_3 = pixel_2 / viewport_0->size_0 * _S4 - float2(1.0f) ;
 
@@ -83,37 +83,37 @@ struct Varyings_0
     (&out_0)->pixel_1 = pixel_2;
     (&out_0)->clip_2 = _S1.clip_1;
 
-#line 56
+#line 58
     thread vertex_main_Result_0 _S5;
 
-#line 56
+#line 58
     (&_S5)->position_0 = out_0.position_1;
 
-#line 56
+#line 58
     (&_S5)->local_0 = out_0.local_1;
 
-#line 56
+#line 58
     (&_S5)->uv_0 = out_0.uv_2;
 
-#line 56
+#line 58
     (&_S5)->pixel_0 = out_0.pixel_1;
 
-#line 56
+#line 58
     (&_S5)->clip_0 = out_0.clip_2;
 
-#line 56
+#line 58
     (&_S5)->half_size_0 = out_0.half_size_1;
 
-#line 56
+#line 58
     (&_S5)->background_0 = out_0.background_2;
 
-#line 56
+#line 58
     (&_S5)->border_color_0 = out_0.border_color_2;
 
-#line 56
+#line 58
     (&_S5)->params_0 = out_0.params_2;
 
-#line 56
+#line 58
     return _S5;
 }
 
@@ -124,7 +124,7 @@ const String QUAD_FRAG = `#include <metal_stdlib>
 #include <metal_texture>
 using namespace metal;
 
-#line 60 "backend/sdl3/shaders/quad.slang"
+#line 62 "backend/sdl3/shaders/quad.slang"
 float rounded_box_0(float2 p_0, float2 half_size_0, float radius_0)
 {
     float2 q_0 = abs(p_0) - half_size_0 + float2(radius_0) ;
@@ -167,80 +167,91 @@ struct KernelContext_0
 {
     texture2d<float, access::sample> atlas_0;
     sampler atlas_sampler_0;
+    texture2d<float, access::sample> images_0;
+    sampler image_sampler_0;
     Viewport_0 constant* viewport_0;
 };
 
 
-#line 67
-[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S1 [[stage_in]], float4 position_0 [[position]], texture2d<float, access::sample> atlas_1 [[texture(0)]], sampler atlas_sampler_1 [[sampler(0)]], Viewport_0 constant* viewport_1 [[buffer(0)]])
+#line 69
+[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S1 [[stage_in]], float4 position_0 [[position]], texture2d<float, access::sample> atlas_1 [[texture(0)]], sampler atlas_sampler_1 [[sampler(0)]], texture2d<float, access::sample> images_1 [[texture(1)]], sampler image_sampler_1 [[sampler(1)]], Viewport_0 constant* viewport_1 [[buffer(0)]])
 {
 
-#line 67
+#line 69
     thread KernelContext_0 kernelContext_0;
 
-#line 67
+#line 69
     (&kernelContext_0)->atlas_0 = atlas_1;
 
-#line 67
+#line 69
     (&kernelContext_0)->atlas_sampler_0 = atlas_sampler_1;
 
-#line 67
+#line 69
+    (&kernelContext_0)->images_0 = images_1;
+
+#line 69
+    (&kernelContext_0)->image_sampler_0 = image_sampler_1;
+
+#line 69
     (&kernelContext_0)->viewport_0 = viewport_1;
 
-#line 67
+#line 69
     bool _S2;
 
     if((_S1.clip_0.z) > 0.0f)
     {
 
-#line 69
+#line 71
         float2 _S3 = _S1.clip_0.xy;
 
-#line 69
+#line 71
         if(any((_S1.pixel_0) < _S3))
         {
 
-#line 69
+#line 71
             _S2 = true;
 
-#line 69
+#line 71
         }
         else
         {
 
-#line 69
+#line 71
             _S2 = any((_S1.pixel_0) >= (_S3 + _S1.clip_0.zw));
 
-#line 69
+#line 71
         }
 
-#line 69
+#line 71
     }
     else
     {
 
-#line 69
+#line 71
         _S2 = false;
 
-#line 69
+#line 71
     }
 
-#line 69
+#line 71
     if(_S2)
     {
         discard_fragment();
 
-#line 69
+#line 71
     }
 
-#line 74
-    if((_S1.params_0.w) > 0.0f)
+#line 76
+    float _S4 = _S1.params_0.w;
+
+#line 76
+    if(_S4 == 1.0f)
     {
 
-#line 74
-        pixelOutput_0 _S4 = { float4(_S1.background_0.xyz, _S1.background_0.w * (((&kernelContext_0)->atlas_0).sample(((&kernelContext_0)->atlas_sampler_0), (_S1.uv_0)).x)) };
+#line 76
+        pixelOutput_0 _S5 = { float4(_S1.background_0.xyz, _S1.background_0.w * (((&kernelContext_0)->atlas_0).sample(((&kernelContext_0)->atlas_sampler_0), (_S1.uv_0)).x)) };
 
-        return _S4;
+        return _S5;
     }
 
 
@@ -248,43 +259,52 @@ struct KernelContext_0
     float blur_0 = _S1.params_0.z;
     float d_0 = rounded_box_0(_S1.local_0, _S1.half_size_1, min(_S1.params_0.x, min(_S1.half_size_1.x, _S1.half_size_1.y)));
 
+    if(_S4 == 2.0f)
+    {
+        float4 texel_0 = (((&kernelContext_0)->images_0).sample(((&kernelContext_0)->image_sampler_0), (_S1.uv_0)));
+
+#line 88
+        pixelOutput_0 _S6 = { float4(texel_0.xyz, texel_0.w * saturate(0.5f - d_0 * (&kernelContext_0)->viewport_0->scale_0)) };
+        return _S6;
+    }
+
     if(blur_0 > 0.0f)
     {
 
-#line 84
-        pixelOutput_0 _S5 = { float4(_S1.background_0.xyz, _S1.background_0.w * (1.0f - smoothstep(- blur_0, blur_0, d_0))) };
+#line 92
+        pixelOutput_0 _S7 = { float4(_S1.background_0.xyz, _S1.background_0.w * (1.0f - smoothstep(- blur_0, blur_0, d_0))) };
 
 
-        return _S5;
+        return _S7;
     }
 
     float coverage_0 = saturate(0.5f - d_0 * (&kernelContext_0)->viewport_0->scale_0);
 
-#line 90
+#line 98
     float4 color_0;
 
     if(border_0 > 0.0f)
     {
 
-#line 92
+#line 100
         color_0 = mix(_S1.border_color_0, _S1.background_0, float4(saturate(0.5f - (d_0 + border_0) * (&kernelContext_0)->viewport_0->scale_0)) );
 
-#line 92
+#line 100
     }
     else
     {
 
-#line 92
+#line 100
         color_0 = _S1.background_0;
 
-#line 92
+#line 100
     }
 
-#line 92
-    pixelOutput_0 _S6 = { float4(color_0.xyz, color_0.w * coverage_0) };
+#line 100
+    pixelOutput_0 _S8 = { float4(color_0.xyz, color_0.w * coverage_0) };
 
-#line 97
-    return _S6;
+#line 105
+    return _S8;
 }
 
 `;

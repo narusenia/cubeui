@@ -7,7 +7,7 @@ import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::shaders, cubeui_sdl3::loggin
 excuse SDL_FAILED;
 // c3fmt on
 
-<* Draws quads on a GPU device; owns its pipeline, buffers, sampler and atlas texture, which `free` releases. *>
+<* Draws quads on a GPU device; owns its pipeline, buffers, sampler and atlas textures, which `free` releases. *>
 struct Renderer {
 	void* device;
 	void* pipeline;
@@ -15,9 +15,17 @@ struct Renderer {
 	void* upload; // transfer buffer of the same size
 	uint quad_capacity;
 	void* sampler;
-	void* glyphs; // the atlas texture; 2 x 2 until an atlas is drawn with
-	void* glyph_upload;
-	uint glyphs_width, glyphs_height;
+	Sheet glyphs; // coverage, one byte per pixel
+	Sheet images; // RGBA
+}
+
+<* An atlas texture and the transfer buffer that fills it; 2 x 2 until an atlas is drawn with. *>
+struct Sheet {
+	void* texture;
+	void* upload;
+	uint width, height;
+	CInt format;
+	uint pixel_bytes;
 }
 
 <* Uniforms of the quad shader; matches `Viewport` in quad.slang. *>
@@ -46,7 +54,11 @@ fn Renderer*? Renderer.init(&self, void* device, CInt format) {
 		}
 	);
 	if (!self.sampler) return failed("SDL_CreateGPUSampler")~;
-	self.resize_glyphs(2, 2)!; // SDL needs a bound texture, and transfer buffers of 4 bytes or more
+	// SDL needs bound textures, and transfer buffers of 4 bytes or more
+	self.glyphs = { .format = sdl::TEXTUREFORMAT_R8_UNORM, .pixel_bytes = 1 };
+	self.glyphs.resize(device, 2, 2)!;
+	self.images = { .format = sdl::TEXTUREFORMAT_R8G8B8A8_UNORM, .pixel_bytes = 4 };
+	self.images.resize(device, 2, 2)!;
 	return self;
 }
 
@@ -56,21 +68,27 @@ fn void Renderer.free(&self) {
 	if (self.upload) sdl::release_gpu_transfer_buffer(self.device, self.upload);
 	if (self.pipeline) sdl::release_gpu_graphics_pipeline(self.device, self.pipeline);
 	if (self.sampler) sdl::release_gpu_sampler(self.device, self.sampler);
-	if (self.glyphs) sdl::release_gpu_texture(self.device, self.glyphs);
-	if (self.glyph_upload) sdl::release_gpu_transfer_buffer(self.device, self.glyph_upload);
+	self.glyphs.free(self.device);
+	self.images.free(self.device);
 }
 
-<* Replace the atlas texture and its upload buffer with ones of `width` x `height` pixels. *>
-fn void? Renderer.resize_glyphs(&self, uint width, uint height) {
-	if (self.glyphs) sdl::release_gpu_texture(self.device, self.glyphs);
-	if (self.glyph_upload) sdl::release_gpu_transfer_buffer(self.device, self.glyph_upload);
-	self.glyphs_width = self.glyphs_height = 0;
+<* Release the texture and its transfer buffer. *>
+fn void Sheet.free(&self, void* device) {
+	if (self.texture) sdl::release_gpu_texture(device, self.texture);
+	if (self.upload) sdl::release_gpu_transfer_buffer(device, self.upload);
+	self.texture = self.upload = null;
+	self.width = self.height = 0;
+}
 
-	self.glyphs = sdl::create_gpu_texture(
-		self.device,
+<* Replace the texture and its transfer buffer with ones of `width` x `height` pixels. *>
+fn void? Sheet.resize(&self, void* device, uint width, uint height) {
+	self.free(device);
+
+	self.texture = sdl::create_gpu_texture(
+		device,
 		&&(TextureCreateInfo) {
 			.type = sdl::TEXTURETYPE_2D,
-			.format = sdl::TEXTUREFORMAT_R8_UNORM,
+			.format = self.format,
 			.usage = sdl::TEXTUREUSAGE_SAMPLER,
 			.width = width,
 			.height = height,
@@ -78,37 +96,40 @@ fn void? Renderer.resize_glyphs(&self, uint width, uint height) {
 			.num_levels = 1,
 		}
 	);
-	if (!self.glyphs) return failed("SDL_CreateGPUTexture")~;
-	self.glyph_upload = sdl::create_gpu_transfer_buffer(
-		self.device,
-		&&(TransferBufferCreateInfo) { .usage = sdl::TRANSFERBUFFERUSAGE_UPLOAD, .size = width * height }
+	if (!self.texture) return failed("SDL_CreateGPUTexture")~;
+	self.upload = sdl::create_gpu_transfer_buffer(
+		device,
+		&&(TransferBufferCreateInfo) {
+			.usage = sdl::TRANSFERBUFFERUSAGE_UPLOAD,
+			.size = width * height * self.pixel_bytes
+		}
 	);
-	if (!self.glyph_upload) return failed("SDL_CreateGPUTransferBuffer")~;
-	self.glyphs_width = width;
-	self.glyphs_height = height;
+	if (!self.upload) return failed("SDL_CreateGPUTransferBuffer")~;
+	self.width = width;
+	self.height = height;
 }
 
 <*
- Copy the atlas to the GPU on `cmd` when its size changed or it is dirty, and clear `dirty`.
- False when the GPU refused.
+ Copy `atlas` (anything with `pixels`, `width`, `height` and `dirty`) to the GPU on `cmd` when its size changed or
+ it is dirty, and clear `dirty`. False when the GPU refused.
 *>
-fn bool Renderer.upload_glyphs(&self, void* cmd, text::Atlas* atlas) {
-	if (atlas.width != self.glyphs_width || atlas.height != self.glyphs_height) {
-		if (catch self.resize_glyphs(atlas.width, atlas.height)) return false;
+macro bool Sheet.update(&self, void* device, void* cmd, atlas) {
+	if (atlas.width != self.width || atlas.height != self.height) {
+		if (catch self.resize(device, atlas.width, atlas.height)) return false;
 	} else if (!atlas.dirty) {
 		return true;
 	}
 
-	void* mapped = sdl::map_gpu_transfer_buffer(self.device, self.glyph_upload, true);
+	void* mapped = sdl::map_gpu_transfer_buffer(device, self.upload, true);
 	if (!mapped) return false;
 	mem::copy(mapped, atlas.pixels.ptr, atlas.pixels.len);
-	sdl::unmap_gpu_transfer_buffer(self.device, self.glyph_upload);
+	sdl::unmap_gpu_transfer_buffer(device, self.upload);
 
 	void* copy = sdl::begin_gpu_copy_pass(cmd);
 	sdl::upload_to_gpu_texture(
 		copy,
-		&&(TextureTransferInfo) { .transfer_buffer = self.glyph_upload },
-		&&(TextureRegion) { .texture = self.glyphs, .w = atlas.width, .h = atlas.height, .d = 1 },
+		&&(TextureTransferInfo) { .transfer_buffer = self.upload },
+		&&(TextureRegion) { .texture = self.texture, .w = atlas.width, .h = atlas.height, .d = 1 },
 		true
 	);
 	sdl::end_gpu_copy_pass(copy);
@@ -118,7 +139,7 @@ fn bool Renderer.upload_glyphs(&self, void* cmd, text::Atlas* atlas) {
 
 <*
  Record a pass that clears `target` and draws `quads`; `size` is the logical size, `scale` the pixel density.
- Glyph quads sample `glyphs`, uploaded first when it changed.
+ Glyph quads sample `glyphs` and image quads `images`, each uploaded first when it changed.
 *>
 fn void Renderer.draw(
 	&self,
@@ -128,10 +149,15 @@ fn void Renderer.draw(
 	Quad[] quads,
 	float[<2>] size,
 	float scale,
-	text::Atlas* glyphs = null
+	text::Atlas* glyphs = null,
+	Images* images = null
 ) {
-	if (glyphs && !self.upload_glyphs(cmd, glyphs)) {
+	if (glyphs && !self.glyphs.update(self.device, cmd, glyphs)) {
 		logging::warn("uploading the glyph atlas failed: %s; the frame is drawn empty", sdl::get_error());
+		quads = { };
+	}
+	if (images && !self.images.update(self.device, cmd, images)) {
+		logging::warn("uploading the image atlas failed: %s; the frame is drawn empty", sdl::get_error());
 		quads = { };
 	}
 	if (quads.len && !self.upload_quads(cmd, quads)) {
@@ -150,7 +176,11 @@ fn void Renderer.draw(
 		Viewport viewport = { { size.x, size.y }, scale, 0 };
 		sdl::bind_gpu_graphics_pipeline(pass, self.pipeline);
 		sdl::bind_gpu_vertex_buffers(pass, 0, &&(BufferBinding) { self.quads, 0 }, 1);
-		sdl::bind_gpu_fragment_samplers(pass, 0, &&(TextureSamplerBinding) { self.glyphs, self.sampler }, 1);
+		TextureSamplerBinding[2] samplers = {
+			{ self.glyphs.texture, self.sampler },
+			{ self.images.texture, self.sampler }
+		};
+		sdl::bind_gpu_fragment_samplers(pass, 0, &samplers, 2);
 		sdl::push_gpu_vertex_uniform_data(cmd, 0, &viewport, Viewport::size);
 		sdl::push_gpu_fragment_uniform_data(cmd, 0, &viewport, Viewport::size);
 		sdl::draw_gpu_primitives(pass, 4, (uint)quads.len, 0, 0);
@@ -200,7 +230,7 @@ fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads) {
 fn void*? quad_pipeline(void* device, CInt format) @private {
 	void* vert = shader(device, shaders::QUAD_VERT, sdl::SHADERSTAGE_VERTEX, "vertex_main", 0)!;
 	defer sdl::release_gpu_shader(device, vert);
-	void* frag = shader(device, shaders::QUAD_FRAG, sdl::SHADERSTAGE_FRAGMENT, "fragment_main", 1)!;
+	void* frag = shader(device, shaders::QUAD_FRAG, sdl::SHADERSTAGE_FRAGMENT, "fragment_main", 2)!;
 	defer sdl::release_gpu_shader(device, frag);
 
 	VertexBufferDescription buffer = { .slot = 0, .pitch = Quad::size, .input_rate = sdl::VERTEXINPUTRATE_INSTANCE };

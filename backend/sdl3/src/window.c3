@@ -173,12 +173,12 @@ fn float[<2>] Window.size(&self) @dynamic {
 fn float Window.scale(&self) @dynamic => sdl::get_window_pixel_density(self.window);
 
 <*
- Clear the window to `clear`, draw `quads` and present the frame; glyph quads sample `glyphs`.
+ Clear the window to `clear`, draw `quads` and present the frame; glyph quads sample `glyphs`, image quads `images`.
  Skips the frame, with a warning, when SDL gives no command buffer. On macOS it then puts the traffic lights back where
  `options` wants
  them.
 *>
-fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dynamic {
+fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
 	void* cmd = sdl::acquire_gpu_command_buffer(self.device);
 	if (!cmd) {
 		logging::warn("no GPU command buffer: %s; the frame is skipped", sdl::get_error());
@@ -187,7 +187,7 @@ fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dyna
 
 	void* target;
 	if (sdl::wait_and_acquire_gpu_swapchain_texture(cmd, self.window, &target, null, null) && target) {
-		self.renderer.draw(cmd, target, clear, quads, self.size(), self.scale(), glyphs);
+		self.renderer.draw(cmd, target, clear, quads, self.size(), self.scale(), glyphs, images);
 	}
 	sdl::submit_gpu_command_buffer(cmd);
 

@@ -10,14 +10,16 @@ struct Viewport
 ConstantBuffer<Viewport> viewport;
 Texture2D<float> atlas;               // glyph coverage
 SamplerState atlas_sampler;
+Texture2D<float4> images;             // RGBA, straight alpha
+SamplerState image_sampler;
 
 struct Quad
 {
     float4 bounds : BOUNDS;           // x, y, width, height in logical pixels
     float4 background : BACKGROUND;   // straight alpha
     float4 border_color : BORDER_COLOR;
-    float4 params : PARAMS;           // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph
-    float4 uv : UV;                   // glyphs: x, y, width, height in the atlas, 0..1
+    float4 params : PARAMS;           // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph, 2 = image
+    float4 uv : UV;                   // glyphs and images: x, y, width, height in their atlas, 0..1
     float4 clip : CLIP;               // x, y, width, height in logical pixels; width 0 = no clip
 };
 
@@ -71,7 +73,7 @@ float4 fragment_main(Varyings v) : SV_Target
         discard;
     }
 
-    if (v.params.w > 0)
+    if (v.params.w == 1)
     {
         return float4(v.background.rgb, v.background.a * atlas.Sample(atlas_sampler, v.uv));
     }
@@ -80,6 +82,12 @@ float4 fragment_main(Varyings v) : SV_Target
     float border = v.params.y;
     float blur = v.params.z;
     float d = rounded_box(v.local, v.half_size, radius);
+
+    if (v.params.w == 2)
+    {
+        float4 texel = images.Sample(image_sampler, v.uv);
+        return float4(texel.rgb, texel.a * saturate(0.5 - d * viewport.scale));
+    }
 
     if (blur > 0)
     {
