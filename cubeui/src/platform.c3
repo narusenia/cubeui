@@ -24,6 +24,13 @@ struct Event {
 	uint key; // key code
 }
 
+<* A key going down or up, as the entity's `key` method gets it. *>
+struct KeyEvent {
+	// shortcut: the backend's key code (SDL keycodes, letters as lowercase ASCII), until cubeui has its own key enum
+	uint key;
+	bool down;
+}
+
 <* How the window's title bar looks. *>
 enum Titlebar {
 	STANDARD, // the system's title bar

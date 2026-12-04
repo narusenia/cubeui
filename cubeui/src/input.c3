@@ -1,5 +1,5 @@
 module cubeui;
-import cubeui::message, flex, std::math;
+import cubeui::message, cubeui::entity, flex, std::math;
 
 <* The topmost element at (x, y): the deepest one, and the last drawn among overlapping siblings. *>
 fn Element* hit_test(Element* e, float x, float y) {
@@ -81,4 +81,28 @@ fn bool App.scroll(&self, Event event) {
 		return true;
 	}
 	return false;
+}
+
+<*
+ Queue a KEY_DOWN or KEY_UP event for the `key` method of the focused entity, delivered with the other messages
+ on the next frame. True when one was queued.
+*>
+fn bool App.key(&self, Event event) {
+	// shortcut: the root view has the focus, until elements can hold it
+	int index = self.root_entity();
+	if (index < 0) return false;
+	entity::Slot* slot = &self.entities.slots[index];
+	if (!slot.key) return false;
+
+	KeyEvent key = { .key = event.key, .down = event.kind == KEY_DOWN };
+	self.messages.push(
+		{
+			.index = (uint)index,
+			.generation = slot.generation,
+			.type = slot.value.type,
+			.deliver = slot.key,
+			.msg = alloc::clone(&self.message_arena, key),
+		}
+	);
+	return true;
 }

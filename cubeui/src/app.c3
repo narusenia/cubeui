@@ -108,6 +108,8 @@ fn void App.run(&self, Backend backend) {
 				case POINTER_DOWN:
 				case POINTER_UP: if (self.pointer(event)) redraw = true;
 				case SCROLL: if (self.scroll(event)) redraw = true;
+				case KEY_DOWN:
+				case KEY_UP: self.key(event);  // a queued message makes needs_frame true
 				default: break;
 			}
 			wait = false;
@@ -142,11 +144,17 @@ fn void app_redraw(void* data) @private {
 	app.draw(app.backend);
 }
 
+<* Slot index of the window's root view, or -1 when no entity has an element tree. *>
+fn int App.root_entity(&self) {
+	// shortcut: the first entity with an element tree is the window's root view, until the App names one
+	foreach (i, &slot : self.entities.slots) if (slot.live && slot.tree) return (int)i;
+	return -1;
+}
+
 <* The element tree of the window's root view, or null when no entity has one. *>
 fn Element* App.root_tree(&self) {
-	// shortcut: the first entity with an element tree is the window's root view, until the App names one
-	foreach (&slot : self.entities.slots) if (slot.live && slot.tree) return slot.tree;
-	return null;
+	int index = self.root_entity();
+	return index < 0 ? null : self.entities.slots[index].tree;
 }
 
 <* Render the entity of this context again on the next frame. *>

@@ -114,3 +114,60 @@ fn void drag_areas_cover_their_children() {
 	test::@check(app.window_area(50, 10) == DRAG);
 	test::@check(app.window_area(50, 50) == NORMAL);
 }
+
+struct Editor {
+	uint[4] keys;
+	int n;
+	int renders;
+}
+
+fn void Editor.render(&self, Cx* cx) {
+	self.renders++;
+	cx.@div({ }) {
+	};
+}
+
+fn void Editor.key(&self, Cx* cx, KeyEvent event) {
+	if (event.down) self.keys[self.n++] = event.key;
+	cx.notify();
+}
+
+fn void key_presses_reach_the_root_view_as_messages() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Editor} h = entity::create(&app.entities, { });
+	app.frame();
+
+	test::@check(app.key({ .kind = KEY_DOWN, .key = 'a' }));
+	test::@check(app.key({ .kind = KEY_UP, .key = 'a' }));
+	test::@check(app.key({ .kind = KEY_DOWN, .key = 'b' }));
+	Editor* editor = h.get(&app.entities)!!;
+	test::eq(editor.n, 0); // nothing runs until the frame
+
+	test::@check(app.needs_frame());
+	app.frame();
+	test::eq(editor.keys[:2], (uint[]) { 'a', 'b' });
+	test::eq(editor.renders, 2);
+}
+
+fn void key_presses_without_a_key_method_are_dropped() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	test::@check(!app.key({ .kind = KEY_DOWN, .key = 'a' })); // no root view yet
+
+	entity::create{Plain}(&app.entities, { });
+	app.frame();
+	test::@check(!app.key({ .kind = KEY_DOWN, .key = 'a' }));
+	test::@check(!app.needs_frame());
+}
+
+struct Plain {
+	int unused;
+}
+
+fn void Plain.render(&self, Cx* cx) {
+	cx.@div({ }) {
+	};
+}

@@ -19,3 +19,9 @@ import cubeui;
 
 <* The DeliverFn for messages of type `Msg` to entities of type `Type`. *>
 fn void deliver(void* entity, Cx* cx, void* msg) => ((Type*)entity).update(cx, *(Msg*)msg);
+
+module cubeui::message <Type>;
+import cubeui;
+
+<* The DeliverFn for key events to entities of type `Type`. *>
+fn void deliver_key(void* entity, Cx* cx, void* event) => ((Type*)entity).key(cx, *(KeyEvent*)event);

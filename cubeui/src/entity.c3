@@ -1,6 +1,6 @@
 // Entities live on the heap in one store and are reached through generational handles, not pointers.
 module cubeui::entity;
-import std::collections::list, std::core::mem::allocators, cubeui;
+import std::collections::list, std::core::mem::allocators, cubeui, cubeui::message;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* The handle's entity was released, or the handle never pointed at a live entity of its type. *>
@@ -17,6 +17,7 @@ struct Slot {
 	bool live;
 	bool dirty; // render again on the next frame
 	RenderFn render; // null when the type has no render method
+	DeliverFn key; // hands a KeyEvent to the type's key method; null when it has none
 	DynamicArenaAllocator* arena; // the element tree of the last render; reset only when rendering again
 	Element* tree; // root of that tree, in `arena`
 }
@@ -47,8 +48,8 @@ fn void Store.free(&self) {
  Add `value` as a dirty live entity in a free slot or a new one, and return the slot index.
  The store takes ownership of `value`, which must be allocated with the store's allocator.
 *>
-fn uint Store.insert(&self, any value, RenderFn render) {
-	Slot fresh = { .value = value, .generation = 1, .live = true, .dirty = true, .render = render };
+fn uint Store.insert(&self, any value, RenderFn render, DeliverFn key = null) {
+	Slot fresh = { .value = value, .generation = 1, .live = true, .dirty = true, .render = render, .key = key };
 
 	if (try index = self.free_slots.pop()) {
 		fresh.generation = self.slots[index].generation;
@@ -96,15 +97,22 @@ struct Handle {
 	uint generation;
 }
 
-<* Copy `value` into the store as a new entity, which renders on the next frame when `Type` has a render method. *>
+<*
+ Copy `value` into the store as a new entity, which renders on the next frame when `Type` has a render method.
+ A `key(&self, Cx* cx, KeyEvent event)` method receives key events while the entity is the window's root view.
+*>
 fn Handle create(Store* store, Type value) {
 	Type* copy = alloc::new(store.allocator, Type, value);
 	RenderFn render = null;
 	$if $defined(Type.render):
 		render = &render_of;
 	$endif
+	DeliverFn key = null;
+	$if $defined(Type.key):
+		key = &message::deliver_key{Type};
+	$endif
 
-	uint index = store.insert(copy, render);
+	uint index = store.insert(copy, render, key);
 	return { index, store.slots[index].generation };
 }
 
