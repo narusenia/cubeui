@@ -71,7 +71,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Scrolling (REQ-INPUT-002)
 
 - The wheel amounts are converted with macOS units (SDL gives a tenth of a point for trackpads, lines for wheels); measured again on each OS with its native backend
-- No scroll bars, no keyboard scrolling and no scrolling from code other than writing `Scroll.x` / `Scroll.y`
+- Scroll bars only show the position: they cannot be dragged or clicked, do not fade out, and their color is fixed
+- No keyboard scrolling and no scrolling from code other than writing `Scroll.x` / `Scroll.y`
 - Momentum is what macOS sends as wheel events after the fingers lift (SDL needs `SDL_MAC_SCROLL_MOMENTUM` for it); cubeui adds none, so wheels on other OSes will stop dead until it does
 - No rubber band at the ends: SDL does not pass on whether the fingers are down (the scroll phase); possible with the native macOS backend
 - A wheel event goes to the innermost region under the pointer that can still move that way
