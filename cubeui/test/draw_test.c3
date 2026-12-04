@@ -1,5 +1,5 @@
 module cubeui::draw_test @test;
-import cubeui, std::collections::list;
+import cubeui, cubeui::entity, std::collections::list;
 
 fn void shadows_come_before_their_element() {
 	Element child = {
@@ -38,5 +38,52 @@ fn void invisible_elements_draw_nothing() {
 		quads.tinit();
 		cubeui::draw_list(&root, &quads);
 		test::eq(quads.len(), 0);
+	};
+}
+
+fn void the_overlay_outlines_every_element_and_skips_hidden_ones() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::create{Outlined}(&app, { });
+	app.frame();
+
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 100, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_outlines(app.root_tree(), &quads);
+
+		// the root, the region and its first row; the second row is scrolled out of the 40 px region
+		test::eq(quads.len(), 3);
+		test::eq(quads[0].params[1], 1);
+		test::eq(quads[2].clip[3], 40);
+	};
+}
+
+fn void the_overlay_key_toggles_the_overlay_and_reaches_no_entity() {
+	App app;
+	defer app.free();
+	app.init(mem);
+
+	test::@check(app.overlay_key({ .kind = KEY_DOWN, .key = cubeui::OVERLAY_KEY }));
+	test::@check(app.overlay);
+	test::@check(app.overlay_key({ .kind = KEY_UP, .key = cubeui::OVERLAY_KEY }));
+	test::@check(app.overlay);
+	test::@check(!app.overlay_key({ .kind = KEY_DOWN, .key = (Key)'a' }));
+}
+
+struct Outlined {
+	Scroll scroll;
+}
+
+fn void Outlined.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		cx.@div({ .flex = COLUMN, .h = 40, .scroll = &self.scroll }) {
+			cx.@div({ .h = 40 }) {
+			};
+			cx.@div({ .h = 40 }) {
+			};
+		};
 	};
 }

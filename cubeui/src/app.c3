@@ -27,6 +27,7 @@ struct App {
 	Fonts fonts;
 	Backend backend; // set by run
 	Stats stats;
+	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY
 }
 
 <* The one context type: what render and update get. *>
@@ -145,6 +146,10 @@ fn void App.draw(&self, Backend backend) {
 			layout(root, size.x, size.y, tmem, &self.fonts);
 			self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
 			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
+			if (self.overlay) {
+				draw_outlines(root, &quads);
+				self.draw_stats(&quads, backend.scale());
+			}
 		}
 		backend.draw(root ? root.style.bg : { }, quads.array_view(), self.fonts.loaded ? &self.fonts.atlas : null);
 		self.stats.quads = quads.len();
