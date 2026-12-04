@@ -98,10 +98,13 @@
 ### Description
 
 - Caret, selection, copy and paste
+- `TextField` is an entity made with `cubeui::text_field` and placed with `cx.view`; it takes the focus when pressed or reached with Tab, and its text is read with `content()`
+- Typed text arrives as TEXT events, apart from key events, so Shift, keyboard layouts and input methods decide the characters; editing keys come from the field's keymap (REQ-INPUT-005), which an app can bind over
+- The caret blinks with a timer (REQ-CORE-009) while the field has the focus; the clipboard is the system's through the backend
 
 ### Acceptance criteria
 
-- [ ] In `examples/input`, typing, selecting, copying and pasting work
+- [x] In `examples/input`, typing, selecting, copying and pasting work
 
 ### Dependencies
 
@@ -120,10 +123,11 @@
 ### Description
 
 - Show the composition string inside the field and place the candidate window near the caret
+- The backend's text input is on while the focused entity shows an element with `.text_caret`, and the input method places its candidates by that element; COMPOSE events carry the composition, which the field shows at the caret and which holds the keys until it is committed
 
 ### Acceptance criteria
 
-- [ ] With the macOS Japanese input method, the composition string appears inside the field and the candidate window appears near the caret
+- [x] With the macOS Japanese input method, the composition string appears inside the field and the candidate window appears near the caret
 
 ### Dependencies
 

@@ -117,9 +117,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - v0.1 to v0.4 run on macOS only; Linux in v0.5, Windows in v0.6
 
-## No text input in v0.1 (REQ-TEXT-005, REQ-TEXT-006, REQ-INPUT-004)
+## Text fields (REQ-TEXT-005, REQ-TEXT-006)
 
-- No text input field, IME or focus navigation; added in v0.2
+- One line only; a pasted line break ends the pasted text
+- Pressing the field focuses it but does not move the caret to the pressed point; there is no word-wise movement, no double-click word selection and no undo
+- The text is drawn in pieces around the caret and the selection, so kerning across those points can be off by a little
+- The composition is shown with a tint, not an underline, and the input method's own selection inside it is not shown
 
 ## Element tree not kept between frames (REQ-CORE-003)
 
