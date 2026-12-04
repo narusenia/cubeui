@@ -4,31 +4,28 @@ import cubeui::entity, cubeui::message, std::core::mem::allocators, std::collect
 const sz ELEMENT_ARENA_PAGE = 4096;
 const sz MESSAGE_ARENA_PAGE = 4096;
 
-struct App
-{
+struct App {
 	Allocator allocator;
 	entity::Store entities;
 	List{Envelope} messages;
 	DynamicArenaAllocator message_arena;
-	Element* hovered;  // topmost element under the pointer, from the last layout
-	Element* pressed;  // clickable element the pointer went down on
+	Element* hovered; // topmost element under the pointer, from the last layout
+	Element* pressed; // clickable element the pointer went down on
 	float pointer_x, pointer_y;
 	Fonts fonts;
-	Backend backend;   // set by run
+	Backend backend; // set by run
 }
 
 // The one context type: what render and update get.
-struct Cx
-{
+struct Cx {
 	App* app;
-	uint entity;        // slot index of the entity being rendered or updated
+	uint entity; // slot index of the entity being rendered or updated
 	Allocator elements; // the element tree of this render goes here
-	Element* root;      // first element opened in this render
-	Element* parent;    // element that new elements go into
+	Element* root; // first element opened in this render
+	Element* parent; // element that new elements go into
 }
 
-fn App* App.init(&self, Allocator allocator)
-{
+fn App* App.init(&self, Allocator allocator) {
 	self.allocator = allocator;
 	self.entities.init(allocator);
 	self.messages.init(allocator);
@@ -36,8 +33,7 @@ fn App* App.init(&self, Allocator allocator)
 	return self;
 }
 
-fn void App.free(&self)
-{
+fn void App.free(&self) {
 	self.entities.free();
 	self.messages.free();
 	self.message_arena.free();
@@ -45,10 +41,8 @@ fn void App.free(&self)
 }
 
 <* Deliver queued messages in send order, including those sent while delivering. *>
-fn void App.deliver_messages(&self)
-{
-	for (sz i = 0; i < self.messages.len(); i++)
-	{
+fn void App.deliver_messages(&self) {
+	for (sz i = 0; i < self.messages.len(); i++) {
 		Envelope e = self.messages[i]; // a copy: delivering may grow the list
 		entity::Slot*? slot = self.entities.slot(e.index, e.generation, e.type);
 		if (catch slot) continue; // the entity was released after the send
@@ -60,15 +54,12 @@ fn void App.deliver_messages(&self)
 }
 
 <* Render every dirty entity that has a render method; the others keep their last element tree. *>
-fn void App.frame(&self)
-{
+fn void App.frame(&self) {
 	self.deliver_messages();
 	entity::Store* store = &self.entities;
-	foreach (i, &slot : store.slots)
-	{
+	foreach (i, &slot : store.slots) {
 		if (!slot.live || !slot.dirty || !slot.render) continue;
-		if (!slot.arena)
-		{
+		if (!slot.arena) {
 			slot.arena = alloc::new(store.allocator, DynamicArenaAllocator);
 			slot.arena.init(store.allocator, ELEMENT_ARENA_PAGE);
 		}
@@ -76,33 +67,30 @@ fn void App.frame(&self)
 		slot.dirty = false; // before render, so a notify during render asks for another frame
 		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena };
 		self.hovered = self.pressed = null; // they pointed into trees that are being rebuilt
-		@pool() { slot.render(slot.value.ptr, &cx); }; // temp strings in render are freed here; elements copy what they keep
+		@pool() {
+			slot.render(slot.value.ptr, &cx);
+		}; // temp strings in render are freed here; elements copy what they keep
 		slot.tree = cx.root;
 	}
 }
 
-fn bool App.needs_frame(&self)
-{
+fn bool App.needs_frame(&self) {
 	if (self.messages.len()) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty && slot.render) return true;
 	return false;
 }
 
 <* Run until the window is closed. Waits for events while nothing needs drawing. *>
-fn void App.run(&self, Backend backend)
-{
+fn void App.run(&self, Backend backend) {
 	self.backend = backend;
 	backend.set_window_area(&app_window_area, self);
 	backend.set_redraw(&app_redraw, self);
 	bool redraw = true;
-	while (true)
-	{
+	while (true) {
 		Event event;
 		bool wait = !redraw && !self.needs_frame();
-		while (backend.next_event(&event, wait))
-		{
-			switch (event.kind)
-			{
+		while (backend.next_event(&event, wait)) {
+			switch (event.kind) {
 				case QUIT: return;
 				case RESIZE:
 				case REDRAW: redraw = true;
@@ -120,34 +108,29 @@ fn void App.run(&self, Backend backend)
 }
 
 <* Render what changed, lay out at the backend's current size and draw. *>
-fn void App.draw(&self, Backend backend)
-{
+fn void App.draw(&self, Backend backend) {
 	self.frame();
-	@pool()
-	{
+	@pool() {
 		List{Quad} quads;
 		quads.tinit();
 		Element* root = self.root_tree();
-		if (root)
-		{
+		if (root) {
 			float[<2>] size = backend.size();
 			layout(root, size.x, size.y, tmem, &self.fonts);
 			self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
 			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
 		}
-		backend.draw(root ? root.style.bg : {}, quads.array_view(), self.fonts.loaded ? &self.fonts.atlas : null);
+		backend.draw(root ? root.style.bg : { }, quads.array_view(), self.fonts.loaded ? &self.fonts.atlas : null);
 	};
 }
 
-fn void app_redraw(void* data) @private
-{
+fn void app_redraw(void* data) @private {
 	App* app = data;
 	app.draw(app.backend);
 }
 
 // shortcut: the first entity with an element tree is the window's root view, until the App names one
-fn Element* App.root_tree(&self)
-{
+fn Element* App.root_tree(&self) {
 	foreach (&slot : self.entities.slots) if (slot.live && slot.tree) return slot.tree;
 	return null;
 }

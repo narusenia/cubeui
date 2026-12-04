@@ -5,57 +5,49 @@ import std::collections::map, std::math;
 excuse ATLAS_FULL;
 
 <* Where a glyph sits in the atlas, and where to place it relative to the pen (see Bitmap). *>
-struct AtlasGlyph
-{
+struct AtlasGlyph {
 	uint x, y, width, height;
 	int left, top;
 }
 
-struct Atlas
-{
+struct Atlas {
 	Allocator allocator;
-	char[] pixels;       // width * height coverage bytes, row by row
+	char[] pixels; // width * height coverage bytes, row by row
 	uint width, height;
 	uint shelf_x, shelf_y, shelf_height; // glyphs are packed left to right on shelves stacked downwards
 	HashMap{ulong, AtlasGlyph} glyphs;
-	uint rasterized;     // glyphs rasterized so far
-	bool dirty;          // pixels changed since the renderer last uploaded them
+	uint rasterized; // glyphs rasterized so far
+	bool dirty; // pixels changed since the renderer last uploaded them
 }
 
 const uint GAP = 1; // empty pixels between glyphs so linear sampling never reads a neighbour
 
-fn void Atlas.init(&self, Allocator allocator, uint width = 1024, uint height = 1024)
-{
+fn void Atlas.init(&self, Allocator allocator, uint width = 1024, uint height = 1024) {
 	*self = { .allocator = allocator, .width = width, .height = height };
 	self.pixels = alloc::new_array(allocator, char, (sz)width * height);
 	self.glyphs.init(allocator);
 }
 
-fn void Atlas.free(&self)
-{
+fn void Atlas.free(&self) {
 	self.glyphs.free();
 	alloc::free(self.allocator, self.pixels.ptr);
-	*self = {};
+	*self = { };
 }
 
 <*
  The glyph `id` of `font` at `size` pixels, rasterized on first use.
  shortcut: the key has no font, so one atlas serves one font; add a font id when fallback fonts arrive
 *>
-fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size)
-{
+fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size) {
 	ulong key = (ulong)id << 32 | (ulong)(size * 64); // sizes differ from 1/64 px up
 	if (try g = self.glyphs.get(key)) return g;
 	AtlasGlyph g;
-	@pool()
-	{
+	@pool() {
 		Bitmap b = font.rasterize(id, size, tmem);
 		self.rasterized++;
 		g = { .width = b.width, .height = b.height, .left = b.left, .top = b.top };
-		if (b.width > 0)
-		{
-			if (self.shelf_x + b.width > self.width)
-			{
+		if (b.width > 0) {
+			if (self.shelf_x + b.width > self.width) {
 				self.shelf_y += self.shelf_height + GAP;
 				self.shelf_x = 0;
 				self.shelf_height = 0;
@@ -63,8 +55,7 @@ fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size)
 			if (b.width > self.width || self.shelf_y + b.height > self.height) return ATLAS_FULL~;
 			g.x = self.shelf_x;
 			g.y = self.shelf_y;
-			for (uint row = 0; row < b.height; row++)
-			{
+			for (uint row = 0; row < b.height; row++) {
 				sz at = (sz)(g.y + row) * self.width + g.x;
 				self.pixels[at:b.width] = b.pixels[(sz)row * b.width:b.width];
 			}

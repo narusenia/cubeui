@@ -4,8 +4,7 @@ import text, std::math;
 // Downloaded by `mise run fonts`; tests run from the member directory.
 const String NOTO = "../assets/fonts/NotoSansJP.ttf";
 
-fn void loads_and_scales_metrics()
-{
+fn void loads_and_scales_metrics() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
@@ -18,21 +17,18 @@ fn void loads_and_scales_metrics()
 	test::eq(f.width("日", 16), 16); // full-width glyphs advance one em
 }
 
-fn void kerning_makes_av_narrower_than_its_letters()
-{
+fn void kerning_makes_av_narrower_than_its_letters() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
 	test::@check(f.width("AV", 100) < f.width("A", 100) + f.width("V", 100));
 }
 
-fn void japanese_shapes_without_missing_glyphs()
-{
+fn void japanese_shapes_without_missing_glyphs() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
-	@pool()
-	{
+	@pool() {
 		Glyph[] g = f.shape("日本語のテキスト", 16, tmem);
 		test::@check(g.len == 8);
 		foreach (x : g) test::@check(x.id != 0);
@@ -40,26 +36,22 @@ fn void japanese_shapes_without_missing_glyphs()
 	};
 }
 
-fn void a_file_that_is_not_a_font_fails()
-{
+fn void a_file_that_is_not_a_font_fails() {
 	Font f;
 	test::eq(@catch(f.load(mem, "test/font_test.c3")), text::FONT_INVALID);
 }
 
-macro uint ink(Font* f, uint id)
-{
+macro uint ink(Font* f, uint id) {
 	uint sum;
 	foreach (c : f.rasterize(id, 32, tmem).pixels) sum += c;
 	return sum;
 }
 
-fn void heavier_weights_have_more_ink()
-{
+fn void heavier_weights_have_more_ink() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
-	@pool()
-	{
+	@pool() {
 		uint id = f.shape("I", 32, tmem)[0].id;
 		uint regular = ink(&f, id);
 		f.set_weight(900);

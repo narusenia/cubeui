@@ -14,15 +14,19 @@ alias SendULong = fn void(void* obj, void* sel, ulong arg);
 alias GetULong = fn ulong(void* obj, void* sel);
 alias GetPtr = fn void*(void* obj, void* sel);
 alias GetPtrLong = fn void*(void* obj, void* sel, long arg);
-alias GetRect = fn NSRect(void* obj, void* sel); // shortcut: arm64 returns NSRect in registers; Intel needs objc_msgSend_stret
+// shortcut: arm64 returns NSRect in registers; Intel needs objc_msgSend_stret
+alias GetRect = fn NSRect(void* obj, void* sel);
 alias SendPoint = fn void(void* obj, void* sel, NSPoint arg);
 alias SendRect = fn void(void* obj, void* sel, NSRect arg);
 
-struct NSPoint { double x, y; }
-struct NSRect { double x, y, w, h; }
+struct NSPoint {
+	double x, y;
+}
+struct NSRect {
+	double x, y, w, h;
+}
 
-fn void transparent_titlebar(void* window)
-{
+fn void transparent_titlebar(void* window) {
 	((SendBool)&objc_msg_send)(window, sel_register_name("setTitlebarAppearsTransparent:"), true);
 	((SendLong)&objc_msg_send)(window, sel_register_name("setTitleVisibility:"), TITLE_HIDDEN);
 	ulong mask = ((GetULong)&objc_msg_send)(window, sel_register_name("styleMask"));
@@ -34,11 +38,9 @@ fn void transparent_titlebar(void* window)
  the buttons. AppKit lays the buttons out again after showing and resizing the window, so this runs after
  every draw. The title bar container is resized to 2 * y + the button height so the buttons are not clipped.
 *>
-fn void place_traffic_lights(void* window, double x, double y)
-{
+fn void place_traffic_lights(void* window, double x, double y) {
 	void*[3] buttons;
-	for (long i = 0; i < 3; i++)
-	{
+	for (long i = 0; i < 3; i++) {
 		buttons[i] = ((GetPtrLong)&objc_msg_send)(window, sel_register_name("standardWindowButton:"), i);
 		if (!buttons[i]) return;
 	}
@@ -47,16 +49,23 @@ fn void place_traffic_lights(void* window, double x, double y)
 	void* superview = sel_register_name("superview");
 	NSRect close = frame(buttons[0], frame_sel);
 	double spacing = frame(buttons[1], frame_sel).x - close.x;
-	void* bar = ((GetPtr)&objc_msg_send)(buttons[0], superview);       // NSTitlebarView
-	void* container = ((GetPtr)&objc_msg_send)(bar, superview);        // NSTitlebarContainerView
-	void* theme = ((GetPtr)&objc_msg_send)(container, superview);      // the window's frame view
+	void* bar = ((GetPtr)&objc_msg_send)(buttons[0], superview); // NSTitlebarView
+	void* container = ((GetPtr)&objc_msg_send)(bar, superview); // NSTitlebarContainerView
+	void* theme = ((GetPtr)&objc_msg_send)(container, superview); // the window's frame view
 	if (!bar || !container || !theme) return;
 	NSRect window_frame = frame(theme, frame_sel);
 	double height = 2 * y + close.h;
 	// AppKit's y axis points up: the container sits at the top of the frame view, the buttons at its top
-	((SendRect)&objc_msg_send)(container, sel_register_name("setFrame:"), (NSRect){ 0, window_frame.h - height, window_frame.w, height });
-	foreach (i, b : buttons)
-	{
-		((SendPoint)&objc_msg_send)(b, sel_register_name("setFrameOrigin:"), (NSPoint){ x + i * spacing, height - y - close.h });
+	((SendRect)&objc_msg_send)(
+		container,
+		sel_register_name("setFrame:"),
+		(NSRect) { 0, window_frame.h - height, window_frame.w, height }
+	);
+	foreach (i, b : buttons) {
+		((SendPoint)&objc_msg_send)(
+			b,
+			sel_register_name("setFrameOrigin:"),
+			(NSPoint) { x + i * spacing, height - y - close.h }
+		);
 	}
 }

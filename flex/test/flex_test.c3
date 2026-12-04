@@ -1,16 +1,14 @@
 module flex_test @test;
 import flex;
 
-macro void @expect(Rect r, float x, float y, float w, float h)
-{
+macro void @expect(Rect r, float x, float y, float w, float h) {
 	test::eq(r.x, x);
 	test::eq(r.y, y);
 	test::eq(r.w, w);
 	test::eq(r.h, h);
 }
 
-fn void row_with_gap_and_padding()
-{
+fn void row_with_gap_and_padding() {
 	Node[3] n = {
 		{ .style = { .gap = 10, .padding = { 5, 5, 5, 5 }, .align = START }, .children = { 1, 2 } },
 		{ .style = { .width = 20, .height = 10 } },
@@ -22,8 +20,7 @@ fn void row_with_gap_and_padding()
 	@expect(out[2], 35, 5, 30, 15);
 }
 
-fn void grow_shares_free_space()
-{
+fn void grow_shares_free_space() {
 	Node[3] n = {
 		{ .children = { 1, 2 } },
 		{ .style = { .grow = 1 } },
@@ -35,8 +32,7 @@ fn void grow_shares_free_space()
 	@expect(out[2], 25, 0, 75, 50);
 }
 
-fn void justify_center_end_and_space_between()
-{
+fn void justify_center_end_and_space_between() {
 	Node[3] n = {
 		{ .style = { .justify = CENTER, .align = START }, .children = { 1, 2 } },
 		{ .style = { .width = 10, .height = 10 } },
@@ -54,8 +50,7 @@ fn void justify_center_end_and_space_between()
 	test::eq(out[2].x, 90);
 }
 
-fn void column_align_center()
-{
+fn void column_align_center() {
 	Node[3] n = {
 		{ .style = { .direction = COLUMN, .align = CENTER, .gap = 4 }, .children = { 1, 2 } },
 		{ .style = { .width = 20, .height = 10 } },
@@ -67,8 +62,7 @@ fn void column_align_center()
 	@expect(out[2], 30, 14, 40, 10);
 }
 
-fn void nested_size_comes_from_content()
-{
+fn void nested_size_comes_from_content() {
 	Node[4] n = {
 		{ .style = { .align = START }, .children = { 1 } },
 		{ .style = { .direction = COLUMN, .padding = { 2, 3, 2, 3 }, .align = START }, .children = { 2, 3 } },
@@ -82,8 +76,7 @@ fn void nested_size_comes_from_content()
 	@expect(out[3], 3, 7, 6, 5);
 }
 
-fn void measured_leaf_wraps_to_the_width_it_is_offered()
-{
+fn void measured_leaf_wraps_to_the_width_it_is_offered() {
 	float total = 150;
 	Node[3] n = {
 		{ .style = { .align = START }, .children = { 1 } },
@@ -102,8 +95,7 @@ module flex_test::fake;
 import flex, std::math;
 
 // Words of 10 x 10 px, `*data` px of them in total.
-fn Size words(void* data, float max_width)
-{
+fn Size words(void* data, float max_width) {
 	float total = *(float*)data;
 	float per_line = math::max(10.0f, math::floor(max_width / 10) * 10);
 	return { math::min(total, per_line), math::ceil(total / per_line) * 10 };

@@ -1,11 +1,12 @@
 module cubeui::entity_test @test;
 import cubeui::entity;
 
-struct Counter { int count; }
+struct Counter {
+	int count;
+}
 alias CounterHandle = entity::Handle{Counter};
 
-fn void create_get_and_update()
-{
+fn void create_get_and_update() {
 	entity::Store store;
 	store.init(mem);
 	defer store.free();
@@ -14,8 +15,7 @@ fn void create_get_and_update()
 	test::eq(h.get(&store)!!.count, 4);
 }
 
-fn void released_handle_is_stale()
-{
+fn void released_handle_is_stale() {
 	entity::Store store;
 	store.init(mem);
 	defer store.free();
@@ -25,8 +25,7 @@ fn void released_handle_is_stale()
 	test::eq(@catch(h.release(&store)), entity::STALE_HANDLE);
 }
 
-fn void reused_slot_keeps_old_handle_stale()
-{
+fn void reused_slot_keeps_old_handle_stale() {
 	entity::Store store;
 	store.init(mem);
 	defer store.free();
@@ -38,8 +37,7 @@ fn void reused_slot_keeps_old_handle_stale()
 	test::eq(fresh.get(&store)!!.count, 2);
 }
 
-fn void zero_handle_is_stale()
-{
+fn void zero_handle_is_stale() {
 	entity::Store store;
 	store.init(mem);
 	defer store.free();
@@ -48,8 +46,7 @@ fn void zero_handle_is_stale()
 	test::eq(@catch(zero.get(&store)), entity::STALE_HANDLE);
 }
 
-fn void pointer_survives_later_creates()
-{
+fn void pointer_survives_later_creates() {
 	entity::Store store;
 	store.init(mem);
 	defer store.free();

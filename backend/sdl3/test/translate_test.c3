@@ -3,8 +3,7 @@ import cubeui, cubeui_sdl3::sdl;
 
 fn void union_matches_sdl_size() => test::eq(SdlEvent::size, 128);
 
-fn void mouse_button_fields_land_where_sdl_puts_them()
-{
+fn void mouse_button_fields_land_where_sdl_puts_them() {
 	SdlEvent e;
 	e.button = { .type = sdl::EVENT_MOUSE_BUTTON_DOWN, .button = 1, .x = 12, .y = 34 };
 	Event got = translate(&e);
@@ -15,14 +14,12 @@ fn void mouse_button_fields_land_where_sdl_puts_them()
 	test::eq($reflect(sdl::MouseButtonEvent.x).offset, 28); // offsetof(SDL_MouseButtonEvent, x)
 }
 
-fn void close_request_quits()
-{
+fn void close_request_quits() {
 	SdlEvent e = { .type = sdl::EVENT_WINDOW_CLOSE_REQUESTED };
 	test::@check(translate(&e).kind == QUIT);
 }
 
-fn void frameless_edges_resize()
-{
+fn void frameless_edges_resize() {
 	test::@check(edge_area(2, 2, 100, 100) == RESIZE_TOP_LEFT);
 	test::@check(edge_area(50, 98, 100, 100) == RESIZE_BOTTOM);
 	test::@check(edge_area(99, 50, 100, 100) == RESIZE_RIGHT);

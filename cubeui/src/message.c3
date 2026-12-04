@@ -4,8 +4,7 @@ import cubeui;
 
 alias DeliverFn = fn void(void* entity, Cx* cx, void* msg);
 
-struct Envelope
-{
+struct Envelope {
 	uint index;
 	uint generation;
 	typeid type;

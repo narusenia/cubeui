@@ -1,40 +1,47 @@
 module cubeui;
 import text;
 
-enum EventKind { NONE, QUIT, RESIZE, REDRAW, POINTER_MOVE, POINTER_DOWN, POINTER_UP, SCROLL, KEY_DOWN, KEY_UP }
-
-// Platform events in cubeui's own types; backends translate theirs into these.
-struct Event
-{
-	EventKind kind;
-	float x, y;   // pointer position or scroll amount, in logical pixels
-	uint button;  // pointer button
-	uint key;     // key code
+enum EventKind {
+	NONE,
+	QUIT,
+	RESIZE,
+	REDRAW,
+	POINTER_MOVE,
+	POINTER_DOWN,
+	POINTER_UP,
+	SCROLL,
+	KEY_DOWN,
+	KEY_UP
 }
 
-enum Titlebar
-{
-	STANDARD,     // the system's title bar
-	TRANSPARENT,  // macOS: content extends under a transparent title bar; the traffic lights stay
-	NONE,         // no frame at all; use `.drag` elements to move the window
+// Platform events in cubeui's own types; backends translate theirs into these.
+struct Event {
+	EventKind kind;
+	float x, y; // pointer position or scroll amount, in logical pixels
+	uint button; // pointer button
+	uint key; // key code
+}
+
+enum Titlebar {
+	STANDARD, // the system's title bar
+	TRANSPARENT, // macOS: content extends under a transparent title bar; the traffic lights stay
+	NONE, // no frame at all; use `.drag` elements to move the window
 }
 
 // How to open a window, as a struct literal: `{ .title = "app", .width = 640, .titlebar = TRANSPARENT }`.
-struct WindowOptions
-{
+struct WindowOptions {
 	String title;
-	int width, height;          // logical pixels; 0 = 800 x 600
-	int min_width, min_height;  // 0 = no minimum
-	bool fixed_size;            // the user cannot resize the window
-	bool transparent;           // what the app leaves transparent shows the desktop
+	int width, height; // logical pixels; 0 = 800 x 600
+	int min_width, min_height; // 0 = no minimum
+	bool fixed_size; // the user cannot resize the window
+	bool transparent; // what the app leaves transparent shows the desktop
 	bool always_on_top;
 	Titlebar titlebar;
-	float[<2>] traffic_lights;  // macOS with a TRANSPARENT title bar: top-left of the close button from the window's top-left; 0 = where AppKit puts them
+	float[<2>] traffic_lights; // macOS with a TRANSPARENT title bar: top-left of the close button from the window's top-left; 0 = where AppKit puts them
 }
 
 // What a point of the window does for the window manager; the resize values follow SDL's order.
-enum WindowArea
-{
+enum WindowArea {
 	NORMAL,
 	DRAG,
 	RESIZE_TOP_LEFT,
@@ -51,16 +58,17 @@ alias WindowAreaFn = fn WindowArea(void* data, float x, float y);
 alias RedrawFn = fn void(void* data);
 
 // What the App needs from a platform layer and renderer. Backends live outside cubeui.
-interface Backend
-{
+interface Backend {
 	<* Take the next event; with `wait`, block until one arrives. False when there is none. *>
 	fn bool next_event(Event* event, bool wait);
 	fn float[<2>] size(); // logical size of the window
-	fn float scale();     // physical pixels per logical pixel
+	fn float scale(); // physical pixels per logical pixel
 	<* Draw `quads`; glyph quads sample `glyphs`, which is uploaded again when dirty. *>
 	fn void draw(Color clear, Quad[] quads, text::Atlas* glyphs);
 	<* Ask `area` what the point under the pointer does, such as dragging the window. *>
 	fn void set_window_area(WindowAreaFn area, void* data);
-	<* Ask `redraw` for a frame when the OS needs one at once, such as during a live resize, while `next_event` waits. *>
+	<*
+	 Ask `redraw` for a frame when the OS needs one at once, such as during a live resize, while `next_event` waits.
+	*>
 	fn void set_redraw(RedrawFn redraw, void* data);
 }

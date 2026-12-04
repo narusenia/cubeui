@@ -3,16 +3,14 @@ import text;
 
 const String NOTO = "../assets/fonts/NotoSansJP.ttf";
 
-fn void a_glyph_is_rasterized_once_and_reused()
-{
+fn void a_glyph_is_rasterized_once_and_reused() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
 	Atlas a;
 	a.init(mem);
 	defer a.free();
-	@pool()
-	{
+	@pool() {
 		uint id = f.shape("あ", 16, tmem)[0].id;
 		AtlasGlyph first = a.get(&f, id, 16)!!;
 		AtlasGlyph again = a.get(&f, id, 16)!!;
@@ -23,16 +21,14 @@ fn void a_glyph_is_rasterized_once_and_reused()
 	};
 }
 
-fn void glyphs_do_not_overlap_and_have_ink()
-{
+fn void glyphs_do_not_overlap_and_have_ink() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
 	Atlas a;
 	a.init(mem);
 	defer a.free();
-	@pool()
-	{
+	@pool() {
 		Glyph[] g = f.shape("Ig", 32, tmem);
 		AtlasGlyph i = a.get(&f, g[0].id, 32)!!;
 		AtlasGlyph j = a.get(&f, g[1].id, 32)!!;
@@ -47,32 +43,28 @@ fn void glyphs_do_not_overlap_and_have_ink()
 	};
 }
 
-fn void spaces_take_no_room()
-{
+fn void spaces_take_no_room() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
 	Atlas a;
 	a.init(mem);
 	defer a.free();
-	@pool()
-	{
+	@pool() {
 		AtlasGlyph s = a.get(&f, f.shape(" ", 16, tmem)[0].id, 16)!!;
 		test::@check(s.width == 0, "%s", s.width);
 		test::@check(a.shelf_x == 0, "%s", a.shelf_x);
 	};
 }
 
-fn void a_full_atlas_fails()
-{
+fn void a_full_atlas_fails() {
 	Font f;
 	f.load(mem, NOTO)!!;
 	defer f.free(mem);
 	Atlas a;
 	a.init(mem, 16, 16);
 	defer a.free();
-	@pool()
-	{
+	@pool() {
 		test::eq(@catch(a.get(&f, f.shape("あ", 64, tmem)[0].id, 64)), text::ATLAS_FULL);
 	};
 }

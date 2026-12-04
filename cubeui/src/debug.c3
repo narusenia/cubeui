@@ -1,23 +1,20 @@
 module cubeui;
 
-<* The tree under `root` as text: one line per element with its rect, the style fields that are set, and its source line. *>
-fn String dump(Element* root, Allocator allocator)
-{
+<*
+ The tree under `root` as text: one line per element with its rect, the style fields that are set, and its source line.
+*>
+fn String dump(Element* root, Allocator allocator) {
 	DString out;
 	out.init(allocator);
 	dump_element(&out, root, 0);
 	return out.str_view();
 }
 
-fn void dump_element(DString* out, Element* e, int depth) @private
-{
+fn void dump_element(DString* out, Element* e, int depth) @private {
 	for (int i = 0; i < depth; i++) out.append("  ");
-	if (e.text.len)
-	{
+	if (e.text.len) {
 		out.appendf("text %g,%g %gx%g \"%s\"", e.rect.x, e.rect.y, e.rect.w, e.rect.h, e.text);
-	}
-	else
-	{
+	} else {
 		out.appendf("div %g,%g %gx%g", e.rect.x, e.rect.y, e.rect.w, e.rect.h);
 	}
 	Style* s = &e.style;
@@ -35,7 +32,13 @@ fn void dump_element(DString* out, Element* e, int depth) @private
 	if (s.rounded) out.appendf(" rounded=%g", s.rounded);
 	if (s.border) out.appendf(" border=%g", s.border);
 	if (s.border_color.a) out.appendf(" border_color=%s", hex(s.border_color));
-	if (s.shadow.color.a) out.appendf(" shadow=%g,%g,%g,%s", s.shadow.x, s.shadow.y, s.shadow.blur, hex(s.shadow.color));
+	if (s.shadow.color.a) out.appendf(
+		" shadow=%g,%g,%g,%s",
+		s.shadow.x,
+		s.shadow.y,
+		s.shadow.blur,
+		hex(s.shadow.color)
+	);
 	if (s.hover.bg.a) out.appendf(" hover.bg=%s", hex(s.hover.bg));
 	if (s.hover.border_color.a) out.appendf(" hover.border_color=%s", hex(s.hover.border_color));
 	if (s.drag) out.append(" drag");

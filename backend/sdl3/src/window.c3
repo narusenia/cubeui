@@ -4,8 +4,7 @@ import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa;
 
 const float RESIZE_EDGE = 6; // logical pixels at the edge of a frameless window that resize it
 
-struct Window (Backend)
-{
+struct Window (Backend) {
 	void* window;
 	void* device;
 	Renderer renderer;
@@ -16,8 +15,7 @@ struct Window (Backend)
 	void* redraw_data;
 }
 
-fn Window*? open(Window* self, WindowOptions options)
-{
+fn Window*? open(Window* self, WindowOptions options) {
 	self.options = options;
 	// SDL's handlers only queue a quit event, which an idle wait never sees; let SIGINT / SIGTERM end the process
 	sdl::set_hint("SDL_NO_SIGNAL_HANDLERS", "1");
@@ -27,10 +25,18 @@ fn Window*? open(Window* self, WindowOptions options)
 	if (options.titlebar == NONE) flags |= sdl::WINDOW_BORDERLESS;
 	if (options.transparent) flags |= sdl::WINDOW_TRANSPARENT;
 	if (options.always_on_top) flags |= sdl::WINDOW_ALWAYS_ON_TOP;
-	self.window = sdl::create_window(options.title.zstr_tcopy(),
-		options.width ? options.width : 800, options.height ? options.height : 600, flags);
+	self.window = sdl::create_window(
+		options.title.zstr_tcopy(),
+		options.width ? options.width : 800,
+		options.height ? options.height : 600,
+		flags
+	);
 	if (!self.window) return failed("SDL_CreateWindow")~;
-	if (options.min_width || options.min_height) sdl::set_window_minimum_size(self.window, options.min_width, options.min_height);
+	if (options.min_width || options.min_height) sdl::set_window_minimum_size(
+		self.window,
+		options.min_width,
+		options.min_height
+	);
 	if (!sdl::set_window_hit_test(self.window, &hit_test, self)) return failed("SDL_SetWindowHitTest")~;
 	if (!sdl::add_event_watch(&watch, self)) return failed("SDL_AddEventWatch")~;
 	$if env::DARWIN:
@@ -43,11 +49,9 @@ fn Window*? open(Window* self, WindowOptions options)
 	return self;
 }
 
-fn void Window.close(&self)
-{
+fn void Window.close(&self) {
 	sdl::remove_event_watch(&watch, self);
-	if (self.device)
-	{
+	if (self.device) {
 		self.renderer.free();
 		sdl::release_window_from_gpu_device(self.device, self.window);
 		sdl::destroy_gpu_device(self.device);
@@ -56,40 +60,37 @@ fn void Window.close(&self)
 	sdl::quit();
 }
 
-fn bool Window.next_event(&self, Event* event, bool wait) @dynamic
-{
+fn bool Window.next_event(&self, Event* event, bool wait) @dynamic {
 	SdlEvent e;
 	if (!(wait ? sdl::wait_event(&e) : sdl::poll_event(&e))) return false;
 	*event = translate(&e);
 	return true;
 }
 
-fn void Window.set_window_area(&self, WindowAreaFn area, void* data) @dynamic
-{
+fn void Window.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {
 	self.area = area;
 	self.area_data = data;
 }
 
-fn void Window.set_redraw(&self, RedrawFn redraw, void* data) @dynamic
-{
+fn void Window.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
 	self.redraw = redraw;
 	self.redraw_data = data;
 }
 
 // During a live resize the OS runs its own loop and the app's loop waits, so SDL sends EXPOSED to
 // watchers on the main thread to have the window drawn there and then.
-fn bool watch(void* data, SdlEvent* e) @private
-{
+fn bool watch(void* data, SdlEvent* e) @private {
 	Window* self = data;
 	if (e.type == sdl::EVENT_WINDOW_EXPOSED && self.redraw && self.renderer.pipeline) self.redraw(self.redraw_data);
 	return true;
 }
 
-fn void* Window.nswindow(&self) => sdl::get_pointer_property(sdl::get_window_properties(self.window), sdl::PROP_WINDOW_COCOA_WINDOW_POINTER, null);
+fn void* Window.nswindow(
+	&self
+) => sdl::get_pointer_property(sdl::get_window_properties(self.window), sdl::PROP_WINDOW_COCOA_WINDOW_POINTER, null);
 
 <* Resize handles at the edges of a frameless, resizable window, or NORMAL. *>
-fn WindowArea edge_area(float x, float y, float w, float h)
-{
+fn WindowArea edge_area(float x, float y, float w, float h) {
 	bool left = x < RESIZE_EDGE;
 	bool right = x >= w - RESIZE_EDGE;
 	bool top = y < RESIZE_EDGE;
@@ -106,13 +107,11 @@ fn WindowArea edge_area(float x, float y, float w, float h)
 }
 
 // SDL asks this, while it handles events, what a point of the window does.
-fn CInt hit_test(void* sdl_window, Point* area, void* data) @private
-{
+fn CInt hit_test(void* sdl_window, Point* area, void* data) @private {
 	Window* self = data;
 	float x = area.x;
 	float y = area.y;
-	if (self.options.titlebar == NONE && !self.options.fixed_size)
-	{
+	if (self.options.titlebar == NONE && !self.options.fixed_size) {
 		float[<2>] size = self.size();
 		WindowArea edge = edge_area(x, y, size.x, size.y);
 		if (edge != NORMAL) return (CInt)edge.ordinal;
@@ -121,8 +120,7 @@ fn CInt hit_test(void* sdl_window, Point* area, void* data) @private
 	return (CInt)self.area(self.area_data, x, y).ordinal; // WindowArea follows SDL_HitTestResult's order
 }
 
-fn float[<2>] Window.size(&self) @dynamic
-{
+fn float[<2>] Window.size(&self) @dynamic {
 	CInt w, h;
 	sdl::get_window_size(self.window, &w, &h);
 	return { w, h };
@@ -130,29 +128,24 @@ fn float[<2>] Window.size(&self) @dynamic
 
 fn float Window.scale(&self) @dynamic => sdl::get_window_pixel_density(self.window);
 
-fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dynamic
-{
+fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dynamic {
 	void* cmd = sdl::acquire_gpu_command_buffer(self.device);
 	if (!cmd) return;
 	void* target;
-	if (sdl::wait_and_acquire_gpu_swapchain_texture(cmd, self.window, &target, null, null) && target)
-	{
+	if (sdl::wait_and_acquire_gpu_swapchain_texture(cmd, self.window, &target, null, null) && target) {
 		self.renderer.draw(cmd, target, clear, quads, self.size(), self.scale(), glyphs);
 	}
 	sdl::submit_gpu_command_buffer(cmd);
 	$if env::DARWIN:
 		WindowOptions* o = &self.options;
-		if (o.titlebar == TRANSPARENT && (o.traffic_lights.x || o.traffic_lights.y))
-		{
+		if (o.titlebar == TRANSPARENT && (o.traffic_lights.x || o.traffic_lights.y)) {
 			cocoa::place_traffic_lights(self.nswindow(), o.traffic_lights.x, o.traffic_lights.y);
 		}
 	$endif
 }
 
-fn Event translate(SdlEvent* e) @private
-{
-	switch (e.type)
-	{
+fn Event translate(SdlEvent* e) @private {
+	switch (e.type) {
 		case sdl::EVENT_QUIT:
 		case sdl::EVENT_WINDOW_CLOSE_REQUESTED: return { .kind = QUIT };
 		case sdl::EVENT_WINDOW_PIXEL_SIZE_CHANGED: return { .kind = RESIZE };

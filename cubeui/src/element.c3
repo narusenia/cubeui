@@ -1,57 +1,50 @@
 module cubeui;
 import flex, cubeui::message;
 
-struct Element
-{
+struct Element {
 	Style style;
-	flex::Rect rect;   // set by layout
+	flex::Rect rect; // set by layout
 	Element* parent;
 	Element* first_child;
 	Element* last_child;
 	Element* next;
-	String file;       // where the element macro was called
+	String file; // where the element macro was called
 	int line;
-	Envelope* click;   // queued when the element is clicked; lives in the view's element arena
-	String text;       // set for text elements; lives in the view's element arena
+	Envelope* click; // queued when the element is clicked; lives in the view's element arena
+	String text; // set for text elements; lives in the view's element arena
 }
 
 <* Inside an element's body: send `msg` to `handle` when that element is clicked. *>
-macro void Cx.on_click(&self, handle, msg)
-{
+macro void Cx.on_click(&self, handle, msg) {
 	self.parent.click = alloc::new(self.elements, Envelope, handle.envelope(self.elements, msg));
 }
 
 <* A box with children: `cx.@div({ .p = 4 }) { ... };` *>
-macro void Cx.@div(&self, Style style = {}; @body())
-{
+macro void Cx.@div(&self, Style style = { }; @body()) {
 	self.open(style, $$FILE, $$LINE);
 	@body();
 	self.close();
 }
 
 <* Text that wraps to the width it gets: `cx.text("Hello", { .color = ..., .font_size = 20 });` *>
-macro void Cx.text(&self, String s, Style style = {})
-{
+macro void Cx.text(&self, String s, Style style = { }) {
 	self.open(style, $$FILE, $$LINE);
 	self.parent.text = s.copy(self.elements);
 	self.close();
 }
 
-fn void Cx.open(&self, Style style, String file, int line)
-{
-	Element* e = alloc::new(self.elements, Element, { .style = style, .parent = self.parent, .file = file, .line = line });
-	if (!self.parent)
-	{
+fn void Cx.open(&self, Style style, String file, int line) {
+	Element* e = alloc::new(
+		self.elements,
+		Element,
+		{ .style = style, .parent = self.parent, .file = file, .line = line }
+	);
+	if (!self.parent) {
 		self.root = e;
-	}
-	else
-	{
-		if (self.parent.last_child)
-		{
+	} else {
+		if (self.parent.last_child) {
 			self.parent.last_child.next = e;
-		}
-		else
-		{
+		} else {
 			self.parent.first_child = e;
 		}
 		self.parent.last_child = e;
@@ -62,9 +55,11 @@ fn void Cx.open(&self, Style style, String file, int line)
 <* @require self.parent != null : "close without open" *>
 fn void Cx.close(&self) => self.parent = self.parent.parent;
 
-<* Lay out the tree under `root` in a `width` x `height` box; scratch memory comes from `scratch`. Text is measured with `fonts`. *>
-fn void layout(Element* root, float width, float height, Allocator scratch, Fonts* fonts = null)
-{
+<*
+ Lay out the tree under `root` in a `width` x `height` box; scratch memory comes from `scratch`. Text is measured with
+ `fonts`.
+*>
+fn void layout(Element* root, float width, float height, Allocator scratch, Fonts* fonts = null) {
 	uint count = 0;
 	count_elements(root, &count);
 	flex::Node[] nodes = alloc::new_array(scratch, flex::Node, count);
@@ -76,25 +71,36 @@ fn void layout(Element* root, float width, float height, Allocator scratch, Font
 	foreach (i, e : order) e.rect = rects[i];
 }
 
-fn void count_elements(Element* e, uint* count) @private
-{
+fn void count_elements(Element* e, uint* count) @private {
 	(*count)++;
 	for (Element* c = e.first_child; c; c = c.next) count_elements(c, count);
 }
 
 // Pre-order: the node index of an element is its position in `order`.
-fn uint to_nodes(Element* e, flex::Node[] nodes, Element*[] order, uint* next, Allocator scratch, Fonts* fonts) @private
-{
+fn uint to_nodes(
+	Element* e,
+	flex::Node[] nodes,
+	Element*[] order,
+	uint* next,
+	Allocator scratch,
+	Fonts* fonts
+) @private {
 	uint index = (*next)++;
 	order[index] = e;
 	uint children = 0;
 	for (Element* c = e.first_child; c; c = c.next) children++;
 	uint[] child_indexes = alloc::new_array(scratch, uint, children);
 	uint k = 0;
-	for (Element* c = e.first_child; c; c = c.next) child_indexes[k++] = to_nodes(c, nodes, order, next, scratch, fonts);
+	for (Element* c = e.first_child; c; c = c.next) child_indexes[k++] = to_nodes(
+		c,
+		nodes,
+		order,
+		next,
+		scratch,
+		fonts
+	);
 	nodes[index] = { .style = e.style.layout(), .children = child_indexes };
-	if (e.text.len && fonts && fonts.loaded)
-	{
+	if (e.text.len && fonts && fonts.loaded) {
 		nodes[index].measure = &measure_text;
 		nodes[index].data = alloc::new(scratch, TextLeaf, { &fonts.font, e.text, e.style.text_size() });
 	}
