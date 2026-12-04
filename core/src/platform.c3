@@ -12,7 +12,9 @@ enum EventKind {
 	POINTER_UP,
 	SCROLL,
 	KEY_DOWN,
-	KEY_UP
+	KEY_UP,
+	TEXT, // text was typed: a character, or what an input method committed
+	COMPOSE, // an input method's composition changed; empty text ends it
 }
 
 <* Platform events in cubeui's own types; backends translate theirs into these. *>
@@ -25,6 +27,9 @@ struct Event {
 	Key key;
 	Modifiers mods; // KEY_DOWN, KEY_UP
 	bool repeat; // KEY_DOWN: sent again while the key is held
+	String text; // TEXT, COMPOSE: UTF-8, valid until the next call of next_event
+	int selection_start; // COMPOSE: byte offset of the selected part of the composition; -1 = none
+	int selection_length; // COMPOSE: its length in bytes
 }
 
 <*
@@ -73,6 +78,14 @@ struct KeyEvent {
 	Modifiers mods;
 	bool down;
 	bool repeat; // sent again while the key is held
+}
+
+<* Typed or composed text, as the entity's `text` method gets it. `text` lives until the end of the frame. *>
+struct TextEvent {
+	String text;
+	bool composing; // an input method's composition, shown in place of earlier ones; empty when it ends
+	int selection_start; // composing: byte offset in `text` of the part the input method has selected; -1 = none
+	int selection_length;
 }
 
 <* The pointer's shape over an element; the order is SDL's system cursors. *>
@@ -152,4 +165,13 @@ interface Backend {
 	 Ask `redraw` for a frame when the OS needs one at once, such as during a live resize, while `next_event` waits.
 	*>
 	fn void set_redraw(RedrawFn redraw, void* data);
+	<*
+	 Receive text input (TEXT and COMPOSE events) while `on`, with the input method's candidates placed by `caret`
+	 (logical pixels: x, y, w, h).
+	*>
+	fn void set_text_input(bool on, float[4] caret);
+	<* Put `text` on the system clipboard. *>
+	fn void set_clipboard(String text);
+	<* The text on the system clipboard, copied into `allocator`; empty when there is none. *>
+	fn String clipboard(Allocator allocator);
 }

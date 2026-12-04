@@ -16,6 +16,8 @@ const uint EVENT_WINDOW_PIXEL_SIZE_CHANGED = 0x207;
 const uint EVENT_WINDOW_CLOSE_REQUESTED = 0x210;
 const uint EVENT_KEY_DOWN = 0x300;
 const uint EVENT_KEY_UP = 0x301;
+const uint EVENT_TEXT_EDITING = 0x302;
+const uint EVENT_TEXT_INPUT = 0x303;
 
 const ushort KMOD_SHIFT = 0x0003;
 const ushort KMOD_CTRL = 0x00c0;
@@ -63,12 +65,40 @@ struct MouseWheelEvent {
 	int integer_x, integer_y;
 }
 
+struct TextEditingEvent {
+	uint type, reserved;
+	ulong timestamp;
+	uint window_id;
+	ZString text;
+	int start, length;
+}
+
+struct TextInputEvent {
+	uint type, reserved;
+	ulong timestamp;
+	uint window_id;
+	ZString text;
+}
+
+struct Rect {
+	CInt x, y, w, h;
+}
+
+extern fn bool start_text_input(void* window) @cname("SDL_StartTextInput");
+extern fn bool stop_text_input(void* window) @cname("SDL_StopTextInput");
+extern fn bool set_text_input_area(void* window, Rect* rect, CInt cursor) @cname("SDL_SetTextInputArea");
+extern fn bool set_clipboard_text(ZString text) @cname("SDL_SetClipboardText");
+extern fn ZString get_clipboard_text() @cname("SDL_GetClipboardText");
+extern fn void free(void* mem) @cname("SDL_free");
+
 union SdlEvent {
 	uint type;
 	KeyboardEvent key;
 	MouseMotionEvent motion;
 	MouseButtonEvent button;
 	MouseWheelEvent wheel;
+	TextEditingEvent edit;
+	TextInputEvent text;
 	char[128] padding;
 }
 

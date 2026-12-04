@@ -53,6 +53,9 @@ struct App {
 	bool warned_view_twice; // a view was mounted twice once; warned only the first time
 	uint focus_index; // the entity that gets key events; focus_generation 0 = none, so the root view gets them
 	uint focus_generation;
+	bool text_input; // the backend sends TEXT and COMPOSE events
+	float[4] text_caret; // where the backend was told the caret is
+	DString clipboard; // the clipboard without a backend, as in tests
 	List{Timer} timers;
 	TimerId last_timer;
 	Clock started; // timers count from here
@@ -90,6 +93,7 @@ fn void App.free(&self) {
 	self.message_arena.free();
 	foreach (t : self.timers) alloc::free(self.allocator, t.envelope.msg);
 	self.timers.free();
+	self.clipboard.free();
 	self.free_font();
 	self.images.free(self.allocator);
 }
@@ -170,6 +174,8 @@ fn void App.run(&self, Backend backend) {
 				case POINTER_DOWN:
 				case POINTER_UP: if (self.pointer(event)) redraw = true;
 				case SCROLL: if (self.scroll(event)) redraw = true;
+				case TEXT:
+				case COMPOSE: self.text(event);
 				case KEY_DOWN:
 				case KEY_UP:
 					$if DEBUG_TOOLS:
@@ -204,6 +210,7 @@ fn void App.draw(&self, Backend backend) {
 			layout(root, size.x, size.y, tmem, &self.fonts);
 			self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
 			self.update_cursor();
+			self.update_text_input(backend, root);
 			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
 			$if DEBUG_TOOLS:
 				if (self.overlay) {

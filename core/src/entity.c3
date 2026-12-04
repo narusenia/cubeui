@@ -18,6 +18,7 @@ struct Slot {
 	bool dirty; // render again on the next frame
 	RenderFn render; // null when the type has no render method
 	DeliverFn key; // hands a KeyEvent to the type's key method; null when it has none
+	DeliverFn text; // hands a TextEvent to the type's text method; null when it has none
 	DynamicArenaAllocator* arena; // the element tree of the last render; reset only when rendering again
 	Element* tree; // root of that tree, in `arena`
 	uint mounted; // App.link_pass when another view's tree places this one
@@ -51,8 +52,16 @@ fn void Store.free(&self) {
  Add `value` as a dirty live entity in a free slot or a new one, and return the slot index.
  The store takes ownership of `value`, which must be allocated with the store's allocator.
 *>
-fn uint Store.insert(&self, any value, RenderFn render, DeliverFn key = null) {
-	Slot fresh = { .value = value, .generation = 1, .live = true, .dirty = true, .render = render, .key = key };
+fn uint Store.insert(&self, any value, RenderFn render, DeliverFn key = null, DeliverFn text = null) {
+	Slot fresh = {
+		.value = value,
+		.generation = 1,
+		.live = true,
+		.dirty = true,
+		.render = render,
+		.key = key,
+		.text = text
+	};
 
 	if (try index = self.free_slots.pop()) {
 		fresh.generation = self.slots[index].generation;
@@ -103,8 +112,9 @@ struct Handle {
 
 <*
  Copy `value` into the App's store as a new entity, which renders on the next frame when `Type` has a render
- method. A `key(&self, Cx* cx, KeyEvent event)` method receives key events while the entity is the window's root
- view. `ctx` is the App or a Cx.
+ method. A `key(&self, Cx* cx, KeyEvent event)` method receives key events, and a `text(&self, Cx* cx, TextEvent
+ event)` method typed and composed text, while the entity has the focus (key events: or is the window's root view
+ and no focused entity takes them). `ctx` is the App or a Cx.
 *>
 macro Handle create(ctx, Type value) => add(&cubeui::app_of(ctx).entities, value);
 
@@ -128,7 +138,12 @@ fn Handle add(Store* store, Type value) @private {
 		key = &message::deliver_key{Type};
 	$endif
 
-	uint index = store.insert(copy, render, key);
+	DeliverFn text = null;
+	$if $defined(Type.text):
+		text = &message::deliver_text{Type};
+	$endif
+
+	uint index = store.insert(copy, render, key, text);
 	return { index, store.slots[index].generation };
 }
 

@@ -1,6 +1,6 @@
 // cubeui's Backend on SDL3: a window and its events; drawing goes through the Renderer.
 module cubeui_sdl3;
-import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa, cubeui_sdl3::logging, std::os::env;
+import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa, cubeui_sdl3::logging, std::os::env, std::math;
 
 <* Logical pixels per unit of SDL's wheel amounts. *>
 const float SCROLL_UNIT = 10;
@@ -126,6 +126,38 @@ fn void Window.set_cursor(&self, Cursor cursor) @dynamic {
 fn void Window.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {
 	self.area = area;
 	self.area_data = data;
+}
+
+<* Start or stop SDL's text input, with the input method's candidates by `caret`. *>
+fn void Window.set_text_input(&self, bool on, float[4] caret) @dynamic {
+	if (!on) {
+		if (!sdl::stop_text_input(self.window)) logging::warn("cannot stop text input: %s", sdl::get_error());
+		return;
+	}
+	sdl::Rect rect = { (CInt)caret[0], (CInt)caret[1], (CInt)math::max(caret[2], 1f), (CInt)caret[3] };
+	if (!sdl::set_text_input_area(
+		self.window,
+		&rect,
+		0
+	)) logging::warn("cannot place text input: %s", sdl::get_error());
+	if (!sdl::start_text_input(self.window)) logging::warn("cannot start text input: %s", sdl::get_error());
+}
+
+<* Put `text` on the system clipboard. *>
+fn void Window.set_clipboard(&self, String text) @dynamic {
+	@pool() {
+		if (!sdl::set_clipboard_text(
+			text.zstr_tcopy()
+		)) logging::warn("cannot set the clipboard: %s", sdl::get_error());
+	};
+}
+
+<* The text on the system clipboard, copied into `allocator`. *>
+fn String Window.clipboard(&self, Allocator allocator) @dynamic {
+	ZString text = sdl::get_clipboard_text();
+	if (!text) return "";
+	defer sdl::free(text);
+	return text.str_view().copy(allocator);
 }
 
 <*
@@ -264,6 +296,14 @@ fn Event translate(SdlEvent* e) @private {
 				.key = (Key)sdl::get_key_from_scancode(e.key.scancode, 0, true),
 				.mods = modifiers(e.key.mod),
 				.repeat = e.key.repeat
+			};
+		case sdl::EVENT_TEXT_INPUT: return { .kind = TEXT, .text = e.text.text.str_view() };
+		case sdl::EVENT_TEXT_EDITING:
+			return {
+				.kind = COMPOSE,
+				.text = e.edit.text.str_view(),
+				.selection_start = e.edit.start,
+				.selection_length = e.edit.length
 			};
 		default: return { .kind = NONE };
 	}

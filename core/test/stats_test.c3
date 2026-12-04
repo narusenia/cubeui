@@ -97,3 +97,11 @@ fn void the_overlay_key_draws_a_frame() {
 	test::eq(stats.frames, (ulong)2); // the first key is handled before the first frame
 	test::eq(stats.renders, (ulong)1);
 }
+
+fn void Script.set_text_input(&self, bool on, float[4] caret) @dynamic {
+}
+
+fn void Script.set_clipboard(&self, String text) @dynamic {
+}
+
+fn String Script.clipboard(&self, Allocator allocator) @dynamic => "";

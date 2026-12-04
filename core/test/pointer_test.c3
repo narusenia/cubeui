@@ -159,3 +159,11 @@ fn void the_cursor_follows_the_hovered_element_and_its_ancestors() {
 	test::eq(backend.n, 3);
 	test::@check(backend.shown[0] == POINTER && backend.shown[1] == TEXT && backend.shown[2] == DEFAULT);
 }
+
+fn void Cursors.set_text_input(&self, bool on, float[4] caret) @dynamic {
+}
+
+fn void Cursors.set_clipboard(&self, String text) @dynamic {
+}
+
+fn String Cursors.clipboard(&self, Allocator allocator) @dynamic => "";

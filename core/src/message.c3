@@ -24,4 +24,15 @@ module cubeui::message <Type>;
 import cubeui;
 
 <* The DeliverFn for key events to entities of type `Type`. *>
-fn void deliver_key(void* entity, Cx* cx, void* event) => ((Type*)entity).key(cx, *(KeyEvent*)event);
+fn void deliver_key(
+	void* entity,
+	Cx* cx,
+	void* event
+) @if($defined(Type.key)) => ((Type*)entity).key(cx, *(KeyEvent*)event);
+
+<* The DeliverFn for text events to entities of type `Type`. *>
+fn void deliver_text(
+	void* entity,
+	Cx* cx,
+	void* event
+) @if($defined(Type.text)) => ((Type*)entity).text(cx, *(TextEvent*)event);
