@@ -1,6 +1,6 @@
 {
   "c3c": "0.8.6",
-  "workspace": { "members": [ "flex", "text", "cubeui", "backend/sdl3", "examples/hello", "examples/counter", "examples/frameless", "examples/text_demo", "examples/scroll", "examples/style", "examples/image", "test/release" ] },
+  "workspace": { "members": [ "flex", "text", "cubeui", "backend/sdl3", "examples/hello", "examples/counter", "examples/frameless", "examples/text_demo", "examples/scroll", "examples/style", "examples/image", "test/release", "test/bench" ] },
   "fmt": { "max_line_length": 120, "brace_style": "K&R", "else_on_newline": false, "align_assignments": false },
   "dependencies": {}
 }
