@@ -6,12 +6,14 @@ const sz MESSAGE_ARENA_PAGE = 4096;
 
 struct App
 {
+	Allocator allocator;
 	entity::Store entities;
 	List{Envelope} messages;
 	DynamicArenaAllocator message_arena;
 	Element* hovered;  // topmost element under the pointer, from the last layout
 	Element* pressed;  // clickable element the pointer went down on
 	float pointer_x, pointer_y;
+	Fonts fonts;
 }
 
 // The one context type: what render and update get.
@@ -26,6 +28,7 @@ struct Cx
 
 fn App* App.init(&self, Allocator allocator)
 {
+	self.allocator = allocator;
 	self.entities.init(allocator);
 	self.messages.init(allocator);
 	self.message_arena.init(allocator, MESSAGE_ARENA_PAGE);
@@ -37,6 +40,7 @@ fn void App.free(&self)
 	self.entities.free();
 	self.messages.free();
 	self.message_arena.free();
+	self.free_font();
 }
 
 <* Deliver queued messages in send order, including those sent while delivering. *>
@@ -116,11 +120,11 @@ fn void App.run(&self, Backend backend)
 			if (root)
 			{
 				float[<2>] size = backend.size();
-				layout(root, size.x, size.y, tmem);
+				layout(root, size.x, size.y, tmem, &self.fonts);
 				self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
-				draw_list(root, &quads, self.hovered);
+				draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
 			}
-			backend.draw(root ? root.style.bg : {}, quads.array_view());
+			backend.draw(root ? root.style.bg : {}, quads.array_view(), self.fonts.loaded ? &self.fonts.atlas : null);
 		};
 		redraw = false;
 	}

@@ -12,7 +12,14 @@ fn String dump(Element* root, Allocator allocator)
 fn void dump_element(DString* out, Element* e, int depth) @private
 {
 	for (int i = 0; i < depth; i++) out.append("  ");
-	out.appendf("div %g,%g %gx%g", e.rect.x, e.rect.y, e.rect.w, e.rect.h);
+	if (e.text.len)
+	{
+		out.appendf("text %g,%g %gx%g \"%s\"", e.rect.x, e.rect.y, e.rect.w, e.rect.h, e.text);
+	}
+	else
+	{
+		out.appendf("div %g,%g %gx%g", e.rect.x, e.rect.y, e.rect.w, e.rect.h);
+	}
 	Style* s = &e.style;
 	if (s.flex == COLUMN) out.append(" column");
 	if (s.align != STRETCH) out.appendf(" align=%s", s.align);
@@ -32,6 +39,8 @@ fn void dump_element(DString* out, Element* e, int depth) @private
 	if (s.hover.bg.a) out.appendf(" hover.bg=%s", hex(s.hover.bg));
 	if (s.hover.border_color.a) out.appendf(" hover.border_color=%s", hex(s.hover.border_color));
 	if (s.drag) out.append(" drag");
+	if (s.color.a) out.appendf(" color=%s", hex(s.color));
+	if (s.font_size) out.appendf(" font_size=%g", s.font_size);
 	out.appendf("  @%s:%d\n", e.file, e.line);
 	for (Element* c = e.first_child; c; c = c.next) dump_element(out, c, depth + 1);
 }

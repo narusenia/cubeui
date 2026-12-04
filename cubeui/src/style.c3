@@ -37,6 +37,8 @@ struct Style
 	Shadow shadow;
 	Hover hover;
 	bool drag;           // dragging here moves the window
+	Color color;         // text color; zero = DEFAULT_TEXT_COLOR
+	float font_size;     // zero = DEFAULT_FONT_SIZE
 }
 
 fn flex::Style Style.layout(&self)

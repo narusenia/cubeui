@@ -12,6 +12,7 @@ struct Element
 	String file;       // where the element macro was called
 	int line;
 	Envelope* click;   // queued when the element is clicked; lives in the view's element arena
+	String text;       // set for text elements; lives in the view's element arena
 }
 
 <* Inside an element's body: send `msg` to `handle` when that element is clicked. *>
@@ -25,6 +26,14 @@ macro void Cx.@div(&self, Style style = {}; @body())
 {
 	self.open(style, $$FILE, $$LINE);
 	@body();
+	self.close();
+}
+
+<* Text that wraps to the width it gets: `cx.text("Hello", { .color = ..., .font_size = 20 });` *>
+macro void Cx.text(&self, String s, Style style = {})
+{
+	self.open(style, $$FILE, $$LINE);
+	self.parent.text = s.copy(self.elements);
 	self.close();
 }
 
@@ -53,8 +62,8 @@ fn void Cx.open(&self, Style style, String file, int line)
 <* @require self.parent != null : "close without open" *>
 fn void Cx.close(&self) => self.parent = self.parent.parent;
 
-<* Lay out the tree under `root` in a `width` x `height` box; scratch memory comes from `scratch`. *>
-fn void layout(Element* root, float width, float height, Allocator scratch)
+<* Lay out the tree under `root` in a `width` x `height` box; scratch memory comes from `scratch`. Text is measured with `fonts`. *>
+fn void layout(Element* root, float width, float height, Allocator scratch, Fonts* fonts = null)
 {
 	uint count = 0;
 	count_elements(root, &count);
@@ -62,7 +71,7 @@ fn void layout(Element* root, float width, float height, Allocator scratch)
 	flex::Rect[] rects = alloc::new_array(scratch, flex::Rect, count);
 	Element*[] order = alloc::new_array(scratch, Element*, count);
 	uint next = 0;
-	to_nodes(root, nodes, order, &next, scratch);
+	to_nodes(root, nodes, order, &next, scratch, fonts);
 	flex::compute(nodes, 0, width, height, rects);
 	foreach (i, e : order) e.rect = rects[i];
 }
@@ -74,7 +83,7 @@ fn void count_elements(Element* e, uint* count) @private
 }
 
 // Pre-order: the node index of an element is its position in `order`.
-fn uint to_nodes(Element* e, flex::Node[] nodes, Element*[] order, uint* next, Allocator scratch) @private
+fn uint to_nodes(Element* e, flex::Node[] nodes, Element*[] order, uint* next, Allocator scratch, Fonts* fonts) @private
 {
 	uint index = (*next)++;
 	order[index] = e;
@@ -82,7 +91,12 @@ fn uint to_nodes(Element* e, flex::Node[] nodes, Element*[] order, uint* next, A
 	for (Element* c = e.first_child; c; c = c.next) children++;
 	uint[] child_indexes = alloc::new_array(scratch, uint, children);
 	uint k = 0;
-	for (Element* c = e.first_child; c; c = c.next) child_indexes[k++] = to_nodes(c, nodes, order, next, scratch);
+	for (Element* c = e.first_child; c; c = c.next) child_indexes[k++] = to_nodes(c, nodes, order, next, scratch, fonts);
 	nodes[index] = { .style = e.style.layout(), .children = child_indexes };
+	if (e.text.len && fonts && fonts.loaded)
+	{
+		nodes[index].measure = &measure_text;
+		nodes[index].data = alloc::new(scratch, TextLeaf, { &fonts.font, e.text, e.style.text_size() });
+	}
 	return index;
 }

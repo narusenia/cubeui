@@ -7,14 +7,16 @@ struct Quad
 	float[4] bounds;       // x, y, width, height in logical pixels
 	float[4] background;   // straight alpha, 0..1
 	float[4] border_color;
-	float[4] params;       // corner radius, border width, shadow blur (0 = not a shadow), unused
+	float[4] params;       // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph
+	float[4] uv;           // glyphs: x, y, width, height in the atlas, 0..1
 }
 
 <*
- Quads for the laid-out tree under `root`, back to front: each element's shadow, then the element.
+ Quads for the laid-out tree under `root`, back to front: each element's shadow, the element, then its text.
  `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors.
+ Text is drawn only with `fonts`, at `scale` physical pixels per logical pixel.
 *>
-fn void draw_list(Element* root, List{Quad}* out, Element* hovered = null)
+fn void draw_list(Element* root, List{Quad}* out, Element* hovered = null, Fonts* fonts = null, float scale = 1)
 {
 	Style style = root.style;
 	if (hovered && root.contains(hovered))
@@ -41,7 +43,8 @@ fn void draw_list(Element* root, List{Quad}* out, Element* hovered = null)
 			.params = { s.rounded, s.border, 0, 0 },
 		});
 	}
-	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered);
+	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale);
+	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered, fonts, scale);
 }
 
 fn float[4] to_float(Color c) => { c.r / 255f, c.g / 255f, c.b / 255f, c.a / 255f };

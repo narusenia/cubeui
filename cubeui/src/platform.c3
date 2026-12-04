@@ -1,4 +1,5 @@
 module cubeui;
+import text;
 
 enum EventKind { NONE, QUIT, RESIZE, REDRAW, POINTER_MOVE, POINTER_DOWN, POINTER_UP, SCROLL, KEY_DOWN, KEY_UP }
 
@@ -53,7 +54,9 @@ interface Backend
 	<* Take the next event; with `wait`, block until one arrives. False when there is none. *>
 	fn bool next_event(Event* event, bool wait);
 	fn float[<2>] size(); // logical size of the window
-	fn void draw(Color clear, Quad[] quads);
+	fn float scale();     // physical pixels per logical pixel
+	<* Draw `quads`; glyph quads sample `glyphs`, which is uploaded again when dirty. *>
+	fn void draw(Color clear, Quad[] quads, text::Atlas* glyphs);
 	<* Ask `area` what the point under the pointer does, such as dragging the window. *>
 	fn void set_window_area(WindowAreaFn area, void* data);
 }
