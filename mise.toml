@@ -11,7 +11,26 @@ run = "c3ro -q build"
 
 [tasks.test]
 description = "Run the unit tests of every member, then the boundary checks"
+depends = ["fonts"]
 run = ["c3ro -q test", "mise run check:deps", "mise run check:shaders"]
+
+[tasks.fonts]
+shell = "bash -c"
+description = "Download Noto Sans JP (SIL OFL) into assets/fonts, pinned to a google/fonts commit and checked by hash; the files are not committed"
+run = '''
+set -eu
+dir=assets/fonts
+base=https://raw.githubusercontent.com/google/fonts/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp
+fetch() { # name, url, sha256
+	if [ -f "$dir/$1" ] && echo "$3  $dir/$1" | shasum -a 256 -c --status; then return; fi
+	curl -fsSL -o "$dir/$1.part" "$2"
+	echo "$3  $dir/$1.part" | shasum -a 256 -c --status || { echo "hash mismatch: $1"; rm -f "$dir/$1.part"; exit 1; }
+	mv "$dir/$1.part" "$dir/$1"
+}
+mkdir -p "$dir"
+fetch NotoSansJP.ttf "$base/NotoSansJP%5Bwght%5D.ttf" c2f3b4d463500a2ddcd3849cded1fceeb9fd6d1c32e6cbecd568453ba50fc68f
+fetch OFL.txt "$base/OFL.txt" 1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9
+'''
 
 [tasks."check:deps"]
 shell = "bash -c"
