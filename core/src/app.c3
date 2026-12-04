@@ -51,6 +51,8 @@ struct App {
 	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
 	uint link_pass; // counts link_views calls; slots are stamped with it
 	bool warned_view_twice; // a view was mounted twice once; warned only the first time
+	uint focus_index; // the entity that gets key events; focus_generation 0 = none, so the root view gets them
+	uint focus_generation;
 	List{Timer} timers;
 	TimerId last_timer;
 	Clock started; // timers count from here

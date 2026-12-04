@@ -72,6 +72,7 @@ fn bool App.pointer(&self, Event event) {
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
+			if (event.button == LEFT_BUTTON) self.focus_at(hit);
 			Element* target = clickable(hit, event.button);
 			self.pressed = target ? target.key() : 0;
 			self.pressed_button = target ? event.button : 0;
@@ -228,12 +229,19 @@ fn bool App.scroll(&self, Event event) {
 }
 
 <*
- Queue a KEY_DOWN or KEY_UP event for the `key` method of the focused entity, delivered with the other messages
- on the next frame. True when one was queued.
+ Queue a KEY_DOWN or KEY_UP event for the `key` method of the focused entity, or of the window's root view when no
+ entity with a key method has the focus; it is delivered with the other messages on the next frame. Tab and
+ Shift+Tab move the focus instead while the window has focusable elements. True when something changed.
 *>
 fn bool App.key(&self, Event event) {
-	// shortcut: the root view has the focus, until elements can hold it
-	int index = self.root_entity();
+	Modifiers m = event.mods;
+	if (event.key == TAB && !m.ctrl && !m.alt && !m.cmd) {
+		if (event.kind == KEY_DOWN && self.focus_next(m.shift)) return true;
+		if (event.kind == KEY_UP && self.has_focusable()) return false; // its press moved the focus
+	}
+
+	int index = self.focused_entity();
+	if (index < 0 || !self.entities.slots[index].key) index = self.root_entity();
 	if (index < 0) return false;
 	entity::Slot* slot = &self.entities.slots[index];
 	if (!slot.key) return false;
