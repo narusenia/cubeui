@@ -28,7 +28,9 @@ struct App {
 	List{Envelope} messages;
 	DynamicArenaAllocator message_arena;
 	Element* hovered; // topmost element under the pointer, from the last layout
-	Element* pressed; // clickable element the pointer went down on
+	ulong pressed; // key of the element a button went down on, so a render before the release keeps the click
+	uint pressed_button; // 0 = none
+	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
 	float pointer_x, pointer_y;
 	Fonts fonts;
 	Images images;
@@ -54,6 +56,7 @@ fn App* App.init(&self, Allocator allocator) {
 	self.allocator = allocator;
 	self.entities.init(allocator);
 	self.messages.init(allocator);
+	self.hover_keys.init(allocator);
 	self.message_arena.init(allocator, MESSAGE_ARENA_PAGE);
 	self.theme = LIGHT;
 	return self;
@@ -63,6 +66,7 @@ fn App* App.init(&self, Allocator allocator) {
 fn void App.free(&self) {
 	self.entities.free();
 	self.messages.free();
+	self.hover_keys.free();
 	self.message_arena.free();
 	self.free_font();
 	self.images.free(self.allocator);
@@ -96,7 +100,7 @@ fn void App.frame(&self) {
 		slot.arena.reset();
 		slot.dirty = false; // before render, so a notify during render asks for another frame
 		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena };
-		self.hovered = self.pressed = null; // they pointed into trees that are being rebuilt
+		self.hovered = null; // it pointed into a tree that is being rebuilt
 		@pool() {
 			slot.render(slot.value.ptr, &cx);
 		}; // temp strings in render are freed here; elements copy what they keep

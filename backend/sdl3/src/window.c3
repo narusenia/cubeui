@@ -225,8 +225,15 @@ fn Event translate(SdlEvent* e) @private {
 		case sdl::EVENT_WINDOW_PIXEL_SIZE_CHANGED: return { .kind = RESIZE };
 		case sdl::EVENT_WINDOW_EXPOSED: return { .kind = REDRAW };
 		case sdl::EVENT_MOUSE_MOTION: return { .kind = POINTER_MOVE, .x = e.motion.x, .y = e.motion.y };
-		case sdl::EVENT_MOUSE_BUTTON_DOWN: return { .kind = POINTER_DOWN, .x = e.button.x, .y = e.button.y, .button = e.button.button };
-		case sdl::EVENT_MOUSE_BUTTON_UP: return { .kind = POINTER_UP, .x = e.button.x, .y = e.button.y, .button = e.button.button };
+		case sdl::EVENT_MOUSE_BUTTON_DOWN:
+		case sdl::EVENT_MOUSE_BUTTON_UP:
+			return {
+				.kind = e.type == sdl::EVENT_MOUSE_BUTTON_DOWN ? POINTER_DOWN : POINTER_UP,
+				.x = e.button.x,
+				.y = e.button.y,
+				.button = e.button.button,
+				.clicks = e.button.clicks
+			};
 		case sdl::EVENT_MOUSE_WHEEL:
 			// shortcut: macOS units (SDL gives a tenth of a point for trackpads, lines for wheels); measure on each OS
 			return {

@@ -11,15 +11,60 @@ struct Element {
 	Element* next;
 	String file; // where the element macro was called
 	int line;
-	Envelope* click; // queued when the element is clicked; lives in the view's element arena
+	Handlers* on; // messages sent when the pointer acts on the element; null when there are none
 	String text; // set for text elements; lives in the view's element arena
 	Image image; // set for image elements; width 0 = none
 	uint entity; // slot index of the entity whose render made the element
 }
 
-<* Inside an element's body: send `msg` to `handle` when that element is clicked. *>
-macro void Cx.on_click(&self, handle, msg) {
-	self.parent.click = alloc::new(self.elements, Envelope, handle.envelope(self.elements, msg));
+<* Messages an element sends when the pointer acts on it; they live in the view's element arena. *>
+struct Handlers {
+	Envelope* click; // the left button went down and up on the element
+	Envelope* right_click;
+	Envelope* double_click; // the second click of a double click, sent after its `click`
+	Envelope* enter; // the pointer moved onto the element or one of its children
+	Envelope* leave; // the pointer left the element and its children
+}
+
+<* Inside an element's body: send `msg` to `handle` when the element is clicked with the left button. *>
+macro void Cx.on_click(&self, handle, msg) => self.handlers().click = new_envelope(self, handle, msg);
+
+<* Inside an element's body: send `msg` to `handle` when the element is clicked with the right button. *>
+macro void Cx.on_right_click(&self, handle, msg) => self.handlers().right_click = new_envelope(self, handle, msg);
+
+<* Inside an element's body: send `msg` to `handle` on the second click of a double click. *>
+macro void Cx.on_double_click(&self, handle, msg) => self.handlers().double_click = new_envelope(self, handle, msg);
+
+<* Inside an element's body: send `msg` to `handle` when the pointer moves onto the element. *>
+macro void Cx.on_enter(&self, handle, msg) => self.handlers().enter = new_envelope(self, handle, msg);
+
+<* Inside an element's body: send `msg` to `handle` when the pointer leaves the element. *>
+macro void Cx.on_leave(&self, handle, msg) => self.handlers().leave = new_envelope(self, handle, msg);
+
+<* The handlers of the current element, made on first use. *>
+fn Handlers* Cx.handlers(&self) {
+	if (!self.parent.on) self.parent.on = alloc::new(self.elements, Handlers);
+	return self.parent.on;
+}
+
+macro Envelope* new_envelope(Cx* cx, handle, msg) @private {
+	return alloc::new(cx.elements, Envelope, handle.envelope(cx.elements, msg));
+}
+
+<*
+ A number that stays the same for the same element across renders, as long as the tree above it keeps its shape:
+ made from the entity, and the source line and sibling position of the element and each of its ancestors.
+*>
+fn ulong Element.key(&self) {
+	ulong h = 14695981039346656037; // FNV-1a
+	h = (h ^ self.entity) * 1099511628211;
+	for (Element* e = self; e; e = e.parent) {
+		uint index = 0;
+		if (e.parent) for (Element* s = e.parent.first_child; s != e; s = s.next) index++;
+		h = (h ^ index) * 1099511628211;
+		h = (h ^ (ulong)e.line) * 1099511628211;
+	}
+	return h;
 }
 
 <* A box with children: `cx.@div({ .p = 4 }) { ... };` *>

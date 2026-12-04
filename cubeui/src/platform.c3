@@ -20,7 +20,8 @@ struct Event {
 	EventKind kind;
 	float x, y; // pointer position, in logical pixels
 	float dx, dy; // SCROLL: how far to scroll, in logical pixels; positive moves toward the end (right, down)
-	uint button; // pointer button
+	uint button; // pointer button: 1 left, 2 middle, 3 right
+	uint clicks; // POINTER_DOWN, POINTER_UP: 2 for the second click of a double click
 	Key key;
 	Modifiers mods; // KEY_DOWN, KEY_UP
 	bool repeat; // KEY_DOWN: sent again while the key is held

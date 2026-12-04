@@ -1,5 +1,5 @@
 module cubeui;
-import cubeui::message, cubeui::entity, flex, std::math;
+import cubeui::message, cubeui::entity, flex, std::math, std::collections::list;
 
 <* The topmost element at (x, y): the deepest one, and the last drawn among overlapping siblings. *>
 fn Element* hit_test(Element* e, float x, float y) {
@@ -30,7 +30,7 @@ fn bool Element.contains(&self, Element* other) {
 fn WindowArea App.window_area(&self, float x, float y) {
 	Element* root = self.root_tree();
 	for (Element* e = root ? hit_test(root, x, y) : null; e; e = e.parent) {
-		if (e.click) return NORMAL;
+		if (clickable(e, LEFT_BUTTON) || clickable(e, RIGHT_BUTTON)) return NORMAL;
 		if (e.style.drag) return DRAG;
 	}
 	return NORMAL;
@@ -38,12 +38,22 @@ fn WindowArea App.window_area(&self, float x, float y) {
 
 fn WindowArea app_window_area(void* app, float x, float y) @private => ((App*)app).window_area(x, y);
 
-fn Element* clickable(Element* e) @private {
-	for (Element* p = e; p; p = p.parent) if (p.click) return p;
+// The element that takes a press of `button`: the nearest one from `e` up with a handler for that button.
+fn Element* clickable(Element* e, uint button) @private {
+	for (Element* p = e; p; p = p.parent) {
+		if (!p.on) continue;
+		if (button == LEFT_BUTTON && (p.on.click || p.on.double_click)) return p;
+		if (button == RIGHT_BUTTON && p.on.right_click) return p;
+	}
 	return null;
 }
 
-<* Track hover and clicks; true when the window needs drawing again. *>
+<* SDL's and the OS's number of the left pointer button. *>
+const uint LEFT_BUTTON = 1;
+<* The right pointer button. *>
+const uint RIGHT_BUTTON = 3;
+
+<* Track hover, clicks and enter / leave; true when the window needs drawing again. *>
 fn bool App.pointer(&self, Event event) {
 	self.pointer_x = event.x;
 	self.pointer_y = event.y;
@@ -52,19 +62,66 @@ fn bool App.pointer(&self, Event event) {
 	Element* hit = root ? hit_test(root, event.x, event.y) : null;
 	bool changed = hit != self.hovered;
 	self.hovered = hit;
+	if (changed) enter_and_leave(self, root, hit);
 
+	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
-			self.pressed = clickable(hit);
+			Element* target = clickable(hit, event.button);
+			self.pressed = target ? target.key() : 0;
+			self.pressed_button = target ? event.button : 0;
 		case POINTER_UP:
-			Element* target = clickable(hit);
-			// the message lives in the element arena, which is only reset after messages are delivered
-			if (target && target == self.pressed) self.messages.push(*target.click);
-			self.pressed = null;
+			Element* target = clickable(hit, event.button);
+			if (target && event.button == self.pressed_button && target.key() == self.pressed) {
+				Handlers* on = target.on;
+				if (event.button == RIGHT_BUTTON) {
+					self.messages.push(*on.right_click);
+				} else {
+					if (on.click) self.messages.push(*on.click);
+					if (on.double_click && event.clicks == 2) self.messages.push(*on.double_click);
+				}
+			}
+			self.pressed_button = 0;
 		default:
 			break;
 	}
 	return changed;
+}
+
+// Queue `leave` for handlers no longer under the pointer and `enter` for new ones, outermost first.
+fn void enter_and_leave(App* self, Element* root, Element* hit) @private {
+	@pool() {
+		List{ulong} keys;
+		keys.tinit();
+		List{Element*} entered;
+		entered.tinit();
+		for (Element* e = hit; e; e = e.parent) {
+			if (!e.on || !(e.on.enter || e.on.leave)) continue;
+			ulong key = e.key();
+			keys.push(key);
+			if (!self.hover_keys.contains(key) && e.on.enter) entered.push(e);
+		}
+
+		foreach (key : self.hover_keys) {
+			if (keys.contains(key)) continue;
+			// shortcut: an element that left the tree sends no leave, until handlers outlive the tree
+			Element* gone = root ? find_key(root, key) : null;
+			if (gone && gone.on.leave) self.messages.push(*gone.on.leave);
+		}
+		for (sz i = entered.len(); i > 0; i--) self.messages.push(*entered[i - 1].on.enter);
+
+		self.hover_keys.clear();
+		foreach (key : keys) self.hover_keys.push(key);
+	};
+}
+
+fn Element* find_key(Element* e, ulong key) @private {
+	if (e.on && e.key() == key) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = find_key(c, key);
+		if (found) return found;
+	}
+	return null;
 }
 
 <*
