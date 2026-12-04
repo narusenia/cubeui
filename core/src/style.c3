@@ -76,6 +76,7 @@ struct Style {
 	Color color; // zero = inherited, else DEFAULT_TEXT_COLOR
 	float font_size; // zero = inherited, else DEFAULT_FONT_SIZE
 	float line_height; // multiple of the font size; zero = inherited, else the font's own
+	bool nowrap; // text: one line that never wraps, its spaces counted in its width
 	Scroll* scroll; // makes the element a scroll region that clips its children
 	ScrollBar scroll_bar;
 }

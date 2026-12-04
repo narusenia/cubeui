@@ -63,10 +63,12 @@ struct TextLeaf @private {
 	String text;
 	float size;
 	float line_spacing;
+	bool nowrap;
 }
 
 fn flex::Size measure_text(void* data, float max_width) @private {
 	TextLeaf* leaf = data;
+	if (leaf.nowrap) return { math::ceil(leaf.font.width(leaf.text, leaf.size)), leaf.line_spacing };
 	float width = 0;
 	sz count;
 
@@ -93,7 +95,8 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 	float half_leading = (line_spacing - (metrics.ascender - metrics.descender + metrics.line_gap)) / 2;
 
 	@pool() {
-		foreach (i, line : font.wrap(e.text, size, e.rect.w, tmem)) {
+		text::Line[] lines = e.style.nowrap ? { { 0, e.text.len, 0 } } : font.wrap(e.text, size, e.rect.w, tmem);
+		foreach (i, line : lines) {
 			float top = e.rect.y + i * line_spacing;
 			if (clip.rect[2] > 0
 				&& (top >= clip.rect[1] + clip.rect[3] || top + line_spacing <= clip.rect[1])) continue;
