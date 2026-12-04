@@ -18,6 +18,7 @@ struct Quad
     float4 border_color : BORDER_COLOR;
     float4 params : PARAMS;           // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph
     float4 uv : UV;                   // glyphs: x, y, width, height in the atlas, 0..1
+    float4 clip : CLIP;               // x, y, width, height in logical pixels; width 0 = no clip
 };
 
 struct Varyings
@@ -25,6 +26,8 @@ struct Varyings
     float4 position : SV_Position;
     float2 local : LOCAL;             // position relative to the center, logical pixels
     float2 uv : UV;
+    float2 pixel : PIXEL;             // logical pixels from the window's top-left
+    nointerpolation float4 clip : CLIP;
     nointerpolation float2 half_size : HALF_SIZE;
     nointerpolation float4 background : BACKGROUND;
     nointerpolation float4 border_color : BORDER_COLOR;
@@ -49,6 +52,8 @@ Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
     out.border_color = quad.border_color;
     out.params = quad.params;
     out.uv = quad.uv.xy + corner * quad.uv.zw;
+    out.pixel = pixel;
+    out.clip = quad.clip;
     return out;
 }
 
@@ -61,6 +66,11 @@ float rounded_box(float2 p, float2 half_size, float radius)
 [shader("fragment")]
 float4 fragment_main(Varyings v) : SV_Target
 {
+    if (v.clip.z > 0 && (any(v.pixel < v.clip.xy) || any(v.pixel >= v.clip.xy + v.clip.zw)))
+    {
+        discard;
+    }
+
     if (v.params.w > 0)
     {
         return float4(v.background.rgb, v.background.a * atlas.Sample(atlas_sampler, v.uv));

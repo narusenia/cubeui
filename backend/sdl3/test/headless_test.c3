@@ -92,6 +92,22 @@ fn void text_matches_reference_at_two_widths() {
 	}
 }
 
+
+fn void quads_are_cut_to_their_clip_rect() {
+	Headless target;
+	defer target.close();
+	open_headless(&target, 40, 40, 1)!!;
+
+	@pool() {
+		Quad[] quads = { { .bounds = { 0, 0, 40, 40 }, .background = { 1, 0, 0, 1 }, .clip = { 10, 10, 20, 20 } } };
+		char[] pixels = target.render(cubeui::rgb(0x000000), quads, tmem)!!;
+
+		test::eq(pixels[(5 * 40 + 5) * 4], 0); // outside the clip rect: the clear color
+		test::eq(pixels[(20 * 40 + 20) * 4], 255); // inside: red
+		test::eq(pixels[(20 * 40 + 35) * 4], 0);
+	};
+}
+
 module cubeui_sdl3::reference;
 import std::io, std::os::env;
 

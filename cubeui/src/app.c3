@@ -107,6 +107,7 @@ fn void App.run(&self, Backend backend) {
 				case POINTER_MOVE:
 				case POINTER_DOWN:
 				case POINTER_UP: if (self.pointer(event)) redraw = true;
+				case SCROLL: if (self.scroll(event)) redraw = true;
 				default: break;
 			}
 			wait = false;

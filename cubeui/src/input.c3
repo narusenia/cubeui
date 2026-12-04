@@ -1,5 +1,5 @@
 module cubeui;
-import cubeui::message, flex;
+import cubeui::message, flex, std::math;
 
 <* The topmost element at (x, y): the deepest one, and the last drawn among overlapping siblings. *>
 fn Element* hit_test(Element* e, float x, float y) {
@@ -59,4 +59,26 @@ fn bool App.pointer(&self, Event event) {
 			break;
 	}
 	return changed;
+}
+
+<*
+ Scroll the innermost scroll region under the pointer that can still move by the event's amount, clamped to its
+ content, and render the entity that made the region again. True when one moved.
+*>
+fn bool App.scroll(&self, Event event) {
+	Element* root = self.root_tree();
+	if (!root) return false;
+
+	for (Element* e = hit_test(root, event.x, event.y); e; e = e.parent) {
+		Scroll* scroll = e.style.scroll;
+		if (!scroll) continue;
+		float x = math::clamp(scroll.x + event.dx, 0f, scroll.max_x);
+		float y = math::clamp(scroll.y + event.dy, 0f, scroll.max_y);
+		if (x == scroll.x && y == scroll.y) continue;
+		scroll.x = x;
+		scroll.y = y;
+		self.entities.slots[e.entity].dirty = true; // its render may show the position
+		return true;
+	}
+	return false;
 }

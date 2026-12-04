@@ -65,8 +65,9 @@ fn flex::Size measure_text(void* data, float max_width) @private {
 <*
  Glyph quads of a text element, wrapped to its laid-out width. Glyphs are rasterized at the
  physical size (`scale` pixels per logical pixel) and snapped to physical pixels so they stay sharp.
+ Lines outside `clip` are skipped.
 *>
-fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale) @private {
+fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, float[4] clip) @private {
 	text::Font* font = &fonts.font;
 	float size = e.style.text_size();
 	float[4] color = to_float(e.style.text_color());
@@ -77,7 +78,9 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale) @priva
 
 	@pool() {
 		foreach (i, line : font.wrap(e.text, size, e.rect.w, tmem)) {
-			float baseline = math::round((e.rect.y + metrics.ascender + i * line_spacing) * scale);
+			float top = e.rect.y + i * line_spacing;
+			if (clip[2] > 0 && (top >= clip[1] + clip[3] || top + line_spacing <= clip[1])) continue;
+			float baseline = math::round((top + metrics.ascender) * scale);
 			float pen = e.rect.x * scale;
 			foreach (shaped : font.shape(e.text[line.start:line.end - line.start], size, tmem)) {
 				text::AtlasGlyph? glyph = fonts.atlas.get(font, shaped.id, size * scale);
@@ -85,7 +88,8 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale) @priva
 				if (glyph.width) {
 					float x = math::round(pen + shaped.x_offset * scale) + glyph.left;
 					float y = math::round(baseline - shaped.y_offset * scale) - glyph.top;
-					out.push(
+					push_clipped(
+						out,
 						{
 							.bounds = { x / scale, y / scale, glyph.width / scale, glyph.height / scale },
 							.background = color,
@@ -96,7 +100,8 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale) @priva
 								glyph.width / atlas_w,
 								glyph.height / atlas_h
 							},
-						}
+						},
+						clip
 					);
 				}
 				pen += shaped.advance * scale;

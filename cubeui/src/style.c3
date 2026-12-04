@@ -22,6 +22,15 @@ struct Hover {
 }
 
 <*
+ Scroll position of a scroll region. The entity that renders the region keeps it and passes it as
+ `.scroll = &self.scroll`; it must stay valid while the element tree is in use.
+*>
+struct Scroll {
+	float x, y; // how far the content is scrolled, in logical pixels
+	float max_x, max_y; // set by layout, after render: render sees the values of the last frame
+}
+
+<*
  Tailwind-like style, written as a struct literal: `{ .flex = ROW, .gap = 2, .p = 4, .bg = ... }`.
  Lengths are in logical pixels; 0 means "not set" (sizes then come from content).
 *>
@@ -42,6 +51,7 @@ struct Style {
 	bool drag; // dragging here moves the window
 	Color color; // text color; zero = DEFAULT_TEXT_COLOR
 	float font_size; // zero = DEFAULT_FONT_SIZE
+	Scroll* scroll; // makes the element a scroll region that clips its children
 }
 
 <* The layout part of the style for the flex engine, with `px` and `py` applied over `p`. *>
@@ -58,5 +68,6 @@ fn flex::Style Style.layout(&self) {
 		.width = self.w,
 		.height = self.h,
 		.grow = self.grow,
+		.scroll = self.scroll != null,
 	};
 }

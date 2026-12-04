@@ -1,5 +1,5 @@
 module cubeui;
-import flex, cubeui::message;
+import flex, cubeui::message, std::math;
 
 <* One node of a view's element tree: its style, laid-out rect, links to its relatives and its source line. *>
 struct Element {
@@ -13,6 +13,7 @@ struct Element {
 	int line;
 	Envelope* click; // queued when the element is clicked; lives in the view's element arena
 	String text; // set for text elements; lives in the view's element arena
+	uint entity; // slot index of the entity whose render made the element
 }
 
 <* Inside an element's body: send `msg` to `handle` when that element is clicked. *>
@@ -39,7 +40,7 @@ fn void Cx.open(&self, Style style, String file, int line) {
 	Element* e = alloc::new(
 		self.elements,
 		Element,
-		{ .style = style, .parent = self.parent, .file = file, .line = line }
+		{ .style = style, .parent = self.parent, .file = file, .line = line, .entity = self.entity }
 	);
 
 	if (!self.parent) {
@@ -77,6 +78,35 @@ fn void layout(Element* root, float width, float height, Allocator scratch, Font
 	to_nodes(root, nodes, order, &next, scratch, fonts);
 	flex::compute(nodes, 0, width, height, rects);
 	foreach (i, e : order) e.rect = rects[i];
+	apply_scroll(root);
+}
+
+// Top-down: clamp each scroll region's position to its content and move its descendants by it.
+fn void apply_scroll(Element* e) @private {
+	Scroll* scroll = e.style.scroll;
+	if (scroll) {
+		flex::Edges padding = e.style.layout().padding;
+		float right = e.rect.x;
+		float bottom = e.rect.y;
+		for (Element* c = e.first_child; c; c = c.next) {
+			right = math::max(right, c.rect.x + c.rect.w);
+			bottom = math::max(bottom, c.rect.y + c.rect.h);
+		}
+		scroll.max_x = math::max(0f, right + padding.right - e.rect.x - e.rect.w);
+		scroll.max_y = math::max(0f, bottom + padding.bottom - e.rect.y - e.rect.h);
+		scroll.x = math::clamp(scroll.x, 0f, scroll.max_x);
+		scroll.y = math::clamp(scroll.y, 0f, scroll.max_y);
+
+		for (Element* c = e.first_child; c; c = c.next) move(c, -scroll.x, -scroll.y);
+	}
+
+	for (Element* c = e.first_child; c; c = c.next) apply_scroll(c);
+}
+
+fn void move(Element* e, float dx, float dy) @private {
+	e.rect.x += dx;
+	e.rect.y += dy;
+	for (Element* c = e.first_child; c; c = c.next) move(c, dx, dy);
 }
 
 fn void count_elements(Element* e, uint* count) @private {

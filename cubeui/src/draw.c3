@@ -1,5 +1,5 @@
 module cubeui;
-import std::collections::list, flex;
+import std::collections::list, std::math, flex;
 
 <* One instance for the backend's quad shader; the layout matches its vertex attributes. *>
 struct Quad {
@@ -8,14 +8,23 @@ struct Quad {
 	float[4] border_color;
 	float[4] params; // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph
 	float[4] uv; // glyphs: x, y, width, height in the atlas, 0..1
+	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
 }
 
 <*
  Quads for the laid-out tree under `root`, back to front: each element's shadow, the element, then its text.
  `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors.
- Text is drawn only with `fonts`, at `scale` physical pixels per logical pixel.
+ Text is drawn only with `fonts`, at `scale` physical pixels per logical pixel. Quads are cut to `clip`
+ (x, y, width, height; width 0 = none), and the children of scroll regions to the region as well.
 *>
-fn void draw_list(Element* root, List{Quad}* out, Element* hovered = null, Fonts* fonts = null, float scale = 1) {
+fn void draw_list(
+	Element* root,
+	List{Quad}* out,
+	Element* hovered = null,
+	Fonts* fonts = null,
+	float scale = 1,
+	float[4] clip = { }
+) {
 	Style style = root.style;
 	if (hovered && root.contains(hovered)) {
 		if (style.hover.bg.a) style.bg = style.hover.bg;
@@ -25,27 +34,59 @@ fn void draw_list(Element* root, List{Quad}* out, Element* hovered = null, Fonts
 	Style* s = &style;
 	flex::Rect rect = root.rect;
 	if (s.shadow.color.a) {
-		out.push(
+		push_clipped(
+			out,
 			{
 				.bounds = { rect.x + s.shadow.x, rect.y + s.shadow.y, rect.w, rect.h },
 				.background = to_float(s.shadow.color),
 				.params = { s.rounded, 0, s.shadow.blur > 0 ? s.shadow.blur : 0.5f, 0 },
-			}
+			},
+			clip
 		);
 	}
 	if (s.bg.a || (s.border && s.border_color.a)) {
-		out.push(
+		push_clipped(
+			out,
 			{
 				.bounds = { rect.x, rect.y, rect.w, rect.h },
 				.background = to_float(s.bg),
 				.border_color = to_float(s.border_color),
 				.params = { s.rounded, s.border, 0, 0 },
-			}
+			},
+			clip
 		);
 	}
 
-	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale);
-	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered, fonts, scale);
+	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale, clip);
+
+	float[4] child_clip = clip;
+	if (s.scroll) {
+		child_clip = intersect(clip, { rect.x, rect.y, rect.w, rect.h });
+		if (child_clip[2] <= 0 || child_clip[3] <= 0) return;
+	}
+	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered, fonts, scale, child_clip);
+}
+
+// Push `quad` cut to `clip`, or nothing when it lies outside.
+fn void push_clipped(List{Quad}* out, Quad quad, float[4] clip) @private {
+	if (clip[2] > 0) {
+		float reach = quad.params[2]; // shadows reach `blur` beyond their bounds
+		float[4] b = quad.bounds;
+		if (b[0] - reach >= clip[0] + clip[2] || b[0] + b[2] + reach <= clip[0]) return;
+		if (b[1] - reach >= clip[1] + clip[3] || b[1] + b[3] + reach <= clip[1]) return;
+		quad.clip = clip;
+	}
+	out.push(quad);
+}
+
+// The overlap of two x, y, width, height rects; a width of 0 in `a` means no clip, so `b` is returned.
+fn float[4] intersect(float[4] a, float[4] b) @private {
+	if (a[2] <= 0) return b;
+	float x = math::max(a[0], b[0]);
+	float y = math::max(a[1], b[1]);
+	float right = math::min(a[0] + a[2], b[0] + b[2]);
+	float bottom = math::min(a[1] + a[3], b[1] + b[3]);
+	return { x, y, math::max(0f, right - x), math::max(0f, bottom - y) };
 }
 
 <* `c` as straight-alpha floats in 0..1, the form quads take. *>
