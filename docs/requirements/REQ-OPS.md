@@ -15,7 +15,7 @@
 
 ### Acceptance criteria
 
-- [ ] From a fresh clone, `mise install && mise run test` passes
+- [x] From a fresh clone, `mise install && mise run test` passes (CI does this on every push)
 
 ### Dependencies
 
@@ -36,7 +36,7 @@
 
 ### Acceptance criteria
 
-- [ ] From a fresh clone, `mise install && mise run test` passes
+- [x] From a fresh clone, `mise install && mise run test` passes (CI does this on every push)
 
 ### Dependencies
 
@@ -57,7 +57,7 @@
 
 ### Acceptance criteria
 
-- [ ] `mise run check:<member>` fails on a boundary violation
+- [x] `mise run check:deps` fails on a boundary violation
 
 ### Dependencies
 
@@ -78,7 +78,7 @@
 
 ### Acceptance criteria
 
-- [ ] CI runs `mise run test` on every push
+- [x] CI runs `mise run test` on every push
 
 ### Dependencies
 
