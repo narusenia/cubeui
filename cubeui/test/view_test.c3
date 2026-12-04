@@ -1,0 +1,110 @@
+module cubeui::view_test @test;
+import cubeui, cubeui::entity, std::collections::list;
+
+struct Badge {
+	int clicks;
+	int renders;
+}
+
+fn void Badge.update(&self, Cx* cx, int msg) {
+	self.clicks += msg;
+}
+
+fn void Badge.render(&self, Cx* cx) {
+	self.renders++;
+	cx.@div({ .h = 20, .grow = 1, .bg = cubeui::rgb(0x336699) }) {
+		cx.on_click(entity::current{Badge}(cx), 1);
+	};
+}
+
+struct Page {
+	entity::Handle{Badge} badge;
+	int mounts; // how many times render places the badge
+	int renders;
+}
+
+// A 10 px header, then the badge, in a row so the badge's grow reaches the page.
+fn void Page.render(&self, Cx* cx) {
+	self.renders++;
+	cx.@div({ .flex = COLUMN }) {
+		cx.@div({ .h = 10 }) {
+		};
+		cx.@div({ .flex = ROW }) {
+			cx.@div({ .w = 30 }) {
+			};
+			for (int i = 0; i < self.mounts; i++) cx.view(self.badge);
+		};
+	};
+}
+
+// The badge is created first, so the page is the root only because nothing places it.
+macro Page* @open(App* app, int mounts = 1) {
+	app.init(mem);
+	entity::Handle{Badge} badge = entity::create(app, { });
+	entity::Handle{Page} page = entity::create(app, { .badge = badge, .mounts = mounts });
+	app.frame();
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 100, tmem);
+	};
+	return page.get(app)!!;
+}
+
+macro Element* mount(App* app) => app.root_tree().last_child.last_child;
+
+fn void a_child_view_is_laid_out_and_clicked_inside_the_parent() {
+	App app;
+	defer app.free();
+	Page* page = @open(&app);
+
+	Element* badge = mount(&app);
+	test::eq(badge.rect.y, 10);
+	test::eq(badge.rect.h, 20);
+	test::eq(badge.rect.w, 170); // its own grow fills the row beside the 30 px box
+
+	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 15 });
+	app.pointer({ .kind = POINTER_UP, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 15 });
+	app.frame();
+	test::eq(page.badge.get(&app)!!.clicks, 1);
+}
+
+fn void parent_and_child_render_independently() {
+	App app;
+	defer app.free();
+	Page* page = @open(&app);
+	Badge* badge = page.badge.get(&app)!!;
+
+	page.badge.notify(&app)!!;
+	app.frame();
+	test::eq(badge.renders, 2);
+	test::eq(page.renders, 1);
+
+	Cx cx = { .app = &app, .entity = (uint)app.root_entity() };
+	entity::current{Page}(&cx).notify(&app)!!;
+	app.frame();
+	test::eq(badge.renders, 2);
+	test::eq(page.renders, 2);
+	test::eq(mount(&app).style.h, 20); // the new mount shows the badge's last tree
+}
+
+fn void a_released_child_draws_nothing() {
+	App app;
+	defer app.free();
+	Page* page = @open(&app);
+
+	page.badge.release(&app)!!;
+	Element* gone = mount(&app); // looking at the tree links it again
+	test::eq(gone.style.h, 0);
+	test::@check(!gone.first_child);
+	test::@check(!gone.on);
+}
+
+fn void a_child_placed_twice_shows_once() {
+	App app;
+	defer app.free();
+	@open(&app, 2);
+
+	Element* row = app.root_tree().last_child;
+	test::eq(row.first_child.next.style.h, 20);
+	test::eq(row.last_child.style.h, 0);
+	test::@check(app.warned_view_twice);
+}
