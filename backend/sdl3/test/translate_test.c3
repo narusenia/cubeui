@@ -44,8 +44,8 @@ fn void wheel_scrolls_at_the_pointer_in_logical_pixels() {
 
 fn void keys_keep_their_code_and_report_modifiers_and_repeats() {
 	SdlEvent e;
-	// SDLK_LEFT; SDL_KMOD_LSHIFT | SDL_KMOD_RGUI
-	e.key = { .type = sdl::EVENT_KEY_DOWN, .key = 0x40000050, .mod = 0x0001 | 0x0800, .repeat = true };
+	// SDL_SCANCODE_LEFT; SDL_KMOD_LSHIFT | SDL_KMOD_RGUI
+	e.key = { .type = sdl::EVENT_KEY_DOWN, .scancode = 80, .mod = 0x0001 | 0x0800, .repeat = true };
 
 	Event got = translate(&e);
 
@@ -53,5 +53,13 @@ fn void keys_keep_their_code_and_report_modifiers_and_repeats() {
 	test::@check(got.key == Key.LEFT);
 	test::@check(got.mods.shift && got.mods.cmd && !got.mods.ctrl && !got.mods.alt);
 	test::@check(got.repeat);
-	test::eq($reflect(sdl::KeyboardEvent.key).offset, 28); // offsetof(SDL_KeyboardEvent, key)
+	test::eq($reflect(sdl::KeyboardEvent.scancode).offset, 24); // offsetof(SDL_KeyboardEvent, scancode)
+}
+
+fn void letter_keys_are_the_key_without_modifiers() {
+	SdlEvent e;
+	// SDL_SCANCODE_I with Option and Command: SDL's own keycode would be what Option+I types
+	e.key = { .type = sdl::EVENT_KEY_DOWN, .scancode = 12, .key = 0x2c6, .mod = 0x0100 | 0x0400 };
+
+	test::@check(translate(&e).key == 'i');
 }

@@ -228,9 +228,10 @@ fn Event translate(SdlEvent* e) @private {
 			};
 		case sdl::EVENT_KEY_DOWN:
 		case sdl::EVENT_KEY_UP:
+			// the key without modifiers (SDL applies Option, which makes dead keys on macOS); values are SDL's
 			return {
 				.kind = e.type == sdl::EVENT_KEY_DOWN ? KEY_DOWN : KEY_UP,
-				.key = (Key)e.key.key, // cubeui's key values are SDL's keycodes
+				.key = (Key)sdl::get_key_from_scancode(e.key.scancode, 0, true),
 				.mods = modifiers(e.key.mod),
 				.repeat = e.key.repeat
 			};
