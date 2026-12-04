@@ -48,6 +48,7 @@ enum WindowArea
 }
 
 alias WindowAreaFn = fn WindowArea(void* data, float x, float y);
+alias RedrawFn = fn void(void* data);
 
 // What the App needs from a platform layer and renderer. Backends live outside cubeui.
 interface Backend
@@ -60,4 +61,6 @@ interface Backend
 	fn void draw(Color clear, Quad[] quads, text::Atlas* glyphs);
 	<* Ask `area` what the point under the pointer does, such as dragging the window. *>
 	fn void set_window_area(WindowAreaFn area, void* data);
+	<* Ask `redraw` for a frame when the OS needs one at once, such as during a live resize, while `next_event` waits. *>
+	fn void set_redraw(RedrawFn redraw, void* data);
 }

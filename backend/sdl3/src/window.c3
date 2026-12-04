@@ -12,6 +12,8 @@ struct Window (Backend)
 	WindowOptions options;
 	WindowAreaFn area;
 	void* area_data;
+	RedrawFn redraw;
+	void* redraw_data;
 }
 
 fn Window*? open(Window* self, WindowOptions options)
@@ -30,6 +32,7 @@ fn Window*? open(Window* self, WindowOptions options)
 	if (!self.window) return failed("SDL_CreateWindow")~;
 	if (options.min_width || options.min_height) sdl::set_window_minimum_size(self.window, options.min_width, options.min_height);
 	if (!sdl::set_window_hit_test(self.window, &hit_test, self)) return failed("SDL_SetWindowHitTest")~;
+	if (!sdl::add_event_watch(&watch, self)) return failed("SDL_AddEventWatch")~;
 	$if env::DARWIN:
 		if (options.titlebar == TRANSPARENT) cocoa::transparent_titlebar(self.nswindow());
 	$endif
@@ -42,6 +45,7 @@ fn Window*? open(Window* self, WindowOptions options)
 
 fn void Window.close(&self)
 {
+	sdl::remove_event_watch(&watch, self);
 	if (self.device)
 	{
 		self.renderer.free();
@@ -64,6 +68,21 @@ fn void Window.set_window_area(&self, WindowAreaFn area, void* data) @dynamic
 {
 	self.area = area;
 	self.area_data = data;
+}
+
+fn void Window.set_redraw(&self, RedrawFn redraw, void* data) @dynamic
+{
+	self.redraw = redraw;
+	self.redraw_data = data;
+}
+
+// During a live resize the OS runs its own loop and the app's loop waits, so SDL sends EXPOSED to
+// watchers on the main thread to have the window drawn there and then.
+fn bool watch(void* data, SdlEvent* e) @private
+{
+	Window* self = data;
+	if (e.type == sdl::EVENT_WINDOW_EXPOSED && self.redraw && self.renderer.pipeline) self.redraw(self.redraw_data);
+	return true;
 }
 
 fn void* Window.nswindow(&self) => sdl::get_pointer_property(sdl::get_window_properties(self.window), sdl::PROP_WINDOW_COCOA_WINDOW_POINTER, null);

@@ -14,6 +14,7 @@ struct App
 	Element* pressed;  // clickable element the pointer went down on
 	float pointer_x, pointer_y;
 	Fonts fonts;
+	Backend backend;   // set by run
 }
 
 // The one context type: what render and update get.
@@ -90,7 +91,9 @@ fn bool App.needs_frame(&self)
 <* Run until the window is closed. Waits for events while nothing needs drawing. *>
 fn void App.run(&self, Backend backend)
 {
+	self.backend = backend;
 	backend.set_window_area(&app_window_area, self);
+	backend.set_redraw(&app_redraw, self);
 	bool redraw = true;
 	while (true)
 	{
@@ -111,23 +114,35 @@ fn void App.run(&self, Backend backend)
 			wait = false;
 		}
 		if (!redraw && !self.needs_frame()) continue;
-		self.frame();
-		@pool()
-		{
-			List{Quad} quads;
-			quads.tinit();
-			Element* root = self.root_tree();
-			if (root)
-			{
-				float[<2>] size = backend.size();
-				layout(root, size.x, size.y, tmem, &self.fonts);
-				self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
-				draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
-			}
-			backend.draw(root ? root.style.bg : {}, quads.array_view(), self.fonts.loaded ? &self.fonts.atlas : null);
-		};
+		self.draw(backend);
 		redraw = false;
 	}
+}
+
+<* Render what changed, lay out at the backend's current size and draw. *>
+fn void App.draw(&self, Backend backend)
+{
+	self.frame();
+	@pool()
+	{
+		List{Quad} quads;
+		quads.tinit();
+		Element* root = self.root_tree();
+		if (root)
+		{
+			float[<2>] size = backend.size();
+			layout(root, size.x, size.y, tmem, &self.fonts);
+			self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
+			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
+		}
+		backend.draw(root ? root.style.bg : {}, quads.array_view(), self.fonts.loaded ? &self.fonts.atlas : null);
+	};
+}
+
+fn void app_redraw(void* data) @private
+{
+	App* app = data;
+	app.draw(app.backend);
 }
 
 // shortcut: the first entity with an element tree is the window's root view, until the App names one

@@ -225,6 +225,10 @@ extern fn void* create_gpu_texture(void* device, TextureCreateInfo* info) @cname
 extern fn void release_gpu_texture(void* device, void* texture) @cname("SDL_ReleaseGPUTexture");
 extern fn void download_from_gpu_texture(void* pass, TextureRegion* source, TextureTransferInfo* destination) @cname("SDL_DownloadFromGPUTexture");
 extern fn bool wait_for_gpu_idle(void* device) @cname("SDL_WaitForGPUIdle");
+
+alias EventFilter = fn bool(void* data, SdlEvent* event);
+extern fn bool add_event_watch(EventFilter filter, void* data) @cname("SDL_AddEventWatch");
+extern fn void remove_event_watch(EventFilter filter, void* data) @cname("SDL_RemoveEventWatch");
 extern fn void upload_to_gpu_texture(void* pass, TextureTransferInfo* source, TextureRegion* destination, bool cycle) @cname("SDL_UploadToGPUTexture");
 
 const CInt TEXTURETYPE_2D = 0;
