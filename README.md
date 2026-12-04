@@ -76,6 +76,20 @@ c3ro add "github:NaruseNia/cubeui#<commit>"   # a tag (@v0.1.0) once releases ex
 
 Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `Window window;`, `cubeui::open_window(&window, { ... })`) and put a font where it loads one. The first build needs `cmake`, a C compiler and network access, as above.
 
+To choose the backend yourself, add it by name instead of `cubeui`; the core comes with it, and the code names the backend:
+
+```sh
+c3ro add "github:NaruseNia/cubeui#<commit>" --name cubeui_sdl3
+```
+
+```c3
+import cubeui, cubeui_sdl3;
+cubeui_sdl3::Window window;
+if (catch cubeui_sdl3::open(&window, { .title = "app" })) return 1;
+```
+
+`App.run` takes any backend, so the rest of the application is the same. SDL3 is the only backend until the native ones arrive (v0.4 to v0.6).
+
 Without c3ro, `c3ro package` at the root writes `dist/flex`, `text`, `cubeui_core`, `cubeui_sdl3` and `cubeui` as `.c3l` files for c3c; SDL3 and HarfBuzz are not in them and must be built separately.
 
 ## Development
