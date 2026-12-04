@@ -36,7 +36,7 @@
 
 ### Acceptance criteria
 
-- [ ] In `examples/scroll` a long list scrolls and content outside the region is clipped
+- [x] In `examples/scroll` a long list scrolls and content outside the region is clipped
 
 ### Dependencies
 
