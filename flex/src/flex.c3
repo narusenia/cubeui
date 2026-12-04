@@ -35,9 +35,12 @@ struct Style {
 	Justify justify;
 	float gap;
 	Edges padding;
+	Edges margin; // space outside the box, kept from its siblings and its parent's padding
 	// shortcut: no explicit auto/zero distinction, add one when a zero-size element is needed
-	float width; // 0 = from content
+	float width; // 0 = from content; a set width never shrinks
 	float height; // 0 = from content
+	float min_width, max_width; // 0 = no limit; bounds content, grow, shrink and stretch
+	float min_height, max_height;
 	float grow;
 	bool scroll; // the content scrolls inside: it does not size the node, which takes width, height, grow or stretch
 }
@@ -74,26 +77,28 @@ fn void compute(Node[] nodes, uint root, float width, float height, Rect[] out) 
 }
 
 // Bottom-up: content size of each node into out[i].w / out[i].h. `available` is the width the
-// parent offers, which leaves that measure themselves (text) wrap to.
-// shortcut: every child of a row is offered the whole row, so wrapped text in a row can overflow; split the width when flex shrink arrives
+// parent offers, which leaves that measure themselves (text) wrap to. A row whose children do not fit
+// shrinks them here, so text wraps at its final width and the row takes the height that needs.
 fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 	Style* s = &nodes[i].style;
-	float inner = (s.width > 0 ? s.width : available) - s.padding.left - s.padding.right;
+	float outer = s.width > 0 ? s.width : clamp_size(available, s.min_width, s.max_width);
+	float inner = outer - s.padding.left - s.padding.right;
 	float main_sum = 0;
 	float cross_max = 0;
-
 	if (nodes[i].measure) {
 		Size content = nodes[i].measure(nodes[i].data, inner);
 		main_sum = s.direction == ROW ? content.w : content.h;
 		cross_max = s.direction == ROW ? content.h : content.w;
 	}
 
-	foreach (c : nodes[i].children) {
-		measure(nodes, c, inner, out);
-		main_sum += main_of(s.direction, out[c]);
-		cross_max = math::max(cross_max, cross_of(s.direction, out[c]));
+	uint[] children = nodes[i].children;
+	foreach (c : children) measure(nodes, c, inner - nodes[c].style.margin.left - nodes[c].style.margin.right, out);
+	if (s.direction == ROW && !s.scroll) shrink_row(nodes, children, inner - gaps(s, children), out);
+	foreach (c : children) {
+		main_sum += main_of(s.direction, out[c]) + main_margin(s.direction, &nodes[c].style);
+		cross_max = math::max(cross_max, cross_of(s.direction, out[c]) + cross_margin(s.direction, &nodes[c].style));
 	}
-	if (nodes[i].children.len > 1) main_sum += s.gap * (float)(nodes[i].children.len - 1);
+	main_sum += gaps(s, children);
 
 	float w = s.direction == ROW ? main_sum : cross_max;
 	float h = s.direction == ROW ? cross_max : main_sum;
@@ -101,8 +106,44 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 		w = 0;
 		h = 0;
 	}
-	out[i].w = s.width > 0 ? s.width : w + s.padding.left + s.padding.right;
-	out[i].h = s.height > 0 ? s.height : h + s.padding.top + s.padding.bottom;
+	out[i].w = s.width > 0 ? s.width : clamp_size(w + s.padding.left + s.padding.right, s.min_width, s.max_width);
+	out[i].h = s.height > 0 ? s.height : clamp_size(h + s.padding.top + s.padding.bottom, s.min_height, s.max_height);
+}
+
+// Shrink the children of a row that do not fit in `room` (their margins included), in proportion to their
+// widths, down to their min_width. Children with a set width keep it. Shrunk children are measured again at
+// their new width.
+fn void shrink_row(Node[] nodes, uint[] children, float room, Rect[] out) @private {
+	float used = 0;
+	foreach (c : children) used += out[c].w + nodes[c].style.margin.left + nodes[c].style.margin.right;
+	float excess = used - room;
+
+	// a child that reaches its min_width stops; the rest is shared again among the others
+	for (int round = 0; excess > 0.01 && round < 4; round++) {
+		float shrinkable = 0;
+		foreach (c : children) if (can_shrink(&nodes[c].style, out[c].w)) shrinkable += out[c].w;
+		if (shrinkable <= 0) return;
+
+		float taken = 0;
+		foreach (c : children) {
+			Style* cs = &nodes[c].style;
+			if (!can_shrink(cs, out[c].w)) continue;
+			float w = math::max(out[c].w - excess * out[c].w / shrinkable, cs.min_width);
+			taken += out[c].w - w;
+			measure(nodes, c, w, out);
+			out[c].w = math::min(out[c].w, w);
+		}
+		excess -= taken;
+	}
+}
+
+fn bool can_shrink(Style* s, float width) @private => s.width <= 0 && width > s.min_width;
+
+fn float gaps(Style* s, uint[] children) @private => children.len > 1 ? s.gap * (float)(children.len - 1) : 0;
+
+fn float clamp_size(float size, float min, float max) @private {
+	if (max > 0 && size > max) size = max;
+	return math::max(size, min);
 }
 
 // Top-down: final rect of node i, then its children inside its padding.
@@ -120,15 +161,13 @@ fn void place(Node[] nodes, uint i, Rect rect, Rect[] out) @private {
 	};
 	float inner_main = s.direction == ROW ? inner.w : inner.h;
 	float inner_cross = s.direction == ROW ? inner.h : inner.w;
-
-	float used = s.gap * (float)(children.len - 1);
+	float used = gaps(s, children);
 	float grow_sum = 0;
 	foreach (c : children) {
-		used += main_of(s.direction, out[c]);
+		used += main_of(s.direction, out[c]) + main_margin(s.direction, &nodes[c].style);
 		grow_sum += nodes[c].style.grow;
 	}
 	float free = inner_main - used;
-
 	float offset = 0;
 	float between = s.gap;
 	if (grow_sum <= 0 && free > 0) {
@@ -140,28 +179,75 @@ fn void place(Node[] nodes, uint i, Rect rect, Rect[] out) @private {
 		}
 	}
 
+	if (grow_sum > 0 && free > 0) grow(nodes, s.direction, children, free, out);
+
 	float pos = (s.direction == ROW ? inner.x : inner.y) + offset;
 	foreach (c : children) {
 		Style* cs = &nodes[c].style;
+		Edges m = cs.margin;
 		float main = main_of(s.direction, out[c]);
-		if (grow_sum > 0 && free > 0) main += free * cs.grow / grow_sum;
 
 		float cross = cross_of(s.direction, out[c]);
+		float cross_room = inner_cross - cross_margin(s.direction, cs);
 		bool fixed_cross = (s.direction == ROW ? cs.height : cs.width) > 0;
-		if (s.align == STRETCH && !fixed_cross) cross = inner_cross;
+		if (s.align == STRETCH && !fixed_cross) {
+			cross = s.direction == ROW ? clamp_size(cross_room, cs.min_height, cs.max_height)
+				: clamp_size(cross_room, cs.min_width, cs.max_width);
+		}
 		float cross_pos;
 		switch (s.align) {
 			case STRETCH:
 			case START: cross_pos = 0;
-			case CENTER: cross_pos = (inner_cross - cross) / 2;
-			case END: cross_pos = inner_cross - cross;
+			case CENTER: cross_pos = (cross_room - cross) / 2;
+			case END: cross_pos = cross_room - cross;
 		}
 
-		Rect r = s.direction == ROW ? { pos, inner.y + cross_pos, main, cross }
-			: { inner.x + cross_pos, pos, cross, main };
+		Rect r = s.direction == ROW ? { pos + m.left, inner.y + m.top + cross_pos, main, cross }
+			: { inner.x + m.left + cross_pos, pos + m.top, cross, main };
 		place(nodes, c, r, out);
-		pos += main + between;
+		pos += main + main_margin(s.direction, cs) + between;
 	}
+}
+
+fn float main_margin(
+	Direction d,
+	Style* s
+) @private => d == ROW ? s.margin.left + s.margin.right : s.margin.top + s.margin.bottom;
+
+fn float cross_margin(
+	Direction d,
+	Style* s
+) @private => d == ROW ? s.margin.top + s.margin.bottom : s.margin.left + s.margin.right;
+
+// Share `free` among the growing children in out[c], by their grow; what a child at its max cannot take goes
+// to the others.
+fn void grow(Node[] nodes, Direction d, uint[] children, float free, Rect[] out) @private {
+	for (int round = 0; free > 0.01 && round < 4; round++) {
+		float grow_sum = 0;
+		foreach (c : children) if (can_grow(d, &nodes[c].style, out[c])) grow_sum += nodes[c].style.grow;
+		if (grow_sum <= 0) return;
+
+		float given = 0;
+		foreach (c : children) {
+			Style* cs = &nodes[c].style;
+			if (!can_grow(d, cs, out[c])) continue;
+			float main = main_of(d, out[c]);
+			float grown = d == ROW ? clamp_size(main + free * cs.grow / grow_sum, cs.min_width, cs.max_width)
+				: clamp_size(main + free * cs.grow / grow_sum, cs.min_height, cs.max_height);
+			given += grown - main;
+			if (d == ROW) {
+				out[c].w = grown;
+			} else {
+				out[c].h = grown;
+			}
+		}
+		free -= given;
+	}
+}
+
+fn bool can_grow(Direction d, Style* s, Rect r) @private {
+	float max = d == ROW ? s.max_width : s.max_height;
+	return s.grow > 0 && (max <= 0 || main_of(d, r) < max);
 }
 
 fn float main_of(Direction d, Rect r) @private => d == ROW ? r.w : r.h;

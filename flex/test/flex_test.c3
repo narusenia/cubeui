@@ -116,6 +116,67 @@ fn void scroll_nodes_grow_into_the_space_left_instead_of_taking_their_content_si
 	@expect(out[4], 0, 340, 200, 300); // children keep their size and overflow; the caller clips and scrolls
 }
 
+fn void margins_keep_space_around_a_box() {
+	Node[3] n = {
+		{ .style = { .align = START }, .children = { 1, 2 } },
+		{ .style = { .width = 20, .height = 10, .margin = { 4, 6, 0, 2 } } },
+		{ .style = { .width = 30, .height = 10 } },
+	};
+	Rect[3] out;
+
+	flex::compute(&n, 0, 200, 100, &out);
+	@expect(out[1], 2, 4, 20, 10);
+	@expect(out[2], 28, 0, 30, 10); // 2 + 20 + 6
+}
+
+fn void min_and_max_bound_content_grow_and_stretch() {
+	Node[4] n = {
+		{ .children = { 1, 2, 3 } },
+		{ .style = { .grow = 1, .max_width = 30 } },
+		{ .style = { .min_width = 25, .max_height = 20 } },
+		{ .style = { .grow = 1 } },
+	};
+	Rect[4] out;
+
+	flex::compute(&n, 0, 200, 50, &out);
+	@expect(out[1], 0, 0, 30, 50); // grows, but no wider than 30
+	@expect(out[2], 30, 0, 25, 20); // no content, but 25 wide; stretched, but no taller than 20
+	@expect(out[3], 55, 0, 145, 50);
+}
+
+fn void rows_shrink_children_that_do_not_fit_and_text_wraps_at_the_new_width() {
+	float total = 150;
+	Node[4] n = {
+		{ .style = { .align = START }, .children = { 1, 2, 3 } },
+		{ .measure = &fake::words, .data = &total },
+		{ .measure = &fake::words, .data = &total },
+		{ .style = { .width = 40, .height = 10 } },
+	};
+	Rect[4] out;
+
+	// 150 + 150 + 40 in 140: the words share the 100 px the fixed box leaves
+	flex::compute(&n, 0, 140, 100, &out);
+	@expect(out[1], 0, 0, 50, 30); // 50 px of words per line, three lines
+	@expect(out[2], 50, 0, 50, 30);
+	@expect(out[3], 100, 0, 40, 10);
+}
+
+fn void shrinking_stops_at_min_width() {
+	float total = 150;
+	Node[3] n = {
+		{ .style = { .align = START }, .children = { 1, 2 } },
+		{ .style = { .min_width = 80 }, .children = { } },
+		{ .measure = &fake::words, .data = &total },
+	};
+	n[1].style.width = 0;
+	Rect[3] out;
+
+	flex::compute(&n, 0, 100, 100, &out);
+	test::eq(out[1].w, 80); // no content, but at least 80
+	test::eq(out[2].w, 20); // takes the rest
+	test::eq(out[2].x, 80);
+}
+
 module flex_test::fake;
 import flex, std::math;
 
