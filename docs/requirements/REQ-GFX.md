@@ -101,7 +101,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/image` shows a PNG
+- [x] `examples/image` shows a PNG
 
 ### Dependencies
 
