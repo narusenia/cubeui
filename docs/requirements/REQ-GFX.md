@@ -342,7 +342,7 @@
 ### Acceptance criteria
 
 - [x] `examples/counter` shows its content under a transparent title bar with the traffic lights
-- [ ] The traffic lights can be placed at a given position
+- [x] The traffic lights can be placed at a given position
 
 ### Dependencies
 

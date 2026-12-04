@@ -53,7 +53,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Windows (REQ-GFX-014 to 016)
 
-- Placing the traffic lights does not work yet. Tried: read the buttons' frames (`standardWindowButton:`, `frame`), move them with `setFrameOrigin:` (also after the window is shown), optionally grow the title bar container; the coordinates came out right, but the buttons were no longer drawn. To be looked at again
+- The traffic lights are placed again after every draw, because AppKit lays them out again after showing and resizing the window; whether they flicker back during a live resize has not been checked
+- Placing them resizes AppKit's title bar container to 2 * y + the button height, and that area handles clicks as title bar (dragging, double-click to zoom) instead of passing them to the content
+- The placement uses private view classes (`NSTitlebarView`, `NSTitlebarContainerView`) found through `superview`; a macOS release that changes this nesting breaks it silently
+- The `NSRect` return through `objc_msgSend` assumes arm64; Intel Macs need `objc_msgSend_stret`
 - SIGINT and SIGTERM end the process without cleanup: SDL's handlers only queue a quit event, which an idle `SDL_WaitEvent` never sees
 
 ## Pointer input (REQ-INPUT-001)
