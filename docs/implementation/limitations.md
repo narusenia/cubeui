@@ -59,7 +59,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Placing them resizes AppKit's title bar container to 2 * y + the button height, and that area handles clicks as title bar (dragging, double-click to zoom) instead of passing them to the content
 - The placement uses private view classes (`NSTitlebarView`, `NSTitlebarContainerView`) found through `superview`; a macOS release that changes this nesting breaks it silently
 - The `NSRect` return through `objc_msgSend` assumes arm64; Intel Macs need `objc_msgSend_stret`
-- SIGINT and SIGTERM end the process without cleanup: SDL's handlers only queue a quit event, which an idle `SDL_WaitEvent` never sees
+- SIGINT and SIGTERM become a QUIT event through SDL's handlers; an idle app wakes every 250 ms to see it, so it ends up to that late, and a process that ignores SIGINT (started in the background by a script) keeps ignoring it
 
 ## Pointer input (REQ-INPUT-001)
 
