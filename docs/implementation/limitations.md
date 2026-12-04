@@ -87,7 +87,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Keyboard (REQ-INPUT-003)
 
-- Until focus arrives in v0.2, key events go to the `key` method of the window's root view; it passes them on to other entities with messages
+- Focus belongs to an entity, not to an element: an entity that renders several focusable elements is one Tab stop, and it tells its parts apart itself
+- There is no focus ring style; an entity draws its own with `cx.has_focus()`
 - `Key` names only the keys that type no character (arrows, function keys, editing keys); others are the character they type without Shift, so layouts decide what `'a'` is
 - Modifiers do not tell left from right
 

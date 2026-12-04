@@ -54,7 +54,7 @@
 ### Description
 
 - v0.1: key events reach entities as messages
-- v0.2: an element can hold focus and receives the key events
+- v0.2: an entity holds the focus and receives the key events (`cx.focus(handle)`, `cx.blur()`, `cx.has_focus()`). Pressing an element with `.focusable` gives the focus to the entity that rendered it; pressing elsewhere takes it away. Without a focused entity that has a `key` method, the window's root view gets the key events. The entities that gain and lose the focus render again
 
 ### Acceptance criteria
 
@@ -75,11 +75,11 @@
 
 ### Description
 
-- Tab moves focus to the next focusable element
+- Tab moves focus to the next focusable element in tree order, Shift+Tab to the previous one, wrapping around; the Tab key events then reach no entity. Without focusable elements Tab is an ordinary key
 
 ### Acceptance criteria
 
-- [ ] Tab moves focus to the next element
+- [x] Tab moves focus to the next element
 
 ### Dependencies
 
