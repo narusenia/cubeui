@@ -29,6 +29,6 @@ fn void main() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Frameless}(&app.entities, { });
+	entity::create{Frameless}(&app, { });
 	app.run(&window);
 }

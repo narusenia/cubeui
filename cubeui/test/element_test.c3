@@ -17,7 +17,7 @@ fn void macros_build_a_tree_that_lays_out() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Panel} h = entity::create(&app.entities, { });
+	entity::Handle{Panel} h = entity::create(&app, { });
 	app.frame();
 
 	Element* root = app.entities.slots[h.index].tree;
@@ -40,7 +40,7 @@ fn void dump_matches_snapshot() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Panel} h = entity::create(&app.entities, { });
+	entity::Handle{Panel} h = entity::create(&app, { });
 	app.frame();
 
 	Element* root = app.entities.slots[h.index].tree;

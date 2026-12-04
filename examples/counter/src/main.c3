@@ -70,6 +70,6 @@ fn void main() {
 		return;
 	}
 
-	entity::create{Counter}(&app.entities, { });
+	entity::create{Counter}(&app, { });
 	app.run(&window);
 }

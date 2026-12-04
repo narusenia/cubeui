@@ -18,7 +18,7 @@ macro String @dump_at(float width) {
 	defer app.free();
 	app.load_font(NOTO)!!;
 
-	entity::create{Note}(&app.entities, { });
+	entity::create{Note}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 	cubeui::layout(root, width, 200, tmem, &app.fonts);
@@ -49,7 +49,7 @@ fn void each_inked_glyph_becomes_one_atlas_quad() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::create{Note}(&app.entities, { });
+	entity::create{Note}(&app, { });
 	app.frame();
 
 	Element* root = app.root_tree();
@@ -73,7 +73,7 @@ fn void without_a_font_text_takes_no_room() {
 		App app;
 		app.init(mem);
 		defer app.free();
-		entity::create{Note}(&app.entities, { });
+		entity::create{Note}(&app, { });
 		app.frame();
 
 		Element* root = app.root_tree();

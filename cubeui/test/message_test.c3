@@ -23,17 +23,17 @@ fn void messages_update_and_rerender() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Counter} h = entity::create(&app.entities, { });
+	entity::Handle{Counter} h = entity::create(&app, { });
 	app.frame();
 
 	h.send(&app, CounterMsg.INC);
 	h.send(&app, CounterMsg.INC);
 	h.send(&app, CounterMsg.DEC);
-	test::eq(h.get(&app.entities)!!.count, 0); // nothing runs until the frame
+	test::eq(h.get(&app)!!.count, 0); // nothing runs until the frame
 
 	app.frame();
-	test::eq(h.get(&app.entities)!!.count, 1);
-	test::eq(h.get(&app.entities)!!.renders, 2);
+	test::eq(h.get(&app)!!.count, 1);
+	test::eq(h.get(&app)!!.renders, 2);
 }
 
 struct Recorder {
@@ -53,13 +53,13 @@ fn void reentrant_sends_are_queued_in_order() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Recorder} h = entity::create(&app.entities, { });
+	entity::Handle{Recorder} h = entity::create(&app, { });
 
 	h.send(&app, 1);
 	h.send(&app, 4);
 	app.frame();
 
-	Recorder* r = h.get(&app.entities)!!;
+	Recorder* r = h.get(&app)!!;
 	test::eq(r.n, 4);
 	test::eq(r.log[:4], (int[]) { 1, 4, 2, 3 });
 }
@@ -68,9 +68,9 @@ fn void messages_to_released_entities_are_dropped() {
 	@assert_leak() {
 		App app;
 		app.init(mem);
-		entity::Handle{Counter} h = entity::create(&app.entities, { });
+		entity::Handle{Counter} h = entity::create(&app, { });
 		h.send(&app, CounterMsg.INC);
-		h.release(&app.entities)!!;
+		h.release(&app)!!;
 		app.frame();
 
 		app.free();

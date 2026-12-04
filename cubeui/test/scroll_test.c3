@@ -20,9 +20,9 @@ fn void Feed.render(&self, Cx* cx) {
 
 macro Feed* @open(App* app, float scroll_y) {
 	app.init(mem);
-	entity::Handle{Feed} h = entity::create(&app.entities, { .scroll = { .y = scroll_y } });
+	entity::Handle{Feed} h = entity::create(app, { .scroll = { .y = scroll_y } });
 	app.frame();
-	return h.get(&app.entities)!!;
+	return h.get(app)!!;
 }
 
 fn void layout_moves_the_content_by_the_scroll_position() {

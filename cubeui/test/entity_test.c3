@@ -1,5 +1,5 @@
 module cubeui::entity_test @test;
-import cubeui::entity;
+import cubeui, cubeui::entity;
 
 struct Counter {
 	int count;
@@ -7,62 +7,62 @@ struct Counter {
 alias CounterHandle = entity::Handle{Counter};
 
 fn void create_get_and_update() {
-	entity::Store store;
-	store.init(mem);
-	defer store.free();
+	App app;
+	app.init(mem);
+	defer app.free();
 
-	CounterHandle h = entity::create(&store, { 3 });
-	h.get(&store)!!.count++;
+	CounterHandle h = entity::create(&app, { 3 });
+	h.get(&app)!!.count++;
 
-	test::eq(h.get(&store)!!.count, 4);
+	test::eq(h.get(&app)!!.count, 4);
 }
 
 fn void released_handle_is_stale() {
-	entity::Store store;
-	store.init(mem);
-	defer store.free();
+	App app;
+	app.init(mem);
+	defer app.free();
 
-	CounterHandle h = entity::create(&store, { 1 });
-	h.release(&store)!!;
+	CounterHandle h = entity::create(&app, { 1 });
+	h.release(&app)!!;
 
-	test::eq(@catch(h.get(&store)), entity::STALE_HANDLE);
-	test::eq(@catch(h.release(&store)), entity::STALE_HANDLE);
+	test::eq(@catch(h.get(&app)), entity::STALE_HANDLE);
+	test::eq(@catch(h.release(&app)), entity::STALE_HANDLE);
 }
 
 fn void reused_slot_keeps_old_handle_stale() {
-	entity::Store store;
-	store.init(mem);
-	defer store.free();
+	App app;
+	app.init(mem);
+	defer app.free();
 
-	CounterHandle old = entity::create(&store, { 1 });
-	old.release(&store)!!;
-	CounterHandle fresh = entity::create(&store, { 2 });
+	CounterHandle old = entity::create(&app, { 1 });
+	old.release(&app)!!;
+	CounterHandle fresh = entity::create(&app, { 2 });
 
 	test::eq(fresh.index, old.index);
-	test::eq(@catch(old.get(&store)), entity::STALE_HANDLE);
-	test::eq(fresh.get(&store)!!.count, 2);
+	test::eq(@catch(old.get(&app)), entity::STALE_HANDLE);
+	test::eq(fresh.get(&app)!!.count, 2);
 }
 
 fn void zero_handle_is_stale() {
-	entity::Store store;
-	store.init(mem);
-	defer store.free();
+	App app;
+	app.init(mem);
+	defer app.free();
 
-	entity::create{Counter}(&store, { 1 });
+	entity::create{Counter}(&app, { 1 });
 	CounterHandle zero;
 
-	test::eq(@catch(zero.get(&store)), entity::STALE_HANDLE);
+	test::eq(@catch(zero.get(&app)), entity::STALE_HANDLE);
 }
 
 fn void pointer_survives_later_creates() {
-	entity::Store store;
-	store.init(mem);
-	defer store.free();
+	App app;
+	app.init(mem);
+	defer app.free();
 
-	CounterHandle h = entity::create(&store, { 7 });
-	Counter* p = h.get(&store)!!;
-	for (int i = 0; i < 100; i++) entity::create{Counter}(&store, { i });
+	CounterHandle h = entity::create(&app, { 7 });
+	Counter* p = h.get(&app)!!;
+	for (int i = 0; i < 100; i++) entity::create{Counter}(&app, { i });
 
 	test::eq(p.count, 7);
-	test::eq((sz)p, (sz)h.get(&store)!!);
+	test::eq((sz)p, (sz)h.get(&app)!!);
 }

@@ -41,7 +41,7 @@ fn void rounded_bordered_and_shadowed_boxes_match_reference() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Boxes}(&app.entities, { });
+	entity::create{Boxes}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -77,7 +77,7 @@ fn void text_matches_reference_at_two_widths() {
 		defer app.free();
 		app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
 
-		entity::create{Paragraphs}(&app.entities, { });
+		entity::create{Paragraphs}(&app, { });
 		app.frame();
 		Element* root = app.root_tree();
 

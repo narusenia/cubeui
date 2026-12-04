@@ -39,6 +39,6 @@ fn void main() {
 		return;
 	}
 
-	entity::create{Article}(&app.entities, { });
+	entity::create{Article}(&app, { });
 	app.run(&window);
 }

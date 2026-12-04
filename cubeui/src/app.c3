@@ -157,5 +157,14 @@ fn Element* App.root_tree(&self) {
 	return index < 0 ? null : self.entities.slots[index].tree;
 }
 
+<* The App of `ctx`, which is the App or a Cx; lets functions take either. *>
+macro App* app_of(ctx) {
+	$if $defined(ctx.app):
+		return ctx.app;
+	$else
+		return ctx;
+	$endif
+}
+
 <* Render the entity of this context again on the next frame. *>
 fn void Cx.notify(&self) => self.app.entities.slots[self.entity].dirty = true;

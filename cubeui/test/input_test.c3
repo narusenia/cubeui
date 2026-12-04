@@ -35,7 +35,7 @@ macro void click(App* app, float x, float y) {
 
 macro void setup(App* app, entity::Handle{Clicks}* h) {
 	app.init(mem);
-	*h = entity::create(&app.entities, { });
+	*h = entity::create(app, { });
 	app.frame();
 
 	@pool() {
@@ -54,7 +54,7 @@ fn void only_the_topmost_element_gets_the_click() {
 	click(&app, 70, 20);
 	app.deliver_messages();
 
-	Clicks* c = h.get(&app.entities)!!;
+	Clicks* c = h.get(&app)!!;
 	test::eq(c.count[Target.INNER.ordinal], 1);
 	test::eq(c.count[Target.OUTER.ordinal], 1);
 	test::eq(c.count[Target.OTHER.ordinal], 1);
@@ -70,7 +70,7 @@ fn void release_on_another_element_is_not_a_click() {
 	app.pointer({ .kind = POINTER_UP, .x = 70, .y = 20 });
 	app.deliver_messages();
 
-	Clicks* c = h.get(&app.entities)!!;
+	Clicks* c = h.get(&app)!!;
 	test::eq(c.count[Target.OUTER.ordinal] + c.count[Target.OTHER.ordinal], 0);
 }
 
@@ -104,7 +104,7 @@ fn void drag_areas_cover_their_children() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Bar}(&app.entities, { });
+	entity::create{Bar}(&app, { });
 	app.frame();
 	@pool() {
 		cubeui::layout(app.root_tree(), 100, 80, tmem);
@@ -136,13 +136,13 @@ fn void key_presses_reach_the_root_view_as_messages() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Editor} h = entity::create(&app.entities, { });
+	entity::Handle{Editor} h = entity::create(&app, { });
 	app.frame();
 
 	test::@check(app.key({ .kind = KEY_DOWN, .key = 'a' }));
 	test::@check(app.key({ .kind = KEY_UP, .key = 'a' }));
 	test::@check(app.key({ .kind = KEY_DOWN, .key = 'b' }));
-	Editor* editor = h.get(&app.entities)!!;
+	Editor* editor = h.get(&app)!!;
 	test::eq(editor.n, 0); // nothing runs until the frame
 
 	test::@check(app.needs_frame());
@@ -157,7 +157,7 @@ fn void key_presses_without_a_key_method_are_dropped() {
 	defer app.free();
 	test::@check(!app.key({ .kind = KEY_DOWN, .key = 'a' })); // no root view yet
 
-	entity::create{Plain}(&app.entities, { });
+	entity::create{Plain}(&app, { });
 	app.frame();
 	test::@check(!app.key({ .kind = KEY_DOWN, .key = 'a' }));
 	test::@check(!app.needs_frame());

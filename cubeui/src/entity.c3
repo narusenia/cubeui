@@ -98,10 +98,22 @@ struct Handle {
 }
 
 <*
- Copy `value` into the store as a new entity, which renders on the next frame when `Type` has a render method.
- A `key(&self, Cx* cx, KeyEvent event)` method receives key events while the entity is the window's root view.
+ Copy `value` into the App's store as a new entity, which renders on the next frame when `Type` has a render
+ method. A `key(&self, Cx* cx, KeyEvent event)` method receives key events while the entity is the window's root
+ view. `ctx` is the App or a Cx.
 *>
-fn Handle create(Store* store, Type value) {
+macro Handle create(ctx, Type value) => add(&cubeui::app_of(ctx).entities, value);
+
+<* The entity, or STALE_HANDLE. The pointer stays valid until the entity is released. `ctx` is the App or a Cx. *>
+macro Type*? Handle.get(self, ctx) => get_in(self, &cubeui::app_of(ctx).entities);
+
+<* Free the entity; STALE_HANDLE when it is already gone. `ctx` is the App or a Cx. *>
+macro void? Handle.release(self, ctx) => release_in(self, &cubeui::app_of(ctx).entities);
+
+<* Render the entity again on the next frame; STALE_HANDLE when it is gone. `ctx` is the App or a Cx. *>
+macro void? Handle.notify(self, ctx) => notify_in(self, &cubeui::app_of(ctx).entities);
+
+fn Handle add(Store* store, Type value) @private {
 	Type* copy = alloc::new(store.allocator, Type, value);
 	RenderFn render = null;
 	$if $defined(Type.render):
@@ -116,18 +128,17 @@ fn Handle create(Store* store, Type value) {
 	return { index, store.slots[index].generation };
 }
 
-<* The entity, or STALE_HANDLE. The pointer stays valid until the entity is released. *>
-fn Type*? Handle.get(self, Store* store) => (Type*)store.slot(self.index, self.generation, Type::typeid)!.value.ptr;
-
-<* Free the entity; STALE_HANDLE when it is already gone. *>
-fn void? Handle.release(self, Store* store) {
-	store.slot(self.index, self.generation, Type::typeid)!;
-	store.remove(self.index);
+fn Type*? get_in(Handle handle, Store* store) @private {
+	return (Type*)store.slot(handle.index, handle.generation, Type::typeid)!.value.ptr;
 }
 
-<* Render the entity again on the next frame; STALE_HANDLE when it is gone. *>
-fn void? Handle.notify(self, Store* store) {
-	Slot* slot = store.slot(self.index, self.generation, Type::typeid)!;
+fn void? release_in(Handle handle, Store* store) @private {
+	store.slot(handle.index, handle.generation, Type::typeid)!;
+	store.remove(handle.index);
+}
+
+fn void? notify_in(Handle handle, Store* store) @private {
+	Slot* slot = store.slot(handle.index, handle.generation, Type::typeid)!;
 	slot.dirty = true;
 }
 
@@ -139,11 +150,7 @@ fn Handle current(Cx* cx) => { cx.entity, cx.app.entities.slots[cx.entity].gener
 
 <* Queue `msg` for this entity's update. `ctx` is the App or a Cx. *>
 macro void Handle.send(self, ctx, msg) {
-	$if $defined(ctx.app):
-		App* app = ctx.app;
-	$else
-		App* app = ctx;
-	$endif
+	App* app = cubeui::app_of(ctx);
 	app.messages.push(self.envelope(&app.message_arena, msg));
 }
 

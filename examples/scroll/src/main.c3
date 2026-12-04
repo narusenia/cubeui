@@ -41,6 +41,6 @@ fn void main() {
 		return;
 	}
 
-	entity::create{List}(&app.entities, { });
+	entity::create{List}(&app, { });
 	app.run(&window);
 }

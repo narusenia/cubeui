@@ -42,6 +42,6 @@ fn void main() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Hello}(&app.entities, { });
+	entity::create{Hello}(&app, { });
 	app.run(&window);
 }
