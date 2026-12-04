@@ -13,6 +13,11 @@ struct Color {
 	char r, g, b, a;
 }
 
+<* Whether both colors have the same channels. *>
+fn bool Color.equals(self, Color other) @operator(==) {
+	return self.r == other.r && self.g == other.g && self.b == other.b && self.a == other.a;
+}
+
 <* The opaque color written as 0xRRGGBB in `hex`. *>
 fn Color rgb(uint hex) => { (char)(hex >> 16), (char)(hex >> 8), (char)hex, 255 };
 
