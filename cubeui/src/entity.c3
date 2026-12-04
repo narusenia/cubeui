@@ -2,10 +2,15 @@
 module cubeui::entity;
 import std::collections::list, std::core::mem::allocators, cubeui;
 
+// c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
+<* The handle's entity was released, or the handle never pointed at a live entity of its type. *>
 excuse STALE_HANDLE;
+// c3fmt on
 
+<* Renders the entity at `entity` into `cx`. *>
 alias RenderFn = fn void(void* entity, Cx* cx);
 
+<* One entity in the store, live or free. *>
 struct Slot {
 	any value; // heap copy; its address never moves
 	uint generation; // 0 is never live, so a zero Handle is always stale
@@ -16,12 +21,14 @@ struct Slot {
 	Element* tree; // root of that tree, in `arena`
 }
 
+<* Every entity of an App, indexed by slot; released slots are reused. *>
 struct Store {
 	Allocator allocator;
 	List{Slot} slots;
 	List{uint} free_slots;
 }
 
+<* Set up an empty store whose entities live in `allocator`. *>
 fn Store* Store.init(&self, Allocator allocator) {
 	self.allocator = allocator;
 	self.slots.init(allocator);
@@ -29,14 +36,20 @@ fn Store* Store.init(&self, Allocator allocator) {
 	return self;
 }
 
+<* Free every live entity, its element arena and the store's lists. *>
 fn void Store.free(&self) {
 	foreach (&slot : self.slots) if (slot.live) self.drop(slot);
 	self.slots.free();
 	self.free_slots.free();
 }
 
+<*
+ Add `value` as a dirty live entity in a free slot or a new one, and return the slot index.
+ The store takes ownership of `value`, which must be allocated with the store's allocator.
+*>
 fn uint Store.insert(&self, any value, RenderFn render) {
 	Slot fresh = { .value = value, .generation = 1, .live = true, .dirty = true, .render = render };
+
 	if (try index = self.free_slots.pop()) {
 		fresh.generation = self.slots[index].generation;
 		self.slots[index] = fresh;
@@ -46,6 +59,7 @@ fn uint Store.insert(&self, any value, RenderFn render) {
 	return (uint)self.slots.len() - 1;
 }
 
+<* The live slot at `index` when its generation and type match; STALE_HANDLE otherwise. *>
 fn Slot*? Store.slot(&self, uint index, uint generation, typeid type) {
 	if (index >= self.slots.len()) return STALE_HANDLE~;
 	Slot* slot = &self.slots[index];
@@ -53,6 +67,7 @@ fn Slot*? Store.slot(&self, uint index, uint generation, typeid type) {
 	return slot;
 }
 
+<* Free the entity at `index` and its element arena, and mark the slot free for reuse. *>
 fn void Store.remove(&self, uint index) {
 	Slot* slot = &self.slots[index];
 	self.drop(slot);
@@ -61,6 +76,7 @@ fn void Store.remove(&self, uint index) {
 	self.free_slots.push(index);
 }
 
+<* Free the entity value of `slot` and its element arena; the slot stays live. *>
 fn void Store.drop(&self, Slot* slot) {
 	alloc::free(self.allocator, slot.value.ptr);
 	if (slot.arena) {
@@ -74,33 +90,40 @@ fn void Store.drop(&self, Slot* slot) {
 module cubeui::entity <Type>;
 import cubeui, cubeui::message;
 
+<* A generational reference to an entity of type `Type`; it goes stale when the entity is released. *>
 struct Handle {
 	uint index;
 	uint generation;
 }
 
+<* Copy `value` into the store as a new entity, which renders on the next frame when `Type` has a render method. *>
 fn Handle create(Store* store, Type value) {
 	Type* copy = alloc::new(store.allocator, Type, value);
 	RenderFn render = null;
 	$if $defined(Type.render):
 		render = &render_of;
 	$endif
+
 	uint index = store.insert(copy, render);
 	return { index, store.slots[index].generation };
 }
 
+<* The entity, or STALE_HANDLE. The pointer stays valid until the entity is released. *>
 fn Type*? Handle.get(self, Store* store) => (Type*)store.slot(self.index, self.generation, Type::typeid)!.value.ptr;
 
+<* Free the entity; STALE_HANDLE when it is already gone. *>
 fn void? Handle.release(self, Store* store) {
 	store.slot(self.index, self.generation, Type::typeid)!;
 	store.remove(self.index);
 }
 
+<* Render the entity again on the next frame; STALE_HANDLE when it is gone. *>
 fn void? Handle.notify(self, Store* store) {
 	Slot* slot = store.slot(self.index, self.generation, Type::typeid)!;
 	slot.dirty = true;
 }
 
+<* Calls `Type.render`; the RenderFn stored for entities of `Type`. *>
 fn void render_of(void* entity, Cx* cx) @if($defined(Type.render)) => ((Type*)entity).render(cx);
 
 <* The handle of the entity being updated or rendered. *>

@@ -2,7 +2,10 @@
 module cubeui;
 import text, flex, std::math, std::collections::list;
 
+<* Font size of text whose style sets none, in logical pixels. *>
 const float DEFAULT_FONT_SIZE = 16;
+
+<* Color of text whose style sets none. *>
 const Color DEFAULT_TEXT_COLOR = { 0x1f, 0x23, 0x28, 255 };
 
 <* The font text is set in, and the atlas its glyphs are drawn from. *>
@@ -20,6 +23,7 @@ fn void? App.load_font(&self, String path) {
 	self.fonts.loaded = true;
 }
 
+<* Free the loaded font and its atlas; does nothing when no font is loaded. *>
 fn void App.free_font(&self) {
 	if (!self.fonts.loaded) return;
 	self.fonts.font.free(self.allocator);
@@ -27,9 +31,13 @@ fn void App.free_font(&self) {
 	self.fonts.loaded = false;
 }
 
+<* The font size of text in this style, in logical pixels. *>
 fn float Style.text_size(&self) => self.font_size > 0 ? self.font_size : DEFAULT_FONT_SIZE;
+
+<* The color of text in this style. *>
 fn Color Style.text_color(&self) => self.color.a ? self.color : DEFAULT_TEXT_COLOR;
 
+<* Distance between the baselines of two lines of `font` at `size`, in the unit of `size`. *>
 fn float line_height(
 	text::Font* font,
 	float size
@@ -42,15 +50,16 @@ struct TextLeaf @private {
 }
 
 fn flex::Size measure_text(void* data, float max_width) @private {
-	TextLeaf* t = data;
+	TextLeaf* leaf = data;
 	float width = 0;
 	sz count;
+
 	@pool() {
-		text::Line[] lines = t.font.wrap(t.text, t.size, max_width, tmem);
-		foreach (l : lines) width = math::max(width, l.width);
+		text::Line[] lines = leaf.font.wrap(leaf.text, leaf.size, max_width, tmem);
+		foreach (line : lines) width = math::max(width, line.width);
 		count = lines.len;
 	};
-	return { math::ceil(width), count * line_height(t.font, t.size) };
+	return { math::ceil(width), count * line_height(leaf.font, leaf.size) };
 }
 
 <*
@@ -61,30 +70,36 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale) @priva
 	text::Font* font = &fonts.font;
 	float size = e.style.text_size();
 	float[4] color = to_float(e.style.text_color());
-	text::Metrics m = font.metrics(size);
-	float lh = m.ascender - m.descender + m.line_gap;
+	text::Metrics metrics = font.metrics(size);
+	float line_spacing = metrics.ascender - metrics.descender + metrics.line_gap;
 	float atlas_w = fonts.atlas.width;
 	float atlas_h = fonts.atlas.height;
+
 	@pool() {
-		foreach (i, l : font.wrap(e.text, size, e.rect.w, tmem)) {
-			float baseline = math::round((e.rect.y + m.ascender + i * lh) * scale);
+		foreach (i, line : font.wrap(e.text, size, e.rect.w, tmem)) {
+			float baseline = math::round((e.rect.y + metrics.ascender + i * line_spacing) * scale);
 			float pen = e.rect.x * scale;
-			foreach (g : font.shape(e.text[l.start:l.end - l.start], size, tmem)) {
-				text::AtlasGlyph? a = fonts.atlas.get(font, g.id, size * scale);
-				if (catch a) break; // shortcut: a full atlas drops the rest of the line, until the atlas grows
-				if (a.width) {
-					float x = math::round(pen + g.x_offset * scale) + a.left;
-					float y = math::round(baseline - g.y_offset * scale) - a.top;
+			foreach (shaped : font.shape(e.text[line.start:line.end - line.start], size, tmem)) {
+				text::AtlasGlyph? glyph = fonts.atlas.get(font, shaped.id, size * scale);
+				if (catch glyph) break; // shortcut: a full atlas drops the rest of the line, until the atlas grows
+				if (glyph.width) {
+					float x = math::round(pen + shaped.x_offset * scale) + glyph.left;
+					float y = math::round(baseline - shaped.y_offset * scale) - glyph.top;
 					out.push(
 						{
-							.bounds = { x / scale, y / scale, a.width / scale, a.height / scale },
+							.bounds = { x / scale, y / scale, glyph.width / scale, glyph.height / scale },
 							.background = color,
 							.params = { 0, 0, 0, 1 },
-							.uv = { a.x / atlas_w, a.y / atlas_h, a.width / atlas_w, a.height / atlas_h },
+							.uv = {
+								glyph.x / atlas_w,
+								glyph.y / atlas_h,
+								glyph.width / atlas_w,
+								glyph.height / atlas_h
+							},
 						}
 					);
 				}
-				pen += g.advance * scale;
+				pen += shaped.advance * scale;
 			}
 		}
 	};

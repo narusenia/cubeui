@@ -1,9 +1,13 @@
 module cubeui;
 import cubeui::entity, cubeui::message, std::core::mem::allocators, std::collections::list;
 
+<* Page size of each entity's element arena, in bytes. *>
 const sz ELEMENT_ARENA_PAGE = 4096;
+
+<* Page size of the arena that holds queued messages, in bytes. *>
 const sz MESSAGE_ARENA_PAGE = 4096;
 
+<* The application: its entities, the message queue, pointer state, fonts and the backend it runs on. *>
 struct App {
 	Allocator allocator;
 	entity::Store entities;
@@ -16,7 +20,7 @@ struct App {
 	Backend backend; // set by run
 }
 
-// The one context type: what render and update get.
+<* The one context type: what render and update get. *>
 struct Cx {
 	App* app;
 	uint entity; // slot index of the entity being rendered or updated
@@ -25,6 +29,7 @@ struct Cx {
 	Element* parent; // element that new elements go into
 }
 
+<* Set up an empty App whose entities, messages and fonts use `allocator`; free it with `free`. *>
 fn App* App.init(&self, Allocator allocator) {
 	self.allocator = allocator;
 	self.entities.init(allocator);
@@ -33,6 +38,7 @@ fn App* App.init(&self, Allocator allocator) {
 	return self;
 }
 
+<* Free the entities, the message queue and the loaded font. *>
 fn void App.free(&self) {
 	self.entities.free();
 	self.messages.free();
@@ -49,6 +55,7 @@ fn void App.deliver_messages(&self) {
 		Cx cx = { .app = self, .entity = e.index };
 		e.deliver(slot.value.ptr, &cx, e.msg);
 	}
+
 	self.messages.clear();
 	self.message_arena.reset();
 }
@@ -56,6 +63,7 @@ fn void App.deliver_messages(&self) {
 <* Render every dirty entity that has a render method; the others keep their last element tree. *>
 fn void App.frame(&self) {
 	self.deliver_messages();
+
 	entity::Store* store = &self.entities;
 	foreach (i, &slot : store.slots) {
 		if (!slot.live || !slot.dirty || !slot.render) continue;
@@ -74,6 +82,7 @@ fn void App.frame(&self) {
 	}
 }
 
+<* Whether messages are queued or a live entity with a render method is dirty. *>
 fn bool App.needs_frame(&self) {
 	if (self.messages.len()) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty && slot.render) return true;
@@ -85,6 +94,7 @@ fn void App.run(&self, Backend backend) {
 	self.backend = backend;
 	backend.set_window_area(&app_window_area, self);
 	backend.set_redraw(&app_redraw, self);
+
 	bool redraw = true;
 	while (true) {
 		Event event;
@@ -101,6 +111,7 @@ fn void App.run(&self, Backend backend) {
 			}
 			wait = false;
 		}
+
 		if (!redraw && !self.needs_frame()) continue;
 		self.draw(backend);
 		redraw = false;
@@ -110,6 +121,7 @@ fn void App.run(&self, Backend backend) {
 <* Render what changed, lay out at the backend's current size and draw. *>
 fn void App.draw(&self, Backend backend) {
 	self.frame();
+
 	@pool() {
 		List{Quad} quads;
 		quads.tinit();
@@ -129,10 +141,12 @@ fn void app_redraw(void* data) @private {
 	app.draw(app.backend);
 }
 
-// shortcut: the first entity with an element tree is the window's root view, until the App names one
+<* The element tree of the window's root view, or null when no entity has one. *>
 fn Element* App.root_tree(&self) {
+	// shortcut: the first entity with an element tree is the window's root view, until the App names one
 	foreach (&slot : self.entities.slots) if (slot.live && slot.tree) return slot.tree;
 	return null;
 }
 
+<* Render the entity of this context again on the next frame. *>
 fn void Cx.notify(&self) => self.app.entities.slots[self.entity].dirty = true;

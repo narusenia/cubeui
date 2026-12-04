@@ -1,6 +1,7 @@
 module cubeui;
 import flex, cubeui::message;
 
+<* One node of a view's element tree: its style, laid-out rect, links to its relatives and its source line. *>
 struct Element {
 	Style style;
 	flex::Rect rect; // set by layout
@@ -33,12 +34,14 @@ macro void Cx.text(&self, String s, Style style = { }) {
 	self.close();
 }
 
+<* Start a new element as the last child of the current one and make it the current one; `close` ends it. *>
 fn void Cx.open(&self, Style style, String file, int line) {
 	Element* e = alloc::new(
 		self.elements,
 		Element,
 		{ .style = style, .parent = self.parent, .file = file, .line = line }
 	);
+
 	if (!self.parent) {
 		self.root = e;
 	} else {
@@ -52,7 +55,11 @@ fn void Cx.open(&self, Style style, String file, int line) {
 	self.parent = e;
 }
 
-<* @require self.parent != null : "close without open" *>
+<*
+ End the current element; its parent becomes the current one again.
+
+ @require self.parent != null : "close without open"
+*>
 fn void Cx.close(&self) => self.parent = self.parent.parent;
 
 <*
@@ -65,6 +72,7 @@ fn void layout(Element* root, float width, float height, Allocator scratch, Font
 	flex::Node[] nodes = alloc::new_array(scratch, flex::Node, count);
 	flex::Rect[] rects = alloc::new_array(scratch, flex::Rect, count);
 	Element*[] order = alloc::new_array(scratch, Element*, count);
+
 	uint next = 0;
 	to_nodes(root, nodes, order, &next, scratch, fonts);
 	flex::compute(nodes, 0, width, height, rects);
@@ -87,6 +95,7 @@ fn uint to_nodes(
 ) @private {
 	uint index = (*next)++;
 	order[index] = e;
+
 	uint children = 0;
 	for (Element* c = e.first_child; c; c = c.next) children++;
 	uint[] child_indexes = alloc::new_array(scratch, uint, children);
@@ -99,6 +108,7 @@ fn uint to_nodes(
 		scratch,
 		fonts
 	);
+
 	nodes[index] = { .style = e.style.layout(), .children = child_indexes };
 	if (e.text.len && fonts && fonts.loaded) {
 		nodes[index].measure = &measure_text;

@@ -2,8 +2,10 @@
 module cubeui::message;
 import cubeui;
 
+<* Hands `msg` to the update method of the entity at `entity`. *>
 alias DeliverFn = fn void(void* entity, Cx* cx, void* msg);
 
+<* A queued message and the entity it goes to. *>
 struct Envelope {
 	uint index;
 	uint generation;
@@ -15,4 +17,5 @@ struct Envelope {
 module cubeui::message <Type, Msg>;
 import cubeui;
 
+<* The DeliverFn for messages of type `Msg` to entities of type `Type`. *>
 fn void deliver(void* entity, Cx* cx, void* msg) => ((Type*)entity).update(cx, *(Msg*)msg);

@@ -17,6 +17,7 @@ macro String @dump_at(float width) {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
+
 	entity::create{Note}(&app.entities, { });
 	app.frame();
 	Element* root = app.root_tree();
@@ -29,10 +30,12 @@ fn void narrower_boxes_wrap_into_more_lines() {
 		// a 16 px line of Noto Sans JP is 23.168 px high; the box offers width - 8
 		String wide = @dump_at(200);
 		String narrow = @dump_at(16 * 4 + 8);
+
 		String expected_wide = "div 0,0 200x200 column align=START p=4  @text_test.c3:10\n"
 			"  text 4,4 143x23.168 \"日本語の文章です。\"  @text_test.c3:11\n";
 		String expected_narrow = "div 0,0 72x200 column align=START p=4  @text_test.c3:10\n"
 			"  text 4,4 64x69.504 \"日本語の文章です。\"  @text_test.c3:11\n";
+
 		if (wide != expected_wide) io::printn(wide);
 		if (narrow != expected_narrow) io::printn(narrow);
 		test::eq(wide, expected_wide);
@@ -48,12 +51,14 @@ fn void each_inked_glyph_becomes_one_atlas_quad() {
 	app.load_font(NOTO)!!;
 	entity::create{Note}(&app.entities, { });
 	app.frame();
+
 	Element* root = app.root_tree();
 	@pool() {
 		cubeui::layout(root, 200, 200, tmem, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+
 		test::@check(quads.len() == 9, "%d quads", quads.len());
 		foreach (q : quads) {
 			test::@check(q.params[3] == 1 && q.uv[2] > 0);
@@ -70,8 +75,10 @@ fn void without_a_font_text_takes_no_room() {
 		defer app.free();
 		entity::create{Note}(&app.entities, { });
 		app.frame();
+
 		Element* root = app.root_tree();
 		cubeui::layout(root, 200, 200, tmem);
+
 		test::@check(root.first_child.rect.h == 0);
 	};
 }

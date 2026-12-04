@@ -15,10 +15,12 @@ fn void shadows_come_before_their_element() {
 		.rect = { 0, 0, 100, 100 },
 		.first_child = &child
 	};
+
 	@pool() {
 		List{Quad} quads;
 		quads.tinit();
 		cubeui::draw_list(&root, &quads);
+
 		test::eq(quads.len(), 3);
 		test::eq(quads[0].params[1], 2); // root border width
 		test::eq(quads[0].border_color[0], 1); // red

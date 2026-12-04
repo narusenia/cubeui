@@ -17,6 +17,7 @@ fn void dump_element(DString* out, Element* e, int depth) @private {
 	} else {
 		out.appendf("div %g,%g %gx%g", e.rect.x, e.rect.y, e.rect.w, e.rect.h);
 	}
+
 	Style* s = &e.style;
 	if (s.flex == COLUMN) out.append(" column");
 	if (s.align != STRETCH) out.appendf(" align=%s", s.align);
@@ -45,6 +46,7 @@ fn void dump_element(DString* out, Element* e, int depth) @private {
 	if (s.color.a) out.appendf(" color=%s", hex(s.color));
 	if (s.font_size) out.appendf(" font_size=%g", s.font_size);
 	out.appendf("  @%s:%d\n", e.file, e.line);
+
 	for (Element* c = e.first_child; c; c = c.next) dump_element(out, c, depth + 1);
 }
 

@@ -1,6 +1,7 @@
 module cubeui;
 import text;
 
+<* What an Event reports. *>
 enum EventKind {
 	NONE,
 	QUIT,
@@ -14,7 +15,7 @@ enum EventKind {
 	KEY_UP
 }
 
-// Platform events in cubeui's own types; backends translate theirs into these.
+<* Platform events in cubeui's own types; backends translate theirs into these. *>
 struct Event {
 	EventKind kind;
 	float x, y; // pointer position or scroll amount, in logical pixels
@@ -22,13 +23,14 @@ struct Event {
 	uint key; // key code
 }
 
+<* How the window's title bar looks. *>
 enum Titlebar {
 	STANDARD, // the system's title bar
 	TRANSPARENT, // macOS: content extends under a transparent title bar; the traffic lights stay
 	NONE, // no frame at all; use `.drag` elements to move the window
 }
 
-// How to open a window, as a struct literal: `{ .title = "app", .width = 640, .titlebar = TRANSPARENT }`.
+<* How to open a window, as a struct literal: `{ .title = "app", .width = 640, .titlebar = TRANSPARENT }`. *>
 struct WindowOptions {
 	String title;
 	int width, height; // logical pixels; 0 = 800 x 600
@@ -37,10 +39,12 @@ struct WindowOptions {
 	bool transparent; // what the app leaves transparent shows the desktop
 	bool always_on_top;
 	Titlebar titlebar;
-	float[<2>] traffic_lights; // macOS with a TRANSPARENT title bar: top-left of the close button from the window's top-left; 0 = where AppKit puts them
+	// macOS with a TRANSPARENT title bar: top-left of the close button from the window's top-left;
+	// 0 = where AppKit puts them
+	float[<2>] traffic_lights;
 }
 
-// What a point of the window does for the window manager; the resize values follow SDL's order.
+<* What a point of the window does for the window manager; the resize values follow SDL's order. *>
 enum WindowArea {
 	NORMAL,
 	DRAG,
@@ -54,15 +58,19 @@ enum WindowArea {
 	RESIZE_LEFT,
 }
 
+<* Answers what the window point (x, y), in logical pixels, does. *>
 alias WindowAreaFn = fn WindowArea(void* data, float x, float y);
+<* Renders and draws a frame at once. *>
 alias RedrawFn = fn void(void* data);
 
-// What the App needs from a platform layer and renderer. Backends live outside cubeui.
+<* What the App needs from a platform layer and renderer. Backends live outside cubeui. *>
 interface Backend {
 	<* Take the next event; with `wait`, block until one arrives. False when there is none. *>
 	fn bool next_event(Event* event, bool wait);
-	fn float[<2>] size(); // logical size of the window
-	fn float scale(); // physical pixels per logical pixel
+	<* The size of the window in logical pixels. *>
+	fn float[<2>] size();
+	<* Physical pixels per logical pixel. *>
+	fn float scale();
 	<* Draw `quads`; glyph quads sample `glyphs`, which is uploaded again when dirty. *>
 	fn void draw(Color clear, Quad[] quads, text::Atlas* glyphs);
 	<* Ask `area` what the point under the pointer does, such as dragging the window. *>

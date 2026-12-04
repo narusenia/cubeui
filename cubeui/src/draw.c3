@@ -1,7 +1,7 @@
 module cubeui;
 import std::collections::list, flex;
 
-// One instance for the backend's quad shader; the layout matches its vertex attributes.
+<* One instance for the backend's quad shader; the layout matches its vertex attributes. *>
 struct Quad {
 	float[4] bounds; // x, y, width, height in logical pixels
 	float[4] background; // straight alpha, 0..1
@@ -21,12 +21,13 @@ fn void draw_list(Element* root, List{Quad}* out, Element* hovered = null, Fonts
 		if (style.hover.bg.a) style.bg = style.hover.bg;
 		if (style.hover.border_color.a) style.border_color = style.hover.border_color;
 	}
+
 	Style* s = &style;
-	flex::Rect r = root.rect;
+	flex::Rect rect = root.rect;
 	if (s.shadow.color.a) {
 		out.push(
 			{
-				.bounds = { r.x + s.shadow.x, r.y + s.shadow.y, r.w, r.h },
+				.bounds = { rect.x + s.shadow.x, rect.y + s.shadow.y, rect.w, rect.h },
 				.background = to_float(s.shadow.color),
 				.params = { s.rounded, 0, s.shadow.blur > 0 ? s.shadow.blur : 0.5f, 0 },
 			}
@@ -35,15 +36,17 @@ fn void draw_list(Element* root, List{Quad}* out, Element* hovered = null, Fonts
 	if (s.bg.a || (s.border && s.border_color.a)) {
 		out.push(
 			{
-				.bounds = { r.x, r.y, r.w, r.h },
+				.bounds = { rect.x, rect.y, rect.w, rect.h },
 				.background = to_float(s.bg),
 				.border_color = to_float(s.border_color),
 				.params = { s.rounded, s.border, 0, 0 },
 			}
 		);
 	}
+
 	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale);
 	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered, fonts, scale);
 }
 
+<* `c` as straight-alpha floats in 0..1, the form quads take. *>
 fn float[4] to_float(Color c) => { c.r / 255f, c.g / 255f, c.b / 255f, c.a / 255f };

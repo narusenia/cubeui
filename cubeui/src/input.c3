@@ -6,19 +6,18 @@ fn Element* hit_test(Element* e, float x, float y) {
 	if (!e.rect.contains(x, y)) return null;
 	Element* hit = null;
 	for (Element* c = e.first_child; c; c = c.next) {
-		Element* h = hit_test(c, x, y);
-		if (h) hit = h; // later siblings are drawn on top
+		Element* child_hit = hit_test(c, x, y);
+		if (child_hit) hit = child_hit; // later siblings are drawn on top
 	}
 	return hit ? hit : e;
 }
 
-fn bool flex::Rect.contains(
-	&self,
-	float x,
-	float y
-) => x >= self.x && y >= self.y && x < self.x + self.w && y < self.y + self.h;
+<* Whether (x, y) is inside the rect; the right and bottom edges are outside. *>
+fn bool flex::Rect.contains(&self, float x, float y) {
+	return x >= self.x && y >= self.y && x < self.x + self.w && y < self.y + self.h;
+}
 
-<* Whether `e` is `other` or one of its ancestors. *>
+<* Whether this element is `other` or one of its ancestors. *>
 fn bool Element.contains(&self, Element* other) {
 	for (Element* p = other; p; p = p.parent) if (p == self) return true;
 	return false;
@@ -42,10 +41,12 @@ fn Element* clickable(Element* e) @private {
 fn bool App.pointer(&self, Event event) {
 	self.pointer_x = event.x;
 	self.pointer_y = event.y;
+
 	Element* root = self.root_tree();
 	Element* hit = root ? hit_test(root, event.x, event.y) : null;
 	bool changed = hit != self.hovered;
 	self.hovered = hit;
+
 	switch (event.kind) {
 		case POINTER_DOWN:
 			self.pressed = clickable(hit);

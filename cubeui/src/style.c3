@@ -1,26 +1,30 @@
 module cubeui;
 import flex;
 
+<* An 8-bit RGBA color, straight alpha. *>
 struct Color {
 	char r, g, b, a;
 }
 
-<* 0xRRGGBB, opaque. *>
+<* The opaque color written as 0xRRGGBB in `hex`. *>
 fn Color rgb(uint hex) => { (char)(hex >> 16), (char)(hex >> 8), (char)hex, 255 };
 
+<* A drop shadow: its offset and blur in logical pixels, and its color. *>
 struct Shadow {
 	float x, y, blur;
 	Color color;
 }
 
-// Values that change while the pointer is over the element; a zero color keeps the base value.
+<* Values that change while the pointer is over the element; a color with zero alpha keeps the base value. *>
 struct Hover {
 	Color bg;
 	Color border_color;
 }
 
-// Tailwind-like style, written as a struct literal: `{ .flex = ROW, .gap = 2, .p = 4, .bg = ... }`.
-// Lengths are in logical pixels; 0 means "not set" (sizes then come from content).
+<*
+ Tailwind-like style, written as a struct literal: `{ .flex = ROW, .gap = 2, .p = 4, .bg = ... }`.
+ Lengths are in logical pixels; 0 means "not set" (sizes then come from content).
+*>
 struct Style {
 	flex::Direction flex;
 	flex::Align align;
@@ -40,9 +44,11 @@ struct Style {
 	float font_size; // zero = DEFAULT_FONT_SIZE
 }
 
+<* The layout part of the style for the flex engine, with `px` and `py` applied over `p`. *>
 fn flex::Style Style.layout(&self) {
 	float x = self.px > 0 ? self.px : self.p;
 	float y = self.py > 0 ? self.py : self.p;
+
 	return {
 		.direction = self.flex,
 		.align = self.align,

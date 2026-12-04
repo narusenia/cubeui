@@ -49,6 +49,7 @@ fn void app_frees_entities_and_element_arenas() {
 		entity::create{View}(&app.entities, { });
 		app.frame();
 		a.release(&app.entities)!!;
+
 		app.free();
 	};
 }

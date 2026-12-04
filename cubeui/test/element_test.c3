@@ -19,10 +19,12 @@ fn void macros_build_a_tree_that_lays_out() {
 	defer app.free();
 	entity::Handle{Panel} h = entity::create(&app.entities, { });
 	app.frame();
+
 	Element* root = app.entities.slots[h.index].tree;
 	@pool() {
 		cubeui::layout(root, 200, 100, tmem);
 	};
+
 	Element* a = root.first_child;
 	Element* b = a.next;
 	test::eq(b.next, null);
@@ -40,9 +42,11 @@ fn void dump_matches_snapshot() {
 	defer app.free();
 	entity::Handle{Panel} h = entity::create(&app.entities, { });
 	app.frame();
+
 	Element* root = app.entities.slots[h.index].tree;
 	@pool() {
 		cubeui::layout(root, 200, 100, tmem);
+
 		String expected = "div 0,0 200x100 align=START gap=10 p=5 bg=#202020ff  @element_test.c3:8\n"
 			"  div 5,5 20x10 w=20 h=10 rounded=4  @element_test.c3:9\n"
 			"  div 35,5 160x15 h=15 grow=1 border=1 hover.bg=#ff0000ff  @element_test.c3:11\n";
