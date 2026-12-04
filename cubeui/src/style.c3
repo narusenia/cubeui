@@ -1,6 +1,13 @@
 module cubeui;
 import flex;
 
+<* Main axis of a flex container, re-exported so apps need not import flex. *>
+alias Direction = flex::Direction;
+<* Where children sit on the cross axis. *>
+alias Align = flex::Align;
+<* Where children sit on the main axis. *>
+alias Justify = flex::Justify;
+
 <* An 8-bit RGBA color, straight alpha. *>
 struct Color {
 	char r, g, b, a;
