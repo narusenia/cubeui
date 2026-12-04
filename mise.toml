@@ -87,11 +87,11 @@ set -eu
 c3ro -q build -p release app_release
 c3ro -q build -p style
 size=$(stat -f %z test/release/build/app_release)
-echo "binary size, smallest app (-O2):     $((size / 1024)) KiB"
+echo "binary size, smallest app (-O2):      $((size / 1024)) KiB"
 # -l prints the peak resident set size; -p the wall time
 out=$( { CUBEUI_QUIT_AFTER_FIRST_FRAME=1 /usr/bin/time -lp examples/style/build/style > /dev/null; } 2>&1 )
 echo "start-up to first frame, style (-O0): $(echo "$out" | awk '/^real/ { printf "%d ms", $2 * 1000 }')"
-echo "peak memory, style (-O0):           $(echo "$out" | awk '/maximum resident set size/ { printf "%d MiB", $1 / 1048576 }')"
+echo "peak memory, style (-O0):             $(echo "$out" | awk '/maximum resident set size/ { printf "%d MiB", $1 / 1048576 }')"
 c3ro -q run -p bench
 '''
 
