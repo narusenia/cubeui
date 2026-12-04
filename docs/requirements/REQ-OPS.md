@@ -99,7 +99,7 @@
 
 ### Acceptance criteria
 
-- [ ] A scaffold project in another directory runs `c3ro add` and an equivalent of `examples/hello` works
+- [x] A scaffold project in another directory runs `c3ro add` and an equivalent of `examples/hello` works
 
 ### Dependencies
 

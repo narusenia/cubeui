@@ -155,6 +155,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - An image pixel is one logical pixel unless `w` / `h` say otherwise, so images look soft on 2x displays; no @2x variants
 - Pixels are straight alpha and sampled linearly, so scaled images can show dark fringes where they meet transparent pixels
 
+## Use from other projects (REQ-OPS-005)
+
+- Checked with a scaffold that adds this repository through a local `file://` git URL and a commit; adding it from GitHub needs the commits pushed, and a tag once releases exist
+- `cubeui/project.json` passes `-mmacosx-version-min=12.0` to the C compiler for stb_image, to match SDL3 and HarfBuzz; it is macOS-only and has to move per target when Linux and Windows builds start
+- The `.c3l` files from `c3ro package` do not include SDL3 and HarfBuzz
+
 ## Vendored stb_image (REQ-GFX-005)
 
 - PNG decoding uses stb_image; when it is replaced by cubeui's own decoder is TBD (ADR-0011)
