@@ -66,3 +66,26 @@ fn void pointer_survives_later_creates() {
 	test::eq(p.count, 7);
 	test::eq((sz)p, (sz)h.get(&app)!!);
 }
+
+struct Echo {
+	int received;
+}
+
+fn void Echo.update(&self, Cx* cx, int msg) {
+	self.received++;
+	entity::current{Echo}(cx).send(cx, msg); // answers every message with another, forever
+}
+
+fn void a_message_loop_stops_at_the_frame_limit() {
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::Handle{Echo} h = entity::create(&app, { });
+	h.send(&app, 1);
+	app.frame();
+
+	test::eq(h.get(&app)!!.received, (int)cubeui::MAX_MESSAGES_PER_FRAME);
+	test::@check(!app.messages.len()); // the rest were dropped, so the next frame is not busy
+	test::@check(app.warned_message_loop);
+}
