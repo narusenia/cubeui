@@ -1,5 +1,5 @@
 module counter;
-import cubeui, cubeui::entity, cubeui_sdl3;
+import cubeui, cubeui::entity, cubeui_sdl3, std::io;
 
 enum CounterMsg { INC, DEC }
 
@@ -16,12 +16,14 @@ fn void Counter.update(&self, Cx* cx, CounterMsg msg)
 }
 
 const Style BUTTON = {
-	.w = 48, .h = 48, .rounded = 12,
+	.w = 48, .h = 48, .rounded = 12, .align = CENTER, .justify = CENTER,
 	.bg = { 0x45, 0x47, 0x5a, 255 },
 	.hover = { .bg = { 0x58, 0x5b, 0x70, 255 } },
 };
 
-// No text yet: the count is the length of a bar.
+const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };
+const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
+
 fn void Counter.render(&self, Cx* cx)
 {
 	entity::Handle{Counter} me = entity::current(cx);
@@ -30,8 +32,20 @@ fn void Counter.render(&self, Cx* cx)
 		cx.@div({ .h = 40, .drag = true }) {}; // the transparent title bar, with the traffic lights in it
 		cx.@div({ .gap = 12 })
 		{
-			cx.@div(BUTTON) { cx.on_click(me, CounterMsg.DEC); };
-			cx.@div(BUTTON) { cx.on_click(me, CounterMsg.INC); };
+			cx.@div(BUTTON)
+			{
+				cx.on_click(me, CounterMsg.DEC);
+				cx.text("−", { .color = LABEL, .font_size = 24 });
+			};
+			cx.@div({ .w = 96, .align = CENTER, .justify = CENTER })
+			{
+				cx.text(string::tformat("%d", self.count), { .color = LABEL, .font_size = 32 });
+			};
+			cx.@div(BUTTON)
+			{
+				cx.on_click(me, CounterMsg.INC);
+				cx.text("+", { .color = LABEL, .font_size = 24 });
+			};
 		};
 		cx.@div({ .w = 8 + self.count * 24.0f, .h = 24, .rounded = 6, .bg = cubeui::rgb(0x89b4fa) }) {};
 	};
@@ -45,6 +59,11 @@ fn void main()
 	App app;
 	app.init(mem);
 	defer app.free();
+	if (catch app.load_font(FONT))
+	{
+		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
+		return;
+	}
 	entity::create{Counter}(&app.entities, {});
 	app.run(&window);
 }
