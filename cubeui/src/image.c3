@@ -96,7 +96,7 @@ fn float[<2>] image_size(Image image, Style* style) @private {
 }
 
 <* The quad of an image element, sampling its pixels from the image atlas. *>
-fn void push_image(Element* e, List{Quad}* out, float[4] clip) @private {
+fn void push_image(Element* e, List{Quad}* out, Clip clip) @private {
 	Image image = e.image;
 	push_clipped(
 		out,

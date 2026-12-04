@@ -83,7 +83,7 @@ fn flex::Size measure_text(void* data, float max_width) @private {
  physical size (`scale` pixels per logical pixel) and snapped to physical pixels so they stay sharp.
  Lines outside `clip` are skipped.
 *>
-fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, float[4] clip) @private {
+fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip clip) @private {
 	text::Font* font = &fonts.font;
 	float size = e.text_size();
 	float[4] color = to_float(e.text_color());
@@ -95,7 +95,8 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, float[
 	@pool() {
 		foreach (i, line : font.wrap(e.text, size, e.rect.w, tmem)) {
 			float top = e.rect.y + i * line_spacing;
-			if (clip[2] > 0 && (top >= clip[1] + clip[3] || top + line_spacing <= clip[1])) continue;
+			if (clip.rect[2] > 0
+				&& (top >= clip.rect[1] + clip.rect[3] || top + line_spacing <= clip.rect[1])) continue;
 			float baseline = math::round((top + half_leading + metrics.ascender) * scale);
 			float pen = e.rect.x * scale;
 			foreach (shaped : font.shape(e.text[line.start:line.end - line.start], size, tmem)) {

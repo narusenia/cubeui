@@ -9,13 +9,20 @@ struct Quad {
 	float[4] params; // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph, 2 = image
 	float[4] uv; // glyphs and images: x, y, width, height in their atlas, in pixels, so the atlas may grow
 	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
+	float[4] clip_radius; // corner radii of `clip`: top-left, top-right, bottom-right, bottom-left
+}
+
+<* The area quads are cut to: a rect with rounded corners. A rect width of 0 means no clip. *>
+struct Clip {
+	float[4] rect; // x, y, width, height in logical pixels
+	float[4] radius; // top-left, top-right, bottom-right, bottom-left
 }
 
 <*
  Quads for the laid-out tree under `root`, back to front: each element's shadow, the element, its image, then its text.
  `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors.
  Text is drawn only with `fonts`, at `scale` physical pixels per logical pixel. Quads are cut to `clip`
- (x, y, width, height; width 0 = none), and the children of scroll regions to the region as well.
+ (no clip by default), and the children of scroll regions to the region as well, rounded corners included.
 *>
 fn void draw_list(
 	Element* root,
@@ -23,7 +30,7 @@ fn void draw_list(
 	Element* hovered = null,
 	Fonts* fonts = null,
 	float scale = 1,
-	float[4] clip = { }
+	Clip clip = { }
 ) {
 	Style style = root.style;
 	if (hovered && root.contains(hovered)) {
@@ -60,10 +67,10 @@ fn void draw_list(
 	if (root.image.width) push_image(root, out, clip);
 	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale, clip);
 
-	float[4] child_clip = clip;
+	Clip child_clip = clip;
 	if (s.scroll) {
-		child_clip = intersect(clip, { rect.x, rect.y, rect.w, rect.h });
-		if (child_clip[2] <= 0 || child_clip[3] <= 0) return;
+		child_clip = intersect(clip, rect, s.rounded);
+		if (child_clip.rect[2] <= 0 || child_clip.rect[3] <= 0) return;
 	}
 	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered, fonts, scale, child_clip);
 	if (s.scroll) push_scroll_bars(root, out, child_clip);
@@ -108,7 +115,7 @@ fn Thumbs scroll_thumbs(Element* e) {
 	return thumbs;
 }
 
-fn void push_scroll_bars(Element* e, List{Quad}* out, float[4] clip) @private {
+fn void push_scroll_bars(Element* e, List{Quad}* out, Clip clip) @private {
 	Thumbs thumbs = scroll_thumbs(e);
 	Color color = e.style.scroll_bar.color.a ? e.style.scroll_bar.color : SCROLL_BAR_COLOR;
 	foreach (r : (flex::Rect[]) { thumbs.vertical, thumbs.horizontal }) {
@@ -123,25 +130,48 @@ fn void push_scroll_bars(Element* e, List{Quad}* out, float[4] clip) @private {
 }
 
 // Push `quad` cut to `clip`, or nothing when it lies outside.
-fn void push_clipped(List{Quad}* out, Quad quad, float[4] clip) @private {
-	if (clip[2] > 0) {
+fn void push_clipped(List{Quad}* out, Quad quad, Clip clip) @private {
+	float[4] c = clip.rect;
+	if (c[2] > 0) {
 		float reach = quad.params[2]; // shadows reach `blur` beyond their bounds
 		float[4] b = quad.bounds;
-		if (b[0] - reach >= clip[0] + clip[2] || b[0] + b[2] + reach <= clip[0]) return;
-		if (b[1] - reach >= clip[1] + clip[3] || b[1] + b[3] + reach <= clip[1]) return;
-		quad.clip = clip;
+		if (b[0] - reach >= c[0] + c[2] || b[0] + b[2] + reach <= c[0]) return;
+		if (b[1] - reach >= c[1] + c[3] || b[1] + b[3] + reach <= c[1]) return;
+		quad.clip = c;
+		quad.clip_radius = clip.radius;
 	}
 	out.push(quad);
 }
 
-// The overlap of two x, y, width, height rects; a width of 0 in `a` means no clip, so `b` is returned.
-fn float[4] intersect(float[4] a, float[4] b) @private {
-	if (a[2] <= 0) return b;
-	float x = math::max(a[0], b[0]);
-	float y = math::max(a[1], b[1]);
-	float right = math::min(a[0] + a[2], b[0] + b[2]);
-	float bottom = math::min(a[1] + a[3], b[1] + b[3]);
-	return { x, y, math::max(0f, right - x), math::max(0f, bottom - y) };
+// The overlap of `a` and `rect` with corner radius `radius`; an `a` of width 0 means no clip, so `rect` is returned.
+// A corner of the overlap keeps the radius of the clip it comes from; when both have it, the larger one.
+fn Clip intersect(Clip a, flex::Rect rect, float radius) @private {
+	Clip b = { { rect.x, rect.y, rect.w, rect.h }, { radius, radius, radius, radius } };
+	if (a.rect[2] <= 0) return b;
+	float x = math::max(a.rect[0], b.rect[0]);
+	float y = math::max(a.rect[1], b.rect[1]);
+	float right = math::min(a.rect[0] + a.rect[2], b.rect[0] + b.rect[2]);
+	float bottom = math::min(a.rect[1] + a.rect[3], b.rect[1] + b.rect[3]);
+
+	Clip out = { { x, y, math::max(0f, right - x), math::max(0f, bottom - y) }, { } };
+	float[2][4] corners = { { x, y }, { right, y }, { right, bottom }, { x, bottom } };
+	foreach (i, corner : corners) {
+		foreach (clip : (Clip[]) { a, b }) {
+			if (corner == clip_corner(clip.rect, i)) out.radius[i] = math::max(out.radius[i], clip.radius[i]);
+		}
+	}
+	return out;
+}
+
+// Corner `i` of an x, y, width, height rect: top-left, top-right, bottom-right, bottom-left.
+fn float[2] clip_corner(float[4] r, sz i) @private {
+	float[2][4] corners = {
+		{ r[0], r[1] },
+		{ r[0] + r[2], r[1] },
+		{ r[0] + r[2], r[1] + r[3] },
+		{ r[0], r[1] + r[3] }
+	};
+	return corners[i];
 }
 
 <* `c` as straight-alpha floats in 0..1, the form quads take. *>

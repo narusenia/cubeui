@@ -12,7 +12,7 @@ const Modifiers OVERLAY_MODS = { .cmd = true, .alt = true };
 const Color OVERLAY_COLOR = { 0xff, 0x00, 0xff, 0xc0 };
 
 <* A 1 px outline of the layout rect of every element under `root`, cut like the elements themselves. *>
-fn void draw_outlines(Element* root, List{Quad}* out, float[4] clip = { }) {
+fn void draw_outlines(Element* root, List{Quad}* out, Clip clip = { }) {
 	flex::Rect rect = root.rect;
 	push_clipped(
 		out,
@@ -24,10 +24,10 @@ fn void draw_outlines(Element* root, List{Quad}* out, float[4] clip = { }) {
 		clip
 	);
 
-	float[4] child_clip = clip;
+	Clip child_clip = clip;
 	if (root.style.scroll) {
-		child_clip = intersect(clip, { rect.x, rect.y, rect.w, rect.h });
-		if (child_clip[2] <= 0 || child_clip[3] <= 0) return;
+		child_clip = intersect(clip, rect, root.style.rounded);
+		if (child_clip.rect[2] <= 0 || child_clip.rect[3] <= 0) return;
 	}
 	for (Element* c = root.first_child; c; c = c.next) draw_outlines(c, out, child_clip);
 }
