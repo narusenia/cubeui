@@ -16,7 +16,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/style` shows every property on macOS, and a snapshot test of the layout result passes
+- [x] `examples/style` shows every property on macOS, and a snapshot test of the layout result passes
 
 ### Dependencies
 

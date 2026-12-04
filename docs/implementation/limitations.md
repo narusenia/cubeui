@@ -84,7 +84,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Frame statistics (REQ-DBG-003)
 
-- The layout overlay (F12, REQ-DBG-001) shows the statistics of the frame before; it needs a loaded font for them, and the key is fixed
+- The layout overlay (Cmd+Option+I, REQ-DBG-001) shows the statistics of the frame before; it needs a loaded font for them, and the key is fixed
 - `frame_time` includes the backend's draw call, which can wait for the display, so it is not the CPU time of the frame
 
 ## Messages (REQ-CORE-004)

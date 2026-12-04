@@ -11,11 +11,11 @@
 
 ### Description
 
-- One key toggles an overlay of layout rectangles
+- One shortcut (Cmd+Option+I) toggles an overlay of layout rectangles
 
 ### Acceptance criteria
 
-- [ ] In `examples/style` pressing the key draws the rectangles over the UI
+- [x] In `examples/style` pressing the key draws the rectangles over the UI
 
 ### Dependencies
 
