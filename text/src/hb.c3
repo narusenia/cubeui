@@ -23,3 +23,26 @@ extern fn void buffer_guess_segment_properties(void* buffer) @cname("hb_buffer_g
 extern fn GlyphInfo* buffer_get_glyph_infos(void* buffer, uint* length) @cname("hb_buffer_get_glyph_infos");
 extern fn GlyphPosition* buffer_get_glyph_positions(void* buffer, uint* length) @cname("hb_buffer_get_glyph_positions");
 extern fn void shape(void* font, void* buffer, void* features, uint count) @cname("hb_shape");
+
+struct GlyphExtents { int x_bearing, y_bearing, width, height; }
+struct DrawState { CInt path_open; float path_start_x, path_start_y, current_x, current_y; } // only the public head of hb_draw_state_t
+
+alias MoveToFn = fn void(void* dfuncs, void* data, DrawState* st, float x, float y, void* user);
+alias QuadraticToFn = fn void(void* dfuncs, void* data, DrawState* st, float cx, float cy, float x, float y, void* user);
+alias CubicToFn = fn void(void* dfuncs, void* data, DrawState* st, float c1x, float c1y, float c2x, float c2y, float x, float y, void* user);
+alias ClosePathFn = fn void(void* dfuncs, void* data, DrawState* st, void* user);
+
+extern fn bool font_get_glyph_extents(void* font, uint glyph, GlyphExtents* extents) @cname("hb_font_get_glyph_extents");
+extern fn void font_draw_glyph(void* font, uint glyph, void* dfuncs, void* data) @cname("hb_font_draw_glyph");
+extern fn void* draw_funcs_create() @cname("hb_draw_funcs_create");
+extern fn void draw_funcs_destroy(void* dfuncs) @cname("hb_draw_funcs_destroy");
+extern fn void draw_funcs_make_immutable(void* dfuncs) @cname("hb_draw_funcs_make_immutable");
+extern fn void draw_funcs_set_move_to_func(void* dfuncs, MoveToFn f, void* user, void* destroy) @cname("hb_draw_funcs_set_move_to_func");
+extern fn void draw_funcs_set_line_to_func(void* dfuncs, MoveToFn f, void* user, void* destroy) @cname("hb_draw_funcs_set_line_to_func");
+extern fn void draw_funcs_set_quadratic_to_func(void* dfuncs, QuadraticToFn f, void* user, void* destroy) @cname("hb_draw_funcs_set_quadratic_to_func");
+extern fn void draw_funcs_set_cubic_to_func(void* dfuncs, CubicToFn f, void* user, void* destroy) @cname("hb_draw_funcs_set_cubic_to_func");
+extern fn void draw_funcs_set_close_path_func(void* dfuncs, ClosePathFn f, void* user, void* destroy) @cname("hb_draw_funcs_set_close_path_func");
+
+struct Variation { uint tag; float value; }
+const uint TAG_WGHT = 0x77676874; // 'wght'
+extern fn void font_set_variations(void* font, Variation* variations, uint count) @cname("hb_font_set_variations");

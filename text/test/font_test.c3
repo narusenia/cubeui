@@ -45,3 +45,24 @@ fn void a_file_that_is_not_a_font_fails()
 	Font f;
 	test::eq(@catch(f.load(mem, "test/font_test.c3")), text::FONT_INVALID);
 }
+
+macro uint ink(Font* f, uint id)
+{
+	uint sum;
+	foreach (c : f.rasterize(id, 32, tmem).pixels) sum += c;
+	return sum;
+}
+
+fn void heavier_weights_have_more_ink()
+{
+	Font f;
+	f.load(mem, NOTO)!!;
+	defer f.free(mem);
+	@pool()
+	{
+		uint id = f.shape("I", 32, tmem)[0].id;
+		uint regular = ink(&f, id);
+		f.set_weight(900);
+		test::@check(ink(&f, id) > regular * 3 / 2);
+	};
+}

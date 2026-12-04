@@ -1,6 +1,6 @@
 // Fonts and shaping on HarfBuzz. Sizes are in pixels; HarfBuzz works in font units, converted here.
 module text;
-import text::hb, std::io;
+import text::hb, std::io, std::math;
 
 excuse FONT_INVALID;
 
@@ -10,6 +10,7 @@ struct Font
 	void* blob;
 	void* face;
 	void* font;
+	void* draw_funcs;
 	float units_per_em;
 }
 
@@ -34,12 +35,22 @@ fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0)
 		return FONT_INVALID~;
 	}
 	self.font = hb::font_create(self.face);
+	self.draw_funcs = new_draw_funcs();
+	self.set_weight(400);
 	self.units_per_em = hb::face_get_upem(self.face);
 	return self;
 }
 
+<* Weight of a variable font, 100 (thin) to 900 (black). Fonts without a weight axis ignore it. Loading sets 400. *>
+fn void Font.set_weight(&self, float weight)
+{
+	Variation v = { hb::TAG_WGHT, weight };
+	hb::font_set_variations(self.font, &v, 1);
+}
+
 fn void Font.free(&self, Allocator allocator)
 {
+	if (self.draw_funcs) hb::draw_funcs_destroy(self.draw_funcs);
 	if (self.font) hb::font_destroy(self.font);
 	if (self.face) hb::face_destroy(self.face);
 	if (self.blob) hb::blob_destroy(self.blob);
@@ -84,4 +95,89 @@ fn float Font.width(&self, String s, float size)
 		foreach (g : self.shape(s, size, tmem)) w += g.advance;
 	};
 	return w;
+}
+
+<* Coverage of one glyph, 8 bits per pixel. Placed at (pen_x + left, baseline_y - top). *>
+struct Bitmap
+{
+	char[] pixels;
+	uint width, height;
+	int left, top;
+}
+
+<* Rasterize glyph `id` at `size` pixels. Glyphs without an outline, such as spaces, give an empty bitmap. *>
+fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator)
+{
+	GlyphExtents e;
+	hb::font_get_glyph_extents(self.font, id, &e);
+	if (e.width == 0 || e.height == 0) return {};
+	float k = size / self.units_per_em;
+	// one pixel of padding on each side keeps antialiased edges and the rasterizer's spill inside
+	int x0 = (int)math::floor(e.x_bearing * k) - 1;
+	int x1 = (int)math::ceil((float)(e.x_bearing + e.width) * k) + 1;
+	int top = (int)math::ceil(e.y_bearing * k) + 1;
+	int bottom = (int)math::floor((float)(e.y_bearing + e.height) * k) - 1;
+	Bitmap b = { .width = (uint)(x1 - x0), .height = (uint)(top - bottom), .left = x0, .top = top };
+	b.pixels = alloc::new_array(allocator, char, (sz)b.width * b.height);
+	@pool()
+	{
+		GlyphDraw d = { .k = k, .dx = (float)-x0, .dy = (float)top };
+		d.raster.init(tmem, b.width, b.height);
+		hb::font_draw_glyph(self.font, id, self.draw_funcs, &d);
+		d.raster.fill(b.pixels);
+	};
+	return b;
+}
+
+fn void Bitmap.free(&self, Allocator allocator) => alloc::free(allocator, self.pixels.ptr);
+
+struct GlyphDraw @private
+{
+	Raster raster;
+	float k, dx, dy; // font units to bitmap pixels: x * k + dx, dy - y * k
+}
+
+macro float GlyphDraw.x(&self, float x) => x * self.k + self.dx;
+macro float GlyphDraw.y(&self, float y) => self.dy - y * self.k;
+
+fn void* new_draw_funcs() @private
+{
+	void* f = hb::draw_funcs_create();
+	hb::draw_funcs_set_move_to_func(f, &draw_move_to, null, null);
+	hb::draw_funcs_set_line_to_func(f, &draw_line_to, null, null);
+	hb::draw_funcs_set_quadratic_to_func(f, &draw_quadratic_to, null, null);
+	hb::draw_funcs_set_cubic_to_func(f, &draw_cubic_to, null, null);
+	hb::draw_funcs_set_close_path_func(f, &draw_close_path, null, null);
+	hb::draw_funcs_make_immutable(f);
+	return f;
+}
+
+fn void draw_move_to(void* f, void* data, DrawState* st, float x, float y, void* user) @private
+{
+	GlyphDraw* d = data;
+	d.raster.move_to(d.x(x), d.y(y));
+}
+
+fn void draw_line_to(void* f, void* data, DrawState* st, float x, float y, void* user) @private
+{
+	GlyphDraw* d = data;
+	d.raster.line_to(d.x(x), d.y(y));
+}
+
+fn void draw_quadratic_to(void* f, void* data, DrawState* st, float cx, float cy, float x, float y, void* user) @private
+{
+	GlyphDraw* d = data;
+	d.raster.quadratic_to(d.x(cx), d.y(cy), d.x(x), d.y(y));
+}
+
+fn void draw_cubic_to(void* f, void* data, DrawState* st, float c1x, float c1y, float c2x, float c2y, float x, float y, void* user) @private
+{
+	GlyphDraw* d = data;
+	d.raster.cubic_to(d.x(c1x), d.y(c1y), d.x(c2x), d.y(c2y), d.x(x), d.y(y));
+}
+
+fn void draw_close_path(void* f, void* data, DrawState* st, void* user) @private
+{
+	GlyphDraw* d = data;
+	d.raster.close();
 }
