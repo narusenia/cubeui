@@ -1,6 +1,6 @@
 // cubeui's Backend on SDL3: a window and its events; drawing goes through the Renderer.
 module cubeui_sdl3;
-import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa, cubeui_sdl3::logging;
+import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa, cubeui_sdl3::logging, std::os::env;
 
 <* Logical pixels per unit of SDL's wheel amounts. *>
 const float SCROLL_UNIT = 10;
@@ -18,6 +18,8 @@ struct Window (Backend) {
 	void* area_data;
 	RedrawFn redraw;
 	void* redraw_data;
+	bool quit_after_frame; // CUBEUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
+	bool drawn;
 }
 
 <*
@@ -26,6 +28,7 @@ struct Window (Backend) {
 *>
 fn Window*? open(Window* self, WindowOptions options) {
 	self.options = options;
+	self.quit_after_frame = env::tget_var("CUBEUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
 	// SDL's handlers only queue a quit event, which an idle wait never sees; let SIGINT / SIGTERM end the process
 	sdl::set_hint("SDL_NO_SIGNAL_HANDLERS", "1");
 	// SDL turns off macOS's trackpad momentum unless asked; with it, wheel events keep coming after the fingers lift
@@ -87,9 +90,15 @@ fn void Window.close(&self) {
 
 <*
  Take the next SDL event as a cubeui Event; with `wait`, block until one arrives. False when there is none.
- Events cubeui does not handle come back with kind NONE.
+ Events cubeui does not handle come back with kind NONE. With CUBEUI_QUIT_AFTER_FIRST_FRAME=1 in the environment,
+ QUIT comes once a frame was drawn.
 *>
 fn bool Window.next_event(&self, Event* event, bool wait) @dynamic {
+	if (self.quit_after_frame && self.drawn) {
+		*event = { .kind = QUIT };
+		return true;
+	}
+
 	SdlEvent e;
 	if (!(wait ? sdl::wait_event(&e) : sdl::poll_event(&e))) return false;
 	*event = translate(&e);
@@ -190,6 +199,7 @@ fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Image
 		self.renderer.draw(cmd, target, clear, quads, self.size(), self.scale(), glyphs, images);
 	}
 	sdl::submit_gpu_command_buffer(cmd);
+	self.drawn = true;
 
 	$if env::DARWIN:
 		WindowOptions* options = &self.options;
