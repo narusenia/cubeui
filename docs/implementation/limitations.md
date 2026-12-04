@@ -63,9 +63,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Pointer input (REQ-INPUT-001)
 
-- A press is forgotten when any view renders before the release, so that click is lost
-- Hover applies to the topmost element and its ancestors only; there are no enter / leave messages
-- Only the left-button click is a message; other buttons and double clicks are not told apart
+- An element is recognised across renders by its source line and its place in the tree; when the tree above it changes shape between a press and its release, the click is lost
+- `leave` is not sent when the element left the tree; `enter` and `leave` follow pointer moves only, not elements that move under a still pointer
+- No middle-button handler, no drag events, and the double-click interval is the OS's, as SDL reports it
 
 ## Scrolling (REQ-INPUT-002)
 
