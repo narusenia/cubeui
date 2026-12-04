@@ -15,7 +15,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Text layout (REQ-TEXT-003)
 
-- Every child of a row is offered the whole row width, so wrapped text next to other elements in a row can overflow; fixed when flex shrink arrives
 - A word longer than the line breaks between code points, which can split a combining mark from its letter
 - When the atlas is at its largest, the rest of the line is not drawn
 - The example is `examples/text_demo`, since a member named `text` would clash with the `text` library
@@ -26,13 +25,14 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Flex layout gaps (REQ-STYLE-003)
 
-- No wrap, shrink, min / max sizes or margin; added when an example needs them
+- No wrap. Only rows shrink their children, in proportion to their widths and down to `min_w`; children with a set `w` never shrink, and columns never shrink, so what does not fit overflows (put it in a scroll region)
+- No auto or negative margins, and margins do not collapse
 - Scroll regions do not take their content's size (as CSS gives them a minimum size of 0), so they get their size from `w` / `h`, `grow` or stretch; this stands in for shrink
 - A width or height of 0 means "from content", so an explicitly zero-sized element cannot be written; an explicit auto value is added when one is needed
 
 ## Styles and elements (REQ-STYLE-001, REQ-STYLE-002)
 
-- No margin (the layout engine has none yet) and no per-side padding beyond `p`, `px`, `py`
+- No per-side padding or margin beyond `p`, `px`, `py` and `m`, `mx`, `my`
 - Only `div`, `text` and `image`
 
 ## Drawing (REQ-GFX-002, REQ-GFX-004)
