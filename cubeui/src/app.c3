@@ -75,7 +75,7 @@ fn void App.frame(&self)
 		slot.dirty = false; // before render, so a notify during render asks for another frame
 		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena };
 		self.hovered = self.pressed = null; // they pointed into trees that are being rebuilt
-		slot.render(slot.value.ptr, &cx);
+		@pool() { slot.render(slot.value.ptr, &cx); }; // temp strings in render are freed here; elements copy what they keep
 		slot.tree = cx.root;
 	}
 }
