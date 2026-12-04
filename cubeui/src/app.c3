@@ -7,6 +7,12 @@ const sz ELEMENT_ARENA_PAGE = 4096;
 <* Page size of the arena that holds queued messages, in bytes. *>
 const sz MESSAGE_ARENA_PAGE = 4096;
 
+<*
+ Whether the debugging tools (the layout overlay and `dump`) are compiled in: in safe builds (-O0, -O1), not in
+ release builds.
+*>
+const bool DEBUG_TOOLS = $feat(SAFE_MODE);
+
 <* Counters for spotting wasted work, kept in `App.stats`. *>
 struct Stats {
 	ulong frames; // frames drawn
@@ -125,11 +131,13 @@ fn void App.run(&self, Backend backend) {
 				case SCROLL: if (self.scroll(event)) redraw = true;
 				case KEY_DOWN:
 				case KEY_UP:
-					if (self.overlay_key(event)) {
-						redraw = true;
-					} else {
-						self.key(event); // a queued message makes needs_frame true
-					}
+					$if DEBUG_TOOLS:
+						if (self.overlay_key(event)) {
+							redraw = true;
+							break;
+						}
+					$endif
+					self.key(event); // a queued message makes needs_frame true
 				default: break;
 			}
 			wait = false;
@@ -155,10 +163,12 @@ fn void App.draw(&self, Backend backend) {
 			layout(root, size.x, size.y, tmem, &self.fonts);
 			self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
 			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
-			if (self.overlay) {
-				draw_outlines(root, &quads);
-				self.draw_stats(&quads, backend.scale());
-			}
+			$if DEBUG_TOOLS:
+				if (self.overlay) {
+					draw_outlines(root, &quads);
+					self.draw_stats(&quads, backend.scale());
+				}
+			$endif
 		}
 		backend.draw(
 			root ? root.style.bg : { },
