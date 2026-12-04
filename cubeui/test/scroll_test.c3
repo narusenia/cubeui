@@ -137,3 +137,79 @@ fn void a_region_whose_content_fits_has_no_scroll_bar() {
 		test::eq(quads.len(), 4);
 	};
 }
+
+fn void dragging_the_thumb_scrolls_the_region() {
+	App app;
+	defer app.free();
+	Feed* feed = @open(&app, 0);
+
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 400, tmem);
+	};
+
+	// the thumb is 192..198 x 2..34; it travels 64 px for 200 px of content
+	test::@check(app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 195, .y = 10 }));
+	test::@check(app.pointer({ .kind = POINTER_MOVE, .x = 150, .y = 42 })); // off the thumb sideways still drags
+	test::eq(feed.scroll.y, 100);
+	test::@check(app.needs_frame());
+	test::@check(app.pointer({ .kind = POINTER_UP, .button = cubeui::LEFT_BUTTON, .x = 150, .y = 500 }));
+	test::eq(feed.scroll.y, 200);
+
+	app.pointer({ .kind = POINTER_MOVE, .x = 150, .y = 10 }); // released: moving no longer scrolls
+	test::eq(feed.scroll.y, 200);
+}
+
+fn void a_press_beside_the_thumb_does_not_drag() {
+	App app;
+	defer app.free();
+	Feed* feed = @open(&app, 0);
+
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 400, tmem);
+	};
+
+	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 10 });
+	app.pointer({ .kind = POINTER_MOVE, .x = 100, .y = 60 });
+	test::eq(feed.scroll.y, 0);
+}
+
+struct Styled {
+	Scroll scroll;
+}
+
+fn void Styled.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		cx.@div(
+			{
+				.flex = COLUMN,
+				.h = 100,
+				.scroll = &self.scroll,
+				.scroll_bar = { .width = 10, .color = cubeui::rgb(0xff0000) }
+			}
+		) {
+			cx.@div({ .h = 300 }) {
+			};
+		};
+	};
+}
+
+fn void the_scroll_bar_takes_its_width_and_color_from_the_style() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::create{Styled}(&app, { });
+	app.frame();
+
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(app.root_tree(), &quads);
+
+		Quad thumb = quads[quads.len() - 1];
+		test::eq(thumb.bounds[0], 188);
+		test::eq(thumb.bounds[2], 10);
+		test::eq(thumb.background[0], 1);
+		test::eq(thumb.params[0], 5);
+	};
+}
