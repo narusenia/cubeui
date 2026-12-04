@@ -100,7 +100,7 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, float[
 			float pen = e.rect.x * scale;
 			foreach (shaped : font.shape(e.text[line.start:line.end - line.start], size, tmem)) {
 				text::AtlasGlyph? glyph = fonts.atlas.get(font, shaped.id, size * scale);
-				if (catch glyph) break; // shortcut: a full atlas drops the rest of the line, until the atlas grows
+				if (catch glyph) break; // shortcut: an atlas at its largest drops the rest of the line, until glyphs are evicted
 				if (glyph.width) {
 					float x = math::round(pen + shaped.x_offset * scale) + glyph.left;
 					float y = math::round(baseline - shaped.y_offset * scale) - glyph.top;

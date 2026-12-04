@@ -10,16 +10,14 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Glyph atlas (REQ-TEXT-002)
 
 - One atlas serves one font: its key is glyph and size only; a font id is added with fallback fonts (REQ-TEXT-004, v0.2)
-- The atlas has a fixed size (1024 x 1024 by default) and neither grows nor evicts; a full atlas returns `ATLAS_FULL`
+- The atlas starts at 1024 x 1024 and doubles its height when full, up to 8192; it never evicts, so past that a glyph returns `ATLAS_FULL`
 - Variable fonts load at weight 400; `Font.set_weight` changes it, and the atlas key does not include the weight, so change it before drawing
 
 ## Text layout (REQ-TEXT-003)
 
 - Every child of a row is offered the whole row width, so wrapped text next to other elements in a row can overflow; fixed when flex shrink arrives
-- Text style is not inherited: each text element sets its own color and size (defaults: #1f2328, 16 px)
-- Line height comes from the font (ascender - descender + line gap) and cannot be set yet
-- A word longer than the line overflows instead of being split
-- When the atlas is full, the rest of the line is not drawn
+- A word longer than the line breaks between code points, which can split a combining mark from its letter
+- When the atlas is at its largest, the rest of the line is not drawn
 - The example is `examples/text_demo`, since a member named `text` would clash with the `text` library
 
 ## No hinting (REQ-TEXT-002)
