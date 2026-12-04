@@ -58,7 +58,7 @@
 
 ### Acceptance criteria
 
-- [ ] A key press delivers a message to the focused entity (unit test)
+- [x] A key press delivers a message to the focused entity (unit test)
 
 ### Dependencies
 

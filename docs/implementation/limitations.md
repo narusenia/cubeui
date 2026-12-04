@@ -76,6 +76,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Clipping is a rectangle: rounded corners of a scroll region do not clip its children
 - Every scroll event renders the entity that made the region again, even when its render does not read the position
 
+## Keyboard (REQ-INPUT-003)
+
+- Until focus arrives in v0.2, key events go to the `key` method of the window's root view; it passes them on to other entities with messages
+- `KeyEvent.key` is the backend's key code (SDL keycodes); cubeui has no key enum of its own yet
+- No modifier keys, and key repeats arrive as plain key presses
+
 ## Messages (REQ-CORE-004)
 
 - A message to an entity released after the send is dropped silently
