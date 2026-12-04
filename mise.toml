@@ -42,11 +42,12 @@ fetch OFL.txt "$base/OFL.txt" 1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd
 
 [tasks."check:deps"]
 shell = "bash -c"
-description = "flex/ and text/ never import cubeui; cubeui never imports a backend"
+description = "flex/ and text/ never import cubeui; the core never imports a backend; examples reach backends only through cubeui"
 run = '''
 set -eu
 if grep -rnE '^\s*import[^;]*\bcubeui\b' flex text --include='*.c3' --exclude-dir=build; then echo "flex or text imports cubeui"; exit 1; fi
-if grep -rnE '^\s*import[^;]*\bcubeui_' cubeui --include='*.c3' --exclude-dir=build; then echo "cubeui imports a backend"; exit 1; fi
+if grep -rnE '^\s*import[^;]*\bcubeui_' core --include='*.c3' --exclude-dir=build; then echo "the core imports a backend"; exit 1; fi
+if grep -rnE '\bcubeui_sdl3\b' examples --include='*.c3' --exclude-dir=build; then echo "an example uses a backend directly"; exit 1; fi
 echo "boundaries ok"
 '''
 
