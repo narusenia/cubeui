@@ -29,7 +29,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Flex layout gaps (REQ-STYLE-003)
 
 - No wrap, shrink, min / max sizes or margin; added when an example needs them
-- No leaves measured by their content (text); added with REQ-TEXT-003
+- Scroll regions do not take their content's size (as CSS gives them a minimum size of 0), so they get their size from `w` / `h`, `grow` or stretch; this stands in for shrink
 - A width or height of 0 means "from content", so an explicitly zero-sized element cannot be written; an explicit auto value is added when one is needed
 
 ## Styles and elements (REQ-STYLE-001, REQ-STYLE-002)
@@ -64,6 +64,16 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A press is forgotten when any view renders before the release, so that click is lost
 - Hover applies to the topmost element and its ancestors only; there are no enter / leave messages
 - Only the left-button click is a message; other buttons and double clicks are not told apart
+
+## Scrolling (REQ-INPUT-002)
+
+- The wheel amounts are converted with macOS units (SDL gives a tenth of a point for trackpads, lines for wheels); measured again on each OS with its native backend
+- No scroll bars, no keyboard scrolling and no scrolling from code other than writing `Scroll.x` / `Scroll.y`
+- Momentum is what the OS sends as wheel events; cubeui adds none
+- A wheel event goes to the innermost region under the pointer that can still move that way
+- `Scroll.max_x` / `max_y` are set by layout after render, so render sees the values of the last frame
+- Clipping is a rectangle: rounded corners of a scroll region do not clip its children
+- Every scroll event renders the entity that made the region again, even when its render does not read the position
 
 ## Messages (REQ-CORE-004)
 
