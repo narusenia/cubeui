@@ -2,7 +2,7 @@
 
 [tools]
 "github:c3lang/c3c" = "0.8.6"
-"github:NaruseNia/c3ro" = "0.3.0"
+"github:NaruseNia/c3ro" = "0.4.0"
 "github:shader-slang/slang" = "2026.23.1"
 
 [tasks.build]
