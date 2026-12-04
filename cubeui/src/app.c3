@@ -27,7 +27,7 @@ struct App {
 	Fonts fonts;
 	Backend backend; // set by run
 	Stats stats;
-	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY
+	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY and OVERLAY_MODS
 }
 
 <* The one context type: what render and update get. *>
@@ -120,7 +120,12 @@ fn void App.run(&self, Backend backend) {
 				case POINTER_UP: if (self.pointer(event)) redraw = true;
 				case SCROLL: if (self.scroll(event)) redraw = true;
 				case KEY_DOWN:
-				case KEY_UP: self.key(event);  // a queued message makes needs_frame true
+				case KEY_UP:
+					if (self.overlay_key(event)) {
+						redraw = true;
+					} else {
+						self.key(event); // a queued message makes needs_frame true
+					}
 				default: break;
 			}
 			wait = false;

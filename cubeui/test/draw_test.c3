@@ -66,11 +66,16 @@ fn void the_overlay_key_toggles_the_overlay_and_reaches_no_entity() {
 	defer app.free();
 	app.init(mem);
 
-	test::@check(app.overlay_key({ .kind = KEY_DOWN, .key = cubeui::OVERLAY_KEY }));
+	Modifiers mods = { .cmd = true, .alt = true };
+	test::@check(app.overlay_key({ .kind = KEY_DOWN, .key = (Key)'i', .mods = mods }));
 	test::@check(app.overlay);
-	test::@check(app.overlay_key({ .kind = KEY_UP, .key = cubeui::OVERLAY_KEY }));
+	test::@check(app.overlay_key({ .kind = KEY_UP, .key = (Key)'i', .mods = mods }));
 	test::@check(app.overlay);
-	test::@check(!app.overlay_key({ .kind = KEY_DOWN, .key = (Key)'a' }));
+
+	test::@check(!app.overlay_key({ .kind = KEY_DOWN, .key = (Key)'i' })); // a plain i is typing
+	test::@check(!app.overlay_key({ .kind = KEY_DOWN, .key = (Key)'i', .mods = { .cmd = true } }));
+	test::@check(!app.overlay_key({ .kind = KEY_DOWN, .key = (Key)'a', .mods = mods }));
+	test::@check(app.overlay);
 }
 
 struct Outlined {

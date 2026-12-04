@@ -1,9 +1,12 @@
-// The layout overlay: outlines of every element's layout rect and the frame statistics, toggled with a key.
+// The layout overlay: outlines of every element's layout rect and the frame statistics, toggled with Cmd+Option+I.
 module cubeui;
 import std::collections::list, std::time, flex;
 
-<* The key that turns the layout overlay on and off. *>
-const Key OVERLAY_KEY = F12;
+<* With Command and Option held (OVERLAY_MODS), the key that turns the layout overlay on and off. *>
+const Key OVERLAY_KEY = (Key)'i';
+
+<* Modifiers that must be held, exactly, with OVERLAY_KEY: Command and Option, as for browser developer tools. *>
+const Modifiers OVERLAY_MODS = { .cmd = true, .alt = true };
 
 <* Color of the element outlines in the layout overlay. *>
 const Color OVERLAY_COLOR = { 0xff, 0x00, 0xff, 0xc0 };
@@ -48,9 +51,16 @@ fn void App.draw_stats(&self, List{Quad}* out, float scale) {
 	push_text(&label, out, &self.fonts, scale, { });
 }
 
-<* Toggle the layout overlay on OVERLAY_KEY; true when the event was that key, which then goes to no entity. *>
+<*
+ Toggle the layout overlay on OVERLAY_KEY with OVERLAY_MODS; true when it was that key, which then goes to no entity.
+*>
 fn bool App.overlay_key(&self, Event event) {
-	if (event.key != OVERLAY_KEY) return false;
+	Modifiers m = event.mods;
+	Modifiers want = OVERLAY_MODS;
+	if (event.key != OVERLAY_KEY || m.cmd != want.cmd || m.alt != want.alt || m.ctrl != want.ctrl
+		|| m.shift != want.shift) {
+		return false;
+	}
 	if (event.kind == KEY_DOWN && !event.repeat) self.overlay = !self.overlay;
 	return true;
 }

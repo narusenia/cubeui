@@ -82,3 +82,15 @@ fn void hovering_another_element_draws_a_frame_without_rendering() {
 	test::eq(stats.frames, (ulong)2);
 	test::eq(stats.renders, (ulong)1);
 }
+
+fn void the_overlay_key_draws_a_frame() {
+	Stats stats = run(
+		{
+			{ .kind = KEY_DOWN, .key = (Key)'i', .mods = { .cmd = true, .alt = true } },
+			{ .kind = KEY_DOWN, .key = (Key)'i', .mods = { .cmd = true, .alt = true } },
+		}
+	);
+
+	test::eq(stats.frames, (ulong)2); // the first key is handled before the first frame
+	test::eq(stats.renders, (ulong)1);
+}
