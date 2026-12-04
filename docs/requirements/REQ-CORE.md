@@ -104,7 +104,7 @@
 
 ### Acceptance criteria
 
-- [ ] While nothing is touched, the frame counter does not increase (checked through REQ-DBG-003)
+- [x] While nothing is touched, the frame counter does not increase (checked through REQ-DBG-003)
 
 ### Dependencies
 

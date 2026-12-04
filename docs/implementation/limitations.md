@@ -82,6 +82,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - `KeyEvent.key` is the backend's key code (SDL keycodes); cubeui has no key enum of its own yet
 - No modifier keys, and key repeats arrive as plain key presses
 
+## Frame statistics (REQ-DBG-003)
+
+- `App.stats` is read from code only; nothing shows it on screen yet
+- `frame_time` includes the backend's draw call, which can wait for the display, so it is not the CPU time of the frame
+
 ## Messages (REQ-CORE-004)
 
 - A message to an entity released after the send is dropped silently

@@ -57,7 +57,7 @@
 
 ### Acceptance criteria
 
-- [ ] The values used by the REQ-CORE-005 check can be read (unit test)
+- [x] The values used by the REQ-CORE-005 check can be read (unit test)
 
 ### Dependencies
 
