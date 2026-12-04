@@ -49,7 +49,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Context types (REQ-CORE-006)
 
-- Besides `Cx`, entity functions take the `App` or its entity store (`h.get(&app.entities)`, `h.send(&app, msg)`); folded into `Cx` and `App` methods with REQ-CORE-001
+- Outside render and update (in `main`, before `run`), entity functions take the `App` itself, the one object `Cx` points to; `App.entities` is still a public field, though nothing needs to touch it
 
 ## Windows (REQ-GFX-014 to 016)
 

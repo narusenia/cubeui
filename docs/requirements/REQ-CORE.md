@@ -125,7 +125,7 @@
 
 ### Acceptance criteria
 
-- [ ] `Cx` is the only context type in the public API (checked over the public API listing)
+- [x] `Cx` is the only context type in the public API (checked over the public API listing)
 
 ### Dependencies
 
