@@ -213,9 +213,9 @@
 
 ### Acceptance criteria
 
-- [ ] A child view's elements are laid out, drawn and clicked inside the parent (unit test)
-- [ ] Notifying the child renders only the child, and the parent's render reuses the child's tree (unit test counting renders)
-- [ ] A released child draws nothing, and a child mounted twice is drawn once (unit test)
+- [x] A child view's elements are laid out, drawn and clicked inside the parent (unit test)
+- [x] Notifying the child renders only the child, and the parent's render reuses the child's tree (unit test counting renders)
+- [x] A released child draws nothing, and a child mounted twice is drawn once (unit test)
 
 ### Dependencies
 

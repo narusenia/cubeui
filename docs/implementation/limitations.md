@@ -41,13 +41,18 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Only scroll regions clip, to a rectangle; no opacity or transforms yet
 - Shadows fade with a smoothstep over the blur radius, not a true Gaussian
 - Shaders are generated for Metal only; SPIR-V and DXIL are added when the SDL3 backend has to run on Linux or Windows (it does not before the native backends, ADR-0006)
-- Entities do not nest: the root view's element tree is the whole window, and other entities only draw when they are the root
 - Reference images are binary PPM without alpha, compared with a tolerance of 2 per channel
 
 ## Theme tokens (REQ-STYLE-005)
 
 - `Theme` has a fixed set of tokens (colors, one spacing unit, one radius, the body font size); an app that needs more keeps its own values next to it
 - Styles take the token's value when render runs, so `set_theme` renders every entity again; nothing follows the OS appearance yet (REQ-STYLE-006, v0.3)
+
+## Nested views (REQ-CORE-010)
+
+- A view whose root element is itself a `cx.view` mount is not linked, and draws nothing there
+- A view's tree is linked only where it is placed in the window's tree; a view that no one places still renders when notified
+- Without `set_root`, the root is the first view with a tree that no other view places; two unplaced views make the order of creation decide
 
 ## Context types (REQ-CORE-006)
 
