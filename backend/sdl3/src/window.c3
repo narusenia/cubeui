@@ -28,6 +28,8 @@ fn Window*? open(Window* self, WindowOptions options) {
 	self.options = options;
 	// SDL's handlers only queue a quit event, which an idle wait never sees; let SIGINT / SIGTERM end the process
 	sdl::set_hint("SDL_NO_SIGNAL_HANDLERS", "1");
+	// SDL turns off macOS's trackpad momentum unless asked; with it, wheel events keep coming after the fingers lift
+	sdl::set_hint("SDL_MAC_SCROLL_MOMENTUM", "1");
 	if (!sdl::init(sdl::INIT_VIDEO)) return failed("SDL_Init")~;
 
 	ulong flags = sdl::WINDOW_HIGH_PIXEL_DENSITY;
