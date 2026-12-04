@@ -29,6 +29,7 @@ struct WindowOptions
 	bool transparent;           // what the app leaves transparent shows the desktop
 	bool always_on_top;
 	Titlebar titlebar;
+	float[<2>] traffic_lights;  // macOS with a TRANSPARENT title bar: top-left of the close button from the window's top-left; 0 = where AppKit puts them
 }
 
 // What a point of the window does for the window manager; the resize values follow SDL's order.

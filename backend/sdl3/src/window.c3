@@ -121,6 +121,13 @@ fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dyna
 		self.renderer.draw(cmd, target, clear, quads, self.size(), self.scale(), glyphs);
 	}
 	sdl::submit_gpu_command_buffer(cmd);
+	$if env::DARWIN:
+		WindowOptions* o = &self.options;
+		if (o.titlebar == TRANSPARENT && (o.traffic_lights.x || o.traffic_lights.y))
+		{
+			cocoa::place_traffic_lights(self.nswindow(), o.traffic_lights.x, o.traffic_lights.y);
+		}
+	$endif
 }
 
 fn Event translate(SdlEvent* e) @private
