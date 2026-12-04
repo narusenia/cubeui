@@ -148,7 +148,12 @@ fn uint to_nodes(
 	}
 	if (e.text.len && fonts && fonts.loaded) {
 		nodes[index].measure = &measure_text;
-		nodes[index].data = alloc::new(scratch, TextLeaf, { &fonts.font, e.text, e.style.text_size() });
+		float size = e.text_size();
+		nodes[index].data = alloc::new(
+			scratch,
+			TextLeaf,
+			{ &fonts.font, e.text, size, e.line_spacing(&fonts.font, size) }
+		);
 	}
 	return index;
 }

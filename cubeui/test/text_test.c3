@@ -82,3 +82,47 @@ fn void without_a_font_text_takes_no_room() {
 		test::@check(root.first_child.rect.h == 0);
 	};
 }
+
+struct Styled {
+	int unused;
+}
+
+fn void Styled.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .align = START, .color = cubeui::rgb(0xff0000), .font_size = 32, .line_height = 2 }) {
+		cx.text("あ");
+		cx.@div({ .font_size = 8 }) {
+			cx.text("あ", { .color = cubeui::rgb(0x0000ff), .line_height = 1 });
+		};
+	};
+}
+
+fn void text_takes_unset_values_from_its_ancestors() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	entity::create{Styled}(&app, { });
+	app.frame();
+
+	@pool() {
+		Element* root = app.root_tree();
+		cubeui::layout(root, 200, 200, tmem, &app.fonts);
+		Element* big = root.first_child;
+		Element* small = big.next.first_child;
+
+		test::eq(big.text_size(), 32);
+		test::@check(big.text_color() == cubeui::rgb(0xff0000));
+		test::eq(big.rect.h, 64); // two times the font size
+		test::eq(small.text_size(), 8);
+		test::@check(small.text_color() == cubeui::rgb(0x0000ff));
+		test::eq(small.rect.h, 8);
+
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads, null, &app.fonts, 1);
+		test::eq(quads[0].background[0], 1); // red, from the root
+		// the glyph sits near the middle of its 64 px line: the extra space is split above and below
+		float center = quads[0].bounds[1] + quads[0].bounds[3] / 2;
+		test::@check(center > 24 && center < 40, "glyph center %f", center);
+	};
+}

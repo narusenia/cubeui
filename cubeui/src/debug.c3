@@ -46,6 +46,7 @@ fn void dump_element(DString* out, Element* e, int depth) @private {
 	if (s.scroll) out.appendf(" scroll=%g,%g", s.scroll.x, s.scroll.y);
 	if (s.color.a) out.appendf(" color=%s", hex(s.color));
 	if (s.font_size) out.appendf(" font_size=%g", s.font_size);
+	if (s.line_height) out.appendf(" line_height=%g", s.line_height);
 	out.appendf("  @%s:%d\n", e.file, e.line);
 
 	for (Element* c = e.first_child; c; c = c.next) dump_element(out, c, depth + 1);

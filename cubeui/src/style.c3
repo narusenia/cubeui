@@ -61,8 +61,10 @@ struct Style {
 	Shadow shadow;
 	Hover hover;
 	bool drag; // dragging here moves the window
-	Color color; // text color; zero = DEFAULT_TEXT_COLOR
-	float font_size; // zero = DEFAULT_FONT_SIZE
+	// text: unset values come from the nearest ancestor that sets them, then the defaults
+	Color color; // zero = inherited, else DEFAULT_TEXT_COLOR
+	float font_size; // zero = inherited, else DEFAULT_FONT_SIZE
+	float line_height; // multiple of the font size; zero = inherited, else the font's own
 	Scroll* scroll; // makes the element a scroll region that clips its children
 }
 

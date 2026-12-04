@@ -31,11 +31,26 @@ fn void App.free_font(&self) {
 	self.fonts.loaded = false;
 }
 
-<* The font size of text in this style, in logical pixels. *>
-fn float Style.text_size(&self) => self.font_size > 0 ? self.font_size : DEFAULT_FONT_SIZE;
+<* The font size of this text: its own, else the nearest ancestor's, else DEFAULT_FONT_SIZE; logical pixels. *>
+fn float Element.text_size(&self) {
+	for (Element* e = self; e; e = e.parent) if (e.style.font_size > 0) return e.style.font_size;
+	return DEFAULT_FONT_SIZE;
+}
 
-<* The color of text in this style. *>
-fn Color Style.text_color(&self) => self.color.a ? self.color : DEFAULT_TEXT_COLOR;
+<* The color of this text: its own, else the nearest ancestor's, else DEFAULT_TEXT_COLOR. *>
+fn Color Element.text_color(&self) {
+	for (Element* e = self; e; e = e.parent) if (e.style.color.a) return e.style.color;
+	return DEFAULT_TEXT_COLOR;
+}
+
+<*
+ Distance between the baselines of two lines of this text at `size`: `size` times its own or the nearest ancestor's
+ `line_height`, else what `font` asks for.
+*>
+fn float Element.line_spacing(&self, text::Font* font, float size) {
+	for (Element* e = self; e; e = e.parent) if (e.style.line_height > 0) return size * e.style.line_height;
+	return line_height(font, size);
+}
 
 <* Distance between the baselines of two lines of `font` at `size`, in the unit of `size`. *>
 fn float line_height(
@@ -47,6 +62,7 @@ struct TextLeaf @private {
 	text::Font* font;
 	String text;
 	float size;
+	float line_spacing;
 }
 
 fn flex::Size measure_text(void* data, float max_width) @private {
@@ -59,7 +75,7 @@ fn flex::Size measure_text(void* data, float max_width) @private {
 		foreach (line : lines) width = math::max(width, line.width);
 		count = lines.len;
 	};
-	return { math::ceil(width), count * line_height(leaf.font, leaf.size) };
+	return { math::ceil(width), count * leaf.line_spacing };
 }
 
 <*
@@ -69,16 +85,18 @@ fn flex::Size measure_text(void* data, float max_width) @private {
 *>
 fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, float[4] clip) @private {
 	text::Font* font = &fonts.font;
-	float size = e.style.text_size();
-	float[4] color = to_float(e.style.text_color());
+	float size = e.text_size();
+	float[4] color = to_float(e.text_color());
 	text::Metrics metrics = font.metrics(size);
-	float line_spacing = metrics.ascender - metrics.descender + metrics.line_gap;
+	float line_spacing = e.line_spacing(font, size);
+	// extra spacing is split above and below the line, as in CSS
+	float half_leading = (line_spacing - (metrics.ascender - metrics.descender + metrics.line_gap)) / 2;
 
 	@pool() {
 		foreach (i, line : font.wrap(e.text, size, e.rect.w, tmem)) {
 			float top = e.rect.y + i * line_spacing;
 			if (clip[2] > 0 && (top >= clip[1] + clip[3] || top + line_spacing <= clip[1])) continue;
-			float baseline = math::round((top + metrics.ascender) * scale);
+			float baseline = math::round((top + half_leading + metrics.ascender) * scale);
 			float pen = e.rect.x * scale;
 			foreach (shaped : font.shape(e.text[line.start:line.end - line.start], size, tmem)) {
 				text::AtlasGlyph? glyph = fonts.atlas.get(font, shaped.id, size * scale);
