@@ -1,9 +1,9 @@
 // Draws quads into a GPU texture; shared by the window and headless rendering.
 module cubeui_sdl3;
-import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::shaders, std::io;
+import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::shaders, cubeui_sdl3::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
-<* An SDL call failed; its name and SDL's reason were printed to stderr. *>
+<* An SDL call failed; its name and SDL's reason were logged. *>
 excuse SDL_FAILED;
 // c3fmt on
 
@@ -29,7 +29,7 @@ struct Viewport {
 
 <*
  Create on `device` the pipeline for target textures of `format`, the sampler and a 2 x 2 atlas texture.
- Returns `self`; when SDL refuses, prints SDL's reason and fails with SDL_FAILED. Call `free` either way.
+ Returns `self`; when SDL refuses, logs SDL's reason and fails with SDL_FAILED. Call `free` either way.
 *>
 fn Renderer*? Renderer.init(&self, void* device, CInt format) {
 	self.device = device;
@@ -130,8 +130,14 @@ fn void Renderer.draw(
 	float scale,
 	text::Atlas* glyphs = null
 ) {
-	if (glyphs && !self.upload_glyphs(cmd, glyphs)) quads = { };
-	if (quads.len && !self.upload_quads(cmd, quads)) quads = { };
+	if (glyphs && !self.upload_glyphs(cmd, glyphs)) {
+		logging::warn("uploading the glyph atlas failed: %s; the frame is drawn empty", sdl::get_error());
+		quads = { };
+	}
+	if (quads.len && !self.upload_quads(cmd, quads)) {
+		logging::warn("uploading %d quads failed: %s; the frame is drawn empty", quads.len, sdl::get_error());
+		quads = { };
+	}
 
 	ColorTargetInfo info = {
 		.texture = target,
@@ -171,6 +177,7 @@ fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads) {
 			self.quad_capacity = 0;
 			return false;
 		}
+		logging::debug("quad buffer grown to %d quads", self.quad_capacity);
 	}
 
 	uint bytes = (uint)quads.len * Quad::size;
@@ -244,8 +251,8 @@ fn void*? shader(void* device, char[] code, uint stage, ZString entry, uint samp
 	return compiled;
 }
 
-// Print SDL's reason and return the fault to raise.
+// Log SDL's reason and return the fault to raise.
 fn fault failed(String what) @private {
-	io::eprintfn("%s failed: %s", what, sdl::get_error());
+	logging::error("%s failed: %s", what, sdl::get_error());
 	return SDL_FAILED;
 }

@@ -1,6 +1,6 @@
 // cubeui's Backend on SDL3: a window and its events; drawing goes through the Renderer.
 module cubeui_sdl3;
-import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa;
+import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa, cubeui_sdl3::logging;
 
 <* Width of the band at the edge of a frameless window that resizes it, in logical pixels. *>
 const float RESIZE_EDGE = 6;
@@ -19,7 +19,7 @@ struct Window (Backend) {
 
 <*
  Open a window as `options` says, claim it for a new GPU device and set up the renderer, all in `self`.
- Returns `self`; when SDL refuses a step, prints SDL's reason and fails with SDL_FAILED. Call `close` either way.
+ Returns `self`; when SDL refuses a step, logs SDL's reason and fails with SDL_FAILED. Call `close` either way.
 *>
 fn Window*? open(Window* self, WindowOptions options) {
 	self.options = options;
@@ -54,6 +54,16 @@ fn Window*? open(Window* self, WindowOptions options) {
 	if (!self.device) return failed("SDL_CreateGPUDevice")~;
 	if (!sdl::claim_window_for_gpu_device(self.device, self.window)) return failed("SDL_ClaimWindowForGPUDevice")~;
 	self.renderer.init(self.device, sdl::get_gpu_swapchain_texture_format(self.device, self.window))!;
+
+	float[<2>] size = self.size();
+	logging::info(
+		"opened window \"%s\" %.0fx%.0f at pixel density %.2f, GPU driver %s",
+		options.title,
+		size.x,
+		size.y,
+		self.scale(),
+		sdl::get_gpu_device_driver(self.device)
+	);
 	return self;
 }
 
@@ -67,6 +77,7 @@ fn void Window.close(&self) {
 	}
 	if (self.window) sdl::destroy_window(self.window);
 	sdl::quit();
+	logging::info("closed window \"%s\"", self.options.title);
 }
 
 <*
@@ -77,6 +88,10 @@ fn bool Window.next_event(&self, Event* event, bool wait) @dynamic {
 	SdlEvent e;
 	if (!(wait ? sdl::wait_event(&e) : sdl::poll_event(&e))) return false;
 	*event = translate(&e);
+	if (event.kind == RESIZE) {
+		float[<2>] size = self.size();
+		logging::debug("window resized to %.0fx%.0f at pixel density %.2f", size.x, size.y, self.scale());
+	}
 	return true;
 }
 
@@ -154,12 +169,16 @@ fn float Window.scale(&self) @dynamic => sdl::get_window_pixel_density(self.wind
 
 <*
  Clear the window to `clear`, draw `quads` and present the frame; glyph quads sample `glyphs`.
- Skips the frame when SDL gives no command buffer. On macOS it then puts the traffic lights back where `options` wants
+ Skips the frame, with a warning, when SDL gives no command buffer. On macOS it then puts the traffic lights back where
+ `options` wants
  them.
 *>
 fn void Window.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dynamic {
 	void* cmd = sdl::acquire_gpu_command_buffer(self.device);
-	if (!cmd) return;
+	if (!cmd) {
+		logging::warn("no GPU command buffer: %s; the frame is skipped", sdl::get_error());
+		return;
+	}
 
 	void* target;
 	if (sdl::wait_and_acquire_gpu_swapchain_texture(cmd, self.window, &target, null, null) && target) {
