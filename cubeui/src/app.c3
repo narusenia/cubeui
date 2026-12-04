@@ -25,6 +25,7 @@ struct App {
 	Element* pressed; // clickable element the pointer went down on
 	float pointer_x, pointer_y;
 	Fonts fonts;
+	Images images;
 	Backend backend; // set by run
 	Stats stats;
 	Theme theme; // LIGHT after init; replace it with set_theme
@@ -56,6 +57,7 @@ fn void App.free(&self) {
 	self.messages.free();
 	self.message_arena.free();
 	self.free_font();
+	self.images.free(self.allocator);
 }
 
 <* Deliver queued messages in send order, including those sent while delivering. *>
@@ -158,7 +160,12 @@ fn void App.draw(&self, Backend backend) {
 				self.draw_stats(&quads, backend.scale());
 			}
 		}
-		backend.draw(root ? root.style.bg : { }, quads.array_view(), self.fonts.loaded ? &self.fonts.atlas : null);
+		backend.draw(
+			root ? root.style.bg : { },
+			quads.array_view(),
+			self.fonts.loaded ? &self.fonts.atlas : null,
+			self.images.pixels.len ? &self.images : null
+		);
 		self.stats.quads = quads.len();
 	};
 

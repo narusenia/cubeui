@@ -1,0 +1,113 @@
+// Images: PNG files decoded with stb_image into one RGBA atlas that the backend samples.
+module cubeui;
+import std::io::file, std::math, std::collections::list;
+
+// c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
+<* The file could not be read or is not a PNG that stb_image decodes. *>
+excuse IMAGE_UNREADABLE;
+<* The image atlas has no room left for the image. *>
+excuse IMAGE_ATLAS_FULL;
+// c3fmt on
+
+<* Size of the image atlas in pixels, each side; it is allocated with the first image. *>
+const uint IMAGE_ATLAS_SIZE = 2048;
+
+<* An image in the App's image atlas: where it sits, in pixels. Draw it with `cx.image`. *>
+struct Image {
+	uint x, y, width, height;
+}
+
+<* RGBA pixels (straight alpha) of every loaded image, packed on shelves like the glyph atlas. *>
+struct Images {
+	char[] pixels; // width * height * 4 bytes, row by row
+	uint width, height;
+	uint shelf_x, shelf_y, shelf_height;
+	bool dirty; // pixels changed since the backend last uploaded them
+}
+
+<* Empty pixels between images, so linear sampling never reads a neighbour. *>
+const uint IMAGE_GAP = 1;
+
+extern fn char* stbi_load_from_memory(char* buffer, CInt len, CInt* x, CInt* y, CInt* channels, CInt desired) @private;
+extern fn void stbi_image_free(void* data) @private;
+
+<* Decode the PNG file at `path` into the image atlas. The image lives until the App is freed. *>
+fn Image? App.load_image(&self, String path) {
+	@pool() {
+		char[] bytes = file::load_temp(path) ?? IMAGE_UNREADABLE~!;
+		CInt w;
+		CInt h;
+		CInt channels;
+		char* rgba = stbi_load_from_memory(bytes.ptr, (CInt)bytes.len, &w, &h, &channels, 4);
+		if (!rgba) return IMAGE_UNREADABLE~;
+		defer stbi_image_free(rgba);
+		return self.images.add(self.allocator, rgba[:(sz)w * h * 4], (uint)w, (uint)h);
+	};
+}
+
+<* Copy `w` x `h` RGBA pixels into a free spot of the atlas, allocating the atlas from `allocator` the first time. *>
+fn Image? Images.add(&self, Allocator allocator, char[] rgba, uint w, uint h) {
+	if (!self.pixels.len) {
+		self.width = self.height = IMAGE_ATLAS_SIZE;
+		self.pixels = alloc::new_array(allocator, char, (sz)self.width * self.height * 4);
+	}
+
+	if (self.shelf_x + w > self.width) {
+		self.shelf_y += self.shelf_height + IMAGE_GAP;
+		self.shelf_x = self.shelf_height = 0;
+	}
+	if (w > self.width || self.shelf_y + h > self.height) return IMAGE_ATLAS_FULL~;
+
+	Image image = { self.shelf_x, self.shelf_y, w, h };
+	for (uint row = 0; row < h; row++) {
+		sz to = ((sz)(image.y + row) * self.width + image.x) * 4;
+		self.pixels[to:(sz)w * 4] = rgba[(sz)row * w * 4:(sz)w * 4];
+	}
+	self.shelf_x += w + IMAGE_GAP;
+	self.shelf_height = math::max(self.shelf_height, h);
+	self.dirty = true;
+	return image;
+}
+
+<* Free the atlas pixels. *>
+fn void Images.free(&self, Allocator allocator) {
+	if (self.pixels.len) alloc::free(allocator, self.pixels.ptr);
+	*self = { };
+}
+
+<*
+ An image element: `cx.image(logo, { .w = 64 })`. Without `w` and `h` it is as many logical pixels as the image has
+ pixels; with one of them, the other keeps the image's aspect ratio.
+*>
+macro void Cx.image(&self, Image image, Style style = { }) {
+	self.open(style, $$FILE, $$LINE);
+	self.parent.image = image;
+	self.close();
+}
+
+<* The image's size for layout: `style`'s w and h, with what is missing taken from the image. *>
+fn float[<2>] image_size(Image image, Style* style) @private {
+	float w = style.w;
+	float h = style.h;
+	if (!w && !h) return { image.width, image.height };
+	if (!w) w = h * image.width / image.height;
+	if (!h) h = w * image.height / image.width;
+	return { w, h };
+}
+
+<* The quad of an image element, sampling its pixels from the image atlas. *>
+fn void push_image(Element* e, List{Quad}* out, float[4] clip) @private {
+	Image image = e.image;
+	float aw = IMAGE_ATLAS_SIZE;
+	float ah = IMAGE_ATLAS_SIZE;
+	push_clipped(
+		out,
+		{
+			.bounds = { e.rect.x, e.rect.y, e.rect.w, e.rect.h },
+			.background = { 1, 1, 1, 1 },
+			.params = { e.style.rounded, 0, 0, 2 },
+			.uv = { image.x / aw, image.y / ah, image.width / aw, image.height / ah },
+		},
+		clip
+	);
+}

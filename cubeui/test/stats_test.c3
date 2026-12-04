@@ -24,7 +24,7 @@ fn float[<2>] Script.size(&self) @dynamic => { 200, 100 };
 
 fn float Script.scale(&self) @dynamic => 1;
 
-fn void Script.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs) @dynamic {
+fn void Script.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
 }
 
 fn void Script.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {

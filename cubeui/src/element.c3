@@ -13,6 +13,7 @@ struct Element {
 	int line;
 	Envelope* click; // queued when the element is clicked; lives in the view's element arena
 	String text; // set for text elements; lives in the view's element arena
+	Image image; // set for image elements; width 0 = none
 	uint entity; // slot index of the entity whose render made the element
 }
 
@@ -140,6 +141,11 @@ fn uint to_nodes(
 	);
 
 	nodes[index] = { .style = e.style.layout(), .children = child_indexes };
+	if (e.image.width) {
+		float[<2>] size = image_size(e.image, &e.style);
+		nodes[index].style.width = size.x;
+		nodes[index].style.height = size.y;
+	}
 	if (e.text.len && fonts && fonts.loaded) {
 		nodes[index].measure = &measure_text;
 		nodes[index].data = alloc::new(scratch, TextLeaf, { &fonts.font, e.text, e.style.text_size() });

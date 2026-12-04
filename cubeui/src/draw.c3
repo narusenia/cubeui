@@ -6,13 +6,13 @@ struct Quad {
 	float[4] bounds; // x, y, width, height in logical pixels
 	float[4] background; // straight alpha, 0..1
 	float[4] border_color;
-	float[4] params; // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph
-	float[4] uv; // glyphs: x, y, width, height in the atlas, 0..1
+	float[4] params; // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph, 2 = image
+	float[4] uv; // glyphs and images: x, y, width, height in their atlas, 0..1
 	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
 }
 
 <*
- Quads for the laid-out tree under `root`, back to front: each element's shadow, the element, then its text.
+ Quads for the laid-out tree under `root`, back to front: each element's shadow, the element, its image, then its text.
  `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors.
  Text is drawn only with `fonts`, at `scale` physical pixels per logical pixel. Quads are cut to `clip`
  (x, y, width, height; width 0 = none), and the children of scroll regions to the region as well.
@@ -57,6 +57,7 @@ fn void draw_list(
 		);
 	}
 
+	if (root.image.width) push_image(root, out, clip);
 	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale, clip);
 
 	float[4] child_clip = clip;

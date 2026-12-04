@@ -122,8 +122,8 @@ interface Backend {
 	fn float[<2>] size();
 	<* Physical pixels per logical pixel. *>
 	fn float scale();
-	<* Draw `quads`; glyph quads sample `glyphs`, which is uploaded again when dirty. *>
-	fn void draw(Color clear, Quad[] quads, text::Atlas* glyphs);
+	<* Draw `quads`; glyph quads sample `glyphs` and image quads `images`, each uploaded again when dirty. *>
+	fn void draw(Color clear, Quad[] quads, text::Atlas* glyphs, Images* images);
 	<* Ask `area` what the point under the pointer does, such as dragging the window. *>
 	fn void set_window_area(WindowAreaFn area, void* data);
 	<*
