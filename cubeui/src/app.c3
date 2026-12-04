@@ -27,6 +27,7 @@ struct App {
 	Fonts fonts;
 	Backend backend; // set by run
 	Stats stats;
+	Theme theme; // LIGHT after init; replace it with set_theme
 	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY and OVERLAY_MODS
 }
 
@@ -45,6 +46,7 @@ fn App* App.init(&self, Allocator allocator) {
 	self.entities.init(allocator);
 	self.messages.init(allocator);
 	self.message_arena.init(allocator, MESSAGE_ARENA_PAGE);
+	self.theme = LIGHT;
 	return self;
 }
 
