@@ -319,7 +319,7 @@
 
 - [x] Drag areas cover their children and nothing else (unit test)
 - [x] Edges map to the right resize handles (unit test)
-- [ ] In `examples/frameless` the top bar moves the window and the edges resize it
+- [x] In `examples/frameless` the top bar moves the window and the edges resize it
 
 ### Dependencies
 
