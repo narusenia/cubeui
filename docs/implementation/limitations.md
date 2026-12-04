@@ -79,8 +79,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Keyboard (REQ-INPUT-003)
 
 - Until focus arrives in v0.2, key events go to the `key` method of the window's root view; it passes them on to other entities with messages
-- `KeyEvent.key` is the backend's key code (SDL keycodes); cubeui has no key enum of its own yet
-- No modifier keys, and key repeats arrive as plain key presses
+- `Key` names only the keys that type no character (arrows, function keys, editing keys); others are the character they type without Shift, so layouts decide what `'a'` is
+- Modifiers do not tell left from right
 
 ## Frame statistics (REQ-DBG-003)
 
