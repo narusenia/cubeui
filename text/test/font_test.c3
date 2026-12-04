@@ -1,25 +1,27 @@
 module text::font_test @test;
-import text;
+import text, std::math;
 
-// shortcut: system fonts of macOS, the only CI platform so far; replace with a bundled font when Linux CI starts
-const String LATIN = "/System/Library/Fonts/Supplemental/Arial.ttf";
-const String JAPANESE = "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc";
+// Downloaded by `mise run fonts`; tests run from the member directory.
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
 
 fn void loads_and_scales_metrics()
 {
 	Font f;
-	f.load(mem, LATIN)!!;
+	f.load(mem, NOTO)!!;
 	defer f.free(mem);
+	test::eq(f.units_per_em, 1000);
 	Metrics m = f.metrics(16);
-	test::@check(m.ascender > 10 && m.ascender < 16, "ascender %f", m.ascender);
-	test::@check(m.descender < 0);
+	// Noto Sans JP: hhea ascender 1160, descender -288 font units
+	test::@check(math::abs(m.ascender - 18.56) < 0.01, "ascender %f", m.ascender);
+	test::@check(math::abs(m.descender + 4.608) < 0.01, "descender %f", m.descender);
 	test::eq(f.metrics(32).ascender, m.ascender * 2);
+	test::eq(f.width("日", 16), 16); // full-width glyphs advance one em
 }
 
 fn void kerning_makes_av_narrower_than_its_letters()
 {
 	Font f;
-	f.load(mem, LATIN)!!;
+	f.load(mem, NOTO)!!;
 	defer f.free(mem);
 	test::@check(f.width("AV", 100) < f.width("A", 100) + f.width("V", 100));
 }
@@ -27,7 +29,7 @@ fn void kerning_makes_av_narrower_than_its_letters()
 fn void japanese_shapes_without_missing_glyphs()
 {
 	Font f;
-	f.load(mem, JAPANESE)!!;
+	f.load(mem, NOTO)!!;
 	defer f.free(mem);
 	@pool()
 	{
