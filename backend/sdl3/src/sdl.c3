@@ -95,7 +95,7 @@ extern fn void* create_window(ZString title, CInt w, CInt h, ulong flags) @cname
 extern fn void destroy_window(void* window) @cname("SDL_DestroyWindow");
 extern fn bool get_window_size(void* window, CInt* w, CInt* h) @cname("SDL_GetWindowSize");
 extern fn bool poll_event(SdlEvent* event) @cname("SDL_PollEvent");
-extern fn bool wait_event(SdlEvent* event) @cname("SDL_WaitEvent");
+extern fn bool wait_event_timeout(SdlEvent* event, int timeout_ms) @cname("SDL_WaitEventTimeout");
 extern fn void* create_gpu_device(uint formats, bool debug_mode, ZString name) @cname("SDL_CreateGPUDevice");
 extern fn ZString get_gpu_device_driver(void* device) @cname("SDL_GetGPUDeviceDriver");
 extern fn void destroy_gpu_device(void* device) @cname("SDL_DestroyGPUDevice");

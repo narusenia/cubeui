@@ -30,8 +30,6 @@ struct Window (Backend) {
 fn Window*? open(Window* self, WindowOptions options) {
 	self.options = options;
 	self.quit_after_frame = env::tget_var("CUBEUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
-	// SDL's handlers only queue a quit event, which an idle wait never sees; let SIGINT / SIGTERM end the process
-	sdl::set_hint("SDL_NO_SIGNAL_HANDLERS", "1");
 	// SDL turns off macOS's trackpad momentum unless asked; with it, wheel events keep coming after the fingers lift
 	sdl::set_hint("SDL_MAC_SCROLL_MOMENTUM", "1");
 	if (!sdl::init(sdl::INIT_VIDEO)) return failed("SDL_Init")~;
@@ -90,8 +88,12 @@ fn void Window.close(&self) {
 	logging::info("closed window \"%s\"", self.options.title);
 }
 
+<* Longest idle wait for an event, in milliseconds; how late a SIGINT or SIGTERM ends the app at most. *>
+const int SIGNAL_POLL_MS = 250;
+
 <*
- Take the next SDL event as a cubeui Event; with `wait`, block until one arrives. False when there is none.
+ Take the next SDL event as a cubeui Event; with `wait`, block until one arrives or SIGNAL_POLL_MS pass. False when
+ there is none.
  Events cubeui does not handle come back with kind NONE. With CUBEUI_QUIT_AFTER_FIRST_FRAME=1 in the environment,
  QUIT comes once a frame was drawn.
 *>
@@ -102,7 +104,8 @@ fn bool Window.next_event(&self, Event* event, bool wait) @dynamic {
 	}
 
 	SdlEvent e;
-	if (!(wait ? sdl::wait_event(&e) : sdl::poll_event(&e))) return false;
+	// SDL turns SIGINT and SIGTERM into QUIT events, but they do not wake a wait; the timeout picks them up
+	if (!(wait ? sdl::wait_event_timeout(&e, SIGNAL_POLL_MS) : sdl::poll_event(&e))) return false;
 	*event = translate(&e);
 	if (event.kind == RESIZE) {
 		float[<2>] size = self.size();
