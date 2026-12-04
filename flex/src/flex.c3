@@ -2,34 +2,41 @@
 module flex;
 import std::math;
 
+<* The main axis, along which a node places its children one after another. *>
 enum Direction {
 	ROW,
 	COLUMN
 }
+<* Where children sit on the cross axis. STRETCH is first so it is the default, as in CSS. *>
 enum Align {
 	STRETCH,
 	START,
 	CENTER,
 	END
-} // cross axis; STRETCH first so it is the default, as in CSS
+}
+
+<* Where children sit on the main axis. Ignored while any child grows. *>
 enum Justify {
 	START,
 	CENTER,
 	END,
 	SPACE_BETWEEN
-} // main axis
+}
 
+<* Space on each side of a box, as in CSS: top, right, bottom, left. *>
 struct Edges {
 	float top, right, bottom, left;
 }
 
+<* How a node sizes itself and lays out its children. *>
 struct Style {
 	Direction direction;
 	Align align;
 	Justify justify;
 	float gap;
 	Edges padding;
-	float width; // 0 = from content (shortcut: no explicit auto/zero distinction, add one when a zero-size element is needed)
+	// shortcut: no explicit auto/zero distinction, add one when a zero-size element is needed
+	float width; // 0 = from content
 	float height; // 0 = from content
 	float grow;
 }
@@ -38,8 +45,11 @@ struct Style {
 struct Size {
 	float w, h;
 }
+
+<* Measures a leaf: `data` is the node's `data`, `max_width` the width its parent offers. *>
 alias MeasureFn = fn Size(void* data, float max_width);
 
+<* One element of the layout tree, stored in a flat array with its children. *>
 struct Node {
 	Style style;
 	uint[] children; // indexes into the same node array
@@ -47,6 +57,7 @@ struct Node {
 	void* data; // passed to `measure`
 }
 
+<* A box placed by `compute`, relative to the root box. *>
 struct Rect {
 	float x, y, w, h;
 }
@@ -69,17 +80,20 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 	float inner = (s.width > 0 ? s.width : available) - s.padding.left - s.padding.right;
 	float main_sum = 0;
 	float cross_max = 0;
+
 	if (nodes[i].measure) {
 		Size content = nodes[i].measure(nodes[i].data, inner);
 		main_sum = s.direction == ROW ? content.w : content.h;
 		cross_max = s.direction == ROW ? content.h : content.w;
 	}
+
 	foreach (c : nodes[i].children) {
 		measure(nodes, c, inner, out);
 		main_sum += main_of(s.direction, out[c]);
 		cross_max = math::max(cross_max, cross_of(s.direction, out[c]));
 	}
 	if (nodes[i].children.len > 1) main_sum += s.gap * (float)(nodes[i].children.len - 1);
+
 	float w = s.direction == ROW ? main_sum : cross_max;
 	float h = s.direction == ROW ? cross_max : main_sum;
 	out[i].w = s.width > 0 ? s.width : w + s.padding.left + s.padding.right;

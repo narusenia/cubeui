@@ -15,6 +15,7 @@ fn void row_with_gap_and_padding() {
 		{ .style = { .width = 30, .height = 15 } },
 	};
 	Rect[3] out;
+
 	flex::compute(&n, 0, 200, 100, &out);
 	@expect(out[1], 5, 5, 20, 10);
 	@expect(out[2], 35, 5, 30, 15);
@@ -27,6 +28,7 @@ fn void grow_shares_free_space() {
 		{ .style = { .grow = 3 } },
 	};
 	Rect[3] out;
+
 	flex::compute(&n, 0, 100, 50, &out);
 	@expect(out[1], 0, 0, 25, 50); // stretched on the cross axis
 	@expect(out[2], 25, 0, 75, 50);
@@ -39,11 +41,14 @@ fn void justify_center_end_and_space_between() {
 		{ .style = { .width = 10, .height = 10 } },
 	};
 	Rect[3] out;
+
 	flex::compute(&n, 0, 100, 10, &out);
 	test::eq(out[1].x, 40);
+
 	n[0].style.justify = END;
 	flex::compute(&n, 0, 100, 10, &out);
 	test::eq(out[1].x, 80);
+
 	n[0].style.justify = SPACE_BETWEEN;
 	flex::compute(&n, 0, 100, 10, &out);
 	test::eq(out[1].x, 0);
@@ -57,6 +62,7 @@ fn void column_align_center() {
 		{ .style = { .width = 40, .height = 10 } },
 	};
 	Rect[3] out;
+
 	flex::compute(&n, 0, 100, 100, &out);
 	@expect(out[1], 40, 0, 20, 10);
 	@expect(out[2], 30, 14, 40, 10);
@@ -70,6 +76,7 @@ fn void nested_size_comes_from_content() {
 		{ .style = { .width = 6, .height = 5 } },
 	};
 	Rect[4] out;
+
 	flex::compute(&n, 0, 100, 100, &out);
 	@expect(out[1], 0, 0, 16, 14);
 	@expect(out[2], 3, 2, 10, 5);
@@ -84,8 +91,10 @@ fn void measured_leaf_wraps_to_the_width_it_is_offered() {
 		{ .measure = &fake::words, .data = &total },
 	};
 	Rect[3] out;
+
 	flex::compute(&n, 0, 300, 300, &out);
 	@expect(out[2], 5, 5, 90, 20); // 90 px of words per line, two lines
+
 	n[1].style.width = 0;
 	flex::compute(&n, 0, 300, 300, &out);
 	@expect(out[2], 5, 5, 150, 10); // offered the whole box: one line
