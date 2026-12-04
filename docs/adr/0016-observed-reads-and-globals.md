@@ -10,7 +10,7 @@ A view renders only when it is notified. State shared by several views (settings
 ## Decision
 
 - While a view renders, `handle.get(cx)` records the entity it reads; when that entity is notified, the views that read it in their last render render again. The record is rebuilt on every render, so there is nothing to subscribe or unsubscribe
-- Global state is one entity per type that the App keeps: `cubeui::set_global(ctx, value)` creates it, `cx.global{Type}()` reads it from any view and records the read like `handle.get`
+- Global state is one entity per type that the App keeps: `cubeui::set_global(ctx, value)` creates it, `cx.global(Type)` reads it from any view and records the read like `handle.get`
 - Changes still go through messages or `notify`, as for any entity (ADR-0002)
 
 ## Consequences

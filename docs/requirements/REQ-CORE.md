@@ -258,13 +258,13 @@
 
 ### Description
 
-- One value per type is kept by the App, set with `cubeui::set_global(ctx, value)` and read anywhere with `cx.global{Type}()`, so state such as settings or the signed-in user needs no handle passed down through views (ADR-0016)
-- A global is an entity: it is changed with messages or `notify`, and views that read it render again as in REQ-CORE-011
+- One value per type is kept by the App, set with `cubeui::set_global(ctx, value)` and read anywhere with `cx.global(Type)`, so state such as settings or the signed-in user needs no handle passed down through views (ADR-0016)
+- A global is an entity: it is changed with messages (`cubeui::global_handle(ctx, Type)` gives its handle) or by setting it again, and views that read it render again as in REQ-CORE-011
 
 ### Acceptance criteria
 
-- [ ] A view several levels down reads a global without a handle, and renders again when the global is notified (unit test)
-- [ ] Reading a global that was never set fails with a fault naming the type (unit test)
+- [x] A view several levels down reads a global without a handle, and renders again when the global is notified (unit test)
+- [x] Reading a global that was never set fails with NO_GLOBAL (unit test)
 
 ### Dependencies
 
