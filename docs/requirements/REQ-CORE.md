@@ -222,3 +222,50 @@
 ### Dependencies
 
 - REQ-CORE-002, REQ-CORE-003
+
+## REQ-CORE-011: Views render again when what they read changes
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-011 |
+| Priority | Must |
+| Stage | v0.2 |
+| Status | Draft |
+
+### Description
+
+- While a view renders, the entities it reads through handles (`handle.get(cx)`) are recorded (ADR-0016)
+- When a recorded entity is notified, every view that read it in its last render renders again; no subscription is written by hand
+- A view's record is replaced on each of its renders, so what it no longer reads stops rendering it
+
+### Acceptance criteria
+
+- [ ] A view that read another entity in its render renders again when that entity is notified, and a view that did not read it does not (unit test counting renders)
+- [ ] After a render that no longer reads the entity, notifying it does not render the view again (unit test)
+
+### Dependencies
+
+- REQ-CORE-002, REQ-CORE-003, REQ-CORE-005
+
+## REQ-CORE-012: Global state
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-012 |
+| Priority | Should |
+| Stage | v0.2 |
+| Status | Draft |
+
+### Description
+
+- One value per type is kept by the App, set with `cubeui::set_global(ctx, value)` and read anywhere with `cx.global{Type}()`, so state such as settings or the signed-in user needs no handle passed down through views (ADR-0016)
+- A global is an entity: it is changed with messages or `notify`, and views that read it render again as in REQ-CORE-011
+
+### Acceptance criteria
+
+- [ ] A view several levels down reads a global without a handle, and renders again when the global is notified (unit test)
+- [ ] Reading a global that was never set fails with a fault naming the type (unit test)
+
+### Dependencies
+
+- REQ-CORE-002, REQ-CORE-011
