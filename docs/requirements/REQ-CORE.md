@@ -195,3 +195,28 @@
 ### Dependencies
 
 - REQ-CORE-004
+
+## REQ-CORE-010: Nested views
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-010 |
+| Priority | Should |
+| Stage | v0.1 |
+| Status | Draft |
+
+### Description
+
+- A view places another view's element tree inside its own with `cx.view(handle)` (ADR-0014)
+- The child's root element takes the place of the mount in layout
+- Parent and child render independently: a notify renders only the notified view
+
+### Acceptance criteria
+
+- [ ] A child view's elements are laid out, drawn and clicked inside the parent (unit test)
+- [ ] Notifying the child renders only the child, and the parent's render reuses the child's tree (unit test counting renders)
+- [ ] A released child draws nothing, and a child mounted twice is drawn once (unit test)
+
+### Dependencies
+
+- REQ-CORE-002, REQ-CORE-003

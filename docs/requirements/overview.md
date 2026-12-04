@@ -45,6 +45,7 @@ Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, 
 | REQ-CORE-007 | Re-entrant updates are queued | Must | v0.1 | Draft |
 | REQ-CORE-008 | Background tasks | Must | v0.2 | Draft |
 | REQ-CORE-009 | Timers | Should | v0.2 | Draft |
+| REQ-CORE-010 | Nested views | Should | v0.1 | Draft |
 | REQ-STYLE-001 | Tailwind-like style properties | Must | v0.1 | Draft |
 | REQ-STYLE-002 | Element tree macros | Must | v0.1 | Draft |
 | REQ-STYLE-003 | Flex layout | Must | v0.1 | Draft |
