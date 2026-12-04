@@ -63,11 +63,18 @@ The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`)
 ## Development
 
 ```sh
-mise install          # c3c 0.8.6 and c3ro 0.3.0
+mise install          # c3c 0.8.6 and c3ro 0.4.0
 mise run build        # build every member
 mise run fonts        # download the bundled font (also run by `mise run test`)
 mise run test         # unit tests, then the format, boundary and shader checks
 mise run fmt          # format the C3 sources
+```
+
+cubeui logs through `std::core::log` under the categories `text` and `sdl3`. Set `CUBEUI_LOG` to `verbose`, `debug`, `info`, `warn` (the default) or `error`:
+
+```sh
+CUBEUI_LOG=info c3ro run counter   # window, GPU driver and font loading
+CUBEUI_LOG=debug c3ro run counter  # also resizes and buffer growth
 ```
 
 Agents and contributors start at [AGENTS.md](AGENTS.md).

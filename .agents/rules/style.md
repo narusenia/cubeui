@@ -32,6 +32,12 @@ The C3 language rules are in `c3.md`. This file covers what the formatter does n
 - No ADR numbers or task IDs outside `docs/`.
 - No commented-out code; delete it (git keeps it).
 
+## Logging
+
+- Log through the member's `logging` module (`text::logging`, `cubeui_sdl3::logging`), not `io::eprintfn`; it adds the member's prefix and category.
+- ERROR: a call failed and the caller gets a fault. WARN: something is wrong but the app goes on (a skipped frame, a full atlas); warn once, not every frame. INFO: lifecycle (window opened, font loaded). DEBUG: things that change while running (resizes, buffers growing). Nothing per frame above VERBOSE.
+- Say what happened and with which values, in lowercase without a final period: `"cannot read font %s: %s"`.
+
 ## Names
 
 - Beyond what the compiler enforces: whole words, except common short names (`x`, `y`, `w`, `h`, `i`, `n`, `e` for an element, `rect`, `msg`).
