@@ -90,13 +90,50 @@ fn void rows_are_cut_to_the_region_and_hidden_rows_are_dropped() {
 		quads.tinit();
 		cubeui::draw_list(app.root_tree(), &quads);
 
-		// rows at -15, 15, 45, 75 overlap 0..100; the row at 105 and later are dropped
-		test::eq(quads.len(), 4);
+		// rows at -15, 15, 45, 75 overlap 0..100; the row at 105 and later are dropped; the scroll bar comes last
+		test::eq(quads.len(), 5);
 		test::eq(quads[0].bounds[1], -15);
 		foreach (q : quads) {
 			test::eq(q.clip[1], 0);
 			test::eq(q.clip[2], 200);
 			test::eq(q.clip[3], 100);
 		}
+	};
+}
+
+fn void the_scroll_bar_shows_the_visible_part_and_the_position() {
+	foreach (i, scroll_y : (float[]) { 0, 100, 200 }) {
+		App app;
+		defer app.free();
+		@open(&app, scroll_y);
+
+		@pool() {
+			cubeui::layout(app.root_tree(), 200, 400, tmem);
+			List{Quad} quads;
+			quads.tinit();
+			cubeui::draw_list(app.root_tree(), &quads);
+
+			// a 96 px track (100 less 2 px gaps); 100 of 300 px are visible, so the thumb is a third of it
+			Quad thumb = quads[quads.len() - 1];
+			test::eq(thumb.bounds[0], 192);
+			test::eq(thumb.bounds[3], 32);
+			test::eq(thumb.bounds[1], 2 + 32 * i);
+		};
+	}
+}
+
+fn void a_region_whose_content_fits_has_no_scroll_bar() {
+	App app;
+	defer app.free();
+	@open(&app, 0);
+
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		app.root_tree().first_child.style.scroll.max_y = 0; // as if the rows fit
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(app.root_tree(), &quads);
+
+		test::eq(quads.len(), 4);
 	};
 }
