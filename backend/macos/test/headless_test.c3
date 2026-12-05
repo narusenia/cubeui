@@ -1,5 +1,5 @@
 module cubeui_macos @test;
-import cubeui, cubeui::entity, cubeui_macos::reference, std::collections::list, std::time, std::math;
+import cubeui, cubeui::entity, cubeui_macos::reference, shader::shaders, std::collections::list, std::time, std::math;
 
 struct Boxes {
 	int unused;
@@ -345,6 +345,45 @@ fn void icons_through_the_atlas_match_reference() {
 		cubeui::draw_list(root, &quads, null, &app.fonts, 2);
 		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas)!!;
 		reference::check("icons", pixels, target.width, target.height);
+	};
+}
+
+// A box filled by the shader example's gradient, at a fixed time; the same image on every backend.
+struct Gradient {
+	Shader gradient;
+}
+
+fn void Gradient.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0x1e1e2e), .p = 8, .align = START }) {
+		cx.shader(
+			self.gradient,
+			{ .w = 104, .h = 40, .rounded = 8 },
+			a: { 0.23, 0.51, 0.96, 1 },
+			b: { 0.93, 0.29, 0.60, 1 }
+		);
+	};
+}
+
+fn void a_custom_shader_matches_reference() {
+	Headless target;
+	open_headless(&target, 120, 56, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time(1500 * time::MS);
+
+	entity::create{Gradient}(&app, { app.shader(shaders::GRADIENT) });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 120, 56, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, shaders: app.shaders.array_view())!!;
+		reference::check("custom_shader", pixels, target.width, target.height);
 	};
 }
 

@@ -1,0 +1,14 @@
+{
+  "dependencies": [ "cubeui", "cubeui_core", "cubeui_macos", "flex", "harfbuzz", "text" ],
+  "dependency-search-paths": [ "../../.c3ro/deps" ],
+  "langrev": "1",
+  "version": "0.4.0",
+  "sources": [ "src/**" ],
+  "test-sources": [ "test/**" ],
+  "output": "build",
+  "targets": {
+    "shader": { "type": "executable" },
+    "shader_test": { "type": "test" }
+  },
+  "opt": "O0"
+}

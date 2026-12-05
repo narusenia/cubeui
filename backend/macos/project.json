@@ -4,7 +4,7 @@
   "langrev": "1",
   "version": "0.4.0",
   "sources": [ "src/**" ],
-  "test-sources": [ "test/**" ],
+  "test-sources": [ "test/**", "../../examples/shader/src/shaders/**" ],
   "output": "build",
   "targets": {
     "cubeui_macos": { "type": "source-lib" },
