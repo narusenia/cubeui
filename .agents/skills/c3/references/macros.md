@@ -62,7 +62,8 @@ macro long @fib(long $n)                     // $n must be compile-time constant
 ```
 File: `examples/macros/macro_basics.c3` (`const long FIB10 = @fib(10);`)
 
-- `$stringify(#expr)` gives the source text of an argument.
+- `$stringify(#expr)` gives the source text of an argument. It works on vaargs too (`$stringify($vaarg[0])`), also after forwarding with `...$vaarg`, but on a normal parameter it gives the parameter's name. `#expr` parameters need an `@name` macro (`Expression parameters are not allowed in function-like macros`), so a plain-named macro that wants the caller's text takes the argument as a vaarg. File: `examples/macros/stringify_vaarg.c3`.
+- Field values at compile time: `$foreach $m : T::members: ... value.$m ... $endforeach`, with `$m.name`; `$m.get(&value)` is deprecated. File: `examples/stdlib/format_structs.c3`.
 
 A `$Type` parameter cannot be named in the macro's return type (`macro $Type pick($Type, x)` gives `'$Type' could not be found`). Leave the return type out and return a typed local: `macro pick($Type, x) { $Type v = ($Type)x; return v; }`. The same goes for optionals: declare `$Type? v = ...;` inside.
 

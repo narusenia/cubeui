@@ -58,7 +58,8 @@ defer f.free(mem);
 - Build: `fn String format(Allocator allocator, String fmt, args...)`, `fn String tformat(String fmt, args...)`, `fn String String.concat(self, Allocator allocator, String s2)`, `tconcat`, `fn String join(Allocator allocator, String[] s, String joiner)`, `fn String String.replace(self, Allocator allocator, String needle, String new_str)`.
 - Copy/free: `fn String String.copy(self, Allocator allocator)`, `tcopy()`, `fn void String.free(&self, Allocator allocator)`, `fn ZString String.zstr_copy(self, Allocator allocator)`, `zstr_tcopy()`, `fn String ZString.str_view(self)`.
 - No `+` on strings. No `.len()` on String. No `to_string()` on ints: use `string::tformat("%d", n)`.
-- `DString` (string builder): `ds.init(mem)` or `ds.tinit()`, `append(value)`, `appendf(fmt, args...)`, `append_char(c)`, `str_view()`, `copy_str(alloc)`, `free()`. `dstring::temp(s)` / `dstring::new(alloc, s)` create one.
+- `DString` (string builder): `ds.init(mem)` or `ds.tinit()`, `append(value)`, `appendf(fmt, args...)`, `append_char(c)`, `str_view()`, `copy_str(alloc)`, `free()`. `dstring::temp(s)` / `dstring::new(alloc, s)` create one. `str_view()` points past the builder's header: keep it with `.copy(alloc)`; `free` on the view crashes (signal 5). A zero `DString` is false in a condition: `if (!ds) ds.init(mem);`.
+- Formatting your own types: `%s` on a struct without `to_format` prints `<struct type:..., addr:...>`. Implement `fn sz? T.to_format(&self, Formatter* f) @dynamic => f.printf(...);` (returns `sz?`; needs `import std::io`). File: `examples/stdlib/format_structs.c3`.
 
 ## std::collections — List, HashMap
 

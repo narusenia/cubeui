@@ -143,11 +143,14 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `$eval` of a built name resolves where the macro is written, not at the caller: a library cannot find the caller's constants by name
 - `$assert cond : "msg";`, not `$assert(cond, "msg")`. `$for ...: ... $endfor`, no braces
 - No top-level `$if`: mark declarations with `@feat(NAME)`
+- `$stringify(param)` of a normal macro parameter gives its name (`"method"`). For the caller's text take the argument through `...` and use `$stringify($vaarg[0])`; it survives forwarding with `...$vaarg`
 
 ### stdlib and tooling
 
 - `io::printn` (line), `io::printfn` (formatted line), `io::print`, `io::printf`. Not `println`, `printf` without `io::`
 - `%d` for every integer type (no `%u`, `%lu`); `%s` for strings and anything printable. Format strings are checked at compile time
+- `%s` on a struct prints `<struct type:..., addr:...>`. Give the type `fn sz? T.to_format(&self, Formatter* f) @dynamic` (`sz?`, with `import std::io`), or list fields with `$foreach $m : T::members:` and `value.$m`
+- A `DString`'s `str_view()` points into the builder: `copy(alloc)` it to keep it; freeing the view crashes
 - No `equals_ignore_case`: `a.compare_to_ignore_case(b) == 0`
 - `sort::quicksort(&list, cmp)`: pass a list by pointer
 - `mem` is per thread, and tests track it on the test thread only: free on the thread that allocated
