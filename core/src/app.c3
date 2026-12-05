@@ -214,7 +214,9 @@ fn void App.run(&self, Backend backend) {
 				case QUIT: return;
 				case RESIZE:
 				case REDRAW: redraw = true;
-				case APPEARANCE: apply_system_theme(self, THEME_TRANSITION);
+				case APPEARANCE:
+					self.time = self.now(); // the last frame may be long ago; the transition starts now
+					apply_system_theme(self, THEME_TRANSITION);
 				case POINTER_MOVE:
 				case POINTER_DOWN:
 				case POINTER_UP: if (self.pointer(event)) redraw = true;
