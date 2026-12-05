@@ -1,7 +1,7 @@
 // The part of the HarfBuzz C API that text uses.
 module text::hb;
 
-const CInt MEMORY_MODE_READONLY = 1;
+const uint NAME_ID_POSTSCRIPT = 6;
 
 struct GlyphInfo {
 	uint codepoint, mask, cluster, var1, var2;
@@ -14,18 +14,20 @@ struct FontExtents {
 	int[9] reserved;
 }
 
-extern fn void* blob_create(
-	char* data,
-	uint length,
-	CInt mode,
-	void* user_data,
-	void* destroy
-) @cname("hb_blob_create");
+extern fn void* blob_create_from_file_or_fail(ZString path) @cname("hb_blob_create_from_file_or_fail");
+extern fn uint face_count(void* blob) @cname("hb_face_count");
 extern fn void blob_destroy(void* blob) @cname("hb_blob_destroy");
 extern fn void* face_create(void* blob, uint index) @cname("hb_face_create");
 extern fn void face_destroy(void* face) @cname("hb_face_destroy");
 extern fn uint face_get_upem(void* face) @cname("hb_face_get_upem");
 extern fn uint face_get_glyph_count(void* face) @cname("hb_face_get_glyph_count");
+extern fn uint ot_name_get_utf8(
+	void* face,
+	uint name_id,
+	void* language,
+	uint* size,
+	char* text
+) @cname("hb_ot_name_get_utf8");
 extern fn void* font_create(void* face) @cname("hb_font_create");
 extern fn void font_destroy(void* font) @cname("hb_font_destroy");
 extern fn bool font_get_h_extents(void* font, FontExtents* extents) @cname("hb_font_get_h_extents");

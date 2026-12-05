@@ -7,7 +7,7 @@ const String NOTO = "../assets/fonts/NotoSansJP.ttf";
 fn void loads_and_scales_metrics() {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 
 	test::eq(f.units_per_em, 1000);
 	Metrics m = f.metrics(16);
@@ -21,7 +21,7 @@ fn void loads_and_scales_metrics() {
 fn void kerning_makes_av_narrower_than_its_letters() {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 
 	test::@check(f.width("AV", 100) < f.width("A", 100) + f.width("V", 100));
 }
@@ -29,7 +29,7 @@ fn void kerning_makes_av_narrower_than_its_letters() {
 fn void japanese_shapes_without_missing_glyphs() {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 
 	@pool() {
 		Glyph[] g = f.shape("日本語のテキスト", 16, tmem);
@@ -53,7 +53,7 @@ macro uint ink(Font* f, uint id) {
 fn void heavier_weights_have_more_ink() {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 
 	@pool() {
 		uint id = f.shape("I", 32, tmem)[0].id;

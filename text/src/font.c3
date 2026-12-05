@@ -1,20 +1,28 @@
 // Fonts and shaping on HarfBuzz. Sizes are in pixels; HarfBuzz works in font units, converted here.
 module text;
-import text::hb, text::logging, std::io, std::math;
+import text::hb, text::logging, text::system, std::io, std::math, std::collections::list;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* The file has no glyphs, so it is not a font HarfBuzz can use. *>
 excuse FONT_INVALID;
 // c3fmt on
 
-<* A font face with the HarfBuzz objects that shape and draw it. *>
+<*
+ A font face with the HarfBuzz objects that shape and draw it, and the fonts tried after it for characters it
+ lacks: the fallback chain the first font owns.
+*>
 struct Font {
-	char[] data; // the font file; HarfBuzz reads it in place
-	void* blob;
+	Allocator allocator;
+	String path;
+	uint index; // face in a collection file
+	void* blob; // the file, mapped by HarfBuzz
 	void* face;
 	void* font;
 	void* draw_funcs;
 	float units_per_em;
+	ushort id; // place in the fallback chain, 0 for the first font; part of the atlas key
+	Font* fallback; // the next font in the chain
+	bool system_fallback; // on the first font: when the chain lacks a character, add an installed font that has it
 }
 
 <* Vertical metrics in pixels. The descender is negative, as in the font. *>
@@ -24,28 +32,37 @@ struct Metrics {
 
 <* One shaped glyph. Advance and offsets are in pixels. *>
 struct Glyph {
-	uint id; // glyph index in the font; 0 is the missing glyph
+	uint id; // glyph index in `font`; 0 is the missing glyph
 	uint cluster; // byte offset of the text it came from
 	float advance, x_offset, y_offset;
+	Font* font; // the font of the chain that has the glyph
+}
+
+<* A font file installed on the system, and the PostScript name of the face in it. *>
+struct SystemFont {
+	String path;
+	String postscript_name;
 }
 
 <*
- Load face `index` of the font file at `path`. The file is read into memory from `allocator`; release it with
- `free` and the same allocator.
+ Load face `index` of the font file at `path`, with system fallback on. HarfBuzz maps the file; release it with
+ `free`, which also frees the fallback chain. Memory the font keeps comes from `allocator`.
 *>
 fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0) {
-	char[]? data = file::load(allocator, path);
-	if (catch err = data) {
-		logging::error("cannot read font %s: %s", path, err);
-		return err~;
+	*self = { .allocator = allocator, .index = index, .system_fallback = true };
+	@pool() {
+		self.blob = hb::blob_create_from_file_or_fail(path.zstr_tcopy());
+	};
+	if (!self.blob) {
+		logging::error("cannot read font %s", path);
+		return file::is_file(path) ? io::UNKNOWN_ERROR~ : io::FILE_NOT_FOUND~;
 	}
-	self.data = data;
+	self.path = path.copy(allocator);
 
-	self.blob = hb::blob_create(self.data.ptr, (uint)self.data.len, hb::MEMORY_MODE_READONLY, null, null);
 	self.face = hb::face_create(self.blob, index);
 	if (hb::face_get_glyph_count(self.face) == 0) {
 		logging::error("%s has no glyphs in face %d", path, index);
-		self.free(allocator);
+		self.free();
 		return FONT_INVALID~;
 	}
 
@@ -62,19 +79,77 @@ fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0) {
 	return self;
 }
 
+<*
+ Load the installed font named `name` (see `system::find`), with system fallback on. NOT_FOUND when no installed
+ font has that name, which is always so where cubeui cannot look fonts up yet.
+*>
+fn Font*? Font.load_system(&self, Allocator allocator, String name) => @pool() {
+	SystemFont found = system::find(tmem, name)!;
+	return self.load(allocator, found.path, face_index(found)!);
+}
+
+<* Load the font file at `path` as the last fallback of this chain; this font frees it. *>
+fn Font*? Font.add_fallback(&self, String path, uint index = 0) {
+	Font* f = alloc::new(self.allocator, Font);
+	if (catch err = f.load(self.allocator, path, index)) {
+		alloc::free(self.allocator, f);
+		return err~;
+	}
+	append(self, f);
+	return f;
+}
+
+<* Load the installed font named `name` as the last fallback of this chain; NOT_FOUND as in `load_system`. *>
+fn Font*? Font.add_system_fallback(&self, String name) => @pool() {
+	SystemFont found = system::find(tmem, name)!;
+	return self.add_fallback(found.path, face_index(found)!);
+}
+
+fn void append(Font* self, Font* f) @private {
+	Font* last = self;
+	while (last.fallback) last = last.fallback;
+	f.id = last.id + 1;
+	f.system_fallback = false;
+	last.fallback = f;
+}
+
+// The face of a collection file that has the PostScript name; NOT_FOUND when none has.
+fn uint? face_index(SystemFont found) @private {
+	void* blob;
+	@pool() {
+		blob = hb::blob_create_from_file_or_fail(found.path.zstr_tcopy());
+	};
+	if (!blob) return NOT_FOUND~;
+	defer hb::blob_destroy(blob);
+	for (uint i = 0; i < hb::face_count(blob); i++) {
+		void* face = hb::face_create(blob, i);
+		defer hb::face_destroy(face);
+		char[256] name;
+		uint size = name.len;
+		hb::ot_name_get_utf8(face, hb::NAME_ID_POSTSCRIPT, null, &size, &name);
+		if (name[:size] == found.postscript_name) return i;
+	}
+	return NOT_FOUND~;
+}
+
 <* Weight of a variable font, 100 (thin) to 900 (black). Fonts without a weight axis ignore it. Loading sets 400. *>
 fn void Font.set_weight(&self, float weight) {
 	Variation v = { hb::TAG_WGHT, weight };
 	hb::font_set_variations(self.font, &v, 1);
 }
 
-<* Destroy the HarfBuzz objects and release the file data, with the allocator given to `load`. *>
-fn void Font.free(&self, Allocator allocator) {
+<* Destroy the HarfBuzz objects and free the fallback chain. *>
+fn void Font.free(&self) {
+	if (self.fallback) {
+		Font* next = self.fallback;
+		next.free();
+		alloc::free(self.allocator, next);
+	}
 	if (self.draw_funcs) hb::draw_funcs_destroy(self.draw_funcs);
 	if (self.font) hb::font_destroy(self.font);
 	if (self.face) hb::face_destroy(self.face);
 	if (self.blob) hb::blob_destroy(self.blob);
-	alloc::free(allocator, self.data.ptr);
+	if (self.path.len) self.path.free(self.allocator);
 	*self = { };
 }
 
@@ -86,11 +161,20 @@ fn Metrics Font.metrics(&self, float size) {
 	return { e.ascender * k, e.descender * k, e.line_gap * k };
 }
 
-<* Shape `s` at `size` pixels into glyphs, in visual order. The array is allocated from `allocator`. *>
+<*
+ Shape `s` at `size` pixels into glyphs, in visual order. Characters this font lacks are shaped with the next font
+ of the chain that has them; each glyph names its font. The array is allocated from `allocator`.
+*>
 fn Glyph[] Font.shape(&self, String s, float size, Allocator allocator) {
+	List{Glyph} glyphs;
+	glyphs.init(allocator);
+	shape_into(self, &glyphs, s, 0, size, self);
+	return glyphs.array_view();
+}
+
+fn void shape_into(Font* self, List{Glyph}* out, String s, uint base, float size, Font* first) @private {
 	void* buffer = hb::buffer_create();
 	defer hb::buffer_destroy(buffer);
-
 	hb::buffer_add_utf8(buffer, s.ptr, (CInt)s.len, 0, (CInt)s.len);
 	hb::buffer_guess_segment_properties(buffer);
 	hb::shape(self.font, buffer, null, 0);
@@ -99,17 +183,53 @@ fn Glyph[] Font.shape(&self, String s, float size, Allocator allocator) {
 	GlyphInfo* infos = hb::buffer_get_glyph_infos(buffer, &count);
 	GlyphPosition* positions = hb::buffer_get_glyph_positions(buffer, &count);
 	float k = size / self.units_per_em;
-	Glyph[] glyphs = alloc::new_array(allocator, Glyph, count);
-	for (uint i = 0; i < count; i++) {
-		glyphs[i] = {
-			infos[i].codepoint,
-			infos[i].cluster,
-			positions[i].x_advance * k,
-			positions[i].x_offset * k,
-			positions[i].y_offset * k
-		};
+	for (uint i = 0; i < count;) {
+		uint run = i;
+		while (run < count && infos[run].codepoint == 0) run++;
+		if (run > i) {
+			// bytes of the missing run: from its lowest cluster to the next cluster after its highest, either direction
+			uint start = uint::max;
+			uint high = 0;
+			for (uint j = i; j < run; j++) {
+				start = min(start, infos[j].cluster);
+				high = max(high, infos[j].cluster);
+			}
+			uint end = (uint)s.len;
+			for (uint j = 0; j < count; j++) if (infos[j].cluster > high) end = min(end, infos[j].cluster);
+			Font* next = self.fallback ?: find_installed(first, s[start:end - start]);
+			if (next) {
+				shape_into(next, out, s[start:end - start], base + start, size, first);
+				i = run;
+				continue;
+			}
+			run = i + 1; // no font has it: keep the missing glyph
+		}
+		out.push(
+			{
+				infos[i].codepoint,
+				base + infos[i].cluster,
+				positions[i].x_advance * k,
+				positions[i].x_offset * k,
+				positions[i].y_offset * k,
+				self
+			}
+		);
+		i++;
 	}
-	return glyphs;
+}
+
+// With system fallback on: an installed font for `chars`, added to the chain; null when there is none or it is
+// already in the chain, so it lacks them too.
+fn Font* find_installed(Font* self, String chars) @private {
+	if (!self.system_fallback) return null;
+	@pool() {
+		SystemFont? found = system::for_text(tmem, chars);
+		if (catch found) return null;
+		uint? index = face_index(found);
+		if (catch index) return null;
+		for (Font* f = self; f; f = f.fallback) if (f.path == found.path && f.index == index) return null;
+		return self.add_fallback(found.path, index) ?? null;
+	};
 }
 
 <* Width of `s` set on one line at `size` pixels. *>

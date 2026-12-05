@@ -1,0 +1,84 @@
+module text::fallback_test @test;
+import text;
+
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+
+fn void an_unknown_system_font_name_is_not_found() {
+	Font f;
+	test::eq(@catch(f.load_system(mem, "No Such Font Anywhere")), NOT_FOUND);
+}
+
+module text::fallback_test_darwin @test @feat(DARWIN);
+import text;
+
+// Helvetica ships with macOS and has no Japanese; Noto Sans JP is downloaded by `mise run fonts`.
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+
+fn void a_system_font_loads_by_family_name() {
+	Font f;
+	f.load_system(mem, "helvetica")!!;
+	defer f.free();
+
+	test::@check(f.path.ends_with("Helvetica.ttc"), "path %s", f.path);
+	test::@check(f.width("a", 16) > 0);
+}
+
+fn void without_fallback_a_missing_character_keeps_the_missing_glyph() {
+	Font f;
+	f.load_system(mem, "Helvetica")!!;
+	defer f.free();
+	f.system_fallback = false;
+
+	@pool() {
+		Glyph[] g = f.shape("aあb", 16, tmem);
+		test::@check(g.len == 3, "%s", g.len);
+		test::@check(g[1].id == 0, "%s", g[1].id);
+		test::@check(g[1].font == &f);
+	};
+}
+
+fn void a_missing_character_comes_from_the_fallback_font() {
+	Font f;
+	f.load_system(mem, "Helvetica")!!;
+	defer f.free();
+	f.system_fallback = false;
+	Font* noto = f.add_fallback(NOTO)!!;
+
+	@pool() {
+		Glyph[] g = f.shape("aあb", 16, tmem);
+		test::@check(g.len == 3, "%s", g.len);
+		test::@check(g[0].font == &f && g[2].font == &f);
+		test::@check(g[1].font == noto && g[1].id != 0);
+		test::@check(g[1].cluster == 1, "%s", g[1].cluster);
+		test::@check(g[2].cluster == 4, "%s", g[2].cluster);
+		test::@check(g[1].advance == 16, "%s", g[1].advance); // Noto's full-width em, scaled by Noto's own units
+	};
+}
+
+fn void system_fallback_adds_an_installed_font_once() {
+	Font f;
+	f.load_system(mem, "Helvetica")!!;
+	defer f.free();
+
+	@pool() {
+		Glyph[] g = f.shape("aあ", 16, tmem);
+		test::@check(g[1].id != 0 && g[1].font == f.fallback);
+		test::@check(f.fallback.id == 1, "%s", f.fallback.id);
+		f.shape("いう", 16, tmem);
+		test::@check(f.fallback.fallback == null, "the same installed font is added again");
+	};
+}
+
+fn void each_font_of_the_chain_has_its_own_atlas_glyphs() {
+	Font f;
+	f.load_system(mem, "Helvetica")!!;
+	defer f.free();
+	Font* noto = f.add_fallback(NOTO)!!;
+	Atlas atlas;
+	atlas.init(mem);
+	defer atlas.free();
+
+	(void)atlas.get(&f, 36, 16);
+	(void)atlas.get(noto, 36, 16);
+	test::@check(atlas.rasterized == 2, "%s", atlas.rasterized);
+}

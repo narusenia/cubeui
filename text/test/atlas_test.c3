@@ -6,7 +6,7 @@ const String NOTO = "../assets/fonts/NotoSansJP.ttf";
 fn void a_glyph_is_rasterized_once_and_reused() {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 	Atlas a;
 	a.init(mem);
 	defer a.free();
@@ -26,7 +26,7 @@ fn void a_glyph_is_rasterized_once_and_reused() {
 fn void glyphs_do_not_overlap_and_have_ink() {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 	Atlas a;
 	a.init(mem);
 	defer a.free();
@@ -50,7 +50,7 @@ fn void glyphs_do_not_overlap_and_have_ink() {
 fn void spaces_take_no_room() {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 	Atlas a;
 	a.init(mem);
 	defer a.free();
@@ -65,7 +65,7 @@ fn void spaces_take_no_room() {
 fn void a_full_atlas_fails() {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 	Atlas a;
 	a.init(mem, 16, 16, 32);
 	defer a.free();
@@ -78,7 +78,7 @@ fn void a_full_atlas_fails() {
 fn void a_full_atlas_grows_and_keeps_its_glyphs() {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 	Atlas a;
 	a.init(mem, 64, 64, 1024);
 	defer a.free();

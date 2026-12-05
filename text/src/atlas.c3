@@ -59,11 +59,12 @@ fn void Atlas.free(&self) {
 }
 
 <*
- The glyph `id` of `font` at `size` pixels, rasterized on first use.
- shortcut: the key has no font, so one atlas serves one font; add a font id when fallback fonts arrive
+ The glyph `id` of `font` at `size` pixels, rasterized on first use. One atlas serves the fonts of one fallback
+ chain, told apart by their place in it.
 *>
 fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size) {
-	ulong key = (ulong)id << 32 | (ulong)(size * 64); // sizes differ from 1/64 px up
+	// glyph ids fit 16 bits in OpenType; sizes differ from 1/64 px up
+	ulong key = (ulong)font.id << 48 | (ulong)id << 32 | (ulong)(size * 64);
 	if (try g = self.glyphs.get(key)) return g;
 
 	AtlasGlyph g;

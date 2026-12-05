@@ -14,7 +14,7 @@ macro String[] wrap(Font* f, String s, float max_width) {
 macro void @with_font(; @body(Font* f)) {
 	Font f;
 	f.load(mem, NOTO)!!;
-	defer f.free(mem);
+	defer f.free();
 
 	@pool() {
 		@body(&f);
