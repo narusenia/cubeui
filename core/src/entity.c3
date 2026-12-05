@@ -235,7 +235,8 @@ macro void? Handle.spawn(self, ctx, work, input) {
 			.deliver = &message::deliver{Type, $Typeof(result)},
 		}
 	);
-	task::Job{$Typeof(input), $Typeof(result)}* job = mem::new(
+	task::Job{$Typeof(input), $Typeof(result)}* job = alloc::new(
+		app.allocator,
 		task::Job{$Typeof(input), $Typeof(result)},
 		{ .app = app, .task = task, .work = work, .input = input }
 	);

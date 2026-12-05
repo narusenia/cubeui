@@ -8,7 +8,7 @@ struct Task {
 	Thread thread; // its own thread; unset when a pool worker runs it
 	bool pooled;
 	ThreadFn run; // runs the job
-	void* job; // the job the worker runs, which holds the result; both are allocated and freed on the UI thread
+	void* job; // the job the worker runs, which holds the result; both come from App.allocator on the UI thread
 	Envelope result; // its message points into the job once the worker is done
 	sz size; // of the message
 	ulong finished; // 0 while running, else the order it finished in; under App.task_lock
@@ -16,7 +16,7 @@ struct Task {
 
 <* A task whose result goes as `envelope` (message not set yet); `Handle.spawn` starts it with `run_task`. *>
 fn Task* App.new_task(&self, Envelope envelope) {
-	Task* task = mem::new(Task, { .result = envelope });
+	Task* task = alloc::new(self.allocator, Task, { .result = envelope });
 	self.task_lock.@in_lock() {
 		self.tasks.push(task);
 	};
@@ -42,8 +42,8 @@ fn void? App.run_task(&self, Task* task, ThreadFn run) {
 		self.task_lock.@in_lock() {
 			self.tasks.remove_item(task);
 		};
-		free(task.job);
-		free(task);
+		alloc::free(self.allocator, task.job);
+		alloc::free(self.allocator, task);
 		return err~;
 	}
 }
@@ -93,8 +93,8 @@ fn void App.collect_tasks(&self) {
 			e.msg = alloc::malloc(&self.message_arena, task.size);
 			mem::copy(e.msg, task.result.msg, task.size);
 			self.messages.push(e);
-			free(task.job);
-			free(task);
+			alloc::free(self.allocator, task.job);
+			alloc::free(self.allocator, task);
 		}
 	};
 }
@@ -154,8 +154,8 @@ fn void App.end_tasks(&self) {
 	// no lock while joining: a worker takes it to finish
 	foreach (task : self.tasks) if (!task.pooled) (void)task.thread.join();
 	foreach (task : self.tasks) {
-		free(task.job);
-		free(task);
+		alloc::free(self.allocator, task.job);
+		alloc::free(self.allocator, task);
 	}
 	self.tasks.free();
 	self.task_queue.free();
