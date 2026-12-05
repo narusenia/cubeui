@@ -3,20 +3,27 @@ module cubeui;
 import cubeui::entity, cubeui::logging;
 
 <*
- Link every mount in the window's tree to the current tree of its view, after renders. Each view's tree lives in its
- own arena and is replaced when the view renders again, so the links are made again every time.
+ Link every mount in the tree of each window to the current tree of its view, after renders. Each view's tree lives
+ in its own arena and is replaced when the view renders again, so the links are made again every time.
 *>
 fn void App.link_views(&self) {
-	if (self.entities.released) self.window.hovered = null; // it may point into a released view's tree
+	if (self.entities.released) {
+		foreach (w : self.windows) w.hovered = null; // it may point into a released view's tree
+	}
 	self.entities.released = false;
 	self.link_pass++;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.tree) mark_mounts(self, slot.tree);
 
-	int root = self.root_entity();
-	if (root < 0) return;
-	entity::Slot* slot = &self.entities.slots[root];
-	slot.linked = self.link_pass;
-	link(self, slot.tree);
+	Window* current = self.window;
+	foreach (w : self.windows) {
+		self.window = w;
+		int root = self.root_entity();
+		if (root < 0) continue;
+		entity::Slot* slot = &self.entities.slots[root];
+		slot.linked = self.link_pass;
+		link(self, slot.tree);
+	}
+	self.window = current;
 }
 
 // Stamp the views that the mounts of one view's own tree place, without entering trees linked into it.

@@ -42,3 +42,44 @@ fn void events_reach_the_window_they_name_and_run_ends_with_the_last_window() {
 	test::@check(!app.has_windows());
 	test::eq(app.windows.len(), 1); // the first window stays, without a surface
 }
+
+struct Leaf {
+	int n;
+}
+
+fn void Leaf.render(&self, Cx* cx) {
+	cx.@div({ }) {
+		cx.box({ .w = 10, .h = 10 });
+	};
+}
+
+struct Holder {
+	entity::Handle{Leaf} leaf;
+}
+
+fn void Holder.render(&self, Cx* cx) {
+	cx.@div({ }) {
+		cx.view(self.leaf);
+	};
+}
+
+fn void a_view_placed_in_another_window_is_linked_again_after_it_renders() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Pane} first = entity::create(&app, (Pane) { });
+	entity::Handle{Leaf} leaf = entity::create(&app, (Leaf) { });
+	entity::Handle{Holder} holder = entity::create(&app, (Holder) { .leaf = leaf });
+	Stub one = { .number = 1 };
+	Stub two = { .number = 2 };
+	app.add_window(&one, first.index, first.generation);
+	Window* w2 = app.add_window(&two, holder.index, holder.generation);
+	app.frame();
+
+	leaf.notify(&app)!!;
+	app.window = app.windows[0];
+	app.frame();
+	app.window = w2;
+	Element* mount = app.root_tree().first_child;
+	test::@check(mount.first_child == app.entities.slots[leaf.index].tree.first_child);
+}
