@@ -1,0 +1,222 @@
+# Entities and events
+
+State in cubeui lives in **entities**: structs that the App owns and that code reaches through **handles**. Events do not run closures; they run a method of an entity, or send it a message.
+
+## Entities and handles
+
+Any struct can be an entity. `entity::create` copies the value into the App and returns a handle:
+
+```c3
+struct Counter {
+	int count;
+}
+
+entity::Handle{Counter} h = entity::create(&app, (Counter) { .count = 5 });
+// or, when the type is not inferred from the variable:
+entity::create{Counter}(&app, { });
+```
+
+A handle is a small value (a slot index and a generation). It never dangles: once the entity is released, the handle is **stale**, and every call through it fails with `entity::STALE_HANDLE` instead of reaching freed memory.
+
+| Call | What it does |
+|---|---|
+| `entity::create(ctx, value)` | Stores a copy of `value` as a new entity. A type with `render` renders on the next frame |
+| `h.get(ctx)` | The entity as `Type*?`: the pointer, or `STALE_HANDLE`. The pointer stays valid until the entity is released. Read in `render`, it also makes the reader render again whenever this entity changes |
+| `h.release(ctx)` | Frees the entity (calling its `free` method first, if it has one). `STALE_HANDLE` when it is already gone |
+| `h.notify(ctx)` | Renders the entity again on the next frame |
+| `h.send(ctx, msg)` | Queues `msg` for the entity's `update` (see [Messages](#messages)) |
+| `entity::current{Type}(cx)` | The handle of the entity being rendered or updated |
+
+`ctx` is either the `App*` or a `Cx*`, so the same calls work in `main`, in `render` and in handlers.
+
+### Methods an entity can have
+
+cubeui looks for these methods by name when the entity is created. All are optional.
+
+| Method | Called when |
+|---|---|
+| `fn void T.render(&self, Cx* cx)` | The entity must show itself: on the first frame, and after it changed. Builds its element tree |
+| `fn void T.update(&self, Cx* cx, Msg msg)` | A message of type `Msg` arrives (one message type per entity) |
+| `fn void T.key(&self, Cx* cx, KeyEvent event)` | A key goes down or up while the entity has the focus (see [Input](input.md#keyboard)) |
+| `fn void T.text(&self, Cx* cx, TextEvent event)` | Text is typed or composed while the entity has the focus |
+| `fn void T.pointer(&self, Cx* cx, PointerEvent event)` | The pointer is pressed on one of its elements, then moves or is released (see [Input](input.md#raw-pointer-events)) |
+| `fn void T.free(&self)` | The entity is released, or the App is freed: free what the entity owns (lists, strings) |
+
+An entity without `render` is plain state, for example a model that several views read.
+
+## Rendering
+
+`render` builds the entity's element tree from scratch with the element macros (see [Elements](elements.md)). The tree lives in an arena of the entity that is reset when it renders again, so there is nothing to free, and nothing to keep between renders.
+
+An entity renders again on the next frame when:
+
+- it handled a message or ran a handler (unless it called `cx.skip_render()`),
+- something called `cx.notify()` in its context, or `h.notify(ctx)`,
+- its last `render` read another entity with `h.get(cx)`, or a global with `cx.global(T)`, and that one changed,
+- an animation it reads is still moving, or the theme is changing.
+
+Other views keep their last tree and cost nothing. Temporary strings made in `render` with the `t` functions (`string::tformat`) are freed after `render` returns; elements copy the text they keep.
+
+## Handlers
+
+Elements take handlers in their body with `cx.on_click` and its siblings (see [Elements](elements.md#event-handlers)). A handler is one of three things.
+
+**A method of the entity rendering the element.** This is the usual case: no message type is needed.
+
+```c3
+fn void Panel.toggle(&self, Cx* cx) => self.open = !self.open;
+fn void Panel.select(&self, Cx* cx, int row) => self.selected = row;
+
+fn void Panel.render(&self, Cx* cx) {
+	cx.@div(BUTTON) {
+		cx.on_click(&Panel.toggle);
+		cx.text("Open");
+	};
+	for (int i = 0; i < self.rows; i++) {
+		cx.@div(ROW) {
+			cx.on_click(&Panel.select, i); // one argument, of the method's third parameter type
+			cx.textf({ }, "Row %d", i);
+		};
+	}
+}
+```
+
+The method must belong to the type of the entity whose `render` places the element; a method of another type stops the app with an assertion. It takes at most one argument after `cx`; its value is copied when the element is made.
+
+**A message to the entity rendering the element**, for entities that handle their events in one `update`:
+
+```c3
+cx.on_click(CounterMsg.INC);
+```
+
+**A message to another entity**, through its handle:
+
+```c3
+cx.on_click(board, BoardMsg.RESET_ALL);
+```
+
+Handlers run at the start of the next frame, in the order the events happened, never in the middle of a render.
+
+## Messages
+
+A message is any value of the type that the entity's `update` takes. It is copied when it is sent and delivered on the next frame, in send order.
+
+```c3
+enum CounterMsg {
+	RESET,
+}
+
+fn void Counter.update(&self, Cx* cx, CounterMsg msg) {
+	switch (msg) {
+		case RESET: self.count = 0;
+	}
+}
+
+// anywhere with a handle:
+counter.send(cx, CounterMsg.RESET);
+```
+
+Use messages where a method handler does not fit: to reach another entity, for the results of timers and background tasks, and when one entity handles many kinds of events in one place. A struct makes a message with data (`struct PrimesMsg { Kind kind; int primes; }`).
+
+- After `update` or a method handler returns, the entity renders again. If nothing it shows changed, call `cx.skip_render()` in it.
+- A message sent while messages are delivered is delivered in the same frame, after the ones already queued. At most `MAX_MESSAGES_PER_FRAME` (100,000) are delivered per frame, so two entities that answer each other forever cannot hang the app.
+- A message to an entity that was released after the send is dropped.
+
+### `cx.notify()` and `cx.skip_render()`
+
+| Call | Use it when |
+|---|---|
+| `cx.skip_render()` | In `update` or a handler: this message changed nothing the entity shows. For example, it only forwarded messages to other entities |
+| `cx.notify()` | The entity changed outside a handler or `update`, for example in its `key`, `text` or `pointer` method |
+
+## Timers
+
+A timer sends a message to an entity later, once or again and again. Times are `Duration` values (microseconds); write them with `cubeui::ms(250)`.
+
+```c3
+TimerId blink = me.send_every(cx, cubeui::ms(500), Msg.BLINK);
+me.send_after(cx, cubeui::ms(2000), Msg.HIDE_TOAST);
+cx.cancel_timer(blink);
+```
+
+| Call | What it does |
+|---|---|
+| `h.send_after(ctx, delay, msg)` | Sends `msg` once, after `delay` |
+| `h.send_every(ctx, interval, msg)` | Sends `msg` every `interval`, the first time one interval from now |
+| `cx.cancel_timer(id)`, `app.cancel_timer(id)` | Stops a timer; one that already ended is ignored |
+
+A repeating timer that falls behind (the app was busy) does not send the missed messages. Timers of a released entity end.
+
+## Background tasks
+
+`spawn` runs a function on a worker thread and sends its result to the entity as a message. The window keeps answering while it runs.
+
+```c3
+// runs on a worker thread: it must not touch the App or any entity
+fn PrimesMsg count_primes(int limit) {
+	...
+	return { .kind = COUNTED, .primes = primes };
+}
+
+fn void Primes.count(&self, Cx* cx) {
+	entity::Handle{Primes} me = entity::current(cx);
+	if (catch me.spawn(cx, &count_primes, 3_000_000)) return; // logged already
+	self.running++;
+}
+
+fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
+	self.running--;
+	self.last = msg;
+}
+```
+
+- The work function gets a copy of the input and returns the message; both are copied by value, so pass and return plain data.
+- Results arrive in the order the tasks finish.
+- Without a pool, each task starts a thread of its own. `app.start_task_pool(n)` starts `n` workers instead, which take tasks in the order they were spawned.
+- `app.free()` waits for running tasks.
+
+## Globals
+
+A global is one value of a type, shared by the whole app, such as settings or the signed-in user. It is held by an entity, so it has the same rules.
+
+```c3
+struct Settings {
+	int step;
+}
+
+cubeui::set_global(&app, (Settings) { .step = 1 });
+
+// in render: reading it makes this view render again when it changes
+int step = cx.global(Settings)!!.step;
+
+// anywhere: replace it; every view that read it renders again
+cubeui::set_global(cx, (Settings) { .step = 10 });
+```
+
+| Call | What it does |
+|---|---|
+| `cubeui::set_global(ctx, value)` | Sets the global of `value`'s type, replacing (and freeing) the old one; returns its handle |
+| `cx.global(Type)` | The global as `Type*?`, or `NO_GLOBAL` |
+| `cubeui::global_handle(ctx, Type)` | Its handle, to send it messages, or `NO_GLOBAL` |
+
+## Nested views
+
+A view can place another view in its tree with `cx.view(handle)`. The placed view renders on its own: when only it changes, only it renders again.
+
+```c3
+struct Board {
+	entity::Handle{Counter}[3] counters;
+}
+
+fn void Board.render(&self, Cx* cx) {
+	cx.@div({ .gap = 16 }) {
+		foreach (counter : self.counters) cx.view(counter);
+	};
+}
+```
+
+The board owns the handles and releases the counters when it is done with them (for example in `Board.free`). A view should be placed in one place at a time; placing it twice logs a warning.
+
+### The root view
+
+The window shows one root view. Without `app.set_root(handle)`, it is the first entity with an element tree that no other view places. Key events go to the focused entity, else to the root view.

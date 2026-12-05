@@ -10,6 +10,8 @@ A GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of [gp
 
 Status: v0.2.0 ([release notes](https://github.com/NaruseNia/cubeui/releases/tag/v0.2.0)), macOS only, through SDL3: windows (framed, frameless, transparent title bar), styled boxes, text in any script the system has a font for, PNG images, scrolling, pointer and keyboard input, text fields with Japanese input methods, background tasks, timers, global state, nested views, and debugging overlays. Animation comes in v0.3. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
 
+To build an app, start with the [reference](docs/reference/README.md).
+
 ## The shape of the API
 
 A shortened `examples/counter`:

@@ -1,0 +1,112 @@
+# Elements
+
+A view's `render` builds an element tree with macro methods on `Cx`. The nesting in the code is the nesting on screen. Every element takes a [Style](style.md) as a struct literal.
+
+```c3
+fn void Card.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .gap = 8, .p = 16, .rounded = 12, .bg = cx.theme().surface }) {
+		cx.text(self.title, { .font_size = 20 });
+		cx.textf({ .color = cx.theme().muted }, "%d items", self.count);
+		cx.box({ .h = 1, .bg = cx.theme().border }); // a divider
+		cx.image(self.picture, { .w = 120 });
+	};
+}
+```
+
+| Macro | Element |
+|---|---|
+| `cx.@div(style) { ... };` | A box with children. Note the `;` after the body |
+| `cx.box(style)` | A box without children: spacers, dividers, swatches |
+| `cx.text(s, style)` | Text that wraps to the width it gets |
+| `cx.textf(style, format, args...)` | Formatted text, as `string::format` formats it |
+| `cx.image(image, style)` | An image loaded with `app.load_image` |
+| `cx.view(handle)` | The tree of another view (see [Nested views](entities.md#nested-views)) |
+
+The style argument is optional for `@div`, `box`, `text` and `image`: `cx.@div() { ... };`, `cx.text("Hi");`.
+
+Each element remembers the source file and line it was made on. The layout overlay and `dump` show them (see [Debugging](app.md#debugging)), and cubeui uses them, with the element's place among its siblings, to recognise the same element in the next render (for clicks, hovering and transitions).
+
+## div and box
+
+`@div` is the general container. Its children are laid out with flex layout: in a row by default, in a column with `.flex = COLUMN` (see [Styles and layout](style.md#layout)).
+
+`box` is a `@div` without a body. It is shorter for leaves:
+
+```c3
+cx.box({ .w = 8, .h = 8, .rounded = 4, .bg = color }); // a dot
+cx.box({ .grow = 1 });                                   // a spacer that takes the room left in a row
+```
+
+## text and textf
+
+```c3
+cx.text("Hello, cubeui", { .font_size = 24, .color = cx.theme().text });
+cx.textf({ .color = cx.theme().muted }, "%d of %d done", done, total);
+```
+
+- Text wraps at spaces to the width its parent gives it, and at any character in scripts without spaces (Japanese, Chinese). Line breaks (`\n`) start a new line.
+- `font_size`, `color` and `line_height` that a text does not set come from the nearest ancestor that sets them, then from the defaults (16 px, `DEFAULT_TEXT_COLOR`, the font's own line height). So a container can set the color of all the text in it.
+- `.nowrap = true` keeps it on one line, as wide as the text. `.ellipsis = true` keeps it on one line, no wider than its parent allows, and ends it with "…" where it does not fit.
+- `text` copies the string into the render's arena, so a temporary string is fine. `textf` formats into the same arena.
+- Characters that the loaded font lacks are drawn with fallback fonts (see [Fonts](app.md#fonts)).
+
+## image
+
+```c3
+Image logo = app.load_image("assets/logo.png")!!; // once, for example in main
+
+cx.image(self.logo, { });           // as many logical pixels as the image has pixels
+cx.image(self.logo, { .w = 64 });   // 64 wide; the height keeps the aspect ratio
+cx.image(self.logo, { .w = 64, .h = 32, .rounded = 8 });
+```
+
+`load_image` decodes a PNG into the App's image atlas (2048 × 2048 pixels); the image lives until the App is freed. It fails with `IMAGE_UNREADABLE` or `IMAGE_ATLAS_FULL`. Keep the `Image` value in an entity or a global.
+
+## Text fields
+
+A text field is an entity of its own, made with `cubeui::text_field` and placed with `cx.view`:
+
+```c3
+struct Form {
+	entity::Handle{TextField} name;
+}
+
+// in main
+Form form = { .name = entity::create(&app, cubeui::text_field(mem, "", "Your name")) };
+entity::create{Form}(&app, form);
+
+// in Form.render
+cx.view(self.name);
+String name = self.name.get(cx)!!.content(); // also renders the form again when the field changes
+```
+
+- `text_field(allocator, text, placeholder)` makes a one-line field with `text` in it.
+- It takes the focus when pressed or reached with Tab, shows a blinking caret, selects with the pointer (double-click: a word, triple-click: everything) and with Shift, and supports undo, redo, the clipboard and input methods (Japanese, Chinese).
+- `content()` is the text; `selection()` the selected bytes. `replace_selection(s)` inserts text as if typed. `act(cx, action)` runs a `TextAction` (`SELECT_ALL`, `UNDO`, ...).
+- Its keys come from a keymap that can be bound over: `field.keymap.bind("ctrl+h", BACKSPACE)!!;` (see [Key bindings](input.md#key-bindings)).
+
+## Event handlers
+
+Inside an element's body, these attach a handler to that element (see [Handlers](entities.md#handlers) for the three forms a handler takes):
+
+| Macro | When it runs |
+|---|---|
+| `cx.on_click(...)` | The element was pressed and released with the left button, the pointer still over it |
+| `cx.on_right_click(...)` | The same with the right button |
+| `cx.on_double_click(...)` | On the second click of a double click; the first click still runs `on_click` |
+| `cx.on_enter(...)` | The pointer moved onto the element or one of its children |
+| `cx.on_leave(...)` | The pointer left the element and all its children |
+
+```c3
+cx.@div(ROW) {
+	cx.on_click(&List.select, i);
+	cx.on_double_click(&List.open, i);
+	cx.on_enter(&List.preview, i);
+	cx.text(item.name);
+};
+```
+
+- A click goes to the innermost element under the pointer that has a handler for that button.
+- A render between the press and the release keeps the click, as long as the element is made on the same line and in the same place.
+- An element with a click handler shows its `pressed` colors while it is held down (see [Styles](style.md#hover-and-pressed)).
+- For drags and raw pointer positions, give the entity a `pointer` method (see [Input](input.md#raw-pointer-events)).

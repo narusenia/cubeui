@@ -1,0 +1,102 @@
+# cubeui reference
+
+This reference is for people who build applications with cubeui. It explains every part of the public API with examples. For how the library is built and why, see `docs/requirements/` and `docs/adr/`.
+
+| Page | What it covers |
+|---|---|
+| [Getting started](#getting-started) (this page) | A first app, and how an app runs |
+| [Entities and events](entities.md) | State, rendering, handlers, messages, timers, background tasks, globals, nested views |
+| [Elements](elements.md) | `div`, `box`, `text`, `textf`, `image`, `view`, text fields, and event handlers on elements |
+| [Styles and layout](style.md) | Every `Style` field, colors, flex layout, scrolling, shared styles |
+| [Animation](animation.md) | `cx.tween`, `cx.spring`, tweens and springs in fields, timelines, easing, style transitions |
+| [Themes](themes.md) | Theme tokens, light and dark themes, following the system appearance |
+| [Input](input.md) | Pointer, keyboard, focus, key bindings, scrolling, cursors, the clipboard |
+| [Apps, windows and tools](app.md) | `App`, windows, fonts, images, testing without a window, debugging tools |
+
+The code in this reference is C3 for c3c 0.8. Names without a module prefix are in the `cubeui` module (`import cubeui;` brings in its submodules too, such as `cubeui::entity` and `cubeui::ease`).
+
+## Getting started
+
+### Add cubeui to a project
+
+With [c3ro](https://github.com/NaruseNia/c3ro) 0.5.0 or later:
+
+```sh
+c3ro new myapp && cd myapp
+c3ro add "github:NaruseNia/cubeui@v0.3.0"
+```
+
+The first build clones and builds SDL3 and HarfBuzz, so it needs `cmake`, a C compiler and network access. c3ro 0.6.0 and later ask before running those build recipes. Without c3ro, use the `cubeui.c3l` library from a release zip (see the repository README).
+
+### A first app
+
+```c3
+module myapp;
+import cubeui, std::io;
+
+struct Counter {
+	int count;
+}
+
+// A handler: the button below runs it, and the counter renders again afterwards.
+fn void Counter.inc(&self, Cx* cx) => self.count++;
+
+// Builds what the counter shows. It runs again whenever the counter changed.
+fn void Counter.render(&self, Cx* cx) {
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .gap = 16, .p = 32, .align = START, .bg = t.background }) {
+		cx.textf({ .font_size = 32, .color = t.text }, "%d", self.count);
+		cx.@div({ .px = 16, .py = 8, .rounded = t.radius, .bg = t.primary, .cursor = POINTER }) {
+			cx.on_click(&Counter.inc);
+			cx.text("Add one", { .color = t.on_primary });
+		};
+	};
+}
+
+fn int main() {
+	Window window;
+	if (catch cubeui::open_window(&window, { .title = "counter", .width = 400, .height = 240 })) return 1;
+	defer window.close();
+
+	App app;
+	app.init(mem);
+	defer app.free();
+	if (catch app.load_system_font("Helvetica")) {
+		io::eprintn("cannot find the font");
+		return 1;
+	}
+
+	entity::create{Counter}(&app, { });
+	app.run(&window);
+	return 0;
+}
+```
+
+What happens here:
+
+1. `open_window` opens a window with the default backend (SDL3 on macOS).
+2. `App` holds everything else: entities, the message queue, fonts, the theme. `init` takes the allocator it uses; `free` releases it all.
+3. Text needs a font: `load_system_font` takes an installed font by name, `load_font` a font file.
+4. `entity::create` stores a `Counter` in the App. Because `Counter` has a `render` method, it is a view, and the first view becomes the window's content.
+5. `app.run` shows the window until it is closed. It draws only when something changed.
+
+### How an app runs
+
+cubeui keeps all state in **entities**: plain structs that the App owns. An entity with a `render` method is a **view**. `render` builds an **element tree** with the element macros (`cx.@div`, `cx.text`, ...) each time it runs; nothing from the last tree needs to be kept or freed.
+
+Each frame, the App does this in order:
+
+1. Delivers finished background tasks, due timers and queued messages (`update` calls and method handlers).
+2. Renders again every entity that changed: one that handled a message, was notified with `cx.notify()`, or whose render read an entity or global that changed. Other views keep their tree.
+3. Lays the window's tree out with flex layout, moves elements with style transitions, and draws.
+
+Between frames it sleeps until an event, a timer or a task wakes it. While an animation runs, it draws a frame every display refresh.
+
+There is one context type, `Cx`. `render`, `update` and handlers get a `Cx*`; through it they reach the App (`cx.app`), the theme (`cx.theme()`), globals, focus, the clipboard and animations.
+
+### Where to go next
+
+- Build screens: [Elements](elements.md) and [Styles and layout](style.md).
+- React to the user: [Entities and events](entities.md) and [Input](input.md).
+- Move things: [Animation](animation.md).
+- The examples in `examples/` each show one area; run one with `c3ro run -p <name>` from the repository root.

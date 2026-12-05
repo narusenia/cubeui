@@ -117,10 +117,12 @@
 ### Description
 
 - The public API is documented and the examples run on their own, so cubeui is usable as a library without reading its internals (a pain point of gpui)
+- A reference for application authors in `docs/reference/`, one page per area, with examples that compile
 
 ### Acceptance criteria
 
 - [x] Every example works as its README says (`mise run test:examples`)
+- [x] `docs/reference/` covers entities, elements, styles, animation, themes, input, the App and testing, and its first app compiles
 
 ### Dependencies
 
