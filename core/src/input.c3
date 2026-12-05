@@ -442,6 +442,7 @@ fn bool App.key(&self, Event event) {
 				.generation = slot.generation,
 				.type = slot.value.type,
 				.deliver = &scroll_by_key_message,
+				.label = "scroll by key",
 				.msg = alloc::clone(&self.message_arena, event),
 			}
 		);

@@ -258,6 +258,8 @@ macro void? Handle.spawn(self, ctx, work, input) {
 			.generation = self.generation,
 			.type = Type::typeid,
 			.deliver = &message::deliver{Type, $Typeof(result)},
+			.label = $Typeof(result)::name,
+			.describe = &message::describe{Type, $Typeof(result)},
 		}
 	);
 	task::Job{$Typeof(input), $Typeof(result)}* job = alloc::new(
@@ -277,5 +279,7 @@ macro Envelope Handle.envelope(self, Allocator allocator, msg) {
 		.type = Type::typeid,
 		.deliver = &message::deliver{Type, $Typeof(msg)},
 		.msg = alloc::clone(allocator, msg),
+		.label = $Typeof(msg)::name,
+		.describe = &message::describe{Type, $Typeof(msg)},
 	};
 }

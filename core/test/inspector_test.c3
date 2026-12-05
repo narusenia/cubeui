@@ -28,3 +28,70 @@ fn void an_entity_tells_its_type_and_fields() {
 		test::eq(out.str_view(), "name = second\ncount = 3\nat.x = 1.000000\nat.y = 2.000000\nnext = #0\n");
 	};
 }
+
+enum Tick {
+	ONCE,
+	TWICE,
+}
+
+struct Clicker {
+	int clicks;
+}
+
+fn void Clicker.update(&self, Cx* cx, Tick tick) => self.clicks += tick == TWICE ? 2 : 1;
+
+fn void Clicker.click(&self, Cx* cx) => self.clicks++;
+
+fn void Clicker.add(&self, Cx* cx, int n) => self.clicks += n;
+
+fn void Clicker.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.box({ .w = 10, .h = 10 }, cx.on_click(&Clicker.click));
+		cx.box({ .w = 10, .h = 10 }, cx.on_click(&Clicker.add, 5));
+	};
+}
+
+macro void click_at(App* app, float x) {
+	app.frame();
+	@pool() {
+		cubeui::layout(app.root_tree(), 100, 100, tmem);
+	};
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 5, .button = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = 5, .button = 1 });
+}
+
+fn void the_log_keeps_delivered_messages_and_handlers_newest_first() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	app.log_messages(true);
+
+	h.send(&app, Tick.TWICE);
+	click_at(&app, 5);
+	click_at(&app, 15);
+	app.frame();
+
+	test::eq(app.logged_count(), 3);
+	test::eq(app.logged(0).label, "&Clicker.add");
+	test::eq(app.logged(0).value, "5");
+	test::eq(app.logged(1).label, "&Clicker.click");
+	test::eq(app.logged(1).value, "");
+	test::eq(app.logged(2).type, "Clicker");
+	test::eq(app.logged(2).label, "Tick");
+	test::eq(app.logged(2).value, "TWICE");
+}
+
+fn void the_log_drops_the_oldest_beyond_its_size() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	app.log_messages(true);
+
+	for (int i = 0; i < cubeui::MESSAGE_LOG_SIZE + 1; i++) h.send(&app, i == 0 ? Tick.TWICE : Tick.ONCE);
+	app.frame();
+
+	test::eq(app.logged_count(), cubeui::MESSAGE_LOG_SIZE);
+	test::eq(app.logged(cubeui::MESSAGE_LOG_SIZE - 1).value, "ONCE"); // TWICE was the oldest
+}

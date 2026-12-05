@@ -54,6 +54,7 @@ struct EventHandler {
 	BindFn bind;
 	void* method; // the method and its argument, in the element arena
 	typeid event_type; // the type of the event the method gets
+	String label; // the method as written, for the message log
 }
 
 <* The message that runs the handler with `event`, copied into `allocator`. *>
@@ -64,6 +65,7 @@ fn Envelope EventHandler.envelope(&self, Allocator allocator, void* event) {
 		.type = self.type,
 		.deliver = self.deliver,
 		.msg = self.bind(allocator, self.method, event),
+		.label = self.label,
 	};
 }
 
@@ -132,8 +134,8 @@ macro On Cx.on_leave(&self, ...) @nodiscard => { .kind = LEAVE, .envelope = new_
  entity with whether it is over it now: `cx.on_hover(&Row.hovered, i)` runs
  `fn void Row.hovered(&self, Cx* cx, int i, bool over)`.
 *>
-macro On Cx.on_hover(&self, method, ...) @nodiscard {
-	return { .kind = HOVER, .event = event_handler(self, bool, method, ...$vaarg) };
+macro On Cx.on_hover(&self, ...) @nodiscard {
+	return { .kind = HOVER, .event = event_handler(self, bool, $stringify($vaarg[0]), ...$vaarg) };
 }
 
 <*
@@ -141,20 +143,20 @@ macro On Cx.on_hover(&self, method, ...) @nodiscard {
  entity with the PointerEvent, its position from the element's top-left corner. The element then gets the moves and
  the release (`on_pointer_move`, `on_pointer_up`), also outside it, until the button goes up.
 *>
-macro On Cx.on_pointer_down(&self, method, ...) @nodiscard {
-	return { .kind = POINTER_DOWN, .event = event_handler(self, PointerEvent, method, ...$vaarg) };
+macro On Cx.on_pointer_down(&self, ...) @nodiscard {
+	return { .kind = POINTER_DOWN, .event = event_handler(self, PointerEvent, $stringify($vaarg[0]), ...$vaarg) };
 }
 
 <*
  As `on_pointer_down`, when the pointer moves: over the element, or anywhere while a press on the element lasts.
 *>
-macro On Cx.on_pointer_move(&self, method, ...) @nodiscard {
-	return { .kind = POINTER_MOVE, .event = event_handler(self, PointerEvent, method, ...$vaarg) };
+macro On Cx.on_pointer_move(&self, ...) @nodiscard {
+	return { .kind = POINTER_MOVE, .event = event_handler(self, PointerEvent, $stringify($vaarg[0]), ...$vaarg) };
 }
 
 <* As `on_pointer_down`, when a button goes up over the element, or anywhere after a press on it. *>
-macro On Cx.on_pointer_up(&self, method, ...) @nodiscard {
-	return { .kind = POINTER_UP, .event = event_handler(self, PointerEvent, method, ...$vaarg) };
+macro On Cx.on_pointer_up(&self, ...) @nodiscard {
+	return { .kind = POINTER_UP, .event = event_handler(self, PointerEvent, $stringify($vaarg[0]), ...$vaarg) };
 }
 
 <*
@@ -162,8 +164,8 @@ macro On Cx.on_pointer_up(&self, method, ...) @nodiscard {
  with the ScrollEvent. The innermost element under the pointer with one takes the wheel; scroll regions outside it
  do not move.
 *>
-macro On Cx.on_scroll(&self, method, ...) @nodiscard {
-	return { .kind = SCROLL, .event = event_handler(self, ScrollEvent, method, ...$vaarg) };
+macro On Cx.on_scroll(&self, ...) @nodiscard {
+	return { .kind = SCROLL, .event = event_handler(self, ScrollEvent, $stringify($vaarg[0]), ...$vaarg) };
 }
 
 <* As `on_click`, when the element takes the focus: pressed, reached with Tab, or given it with `cx.focus`. *>
@@ -192,21 +194,21 @@ macro On Cx.on_key(&self, String keys, ...) @nodiscard {
  method of the rendering entity with the KeyEvent. The innermost element with a handler for the key takes it; the
  method calls `cx.propagate()` to pass it to the next one up, and keys no one takes scroll the window.
 *>
-macro On Cx.on_key_down(&self, method, ...) @nodiscard {
-	return { .kind = KEY_DOWN, .event = event_handler(self, KeyEvent, method, ...$vaarg) };
+macro On Cx.on_key_down(&self, ...) @nodiscard {
+	return { .kind = KEY_DOWN, .event = event_handler(self, KeyEvent, $stringify($vaarg[0]), ...$vaarg) };
 }
 
 <* As `on_key_down`, when a key goes up. *>
-macro On Cx.on_key_up(&self, method, ...) @nodiscard {
-	return { .kind = KEY_UP, .event = event_handler(self, KeyEvent, method, ...$vaarg) };
+macro On Cx.on_key_up(&self, ...) @nodiscard {
+	return { .kind = KEY_UP, .event = event_handler(self, KeyEvent, $stringify($vaarg[0]), ...$vaarg) };
 }
 
 <*
  As `on_key_down`, for typed text and an input method's composition, as a TextEvent. Text input is on while the
  focused element's entity shows an element with `.text_caret`.
 *>
-macro On Cx.on_text(&self, method, ...) @nodiscard {
-	return { .kind = TEXT, .event = event_handler(self, TextEvent, method, ...$vaarg) };
+macro On Cx.on_text(&self, ...) @nodiscard {
+	return { .kind = TEXT, .event = event_handler(self, TextEvent, $stringify($vaarg[0]), ...$vaarg) };
 }
 
 <*
@@ -227,9 +229,9 @@ macro On Cx.drag(&self, value) @nodiscard {
  `fn void Board.drop(&self, Cx* cx, int column, CardId card)`. A method that takes `Paths` gets files dropped from the
  system. The innermost element under the pointer that takes the type gets it.
 *>
-macro On Cx.on_drop(&self, method, ...) @nodiscard {
-	var $Value = $Typefrom($Typeof(method)::params[$Typeof(method)::params.len - 1].type);
-	return { .kind = DROP, .event = event_handler(self, $Value, method, ...$vaarg) };
+macro On Cx.on_drop(&self, ...) @nodiscard {
+	var $Value = $Typefrom($Typeof($vaarg[0])::params[$Typeof($vaarg[0])::params.len - 1].type);
+	return { .kind = DROP, .event = event_handler(self, $Value, $stringify($vaarg[0]), ...$vaarg) };
 }
 
 <* Attach `on` to the current element. *>
@@ -282,6 +284,8 @@ macro Envelope Cx.envelope(&self, msg) {
 		.type = slot.value.type,
 		.deliver = slot.update,
 		.msg = alloc::clone(self.elements, msg),
+		.label = $Typeof(msg)::name,
+		.describe = &message::describe{$Typeof(msg), $Typeof(msg)},
 	};
 }
 
@@ -289,7 +293,9 @@ macro Envelope Cx.envelope(&self, msg) {
 macro Envelope* new_envelope(Cx* cx, ...) @private {
 	$assert $vaarg.len >= 1 && $vaarg.len <= 2 : "a handler takes one or two arguments";
 	$if $Typeof($vaarg[0])::kind == FUNC:
-		return method_envelope(cx, ...$vaarg);
+		Envelope* e = method_envelope(cx, ...$vaarg);
+		e.label = $stringify($vaarg[0]);
+		return e;
 	$else
 		$if $vaarg.len == 1:
 			return alloc::new(cx.elements, Envelope, cx.envelope($vaarg[0]));
@@ -316,12 +322,13 @@ macro Envelope* method_envelope(Cx* cx, method, ...) @private {
 		handler::MethodWith{$Type, $Arg} m = method;
 		e.deliver = &handler::call_with{$Type, $Arg};
 		e.msg = alloc::clone(cx.elements, (handler::Call{$Type, $Arg}) { m, $vaarg[0] });
+		e.describe = &handler::describe_call{$Type, $Arg};
 	$endif
 	return alloc::new(cx.elements, Envelope, e);
 }
 
 // `method` of the entity rendering, and its argument if it takes one, as a handler of `$Event`s in the element arena.
-macro EventHandler* event_handler(Cx* cx, $Event, method, ...) @private {
+macro EventHandler* event_handler(Cx* cx, $Event, String label, method, ...) @private {
 	var $Type = $Typefrom($Typeof(method)::params[0].type.inner); // the method's self
 	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
 	assert(slot.value.type == $Type::typeid, "a method handler of %s in the render of another type", $Type::name);
@@ -330,6 +337,7 @@ macro EventHandler* event_handler(Cx* cx, $Event, method, ...) @private {
 		.generation = slot.generation,
 		.type = slot.value.type,
 		.event_type = $Event::typeid,
+		.label = label,
 	};
 	$assert $vaarg.len <= 1 : "a method handler takes at most one argument before the event";
 	// assigning to the handler's own type makes a method of another shape a compile error

@@ -77,6 +77,9 @@ struct App {
 	bool follow_system; // follow_system_theme was called
 	Theme[2] system_themes; // light, dark
 	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY and OVERLAY_MODS
+	List{LogEntry} log; // messages delivered while logging, a ring of at most MESSAGE_LOG_SIZE
+	sz log_next; // where the next entry goes once the ring is full
+	bool logging; // log delivered messages; set by log_messages
 	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
 	uint link_pass; // counts link_views calls; slots are stamped with it
 	bool warned_view_twice; // a view was mounted twice once; warned only the first time
@@ -100,6 +103,14 @@ struct App {
 	List{Task*} task_queue; // tasks waiting for a pool worker
 	ConditionVariable task_ready;
 	bool tasks_stopping;
+}
+
+<* A delivered message, as the inspector's message log keeps it. *>
+struct LogEntry {
+	uint entity; // the slot index of the entity it went to
+	String type; // that entity's type
+	String label; // the message's type, or the handler as written
+	String value; // the message as text, in the App's allocator; empty for a handler without an argument
 }
 
 <* The one context type: what render and update get. *>
@@ -135,6 +146,9 @@ fn App* App.init(&self, Allocator allocator) {
 <* Wait for running background tasks, then free the entities, the message queue and the loaded font. *>
 fn void App.free(&self) {
 	self.end_drag();
+	$if DEBUG_TOOLS:
+		free_log(self);
+	$endif
 	foreach (p : self.dropped) p.free(self.allocator);
 	self.dropped.free();
 	self.end_tasks();
@@ -184,6 +198,9 @@ fn void App.deliver_messages(&self) {
 fn bool App.deliver(&self, Envelope e) {
 	entity::Slot*? slot = self.entities.slot(e.index, e.generation, e.type);
 	if (catch slot) return true;
+	$if DEBUG_TOOLS:
+		if (self.logging) log_message(self, &e, slot);
+	$endif
 	Cx cx = { .app = self, .entity = e.index };
 	e.deliver(slot.value.ptr, &cx, e.msg);
 	// the slot list may have grown, so look again

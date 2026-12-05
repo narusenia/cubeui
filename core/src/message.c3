@@ -16,6 +16,8 @@ struct Envelope {
 	DeliverFn deliver;
 	void* msg; // copy in the App's message arena
 	Envelope* next; // delivered after this one when its handler calls cx.propagate(); in the message arena
+	String label; // for the message log: the message's type or the handler as written, such as "&Counter.inc"
+	DescribeFn describe; // writes `msg` for the message log; null when there is nothing to show
 }
 
 module cubeui::message <Type, Msg>;
@@ -23,6 +25,9 @@ import cubeui;
 
 <* The DeliverFn for messages of type `Msg` to entities of type `Type`. *>
 fn void deliver(void* entity, Cx* cx, void* msg) @if($defined(Type.update)) => ((Type*)entity).update(cx, *(Msg*)msg);
+
+<* The DescribeFn for messages of type `Msg`. *>
+fn void describe(DString* out, void* msg) => out.appendf("%s", *(Msg*)msg);
 
 // Method handlers live in modules of their own: every function of a generic module is compiled for each instance,
 // so a `deliver` for the handler's argument type would call `update` with the wrong type.
@@ -52,3 +57,6 @@ fn void call_with(void* entity, Cx* cx, void* msg) {
 	Call* c = msg;
 	c.method((Type*)entity, cx, c.arg);
 }
+
+<* The DescribeFn for a Call: its argument. *>
+fn void describe_call(DString* out, void* msg) => out.appendf("%s", ((Call*)msg).arg);
