@@ -127,7 +127,7 @@
 
 ### Acceptance criteria
 
-- [ ] In `examples/dnd` a card can be dragged to another column, and a file from Finder dropped on the window lists its path
+- [x] In `examples/dnd` a card can be dragged to another column, and a file from Finder dropped on the window lists its path
 - [x] A drop reaches only targets whose method takes the dragged value's type (unit test)
 
 ### Dependencies

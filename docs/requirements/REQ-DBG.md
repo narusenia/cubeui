@@ -78,7 +78,7 @@
 
 ### Acceptance criteria
 
-- [ ] The inspector lists the entities of `examples/counter` and shows the count of the counter
+- [x] The inspector lists the entities of `examples/counter` and shows the count of the counter
 
 ### Dependencies
 
@@ -99,7 +99,7 @@
 
 ### Acceptance criteria
 
-- [ ] The inspector shows the messages `examples/counter` receives as its buttons are clicked
+- [x] The inspector shows the messages `examples/counter` receives as its buttons are clicked
 
 ### Dependencies
 
@@ -121,7 +121,7 @@
 ### Acceptance criteria
 
 - [x] `$$FILE` and `$$LINE` recorded by the macros appear in the dump
-- [ ] Clicking an element while picking shows its source line and style in the inspector
+- [x] Clicking an element while picking shows its source line and style in the inspector
 
 ### Dependencies
 
@@ -143,7 +143,7 @@
 
 ### Acceptance criteria
 
-- [ ] The inspector shows the information of REQ-DBG-004 to REQ-DBG-006 for `examples/counter`
+- [x] The inspector shows the information of REQ-DBG-004 to REQ-DBG-006 for `examples/counter`
 
 ### Dependencies
 

@@ -24,6 +24,6 @@
 - Goal beyond v0.7: cubeui can carry a good code editor. The editor stage (v0.8) comes after the native backends so its menus, dialogs and text measure on the native layers.
 - Gaps accepted for each stage are listed in [limitations.md](limitations.md).
 - v0.1: the acceptance criteria are met and `mise run test` passed in macOS CI on 2026-12-05 (commit 5b96a6d); released as v0.1.0.
-- v0.4: `mise run test` and `mise run bench` passed in macOS CI on 2026-12-06 (commit d754e3d); released as v0.4.0. The manual checks of the dnd example (REQ-INPUT-006) and the inspector (REQ-DBG-004 to 007) are not yet recorded.
+- v0.4: `mise run test` and `mise run bench` passed in macOS CI on 2026-12-06 (commit d754e3d); released as v0.4.0. The dnd example (REQ-INPUT-006) and the inspector (REQ-DBG-004 to 007) were checked by hand.
 - Linux and Windows are not run on SDL3 before their native backends (ADR-0006).
 - Candidate for the window layer of the native backends (v0.5 to v0.7): `std::gfx` in the C3 standard library (from c3c 0.8.6; a port of RGFW 2.0). It opens windows and delivers input, clipboard, monitor and drag-and-drop events on macOS, Windows, X11, Wayland and WASM, and creates Metal layers, Vulkan surfaces and D3D swap chains, so it could replace SDL3 without adding a dependency. Missing as of 0.8.6: IME (only key-char events), window hit testing for drag and resize areas, title bar control. The source calls it experimental until 0.8.6. Evaluate it when v0.5 starts, against writing the window layer per OS.
