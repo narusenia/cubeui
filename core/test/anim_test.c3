@@ -15,6 +15,22 @@ fn void Fader.render(&self, Cx* cx) {
 	};
 }
 
+// Moves `x` with cx.tween and `s` with cx.spring, toward 100 and 10 when `far`; `hidden` stops reading the tween.
+struct Mover {
+	bool far;
+	bool hidden;
+	float x;
+	float s;
+}
+
+fn void Mover.update(&self, Cx* cx, bool far) => self.far = far;
+
+fn void Mover.render(&self, Cx* cx) {
+	if (!self.hidden) self.x = cx.tween(self.far ? 100f : 0f, cubeui::ms(100), ease::LINEAR);
+	self.s = cx.spring(self.far ? 10f : 0f);
+	cx.box();
+}
+
 module cubeui::anim_test @test;
 import cubeui, cubeui::entity, cubeui::anim_test_support, std::time, std::math;
 
@@ -161,4 +177,36 @@ fn void a_timeline_plays_parts_in_sequence_and_together_and_repeats_backward() {
 	test::@check(tl.running(600 * time::MS));
 	test::@check(!tl.running(700 * time::MS));
 	@near(tl.at(a, 800 * time::MS), 0); // ended where the backward pass ends
+}
+
+fn void tween_and_spring_calls_move_toward_a_changed_target() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time((Duration)0);
+	entity::Handle{Mover} h = entity::create(&app, (Mover) { });
+	app.frame();
+	@near(h.get(&app)!!.x, 0); // first seen: at the target, at rest
+	test::@check(!app.needs_frame());
+
+	h.send(&app, true);
+	app.frame();
+	app.set_time(cubeui::ms(50));
+	app.frame();
+	@near(h.get(&app)!!.x, 50);
+	float halfway = h.get(&app)!!.s;
+	test::@check(halfway > 0 && halfway < 10, "the spring is on its way: %f", halfway);
+	app.set_time(cubeui::ms(2000));
+	while (app.needs_frame()) app.frame();
+	@near(h.get(&app)!!.x, 100);
+	@near(h.get(&app)!!.s, 10);
+	test::eq(app.animated.len(), 2);
+
+	h.get(&app)!!.hidden = true;
+	app.entities.slots[h.index].dirty = true;
+	app.frame();
+	test::eq(app.animated.len(), 1); // a render that did not read the tween dropped it
+	h.release(&app)!!;
+	app.frame();
+	test::eq(app.animated.len(), 0);
 }

@@ -1,7 +1,7 @@
 // Animations held in entities: an entity keeps a Tween, Spring or Timeline as a field, starts it in `update`, and
 // reads it in `render` with `cx.animate`, which renders the entity again on the next frame while it moves.
 module cubeui;
-import std::math, std::time;
+import std::math, std::time, std::collections::map, std::collections::list;
 
 <*
  `n` milliseconds as a Duration: `cubeui::ms(250)`. A constant `n` gives a constant, so it also works in `const`
@@ -17,6 +17,89 @@ macro Cx.animate(&self, anim) {
 	if (anim.running(self.app.time)) self.notify();
 	return anim.at(self.app.time);
 }
+
+<*
+ `target`, reached over `duration` along `ease` whenever it changes, with no field to declare: the App keeps the
+ motion for this call site of this entity (and `key`, for calls in a loop). The first call shows `target` at once.
+ Target is `float`, `float[<2>]` or `Color`. The entity renders again while it moves.
+*>
+macro Cx.tween(&self, target, Duration duration, Ease ease = ease::OUT_CUBIC, ulong key = 0) {
+	var $Value = $Typeof(target);
+	float[<4>] goal = anim::to_vector{$Value}(target);
+	bool first;
+	Animated* a = animated(self, $$FILE, $$LINE, key, &first);
+	if (first) {
+		a.tween.set(goal);
+	} else if (!same_vector(goal, a.tween.target)) {
+		a.tween.to(self.app, goal, duration, ease);
+	}
+	if (a.tween.running(self.app.time)) self.notify();
+	return anim::from_vector{$Value}(a.tween.at(self.app.time));
+}
+
+<*
+ `target`, followed like a weight on a spring whenever it changes, with no field to declare, as `tween` does.
+ Stiffness and damping of 0 take SPRING_STIFFNESS and SPRING_DAMPING.
+*>
+macro Cx.spring(&self, target, float stiffness = 0, float damping = 0, ulong key = 0) {
+	var $Value = $Typeof(target);
+	float[<4>] goal = anim::to_vector{$Value}(target);
+	bool first;
+	Animated* a = animated(self, $$FILE, $$LINE, key, &first);
+	a.spring.stiffness = stiffness;
+	a.spring.damping = damping;
+	if (first) {
+		a.spring.set(goal);
+	} else if (!same_vector(goal, a.spring.target)) {
+		a.spring.to(self.app, goal);
+	}
+	if (a.spring.running(self.app.time)) self.notify();
+	return anim::from_vector{$Value}(a.spring.at(self.app.time));
+}
+
+<* The motion of one `cx.tween` or `cx.spring` call site, kept by the App. *>
+struct Animated {
+	anim::Tween{float[<4>]} tween;
+	anim::Spring{float[<4>]} spring;
+	uint index; // the entity that reads it
+	uint generation;
+	uint renders; // the entity's render count when it last read it; a render that does not read it drops it
+}
+
+// The motion of this call site, made when `first`.
+fn Animated* animated(Cx* cx, String file, int line, ulong key, bool* first) @private {
+	App* app = cx.app;
+	if (!app.animated.allocator) app.animated.init(app.allocator);
+	entity::Slot* slot = &app.entities.slots[cx.entity];
+	ulong id = 14695981039346656037; // FNV-1a
+	foreach (part : (ulong[]) { cx.entity, slot.generation, (ulong)(uptr)file.ptr, (ulong)line, key }) {
+		id = (id ^ part) * 1099511628211;
+	}
+	*first = false;
+	if (catch app.animated.get_ref(id)) {
+		app.animated.set(id, { .index = cx.entity, .generation = slot.generation });
+		*first = true;
+	}
+	Animated* a = app.animated.get_ref(id)!!;
+	a.renders = slot.renders;
+	return a;
+}
+
+// Drop the motions whose entity is gone, or rendered without reading them.
+fn void drop_unread_motions(App* self) @private {
+	if (!self.animated.allocator) return;
+	@pool() {
+		List{ulong} gone;
+		gone.tinit();
+		self.animated.@each(; ulong id, Animated a) {
+			entity::Slot* slot = &self.entities.slots[a.index];
+			if (!slot.live || slot.generation != a.generation || slot.renders != a.renders) gone.push(id);
+		};
+		foreach (id : gone) self.animated.remove(id);
+	};
+}
+
+fn bool same_vector(float[<4>] a, float[<4>] b) @private => a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w;
 
 <* The eased progress (0 to 1) of part `part` of `timeline` at the frame time; renders again while it plays. *>
 macro float Cx.timeline(&self, Timeline* timeline, uint part) {
@@ -121,7 +204,7 @@ import cubeui, std::math, std::time;
 
 <*
  A value moving from where it was to `target` over a duration, along an easing curve. Start it with `to`, read it
- in render with `cx.animate(&tween)`. Value is `float`, `float[<2>]` or `Color`.
+ in render with `cx.animate(&tween)`. Value is `float`, `float[<2>]`, `float[<4>]` or `Color`.
 *>
 struct Tween {
 	Value from;
@@ -246,8 +329,11 @@ fn Value mix(Value a, Value b, float t) @private {
 	return from_vector(from + (to_vector(b) - from) * t);
 }
 
-fn float[<4>] to_vector(Value v) @private {
+<* `v` as the vector animations move. *>
+fn float[<4>] to_vector(Value v) {
 	$switch Value:
+		$case float[<4>]:
+			return v;
 		$case float:
 			return { v, 0, 0, 0 };
 		$case float[<2>]:
@@ -257,8 +343,11 @@ fn float[<4>] to_vector(Value v) @private {
 	$endswitch
 }
 
-fn Value from_vector(float[<4>] v) @private {
+<* The value of vector `v`, as `to_vector` made it. *>
+fn Value from_vector(float[<4>] v) {
 	$switch Value:
+		$case float[<4>]:
+			return v;
 		$case float:
 			return v.x;
 		$case float[<2>]:

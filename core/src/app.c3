@@ -74,6 +74,7 @@ struct App {
 	Duration fixed_time;
 	Duration time; // `now` when the current frame started; every animation reads this one time
 	HashMap{ulong, Moving} moving; // what elements with a transition showed, by key
+	HashMap{ulong, Animated} animated; // the motions of cx.tween and cx.spring calls
 	uint transition_pass; // counts run_transitions calls
 	bool transitions_running; // an element was still moving in the last run_transitions
 	bool warned_same_key; // two elements with a transition shared a key once; warned only the first time
@@ -128,6 +129,7 @@ fn void App.free(&self) {
 	self.free_font();
 	self.images.free(self.allocator);
 	self.moving.free();
+	self.animated.free();
 }
 
 <* Deliver queued messages in send order, including those sent while delivering, up to MAX_MESSAGES_PER_FRAME. *>
@@ -176,6 +178,7 @@ fn void App.frame(&self) {
 		slot.arena.reset();
 		slot.dirty = false; // before render, so a notify during render asks for another frame
 		slot.reads.clear(); // render records what it reads again
+		slot.renders++;
 		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena };
 		self.hovered = null; // it pointed into a tree that is being rebuilt
 		@pool() {
@@ -185,6 +188,7 @@ fn void App.frame(&self) {
 		slot.tree = cx.root;
 	}
 	foreach (&slot : store.slots) if (!slot.render) slot.dirty = false; // its readers were marked above
+	drop_unread_motions(self);
 	self.link_views();
 }
 

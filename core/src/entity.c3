@@ -19,6 +19,7 @@ struct Slot {
 	uint generation; // 0 is never live, so a zero Handle is always stale
 	bool live;
 	bool dirty; // render again on the next frame
+	uint renders; // how many times it rendered
 	RenderFn render; // null when the type has no render method
 	DeliverFn key; // hands a KeyEvent to the type's key method; null when it has none
 	DeliverFn text; // hands a TextEvent to the type's text method; null when it has none
