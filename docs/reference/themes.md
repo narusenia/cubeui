@@ -26,8 +26,9 @@ fn void Card.render(&self, Cx* cx) {
 | `space` | The spacing unit in logical pixels (4); multiply it for larger gaps |
 | `radius` | Corner radius of controls (4) |
 | `font_size` | Body text size (13) |
+| `dark` | Light text on dark colors; true in `DARK` |
 
-`cubeui::LIGHT` (dark text on light surfaces) and `cubeui::DARK` (light text on dark surfaces) are built in. A new App starts with `LIGHT`. A theme of your own is a `Theme` literal, or one of these with changes: `{ ...cubeui::DARK, .primary = cubeui::rgb(0xf38ba8) }`.
+`cubeui::LIGHT` (dark text on light surfaces) and `cubeui::DARK` (light text on dark surfaces) are built in. A new App shows `LIGHT` or `DARK` as the system appearance asks (see below). A theme of your own is a `Theme` literal, or one of these with changes: `{ ...cubeui::DARK, .primary = cubeui::rgb(0xf38ba8) }`.
 
 ## Switching themes
 
@@ -37,15 +38,21 @@ cx.app.set_theme(my_theme, cubeui::ms(400));       // over 400 ms
 cx.app.set_theme(cubeui::LIGHT, cubeui::ms(0));    // at once
 ```
 
-`set_theme` moves the colors from the old theme to the new one over the duration (`THEME_TRANSITION`, 200 ms, by default); sizes change at once. While it moves, every view renders again on each frame. A theme with the same colors applies at once.
+`set_theme` moves the colors from the old theme to the new one over the duration (`THEME_TRANSITION`, 200 ms, by default); sizes change at once. While it moves, every view renders again on each frame. A theme with the same colors applies at once. After `set_theme` the App no longer follows the system appearance.
+
+A light/dark button reads the theme it is in:
+
+```c3
+fn void Gallery.toggle_theme(&self, Cx* cx) => cx.app.set_theme(cx.theme().dark ? cubeui::LIGHT : cubeui::DARK);
+```
+
+The window is filled with `background` where the root element has no `.bg` of its own, except in windows opened with `.transparent = true`.
 
 ## Following the system appearance
 
+A new App shows `LIGHT` or `DARK` as the operating system's appearance asks, when `run` starts and whenever the appearance changes, until `set_theme` picks a theme. To follow it again, or with a pair of your own:
+
 ```c3
-app.follow_system_theme();                    // LIGHT or DARK, as the system asks
+app.follow_system_theme();                    // LIGHT or DARK again
 app.follow_system_theme(my_light, my_dark);   // your own pair
 ```
-
-The App shows the light or the dark theme as the operating system's appearance asks, when `run` starts and whenever the appearance changes. A later `set_theme` lasts until the appearance changes again.
-
-To show a "dark mode" button in the right state, ask the window: `app.platform.dark()` is true when the system appearance is dark.

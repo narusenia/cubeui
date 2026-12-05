@@ -1,5 +1,5 @@
 module cubeui::theme_test @test;
-import cubeui, cubeui::entity, std::time;
+import cubeui, cubeui::entity, cubeui::stub, std::time;
 
 struct Card {
 	int unused;
@@ -54,4 +54,30 @@ fn void theme_colors_move_to_the_new_theme() {
 	app.frame();
 	test::@check(app.root_tree().style.bg == cubeui::DARK.background);
 	test::@check(!app.needs_frame(), "the transition ended, so no more frames");
+}
+
+struct Bare {
+	int unused;
+}
+
+fn void Bare.render(&self, Cx* cx) {
+	cx.box({ .w = 10, .h = 10 });
+}
+
+fn void a_new_app_follows_the_system_appearance_until_set_theme_and_fills_the_window_with_it() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Bare} root = entity::create(&app, (Bare) { });
+	Stub s = { .is_dark = true, .events = { { .kind = POINTER_MOVE, .x = 1, .y = 1 } } };
+	app.set_platform(&s);
+	app.add_window(&s, root.index, root.generation);
+	app.run();
+	test::@check(app.theme.dark);
+	test::@check(s.cleared == cubeui::DARK.background); // the root has no bg of its own
+
+	app.set_theme(cubeui::LIGHT, (Duration)0);
+	s.next = 0;
+	app.run();
+	test::@check(!app.theme.dark); // set_theme stopped following the system
 }

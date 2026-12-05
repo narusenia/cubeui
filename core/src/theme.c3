@@ -17,6 +17,7 @@ struct Theme {
 	float space; // spacing unit in logical pixels; multiply it for larger gaps
 	float radius; // corner radius of controls
 	float font_size; // body text
+	bool dark; // light text on dark colors
 }
 
 <* Neutral grays with dark text, a blue accent, compact sizes and small radii. The theme a new App starts with. *>
@@ -45,6 +46,7 @@ const Theme DARK = {
 	.space = 4,
 	.radius = 4,
 	.font_size = 13,
+	.dark = true,
 };
 
 <* The App's theme. *>
@@ -55,9 +57,15 @@ const Duration THEME_TRANSITION = ms(200);
 
 <*
  Move to `theme`: its colors over `duration` (0: at once), its sizes at once. Every entity renders again on each
- frame until it is done, so the same element tree comes back in the new values.
+ frame until it is done, so the same element tree comes back in the new values. The App stops following the system
+ appearance; `follow_system_theme` starts it again.
 *>
 fn void App.set_theme(&self, Theme theme, Duration duration = THEME_TRANSITION) {
+	self.follow_system = false;
+	move_theme(self, theme, duration);
+}
+
+fn void move_theme(App* self, Theme theme, Duration duration) @private {
 	if (same_colors(self.theme, theme)) duration = (Duration)0; // nothing to move; the sizes change at once
 	self.theme_from = self.theme;
 	self.theme_to = theme;
@@ -68,19 +76,19 @@ fn void App.set_theme(&self, Theme theme, Duration duration = THEME_TRANSITION) 
 }
 
 <*
- Show `light` or `dark` as the system appearance asks, now and whenever it changes while `run` runs. Without a
- backend yet it takes effect when `run` starts.
+ Show `light` or `dark` as the system appearance asks, now and whenever it changes while `run` runs; a new App
+ follows it with LIGHT and DARK. Without a backend yet it takes effect when `run` starts.
 *>
 fn void App.follow_system_theme(&self, Theme light = LIGHT, Theme dark = DARK) {
 	self.system_themes = { light, dark };
 	self.follow_system = true;
-	if (self.platform) self.set_theme(self.platform.dark() ? dark : light, (Duration)0);
+	if (self.platform) move_theme(self, self.platform.dark() ? dark : light, (Duration)0);
 }
 
 // Switch to the theme of the system appearance; at once when `duration` is 0.
 fn void apply_system_theme(App* self, Duration duration) @private {
 	if (!self.follow_system || !self.platform) return;
-	self.set_theme(self.system_themes[self.platform.dark() ? 1 : 0], duration);
+	move_theme(self, self.system_themes[self.platform.dark() ? 1 : 0], duration);
 }
 
 fn bool same_colors(Theme a, Theme b) @private {

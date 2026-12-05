@@ -58,7 +58,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - `Theme` has a fixed set of tokens (colors, one spacing unit, one radius, the body font size); an app that needs more keeps its own values next to it
 - Styles take the token's value when render runs, so `set_theme` renders every entity again, on every frame while the colors move (REQ-STYLE-006)
 - A theme change moves the colors; spacing, radius and font size change at once
-- Following the OS appearance is opt-in (`app.follow_system_theme()`), and a later `set_theme` lasts until the appearance changes again
+- The App follows the OS appearance until `set_theme` picks a theme; `app.follow_system_theme()` follows it again
 
 ## Animation (REQ-ANIM-001 to 008)
 

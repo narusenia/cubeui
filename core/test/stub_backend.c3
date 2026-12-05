@@ -11,6 +11,8 @@ struct Stub (Platform, Surface) {
 	int cursors;
 	ulong number; // the window id; 0 = 1
 	Surface opens; // what open_window returns; null = this stub
+	bool is_dark; // the system appearance
+	Color cleared; // the clear color of the last draw
 }
 
 fn bool Stub.next_event(&self, Event* event, long wait_ms) @dynamic {
@@ -35,7 +37,7 @@ fn String Stub.clipboard(&self, Allocator allocator) @dynamic => "";
 fn void Stub.wake(&self) @dynamic {
 }
 
-fn bool Stub.dark(&self) @dynamic => false;
+fn bool Stub.dark(&self) @dynamic => self.is_dark;
 
 fn void Stub.close(&self) @dynamic {
 }
@@ -47,6 +49,7 @@ fn float[<2>] Stub.size(&self) @dynamic => { 200, 100 };
 fn float Stub.scale(&self) @dynamic => 1;
 
 fn void Stub.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
+	self.cleared = clear;
 }
 
 fn void Stub.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {

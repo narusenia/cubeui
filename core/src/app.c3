@@ -51,6 +51,7 @@ struct Window {
 	bool text_input; // the backend sends TEXT and COMPOSE events
 	float[4] text_caret; // where the backend was told the caret is
 	bool redraw; // the backend asked for a frame, as after a resize
+	bool transparent; // the window shows the desktop where the app draws nothing
 }
 
 <* The application: its entities, the message queue, its windows, fonts and the platform it runs on. *>
@@ -70,13 +71,13 @@ struct App {
 	List{Window*} windows; // in `allocator`; the first one stays after its surface closes
 	Window* window; // the window the current event, draw or layout is for
 	Stats stats;
-	Theme theme; // LIGHT after init; replace it with set_theme
+	Theme theme; // LIGHT or DARK as the system appearance asks; replace it with set_theme
 	Theme theme_from; // set_theme moves `theme` from this one to theme_to
 	Theme theme_to;
 	Duration theme_start;
 	Duration theme_duration;
 	bool theme_moving;
-	bool follow_system; // follow_system_theme was called
+	bool follow_system; // the theme follows the system appearance: from init until set_theme
 	Theme[2] system_themes; // light, dark
 	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY and OVERLAY_MODS
 	List{LogEntry} log; // messages delivered while logging, a ring of at most MESSAGE_LOG_SIZE
@@ -147,6 +148,8 @@ fn App* App.init(&self, Allocator allocator) {
 	self.task_ready.init()!!;
 	self.started = clock::now();
 	self.theme = LIGHT;
+	self.follow_system = true;
+	self.system_themes = { LIGHT, DARK };
 	self.fonts.atlas.init(allocator); // glyphs and icons
 	self.fonts.size = LIGHT.font_size;
 	self.fonts.color = LIGHT.text;
@@ -376,7 +379,7 @@ fn void draw_window(App* self, Window* w) @private {
 			if (self.moving.allocator) self.moving.clear();
 		}
 		surface.draw(
-			root ? clear_color(root) : { },
+			root ? clear_color(root, w.transparent ? (Color) { } : self.theme.background) : { },
 			quads.array_view(),
 			&self.fonts.atlas,
 			self.images.pixels.len ? &self.images : null
@@ -385,9 +388,10 @@ fn void draw_window(App* self, Window* w) @private {
 	};
 }
 
-// The window's background: the root's color as drawn, faded with it.
-fn Color clear_color(Element* root) @private {
+// The window's background: the root's color as drawn, or `background` when it has none, faded with the root.
+fn Color clear_color(Element* root, Color background) @private {
 	Color c = root.looked ? root.look.bg : root.style.bg;
+	if (c == (Color) { }) c = background;
 	float fade = math::clamp(root.looked ? root.look.fade : root.style.fade, 0f, 1f);
 	c.a = (char)math::round(c.a * (1 - fade));
 	return c;
