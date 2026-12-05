@@ -1,6 +1,6 @@
 // Fonts, their fallback chains, shaping and rasterizing. Sizes are in pixels; faces work in font units, converted here.
 module text;
-import text::hb, text::logging, text::system, std::io, std::math, std::collections::list;
+import text::hb, text::logging, text::system, std::io, std::math, std::collections::list, std::collections::map;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* The file has no glyphs, so it is not a font cubeui can use. *>
@@ -22,7 +22,11 @@ struct Font {
 	ushort id; // place in the fallback chain, 0 for the first font; part of the atlas key
 	Font* fallback; // the next font in the chain
 	bool system_fallback; // on the first font: when the chain lacks a character, add an installed font that has it
+	HashMap{String, Glyph[]} shaped; // on the first font: what `shape` gave, by size and text
 }
+
+<* Lines a font chain keeps shaped before its cache starts over. *>
+const sz SHAPE_CACHE_LIMIT = 4096;
 
 <* Vertical metrics in pixels. The descender is negative, as in the font. *>
 struct Metrics {
@@ -50,6 +54,7 @@ struct SystemFont {
 fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0, Engine engine = DEFAULT_ENGINE) {
 	*self = { .allocator = allocator, .index = index, .engine = engine, .system_fallback = true };
 	self.face = open_face(allocator, path, index, engine)!;
+	self.shaped.init(allocator);
 	self.path = path.copy(allocator);
 	self.units_per_em = self.face.units_per_em();
 	self.set_weight(400);
@@ -86,6 +91,7 @@ fn Font*? Font.add_fallback(&self, String path, uint index = 0) {
 		return err~;
 	}
 	append(self, f);
+	forget_shapes(self);
 	return f;
 }
 
@@ -131,6 +137,7 @@ fn void Font.set_weight(&self, float weight) {
 	for (Font* f = self; f; f = f.fallback) {
 		f.weight = weight;
 		f.face.set_weight(weight);
+		forget_shapes(f);
 	}
 }
 
@@ -142,6 +149,8 @@ fn void Font.free(&self) {
 		alloc::free(self.allocator, next);
 	}
 	if (self.face) self.face.free();
+	forget_shapes(self);
+	self.shaped.free();
 	if (self.path.len) self.path.free(self.allocator);
 	*self = { };
 }
@@ -158,10 +167,32 @@ fn Metrics Font.metrics(&self, float size) {
  of the chain that has them; each glyph names its font. The array is allocated from `allocator`.
 *>
 fn Glyph[] Font.shape(&self, String s, float size, Allocator allocator) {
+	return alloc::clone_slice(allocator, cached_shape(self, s, size));
+}
+
+// The glyphs of `s` at `size`, shaped on first use; they live until the cache starts over.
+fn Glyph[] cached_shape(Font* self, String s, float size) @private {
+	char[256] small;
+	char[] key = s.len + 4 <= small.len ? small[:s.len + 4] : alloc::new_array(mem, char, s.len + 4);
+	defer if (key.ptr != &small) free(key.ptr);
+	mem::copy(key.ptr, &size, 4);
+	mem::copy(key.ptr + 4, s.ptr, s.len);
+	if (try found = self.shaped.get((String)key)) return found;
+
+	if (self.shaped.len() >= SHAPE_CACHE_LIMIT) forget_shapes(self);
 	List{Glyph} glyphs;
-	glyphs.init(allocator);
+	glyphs.init(self.allocator);
 	shape_into(self, &glyphs, s, 0, size, self);
-	return glyphs.array_view();
+	Glyph[] owned = glyphs.array_view();
+	self.shaped.set((String)key, owned);
+	return owned;
+}
+
+fn void forget_shapes(Font* self) @private {
+	self.shaped.@each(; String key, Glyph[] glyphs) {
+		if (glyphs.ptr) alloc::free(self.allocator, glyphs.ptr);
+	};
+	self.shaped.clear();
 }
 
 fn void shape_into(Font* self, List{Glyph}* out, String s, uint base, float size, Font* first) @private {

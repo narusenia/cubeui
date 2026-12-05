@@ -63,3 +63,28 @@ fn void heavier_weights_have_more_ink() {
 		test::@check(ink(&f, id) > regular * 3 / 2);
 	};
 }
+
+fn void shaping_again_gives_the_same_glyphs_from_the_cache() {
+	Font f;
+	f.load(mem, NOTO)!!;
+	defer f.free();
+
+	@pool() {
+		Glyph[] first = f.shape("cached text", 16, tmem);
+		Glyph[] again = f.shape("cached text", 16, tmem);
+		test::@check(first.ptr != again.ptr, "each call gets its own copy");
+		test::eq(first.len, again.len);
+		foreach (i, g : first) test::@check(g.id == again[i].id && g.advance == again[i].advance);
+		test::@check(f.shape("cached text", 32, tmem)[0].advance == first[0].advance * 2, "sizes are kept apart");
+	};
+}
+
+fn void a_new_weight_shapes_the_text_again() {
+	Font f;
+	f.load(mem, NOTO)!!;
+	defer f.free();
+
+	float regular = f.width("Weight", 32);
+	f.set_weight(900);
+	test::@check(f.width("Weight", 32) > regular, "bolder glyphs advance further");
+}
