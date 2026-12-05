@@ -48,13 +48,6 @@ fn void Counter.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(
-		&window,
-		{ .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT, .traffic_lights = { 16, 13 } }
-	)) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -63,7 +56,11 @@ fn int main() {
 		return 1;
 	}
 
-	entity::create{Counter}(&app, { });
-	app.run(&window);
+	entity::Handle{Counter} root = entity::create(&app, (Counter) { });
+	if (catch app.open_window(
+		{ .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT, .traffic_lights = { 16, 13 } },
+		root
+	)) return 1;
+	app.run();
 	return 0;
 }

@@ -85,10 +85,6 @@ fn void Board.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "dnd", .width = 640, .height = 520 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -108,7 +104,8 @@ fn int main() {
 		},
 	};
 	board.files.init(mem);
-	entity::create{Board}(&app, board);
-	app.run(&window);
+	entity::Handle{Board} root = entity::create(&app, board);
+	if (catch app.open_window({ .title = "dnd", .width = 640, .height = 520 }, root)) return 1;
+	app.run();
 	return 0;
 }

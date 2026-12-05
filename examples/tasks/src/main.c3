@@ -104,10 +104,6 @@ fn void Primes.render(&self, Cx* cx) {
 }
 
 fn int main(String[] args) {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "tasks", .width = 640, .height = 220 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -120,7 +116,8 @@ fn int main(String[] args) {
 	bool pooled = args.len > 1 && args[1] == "--pool";
 	if (pooled && @catch(app.start_task_pool(2))) return 1;
 
-	entity::create{Primes}(&app, { .pooled = pooled });
-	app.run(&window);
+	entity::Handle{Primes} root = entity::create(&app, (Primes) { .pooled = pooled });
+	if (catch app.open_window({ .title = "tasks", .width = 640, .height = 220 }, root)) return 1;
+	app.run();
 	return 0;
 }

@@ -25,14 +25,15 @@ fn void App.focus_element(&self, Element* e) {
 // Move the focus to element `key` of entity `index` (key 0: the entity's first focusable one, found later).
 fn void move_focus(App* self, Element* root, uint index, uint generation, ulong key) @private {
 	Element* old = self.focused_element(root);
-	if (index == self.focus_index && generation == self.focus_generation && key == self.focus_key) return;
+	if (index == self.window.focus_index && generation == self.window.focus_generation
+		&& key == self.window.focus_key) return;
 	int old_entity = self.focused_entity();
 	if (old_entity >= 0) self.entities.slots[old_entity].dirty = true;
 	if (old && old.on && old.on.blur) self.messages.push(*old.on.blur);
 
-	self.focus_index = index;
-	self.focus_generation = generation;
-	self.focus_key = key;
+	self.window.focus_index = index;
+	self.window.focus_generation = generation;
+	self.window.focus_key = key;
 	int fresh = self.focused_entity();
 	if (fresh >= 0) self.entities.slots[fresh].dirty = true;
 	Element* now = self.focused_element(root);
@@ -41,9 +42,9 @@ fn void move_focus(App* self, Element* root, uint index, uint generation, ulong 
 
 <* The slot index of the focused entity, or -1 when none has the focus or it was released. *>
 fn int App.focused_entity(&self) {
-	if (!self.focus_generation || self.focus_index >= self.entities.slots.len()) return -1;
-	entity::Slot* slot = &self.entities.slots[self.focus_index];
-	return slot.live && slot.generation == self.focus_generation ? (int)self.focus_index : -1;
+	if (!self.window.focus_generation || self.window.focus_index >= self.entities.slots.len()) return -1;
+	entity::Slot* slot = &self.entities.slots[self.window.focus_index];
+	return slot.live && slot.generation == self.window.focus_generation ? (int)self.window.focus_index : -1;
 }
 
 <*
@@ -53,12 +54,12 @@ fn int App.focused_entity(&self) {
 fn Element* App.focused_element(&self, Element* root) {
 	int index = self.focused_entity();
 	if (index < 0 || !root) return null;
-	if (!self.focus_key) {
+	if (!self.window.focus_key) {
 		Element* first = first_focusable_of(root, (uint)index);
-		if (first) self.focus_key = first.key();
+		if (first) self.window.focus_key = first.key();
 		return first;
 	}
-	return find_focusable(root, self.focus_key);
+	return find_focusable(root, self.window.focus_key);
 }
 
 <* Take the focus away; key events go to the window's root element again. *>

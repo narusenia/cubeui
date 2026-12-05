@@ -17,9 +17,18 @@ fn void mouse_button_fields_land_where_sdl_puts_them() {
 	test::eq($reflect(sdl::MouseButtonEvent.x).offset, 28); // offsetof(SDL_MouseButtonEvent, x)
 }
 
-fn void close_request_quits() {
-	SdlEvent e = { .type = sdl::EVENT_WINDOW_CLOSE_REQUESTED };
-	test::@check(translate(&e).kind == QUIT);
+fn void close_request_closes_its_window() {
+	SdlEvent e = { .window = { .type = sdl::EVENT_WINDOW_CLOSE_REQUESTED, .window_id = 3 } };
+	Event got = translate(&e);
+	test::@check(got.kind == CLOSE);
+	test::eq(got.window, (ulong)3);
+}
+
+fn void quit_ends_the_app_and_names_no_window() {
+	SdlEvent e = { .type = sdl::EVENT_QUIT };
+	Event got = translate(&e);
+	test::@check(got.kind == QUIT);
+	test::eq(got.window, (ulong)0);
 }
 
 fn void frameless_edges_resize() {

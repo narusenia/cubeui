@@ -57,7 +57,7 @@ fn void App.finish_task(&self, Task* task, void* msg, sz size) {
 		task.result.msg = msg;
 		task.size = size;
 		task.finished = ++self.tasks_finished;
-		if (self.backend) self.backend.wake(); // wake only posts an event, so it takes no lock of the App
+		if (self.platform) self.platform.wake(); // wake only posts an event, so it takes no lock of the App
 	};
 }
 

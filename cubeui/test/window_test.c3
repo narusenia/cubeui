@@ -1,9 +1,17 @@
 module cubeui::window_test @test;
-import cubeui;
+import cubeui, cubeui::entity;
 
-// Applications hand the default backend's window to App.run without naming the backend.
-fn void the_window_is_a_backend() {
-	Window window;
-	Backend backend = &window;
-	test::@check(backend.ptr == &window);
+struct Empty {
+	int unused;
+}
+
+// Without a platform, as in headless tests, an App runs nothing and has no open window.
+fn void an_app_without_windows_returns_from_run_at_once() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Empty}(&app, { });
+
+	app.run();
+	test::@check(!app.has_windows());
 }

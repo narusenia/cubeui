@@ -1,5 +1,5 @@
 module cubeui::pointer_test @test;
-import cubeui, cubeui::entity, text;
+import cubeui, cubeui::entity, cubeui::stub, text;
 
 enum Act {
 	CLICK,
@@ -116,23 +116,6 @@ fn void entering_and_leaving_send_messages_once() {
 	test::eq(pad.count[Act.LEAVE_OUTER.ordinal], 1);
 }
 
-// A backend that only records the cursors it is asked to show.
-struct Cursors (Backend) {
-	Cursor[4] shown;
-	int n;
-}
-
-fn bool Cursors.next_event(&self, Event* event, long wait_ms) @dynamic => false;
-fn float[<2>] Cursors.size(&self) @dynamic => { 200, 100 };
-fn float Cursors.scale(&self) @dynamic => 1;
-fn void Cursors.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
-}
-fn void Cursors.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {
-}
-fn void Cursors.set_cursor(&self, Cursor cursor) @dynamic => self.shown[self.n++] = cursor;
-fn void Cursors.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
-}
-
 struct Links {
 	int unused;
 }
@@ -151,8 +134,8 @@ fn void the_cursor_follows_the_hovered_element_and_its_ancestors() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	Cursors backend;
-	app.backend = &backend;
+	Stub backend;
+	app.add_window(&backend, 0, 0);
 	entity::create{Links}(&app, { });
 	@step(&app);
 
@@ -161,22 +144,10 @@ fn void the_cursor_follows_the_hovered_element_and_its_ancestors() {
 	app.pointer({ .kind = POINTER_MOVE, .x = 20, .y = 20 });
 	app.pointer({ .kind = POINTER_MOVE, .x = 100, .y = 5 });
 
-	test::eq(backend.n, 3);
+	test::eq(backend.cursors, 3);
 	test::@check(backend.shown[0] == POINTER && backend.shown[1] == TEXT && backend.shown[2] == DEFAULT);
 }
 
-fn void Cursors.set_text_input(&self, bool on, float[4] caret) @dynamic {
-}
-
-fn void Cursors.set_clipboard(&self, String text) @dynamic {
-}
-
-fn void Cursors.wake(&self) @dynamic {
-}
-
-fn bool Cursors.dark(&self) @dynamic => false;
-
-fn String Cursors.clipboard(&self, Allocator allocator) @dynamic => "";
 
 struct Pressable {
 	int clicks;
@@ -204,7 +175,7 @@ fn void a_held_press_shows_pressed_colors_while_over_the_element() {
 	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
 	Element* pressed = app.pressed_element();
 	test::@check(pressed != null);
-	test::eq(pressed.state_colors(app.hovered, pressed).bg.r, 255);
+	test::eq(pressed.state_colors(app.window.hovered, pressed).bg.r, 255);
 	app.pointer({ .kind = POINTER_MOVE, .x = 100, .y = 5 }); // off it: not pressed, but still a click if it comes back
 	test::eq(app.pressed_element(), null);
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });

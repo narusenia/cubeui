@@ -28,15 +28,15 @@ fn bool App.text(&self, Event event) {
  Turn the backend's text input on while the focused entity shows an element with `.text_caret`, with input method
  candidates by that element; off otherwise. The backend hears only of changes.
 *>
-fn void App.update_text_input(&self, Backend backend, Element* root) {
+fn void App.update_text_input(&self, Element* root) {
 	int focused = self.focused_entity();
 	Element* caret = focused < 0 || !root ? null : find_caret(root, (uint)focused);
 	float[4] rect = caret ? { caret.rect.x, caret.rect.y, caret.rect.w, caret.rect.h } : { };
 	bool on = caret != null;
-	if (on == self.text_input && (!on || (float[<4>])rect == (float[<4>])self.text_caret)) return;
-	self.text_input = on;
-	self.text_caret = rect;
-	backend.set_text_input(on, rect);
+	if (on == self.window.text_input && (!on || (float[<4>])rect == (float[<4>])self.window.text_caret)) return;
+	self.window.text_input = on;
+	self.window.text_caret = rect;
+	if (self.window.surface) self.window.surface.set_text_input(on, rect);
 }
 
 fn Element* find_caret(Element* e, uint entity) @private {
@@ -50,8 +50,8 @@ fn Element* find_caret(Element* e, uint entity) @private {
 
 <* Put `text` on the clipboard: the system's while the app runs, else one the App keeps, as in tests. *>
 fn void App.set_clipboard(&self, String text) {
-	if (self.backend) {
-		self.backend.set_clipboard(text);
+	if (self.platform) {
+		self.platform.set_clipboard(text);
 		return;
 	}
 	if (!self.clipboard) self.clipboard.init(self.allocator);
@@ -61,7 +61,7 @@ fn void App.set_clipboard(&self, String text) {
 
 <* The text on the clipboard, copied into `allocator`; empty when there is none. *>
 fn String App.clipboard_text(&self, Allocator allocator) {
-	if (self.backend) return self.backend.clipboard(allocator);
+	if (self.platform) return self.platform.clipboard(allocator);
 	return self.clipboard.str_view().copy(allocator);
 }
 

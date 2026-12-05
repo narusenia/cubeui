@@ -23,10 +23,6 @@ fn void Form.render(&self, Cx* cx) {
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "input", .width = 480, .height = 240 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -37,7 +33,8 @@ fn int main() {
 
 	FieldHandle name = entity::create(&app, cubeui::text_field(mem, "", "Your name"));
 	FieldHandle note = entity::create(&app, cubeui::text_field(mem, "こんにちは"));
-	entity::create{Form}(&app, { .name = name, .note = note });
-	app.run(&window);
+	entity::Handle{Form} root = entity::create(&app, (Form) { .name = name, .note = note });
+	if (catch app.open_window({ .title = "input", .width = 480, .height = 240 }, root)) return 1;
+	app.run();
 	return 0;
 }

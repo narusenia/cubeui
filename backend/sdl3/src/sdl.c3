@@ -105,8 +105,16 @@ struct DropEvent {
 	ZString data;
 }
 
+struct WindowEvent {
+	uint type, reserved;
+	ulong timestamp;
+	uint window_id;
+	CInt data1, data2;
+}
+
 union SdlEvent {
 	uint type;
+	WindowEvent window;
 	KeyboardEvent key;
 	MouseMotionEvent motion;
 	MouseButtonEvent button;
@@ -138,6 +146,7 @@ extern fn uint get_key_from_scancode(CInt scancode, ushort mod, bool key_event) 
 extern fn ZString get_error() @cname("SDL_GetError");
 extern fn void* create_window(ZString title, CInt w, CInt h, ulong flags) @cname("SDL_CreateWindow");
 extern fn void destroy_window(void* window) @cname("SDL_DestroyWindow");
+extern fn uint get_window_id(void* window) @cname("SDL_GetWindowID");
 extern fn bool get_window_size(void* window, CInt* w, CInt* h) @cname("SDL_GetWindowSize");
 extern fn bool poll_event(SdlEvent* event) @cname("SDL_PollEvent");
 extern fn bool push_event(SdlEvent* event) @cname("SDL_PushEvent");

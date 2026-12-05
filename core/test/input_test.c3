@@ -80,7 +80,7 @@ fn void hover_changes_only_when_the_topmost_element_changes() {
 	test::@check(app.pointer({ .kind = POINTER_MOVE, .x = 20, .y = 20 }));
 	test::@check(!app.pointer({ .kind = POINTER_MOVE, .x = 25, .y = 25 }));
 	test::@check(app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 }));
-	test::@check(app.hovered.first_child && app.hovered.on); // the outer box, which holds the inner one
+	test::@check(app.window.hovered.first_child && app.window.hovered.on); // the outer box, which holds the inner one
 }
 
 struct Bar {

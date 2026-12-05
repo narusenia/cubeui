@@ -4,7 +4,8 @@ import text;
 <* What an Event reports. *>
 enum EventKind {
 	NONE,
-	QUIT,
+	QUIT, // the whole application is asked to end
+	CLOSE, // the user asked to close the window
 	RESIZE,
 	REDRAW,
 	POINTER_MOVE,
@@ -15,7 +16,7 @@ enum EventKind {
 	KEY_UP,
 	TEXT, // text was typed: a character, or what an input method committed
 	COMPOSE, // an input method's composition changed; empty text ends it
-	APPEARANCE, // the system switched between light and dark; `Backend.dark` tells which
+	APPEARANCE, // the system switched between light and dark; `Platform.dark` tells which
 	FILE_DROP, // a file was dropped on the window: `text` is its path, `x`, `y` where; more may follow
 	FILE_DROP_END, // the files dropped since the last FILE_DROP_END are complete
 }
@@ -23,6 +24,7 @@ enum EventKind {
 <* Platform events in cubeui's own types; backends translate theirs into these. *>
 struct Event {
 	EventKind kind;
+	ulong window; // `Surface.id` of the window it happened in; 0 = the App's current window
 	float x, y; // pointer position, in logical pixels
 	float dx, dy; // SCROLL: how far to scroll, in logical pixels; positive moves toward the end (right, down)
 	uint button; // pointer button: 1 left, 2 middle, 3 right
@@ -159,13 +161,31 @@ alias WindowAreaFn = fn WindowArea(void* data, float x, float y);
 <* Renders and draws a frame at once. *>
 alias RedrawFn = fn void(void* data);
 
-<* What the App needs from a platform layer and renderer. Backends live outside cubeui. *>
-interface Backend {
+<* What the App needs from a platform layer for the whole application. Backends live outside cubeui. *>
+interface Platform {
 	<*
-	 Take the next event. `wait_ms`: 0 returns at once, below 0 blocks until an event arrives, else blocks at most
-	 that many milliseconds. False when there is none.
+	 Take the next event of any window. `wait_ms`: 0 returns at once, below 0 blocks until an event arrives, else
+	 blocks at most that many milliseconds. False when there is none.
 	*>
 	fn bool next_event(Event* event, long wait_ms);
+	<* Open a window as `options` says; fails, after logging why, when the platform refuses. *>
+	fn Surface? open_window(WindowOptions options);
+	<* Put `text` on the system clipboard. *>
+	fn void set_clipboard(String text);
+	<* The text on the system clipboard, copied into `allocator`; empty when there is none. *>
+	fn String clipboard(Allocator allocator);
+	<* Make a waiting `next_event` return; called from other threads, such as when a background task finishes. *>
+	fn void wake();
+	<* Whether the system shows dark windows (dark mode); false when it cannot tell. *>
+	fn bool dark();
+	<* Release the platform; its windows are closed before. *>
+	fn void close();
+}
+
+<* What the App needs from one window of a platform layer and its renderer. *>
+interface Surface {
+	<* The id that events of this window carry in `Event.window`; never 0. *>
+	fn ulong id();
 	<* The size of the window in logical pixels. *>
 	fn float[<2>] size();
 	<* Physical pixels per logical pixel. *>
@@ -185,12 +205,6 @@ interface Backend {
 	 (logical pixels: x, y, w, h).
 	*>
 	fn void set_text_input(bool on, float[4] caret);
-	<* Put `text` on the system clipboard. *>
-	fn void set_clipboard(String text);
-	<* The text on the system clipboard, copied into `allocator`; empty when there is none. *>
-	fn String clipboard(Allocator allocator);
-	<* Make a waiting `next_event` return; called from other threads, such as when a background task finishes. *>
-	fn void wake();
-	<* Whether the system shows dark windows (dark mode); false when it cannot tell. *>
-	fn bool dark();
+	<* Close the window. *>
+	fn void close();
 }

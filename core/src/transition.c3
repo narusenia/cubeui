@@ -47,8 +47,8 @@ fn void App.run_transitions(&self, Element* root) {
 	self.transition_pass++;
 	self.transitions_running = false;
 	layout_tree(self, root, 0, 0, 0, 0);
-	self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
-	look_tree(self, root, self.hovered, self.pressed_element(), self.drop_element(root));
+	self.window.hovered = hit_test(root, self.window.pointer_x, self.window.pointer_y);
+	look_tree(self, root, self.window.hovered, self.pressed_element(), self.drop_element(root));
 	@pool() {
 		List{ulong} gone;
 		gone.tinit();

@@ -1,0 +1,62 @@
+module cubeui::stub @test;
+import cubeui, text;
+
+// One backend for tests: a 200 x 100 window that hands out `events` one at a time, then QUIT, and records the
+// cursors it is asked to show.
+struct Stub (Platform, Surface) {
+	Event[] events;
+	int next;
+	bool handed;
+	Cursor[4] shown;
+	int cursors;
+	ulong number; // the window id; 0 = 1
+}
+
+fn bool Stub.next_event(&self, Event* event, long wait_ms) @dynamic {
+	// look empty between events, so the loop gets to draw
+	if (!wait_ms && self.handed) {
+		self.handed = false;
+		return false;
+	}
+
+	self.handed = true;
+	*event = self.next < self.events.len ? self.events[self.next++] : { .kind = QUIT };
+	return true;
+}
+
+fn Surface? Stub.open_window(&self, WindowOptions options) @dynamic => self;
+
+fn void Stub.set_clipboard(&self, String text) @dynamic {
+}
+
+fn String Stub.clipboard(&self, Allocator allocator) @dynamic => "";
+
+fn void Stub.wake(&self) @dynamic {
+}
+
+fn bool Stub.dark(&self) @dynamic => false;
+
+fn void Stub.close(&self) @dynamic {
+}
+
+fn ulong Stub.id(&self) @dynamic => self.number ?: 1;
+
+fn float[<2>] Stub.size(&self) @dynamic => { 200, 100 };
+
+fn float Stub.scale(&self) @dynamic => 1;
+
+fn void Stub.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
+}
+
+fn void Stub.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {
+}
+
+fn void Stub.set_cursor(&self, Cursor cursor) @dynamic {
+	if (self.cursors < self.shown.len) self.shown[self.cursors++] = cursor;
+}
+
+fn void Stub.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
+}
+
+fn void Stub.set_text_input(&self, bool on, float[4] caret) @dynamic {
+}

@@ -43,10 +43,6 @@ fn void List.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "scroll", .width = 480, .height = 600 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -55,7 +51,8 @@ fn int main() {
 		return 1;
 	}
 
-	entity::create{List}(&app, { });
-	app.run(&window);
+	entity::Handle{List} root = entity::create(&app, (List) { });
+	if (catch app.open_window({ .title = "scroll", .width = 480, .height = 600 }, root)) return 1;
+	app.run();
 	return 0;
 }

@@ -12,14 +12,11 @@ fn void View.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "release check" })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{View}(&app, { });
-	app.run(&window);
+	entity::Handle{View} root = entity::create(&app, (View) { });
+	if (catch app.open_window({ .title = "release check" }, root)) return 1;
+	app.run();
 	return 0;
 }

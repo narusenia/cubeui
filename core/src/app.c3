@@ -27,31 +27,47 @@ struct Stats {
 	NanoDuration frame_time; // render, layout and draw of the last frame
 }
 
-<* The application: its entities, the message queue, pointer state, fonts and the backend it runs on. *>
-struct App {
-	Allocator allocator;
-	entity::Store entities;
-	List{Envelope} messages;
-	DynamicArenaAllocator message_arena;
+<*
+ A window of the App: the backend's surface, the view that fills it, and the pointer and focus state inside it.
+*>
+struct Window {
+	App* app;
+	Surface surface; // null until a window opens on the backend, as in tests
+	uint root_index; // the root view; root_generation 0 = not set
+	uint root_generation;
 	Element* hovered; // topmost element under the pointer, from the last layout
 	Cursor cursor; // the cursor the backend shows
 	ulong pressed; // key of the element a button went down on, so a render before the release keeps the click
 	uint pressed_button; // 0 = none
 	ulong press_hit; // key of the innermost element the left button is held down on, for pressed colors; 0 = none
-	Drag drag; // a press on a draggable element, or a drag
-	List{String} dropped; // paths of files dropped since the last FILE_DROP_END, in `allocator`
-	float drop_x, drop_y; // where the last file was dropped
 	ulong held_key; // key of the element a press with pointer handlers was on, until its button goes up; 0 = none
 	uint held_button;
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
 	float pointer_x, pointer_y;
 	ThumbDrag thumb_drag; // a scroll bar thumb held down by the pointer
+	uint focus_index; // the entity of the focused element; focus_generation 0 = none, so the root element gets keys
+	uint focus_generation;
+	ulong focus_key; // key of the focused element; 0 = the entity's first focusable element, found when needed
+	bool text_input; // the backend sends TEXT and COMPOSE events
+	float[4] text_caret; // where the backend was told the caret is
+	bool redraw; // the backend asked for a frame, as after a resize
+}
+
+<* The application: its entities, the message queue, its windows, fonts and the platform it runs on. *>
+struct App {
+	Allocator allocator;
+	entity::Store entities;
+	List{Envelope} messages;
+	DynamicArenaAllocator message_arena;
+	Drag drag; // a press on a draggable element, or a drag
+	List{String} dropped; // paths of files dropped since the last FILE_DROP_END, in `allocator`
+	float drop_x, drop_y; // where the last file was dropped
 	Fonts fonts;
 	Images images;
-	Backend backend; // set by run
+	Platform platform; // set when the first window opens
+	List{Window*} windows; // in `allocator`; the first one stays after its surface closes
+	Window* window; // the window the current event, draw or layout is for
 	Stats stats;
-	uint root_index; // the root view set with set_root; generation 0 = not set
-	uint root_generation;
 	Theme theme; // LIGHT after init; replace it with set_theme
 	Theme theme_from; // set_theme moves `theme` from this one to theme_to
 	Theme theme_to;
@@ -64,11 +80,6 @@ struct App {
 	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
 	uint link_pass; // counts link_views calls; slots are stamped with it
 	bool warned_view_twice; // a view was mounted twice once; warned only the first time
-	uint focus_index; // the entity of the focused element; focus_generation 0 = none, so the root element gets keys
-	uint focus_generation;
-	ulong focus_key; // key of the focused element; 0 = the entity's first focusable element, found when needed
-	bool text_input; // the backend sends TEXT and COMPOSE events
-	float[4] text_caret; // where the backend was told the caret is
 	DString clipboard; // the clipboard without a backend, as in tests
 	List{Global} globals;
 	List{Timer} timers;
@@ -107,7 +118,8 @@ fn App* App.init(&self, Allocator allocator) {
 	self.allocator = allocator;
 	self.entities.init(allocator);
 	self.messages.init(allocator);
-	self.hover_keys.init(allocator);
+	self.windows.init(allocator);
+	self.window = new_window(self);
 	self.message_arena.init(allocator, MESSAGE_ARENA_PAGE);
 	self.timers.init(allocator);
 	self.globals.init(allocator);
@@ -128,7 +140,9 @@ fn void App.free(&self) {
 	self.end_tasks();
 	self.entities.free();
 	self.messages.free();
-	self.hover_keys.free();
+	foreach (w : self.windows) free_window(w);
+	self.windows.free();
+	if (self.platform) self.platform.close();
 	self.message_arena.free();
 	foreach (t : self.timers) alloc::free(self.allocator, t.envelope.msg);
 	self.timers.free();
@@ -198,7 +212,7 @@ fn void App.frame(&self) {
 		slot.reads.clear(); // render records what it reads again
 		slot.renders++;
 		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena };
-		self.hovered = null; // it pointed into a tree that is being rebuilt
+		foreach (w : self.windows) w.hovered = null; // it pointed into a tree that is being rebuilt
 		@pool() {
 			slot.render(slot.value.ptr, &cx);
 		}; // temp strings in render are freed here; elements copy what they keep
@@ -218,88 +232,106 @@ fn bool App.needs_frame(&self) {
 	return false;
 }
 
-<* Run until the window is closed. Waits for events, or the next timer, while nothing needs drawing. *>
-fn void App.run(&self, Backend backend) {
-	// task workers wake the backend, so it changes under their lock, and they must not wake a closed window
-	self.task_lock.@in_lock() {
-		self.backend = backend;
-	};
-	defer self.task_lock.@in_lock() {
-		self.backend = null;
-	};
-	backend.set_window_area(&app_window_area, self);
-	backend.set_redraw(&app_redraw, self);
+<*
+ Run until the last window closes, or the platform quits. Waits for events, or the next timer, while nothing needs
+ drawing. Returns at once when no window is open.
+*>
+fn void App.run(&self) {
+	Platform platform = self.platform;
+	if (!platform) return;
 	apply_system_theme(self, (Duration)0);
+	foreach (w : self.windows) w.redraw = true;
 
-	bool redraw = true;
-	while (true) {
+	while (self.has_windows()) {
 		Event event;
-		long wait_ms = redraw || self.needs_frame() ? 0 : self.wait_ms();
-		while (backend.next_event(&event, wait_ms)) {
-			switch (event.kind) {
-				case QUIT: return;
-				case RESIZE:
-				case REDRAW: redraw = true;
-				case APPEARANCE:
-					self.time = self.now(); // the last frame may be long ago; the transition starts now
-					apply_system_theme(self, THEME_TRANSITION);
-				case POINTER_MOVE:
-				case POINTER_DOWN:
-				case POINTER_UP: if (self.pointer(event)) redraw = true;
-				case SCROLL: if (self.scroll(event)) redraw = true;
-				case FILE_DROP:
-				case FILE_DROP_END: self.drop_file(event);
-				case TEXT:
-				case COMPOSE: self.text(event);
-				case KEY_DOWN:
-				case KEY_UP:
-					$if DEBUG_TOOLS:
-						if (self.overlay_key(event)) {
-							redraw = true;
-							break;
-						}
-					$endif
-					self.key(event); // a queued message makes needs_frame true
-				default: break;
-			}
+		long wait_ms = redraw_asked(self) || self.needs_frame() ? 0 : self.wait_ms();
+		while (platform.next_event(&event, wait_ms)) {
+			if (event.kind == QUIT) return;
+			handle_event(self, event);
 			wait_ms = 0;
 		}
-
-		if (!redraw && !self.needs_frame()) continue;
-		self.draw(backend);
-		redraw = false;
+		if (redraw_asked(self) || self.needs_frame()) self.draw();
 	}
 }
 
-<* Render what changed, lay out at the backend's current size and draw. *>
-fn void App.draw(&self, Backend backend) {
+// One event, for the window it names.
+fn void handle_event(App* self, Event event) @private {
+	Window* w = self.window_of(event.window);
+	if (!w) return; // the window closed meanwhile
+	self.window = w;
+	switch (event.kind) {
+		case CLOSE: self.close_window(w);
+		case RESIZE:
+		case REDRAW: w.redraw = true;
+		case APPEARANCE:
+			self.time = self.now(); // the last frame may be long ago; the transition starts now
+			apply_system_theme(self, THEME_TRANSITION);
+		case POINTER_MOVE:
+		case POINTER_DOWN:
+		case POINTER_UP: if (self.pointer(event)) w.redraw = true;
+		case SCROLL: if (self.scroll(event)) w.redraw = true;
+		case FILE_DROP:
+		case FILE_DROP_END: self.drop_file(event);
+		case TEXT:
+		case COMPOSE: self.text(event);
+		case KEY_DOWN:
+		case KEY_UP:
+			$if DEBUG_TOOLS:
+				if (self.overlay_key(event)) {
+					w.redraw = true;
+					break;
+				}
+			$endif
+			self.key(event); // a queued message makes needs_frame true
+		default: break;
+	}
+}
+
+// Whether a window asked for a frame of its own.
+fn bool redraw_asked(App* self) @private {
+	foreach (w : self.windows) if (w.redraw) return true;
+	return false;
+}
+
+<* Render what changed, then lay out and draw every open window at its current size. *>
+fn void App.draw(&self) {
 	Clock start = clock::now();
 	self.frame();
+	// shortcut: every window draws when anything changed; track which windows show dirty entities when many are open
+	foreach (w : self.windows) if (w.surface) draw_window(self, w);
+	self.stats.frames++;
+	self.stats.frame_time = start.to_now();
+}
 
+// Lay out the root view of `w` at the surface's size and draw it.
+fn void draw_window(App* self, Window* w) @private {
+	self.window = w;
+	w.redraw = false;
+	Surface surface = w.surface;
 	@pool() {
 		List{Quad} quads;
 		quads.tinit();
 		Element* root = self.root_tree();
 		if (root) {
-			float[<2>] size = backend.size();
+			float[<2>] size = surface.size();
 			layout(root, size.x, size.y, tmem, &self.fonts);
 			self.run_transitions(root); // sets `hovered` where the elements are shown
 			self.update_cursor();
-			self.update_text_input(backend, root);
+			self.update_text_input(root);
 			draw_list(
 				root,
 				&quads,
-				self.hovered,
+				w.hovered,
 				&self.fonts,
-				backend.scale(),
+				surface.scale(),
 				pressed: self.pressed_element(),
 				drop: self.drop_element(root)
 			);
-			self.draw_drag(root, &quads, backend.scale());
+			self.draw_drag(root, &quads, surface.scale());
 			$if DEBUG_TOOLS:
 				if (self.overlay) {
 					draw_outlines(root, &quads);
-					self.draw_stats(&quads, backend.scale());
+					self.draw_stats(&quads, surface.scale());
 				}
 			$endif
 		} else {
@@ -307,7 +339,7 @@ fn void App.draw(&self, Backend backend) {
 			self.transitions_running = false;
 			if (self.moving.allocator) self.moving.clear();
 		}
-		backend.draw(
+		surface.draw(
 			root ? clear_color(root) : { },
 			quads.array_view(),
 			self.fonts.loaded ? &self.fonts.atlas : null,
@@ -315,9 +347,6 @@ fn void App.draw(&self, Backend backend) {
 		);
 		self.stats.quads = quads.len();
 	};
-
-	self.stats.frames++;
-	self.stats.frame_time = start.to_now();
 }
 
 // The window's background: the root's color as drawn, faded with it.
@@ -328,15 +357,83 @@ fn Color clear_color(Element* root) @private {
 	return c;
 }
 
-fn void app_redraw(void* data) @private {
-	App* app = data;
-	app.draw(app.backend);
+// The backend asks for a frame of one window at once, as during a live resize.
+fn void window_redraw(void* data) @private {
+	Window* w = data;
+	App* app = w.app;
+	app.frame();
+	if (w.surface) draw_window(app, w);
+}
+
+fn Window* new_window(App* app) @private {
+	Window* w = alloc::new(app.allocator, Window);
+	w.app = app;
+	w.hover_keys.init(app.allocator);
+	app.windows.push(w);
+	return w;
+}
+
+fn void free_window(Window* w) @private {
+	if (w.surface) w.surface.close();
+	w.hover_keys.free();
+	alloc::free(w.app.allocator, w);
+}
+
+<*
+ Show the entity at slot `index` with `generation` in the backend's `surface`, which the App closes; the App's first
+ window takes the first surface. Returns the window.
+*>
+fn Window* App.add_window(&self, Surface surface, uint index, uint generation) {
+	Window* w = self.windows[0].surface ? new_window(self) : self.windows[0];
+	w.surface = surface;
+	w.root_index = index;
+	w.root_generation = generation;
+	w.redraw = true;
+	surface.set_window_area(&window_area, w);
+	surface.set_redraw(&window_redraw, w);
+	return w;
+}
+
+<* Let the App run on `platform`, which it closes in `free`; task workers may wake it from now on. *>
+fn void App.set_platform(&self, Platform platform) {
+	self.task_lock.@in_lock() {
+		self.platform = platform;
+	};
+}
+
+<* Close `w`; the App's first window stays, without a surface, when it was the last one. *>
+fn void App.close_window(&self, Window* w) {
+	if (self.windows.len() == 1) {
+		w.surface.close();
+		w.surface = null;
+		return;
+	}
+	foreach (i, other : self.windows) {
+		if (other != w) continue;
+		self.windows.remove_at(i);
+		break;
+	}
+	if (self.window == w) self.window = self.windows[0];
+	free_window(w);
+}
+
+<* The window whose surface has `id`; 0 = the current window. Null when it closed. *>
+fn Window* App.window_of(&self, ulong id) {
+	if (!id) return self.window;
+	foreach (w : self.windows) if (w.surface && w.surface.id() == id) return w;
+	return null;
+}
+
+<* Whether a window is open on the backend. *>
+fn bool App.has_windows(&self) {
+	foreach (w : self.windows) if (w.surface) return true;
+	return false;
 }
 
 <* Make the entity of `handle` the window's root view: its element tree fills the window and it gets the keys. *>
 macro void App.set_root(&self, handle) {
-	self.root_index = handle.index;
-	self.root_generation = handle.generation;
+	self.window.root_index = handle.index;
+	self.window.root_generation = handle.generation;
 }
 
 <*
@@ -344,10 +441,11 @@ macro void App.set_root(&self, handle) {
  the first entity with an element tree that no other view places.
 *>
 fn int App.root_entity(&self) {
-	if (self.root_generation) {
-		if (self.root_index >= self.entities.slots.len()) return -1;
-		entity::Slot* slot = &self.entities.slots[self.root_index];
-		return slot.live && slot.generation == self.root_generation && slot.tree ? (int)self.root_index : -1;
+	Window* w = self.window;
+	if (w.root_generation) {
+		if (w.root_index >= self.entities.slots.len()) return -1;
+		entity::Slot* slot = &self.entities.slots[w.root_index];
+		return slot.live && slot.generation == w.root_generation && slot.tree ? (int)w.root_index : -1;
 	}
 	// a view placed by another view is not the window's root
 	foreach (i, &slot : self.entities.slots) {

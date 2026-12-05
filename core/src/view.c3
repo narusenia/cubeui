@@ -7,7 +7,7 @@ import cubeui::entity, cubeui::logging;
  own arena and is replaced when the view renders again, so the links are made again every time.
 *>
 fn void App.link_views(&self) {
-	if (self.entities.released) self.hovered = null; // it may point into a released view's tree
+	if (self.entities.released) self.window.hovered = null; // it may point into a released view's tree
 	self.entities.released = false;
 	self.link_pass++;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.tree) mark_mounts(self, slot.tree);

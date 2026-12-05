@@ -34,10 +34,6 @@ fn void Article.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "text", .width = 640, .height = 480 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -46,7 +42,8 @@ fn int main() {
 		return 1;
 	}
 
-	entity::create{Article}(&app, { });
-	app.run(&window);
+	entity::Handle{Article} root = entity::create(&app, (Article) { });
+	if (catch app.open_window({ .title = "text", .width = 640, .height = 480 }, root)) return 1;
+	app.run();
 	return 0;
 }

@@ -43,8 +43,8 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 			if (!d.moving) {
 				if (math::abs(event.x - d.start_x) + math::abs(event.y - d.start_y) < DRAG_THRESHOLD) return false;
 				d.moving = true;
-				self.pressed_button = 0; // no click on the release
-				self.press_hit = 0;
+				self.window.pressed_button = 0; // no click on the release
+				self.window.press_hit = 0;
 			}
 			Element* target = drop_target(hit, d.type);
 			d.target = target ? target.key() : 0;
@@ -83,8 +83,8 @@ fn void App.draw_drag(&self, Element* root, List{Quad}* out, float scale) {
 	if (!self.drag.moving || !root) return;
 	Element* source = find_key(root, self.drag.source);
 	if (!source) return;
-	float dx = self.pointer_x - self.drag.start_x;
-	float dy = self.pointer_y - self.drag.start_y;
+	float dx = self.window.pointer_x - self.drag.start_x;
+	float dy = self.window.pointer_y - self.drag.start_y;
 	move(source, dx, dy);
 	draw_list(source, out, null, &self.fonts, scale, { .fade = DRAG_FADE });
 	move(source, -dx, -dy);

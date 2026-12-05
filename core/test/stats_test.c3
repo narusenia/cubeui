@@ -1,40 +1,5 @@
 module cubeui::stats_test @test;
-import cubeui, cubeui::entity, text;
-
-// Hands out a fixed list of events one at a time, then QUIT.
-struct Script (Backend) {
-	Event[] events;
-	int next;
-	bool handed;
-}
-
-fn bool Script.next_event(&self, Event* event, long wait_ms) @dynamic {
-	// look empty between events, so the loop gets to draw
-	if (!wait_ms && self.handed) {
-		self.handed = false;
-		return false;
-	}
-
-	self.handed = true;
-	*event = self.next < self.events.len ? self.events[self.next++] : { .kind = QUIT };
-	return true;
-}
-
-fn float[<2>] Script.size(&self) @dynamic => { 200, 100 };
-
-fn float Script.scale(&self) @dynamic => 1;
-
-fn void Script.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
-}
-
-fn void Script.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {
-}
-
-fn void Script.set_cursor(&self, Cursor cursor) @dynamic {
-}
-
-fn void Script.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
-}
+import cubeui, cubeui::entity, cubeui::stub;
 
 // A 100 px wide box on the left that changes color under the pointer.
 struct Page {
@@ -52,10 +17,12 @@ macro Stats run(Event[] events) {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Page}(&app, { });
+	entity::Handle{Page} page = entity::create{Page}(&app, { });
 
-	Script script = { .events = events };
-	app.run(&script);
+	Stub stub = { .events = events };
+	app.set_platform(&stub);
+	app.add_window(&stub, page.index, page.generation);
+	app.run();
 	return app.stats;
 }
 
@@ -97,16 +64,3 @@ fn void the_overlay_key_draws_a_frame() {
 	test::eq(stats.frames, (ulong)2); // the first key is handled before the first frame
 	test::eq(stats.renders, (ulong)1);
 }
-
-fn void Script.set_text_input(&self, bool on, float[4] caret) @dynamic {
-}
-
-fn void Script.set_clipboard(&self, String text) @dynamic {
-}
-
-fn void Script.wake(&self) @dynamic {
-}
-
-fn bool Script.dark(&self) @dynamic => false;
-
-fn String Script.clipboard(&self, Allocator allocator) @dynamic => "";

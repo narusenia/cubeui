@@ -35,10 +35,6 @@ fn void Hello.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "hello", .width = 640, .height = 400 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -47,7 +43,8 @@ fn int main() {
 		return 1;
 	}
 
-	entity::create{Hello}(&app, { });
-	app.run(&window);
+	entity::Handle{Hello} root = entity::create(&app, (Hello) { });
+	if (catch app.open_window({ .title = "hello", .width = 640, .height = 400 }, root)) return 1;
+	app.run();
 	return 0;
 }

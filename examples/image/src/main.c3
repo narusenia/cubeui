@@ -18,10 +18,6 @@ fn void Pictures.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "image", .width = 480, .height = 260 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -31,7 +27,8 @@ fn int main() {
 		return 1;
 	}
 
-	entity::create{Pictures}(&app, { cube });
-	app.run(&window);
+	entity::Handle{Pictures} root = entity::create(&app, (Pictures) { cube });
+	if (catch app.open_window({ .title = "image", .width = 480, .height = 260 }, root)) return 1;
+	app.run();
 	return 0;
 }

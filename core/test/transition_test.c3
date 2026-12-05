@@ -93,7 +93,7 @@ import cubeui, cubeui::entity, cubeui::transition_test_support, std::time;
 
 // Render, lay out at 300 x 200 and run transitions at `ms`, as a window's draw does; the root element.
 macro Element* @show(App* app, int ms) {
-	if (!app.pointer_x) app.pointer_x = 1000; // away from everything unless a test puts it somewhere
+	if (!app.window.pointer_x) app.window.pointer_x = 1000; // away from everything unless a test puts it somewhere
 	app.set_time(ms * time::MS);
 	app.frame();
 	Element* root = app.root_tree();
@@ -158,8 +158,8 @@ fn void hover_colors_move_too() {
 
 	@pool() {
 		@show(&app, 0);
-		app.pointer_x = 10; // over the box
-		app.pointer_y = 10;
+		app.window.pointer_x = 10; // over the box
+		app.window.pointer_y = 10;
 		@show(&app, 0);
 		Element* box = @show(&app, 50).first_child.next;
 		test::eq(box.look.bg.r, 128);

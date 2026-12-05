@@ -4,10 +4,6 @@ import cubeui, std::io;
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "style", .width = 720, .height = 640 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -16,7 +12,8 @@ fn int main() {
 		return 1;
 	}
 
-	entity::create{Gallery}(&app, { });
-	app.run(&window);
+	entity::Handle{Gallery} root = entity::create(&app, (Gallery) { });
+	if (catch app.open_window({ .title = "style", .width = 720, .height = 640 }, root)) return 1;
+	app.run();
 	return 0;
 }

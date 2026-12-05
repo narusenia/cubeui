@@ -23,8 +23,8 @@ fn bool flex::Rect.contains(&self, float x, float y) {
  ancestors); null otherwise. It and its ancestors show their pressed colors.
 *>
 fn Element* App.pressed_element(&self) {
-	if (!self.press_hit) return null;
-	for (Element* e = self.hovered; e; e = e.parent) if (e.key() == self.press_hit) return e;
+	if (!self.window.press_hit) return null;
+	for (Element* e = self.window.hovered; e; e = e.parent) if (e.key() == self.window.press_hit) return e;
 	return null;
 }
 
@@ -69,7 +69,11 @@ fn WindowArea App.window_area(&self, float x, float y) {
 	return NORMAL;
 }
 
-fn WindowArea app_window_area(void* app, float x, float y) @private => ((App*)app).window_area(x, y);
+fn WindowArea window_area(void* data, float x, float y) @private {
+	Window* w = data;
+	w.app.window = w;
+	return w.app.window_area(x, y);
+}
 
 // The element that takes a press of `button`: the nearest one from `e` up with a handler for that button.
 fn Element* clickable(Element* e, uint button) @private {
@@ -88,14 +92,14 @@ const uint RIGHT_BUTTON = 3;
 
 <* Track hover, clicks and enter / leave; true when the window needs drawing again. *>
 fn bool App.pointer(&self, Event event) {
-	self.pointer_x = event.x;
-	self.pointer_y = event.y;
+	self.window.pointer_x = event.x;
+	self.window.pointer_y = event.y;
 	if (self.drag_thumb(event)) return true;
 
 	Element* root = self.root_tree();
 	Element* hit = root ? hit_test(root, event.x, event.y) : null;
-	bool changed = hit != self.hovered;
-	self.hovered = hit;
+	bool changed = hit != self.window.hovered;
+	self.window.hovered = hit;
 	if (changed) {
 		enter_and_leave(self, root, hit);
 		self.update_cursor();
@@ -109,15 +113,15 @@ fn bool App.pointer(&self, Event event) {
 		case POINTER_DOWN:
 			if (event.button == LEFT_BUTTON) {
 				self.focus_at(hit);
-				self.press_hit = hit ? hit.key() : 0;
+				self.window.press_hit = hit ? hit.key() : 0;
 			}
-			if (self.pressed_button) break; // another button is held for a click; that one decides
+			if (self.window.pressed_button) break; // another button is held for a click; that one decides
 			Element* target = clickable(hit, event.button);
-			self.pressed = target ? target.key() : 0;
-			self.pressed_button = target ? event.button : 0;
+			self.window.pressed = target ? target.key() : 0;
+			self.window.pressed_button = target ? event.button : 0;
 		case POINTER_UP:
 			Element* target = clickable(hit, event.button);
-			if (target && event.button == self.pressed_button && target.key() == self.pressed) {
+			if (target && event.button == self.window.pressed_button && target.key() == self.window.pressed) {
 				Handlers* on = target.on;
 				if (event.button == RIGHT_BUTTON) {
 					self.messages.push(*on.right_click);
@@ -126,8 +130,8 @@ fn bool App.pointer(&self, Event event) {
 					if (on.double_click && event.clicks == 2) self.messages.push(*on.double_click);
 				}
 			}
-			if (event.button == self.pressed_button) self.pressed_button = 0;
-			if (event.button == LEFT_BUTTON) self.press_hit = 0;
+			if (event.button == self.window.pressed_button) self.window.pressed_button = 0;
+			if (event.button == LEFT_BUTTON) self.window.press_hit = 0;
 		default:
 			break;
 	}
@@ -139,14 +143,14 @@ fn bool App.pointer(&self, Event event) {
  when that element has no handler of this kind); else on the innermost element under the pointer that has one.
 *>
 fn void App.pointer_to_handlers(&self, Event event, Element* root, Element* hit) {
-	Element* held = self.held_key && root ? find_key(root, self.held_key) : null;
-	if (!held) self.held_key = 0; // released, or gone from the tree
+	Element* held = self.window.held_key && root ? find_key(root, self.window.held_key) : null;
+	if (!held) self.window.held_key = 0; // released, or gone from the tree
 	if (event.kind == POINTER_DOWN && !held) {
 		for (Element* e = hit; e && !held; e = e.parent) {
 			if (e.on && (e.on.pointer_down || e.on.pointer_move || e.on.pointer_up)) held = e;
 		}
-		self.held_key = held ? held.key() : 0;
-		self.held_button = event.button;
+		self.window.held_key = held ? held.key() : 0;
+		self.window.held_button = event.button;
 	}
 
 	Element* target = held;
@@ -163,7 +167,7 @@ fn void App.pointer_to_handlers(&self, Event event, Element* root, Element* hit)
 		};
 		self.messages.push(handler.envelope(&self.message_arena, &pointer));
 	}
-	if (event.kind == POINTER_UP && event.button == self.held_button) self.held_key = 0;
+	if (event.kind == POINTER_UP && event.button == self.window.held_button) self.window.held_key = 0;
 }
 
 // The handler of `e` for pointer events of `kind`, or null.
@@ -193,7 +197,7 @@ struct ThumbDrag {
 
 <* Start, follow or end a drag of a scroll bar thumb; true when the event belonged to one. *>
 fn bool App.drag_thumb(&self, Event event) {
-	ThumbDrag* drag = &self.thumb_drag;
+	ThumbDrag* drag = &self.window.thumb_drag;
 	if (drag.scroll) {
 		entity::Slot* slot = &self.entities.slots[drag.entity];
 		if (!slot.live || slot.generation != drag.generation) {
@@ -214,12 +218,12 @@ fn bool App.drag_thumb(&self, Event event) {
 	ThumbDrag found = thumb_at(root, event.x, event.y);
 	if (!found.scroll) {
 		if (!page_at(self, root, event.x, event.y)) return false;
-		self.pressed_button = 0;
+		self.window.pressed_button = 0;
 		return true;
 	}
 	*drag = found;
 	drag.generation = self.entities.slots[drag.entity].generation;
-	self.pressed_button = 0;
+	self.window.pressed_button = 0;
 	return true;
 }
 
@@ -291,7 +295,7 @@ fn bool App.scroll_key(&self, Event event) {
 	Modifiers m = event.mods;
 	if (m.ctrl || m.alt || m.cmd) return false;
 
-	for (Element* e = hit_test(root, self.pointer_x, self.pointer_y); e; e = e.parent) {
+	for (Element* e = hit_test(root, self.window.pointer_x, self.window.pointer_y); e; e = e.parent) {
 		if (e.style.scroll && scroll_by_key(self, e, event)) return true;
 	}
 	return scroll_first_by_key(self, root, event);
@@ -325,16 +329,16 @@ fn bool scroll_first_by_key(App* self, Element* e, Event event) @private {
 
 <* The cursor of the hovered element: its own, else the nearest ancestor's, else DEFAULT. *>
 fn Cursor App.hovered_cursor(&self) {
-	for (Element* e = self.hovered; e; e = e.parent) if (e.style.cursor != DEFAULT) return e.style.cursor;
+	for (Element* e = self.window.hovered; e; e = e.parent) if (e.style.cursor != DEFAULT) return e.style.cursor;
 	return DEFAULT;
 }
 
 <* Tell the backend the hovered element's cursor when it changed. *>
 fn void App.update_cursor(&self) {
 	Cursor cursor = self.hovered_cursor();
-	if (cursor == self.cursor || !self.backend) return;
-	self.cursor = cursor;
-	self.backend.set_cursor(cursor);
+	if (cursor == self.window.cursor || !self.window.surface) return;
+	self.window.cursor = cursor;
+	self.window.surface.set_cursor(cursor);
 }
 
 // Queue `leave` and `hover(false)` for handlers no longer under the pointer, and `enter` and `hover(true)` for new
@@ -349,10 +353,10 @@ fn void enter_and_leave(App* self, Element* root, Element* hit) @private {
 			if (!e.on || !(e.on.enter || e.on.leave || e.on.hover)) continue;
 			ulong key = e.key();
 			keys.push(key);
-			if (!self.hover_keys.contains(key)) entered.push(e);
+			if (!self.window.hover_keys.contains(key)) entered.push(e);
 		}
 
-		foreach (key : self.hover_keys) {
+		foreach (key : self.window.hover_keys) {
 			if (keys.contains(key)) continue;
 			// shortcut: an element that left the tree sends no leave, until handlers outlive the tree
 			Element* gone = root ? find_key(root, key) : null;
@@ -368,8 +372,8 @@ fn void enter_and_leave(App* self, Element* root, Element* hit) @private {
 			if (on.hover) self.messages.push(on.hover.envelope(&self.message_arena, &over));
 		}
 
-		self.hover_keys.clear();
-		foreach (key : keys) self.hover_keys.push(key);
+		self.window.hover_keys.clear();
+		foreach (key : keys) self.window.hover_keys.push(key);
 	};
 }
 

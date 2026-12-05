@@ -74,13 +74,13 @@ fn void App.set_theme(&self, Theme theme, Duration duration = THEME_TRANSITION) 
 fn void App.follow_system_theme(&self, Theme light = LIGHT, Theme dark = DARK) {
 	self.system_themes = { light, dark };
 	self.follow_system = true;
-	if (self.backend) self.set_theme(self.backend.dark() ? dark : light, (Duration)0);
+	if (self.platform) self.set_theme(self.platform.dark() ? dark : light, (Duration)0);
 }
 
 // Switch to the theme of the system appearance; at once when `duration` is 0.
 fn void apply_system_theme(App* self, Duration duration) @private {
-	if (!self.follow_system || !self.backend) return;
-	self.set_theme(self.system_themes[self.backend.dark() ? 1 : 0], duration);
+	if (!self.follow_system || !self.platform) return;
+	self.set_theme(self.system_themes[self.platform.dark() ? 1 : 0], duration);
 }
 
 fn bool same_colors(Theme a, Theme b) @private {

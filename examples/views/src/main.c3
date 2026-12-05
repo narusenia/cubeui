@@ -89,10 +89,6 @@ fn void Board.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "views", .width = 640, .height = 320 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -106,7 +102,8 @@ fn int main() {
 	foreach (i, name : (String[]) { "apples", "pears", "plums picked before the rain on Sunday" }) {
 		board.counters[i] = entity::create(&app, { .name = name });
 	}
-	app.set_root(entity::create{Board}(&app, board));
-	app.run(&window);
+	entity::Handle{Board} root = entity::create(&app, board);
+	if (catch app.open_window({ .title = "views", .width = 640, .height = 320 }, root)) return 1;
+	app.run();
 	return 0;
 }

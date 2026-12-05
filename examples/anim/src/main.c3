@@ -167,10 +167,6 @@ fn void Demo.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "anim", .width = 480, .height = 560 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -180,14 +176,16 @@ fn int main() {
 	}
 	app.follow_system_theme();
 
-	Demo demo = { .pulse = { .repeat = cubeui::FOREVER, .alternate = true }, .dark = window.dark() };
+	Demo demo = { .pulse = { .repeat = cubeui::FOREVER, .alternate = true } };
 	demo.dots[0] = demo.pulse.then(cubeui::ms(400), ease::IN_OUT_SINE);
 	for (int i = 1; i < 3; i++) {
 		demo.pulse.wait(cubeui::ms(150));
 		demo.dots[i] = demo.pulse.with(cubeui::ms(400), ease::IN_OUT_SINE);
 	}
 	demo.pulse.play(&app);
-	entity::create{Demo}(&app, demo);
-	app.run(&window);
+	entity::Handle{Demo} root = entity::create(&app, demo);
+	if (catch app.open_window({ .title = "anim", .width = 480, .height = 560 }, root)) return 1;
+	root.get(&app)!!.dark = app.platform.dark(); // the toggle starts on the system appearance
+	app.run();
 	return 0;
 }
