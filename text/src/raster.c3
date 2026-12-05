@@ -143,13 +143,21 @@ fn void add_row(Raster* r, int row, float x, float xnext, float d) @private {
 	r.acc[start + ri] += d * am;
 }
 
-<* Write 8-bit coverage, row by row, into `out` (width * height bytes). Nonzero winding. *>
-fn void Raster.fill(&self, char[] out) {
+<*
+ Write 8-bit coverage, row by row, into `out` (width * height bytes), by the nonzero winding rule, or by the even-odd
+ rule when `even_odd` is set.
+*>
+fn void Raster.fill(&self, char[] out, bool even_odd = false) {
 	self.close();
 
 	float sum = 0;
 	for (sz i = 0; i < out.len; i++) {
 		sum += self.acc[i];
-		out[i] = (char)(math::min(math::abs(sum), 1.0f) * 255 + 0.5f);
+		float coverage = math::abs(sum);
+		if (even_odd) {
+			coverage -= 2 * math::floor(coverage / 2); // the winding count modulo 2, kept fractional at edges
+			if (coverage > 1) coverage = 2 - coverage;
+		}
+		out[i] = (char)(math::min(coverage, 1.0f) * 255 + 0.5f);
 	}
 }

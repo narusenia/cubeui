@@ -51,3 +51,28 @@ fn void curves_stay_inside_their_control_box() {
 		test::@check(out[5 * 8 + 4] == 255);
 	};
 }
+
+fn void even_odd_leaves_a_hole_where_nonzero_fills() {
+	@pool() {
+		Raster r;
+		r.init(tmem, 8, 8);
+		foreach (inset : (float[]) { 1, 3 }) {
+			// both squares wind the same way
+			r.move_to(inset, inset);
+			r.line_to(8 - inset, inset);
+			r.line_to(8 - inset, 8 - inset);
+			r.line_to(inset, 8 - inset);
+		}
+		char[] nonzero = mem::temp_array(char, 64);
+		char[] even_odd = mem::temp_array(char, 64);
+		Raster copy = r;
+		copy.acc = mem::temp_array(float, r.acc.len);
+		copy.acc[..] = r.acc[..];
+		r.fill(nonzero);
+		copy.fill(even_odd, even_odd: true);
+
+		test::eq(nonzero[4 * 8 + 4], 255);
+		test::eq(even_odd[4 * 8 + 4], 0);
+		test::eq(even_odd[2 * 8 + 2], 255);
+	};
+}

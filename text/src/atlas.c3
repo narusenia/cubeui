@@ -67,45 +67,54 @@ fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size) {
 	ulong key = (ulong)font.id << 48 | (ulong)id << 32 | (ulong)(size * 64);
 	if (try g = self.glyphs.get(key)) return g;
 
-	AtlasGlyph g;
 	@pool() {
-		Bitmap b = font.rasterize(id, size, tmem);
-		self.rasterized++;
-		g = { .width = b.width, .height = b.height, .left = b.left, .top = b.top };
-		if (b.width > 0) {
-			if (self.shelf_x + b.width > self.width) {
-				self.shelf_y += self.shelf_height + GAP;
-				self.shelf_x = 0;
-				self.shelf_height = 0;
-			}
-			while (b.width <= self.width && self.shelf_y + b.height > self.height && self.height < self.max_height) {
-				grow(self);
-			}
-			if (b.width > self.width || self.shelf_y + b.height > self.height) {
-				if (!self.full) {
-					logging::warn(
-						"the %dx%d glyph atlas is full after %d glyphs; glyphs that do not fit are not drawn",
-						self.width,
-						self.height,
-						self.rasterized
-					);
-					self.full = true;
-				}
-				return ATLAS_FULL~;
-			}
-
-			g.x = self.shelf_x;
-			g.y = self.shelf_y;
-			for (uint row = 0; row < b.height; row++) {
-				sz at = (sz)(g.y + row) * self.width + g.x;
-				self.pixels[at:b.width] = b.pixels[(sz)row * b.width:b.width];
-			}
-
-			self.shelf_x += b.width + GAP;
-			self.shelf_height = math::max(self.shelf_height, b.height);
-			self.dirty = true;
-		}
+		return self.put(key, font.rasterize(id, size, tmem));
 	};
+}
+
+<*
+ Where the bitmap kept under `key` sits, if one is. Keys with the top bit set are free for other users, such as icons;
+ glyph keys never set it.
+*>
+fn AtlasGlyph? Atlas.find(&self, ulong key) => self.glyphs.get(key);
+
+<* Copy `b` into a free spot and keep it under `key`; an empty bitmap takes no room. *>
+fn AtlasGlyph? Atlas.put(&self, ulong key, Bitmap b) {
+	self.rasterized++;
+	AtlasGlyph g = { .width = b.width, .height = b.height, .left = b.left, .top = b.top };
+	if (b.width > 0) {
+		if (self.shelf_x + b.width > self.width) {
+			self.shelf_y += self.shelf_height + GAP;
+			self.shelf_x = 0;
+			self.shelf_height = 0;
+		}
+		while (b.width <= self.width && self.shelf_y + b.height > self.height && self.height < self.max_height) {
+			grow(self);
+		}
+		if (b.width > self.width || self.shelf_y + b.height > self.height) {
+			if (!self.full) {
+				logging::warn(
+					"the %dx%d glyph atlas is full after %d glyphs; glyphs that do not fit are not drawn",
+					self.width,
+					self.height,
+					self.rasterized
+				);
+				self.full = true;
+			}
+			return ATLAS_FULL~;
+		}
+
+		g.x = self.shelf_x;
+		g.y = self.shelf_y;
+		for (uint row = 0; row < b.height; row++) {
+			sz at = (sz)(g.y + row) * self.width + g.x;
+			self.pixels[at:b.width] = b.pixels[(sz)row * b.width:b.width];
+		}
+
+		self.shelf_x += b.width + GAP;
+		self.shelf_height = math::max(self.shelf_height, b.height);
+		self.dirty = true;
+	}
 
 	self.glyphs.set(key, g);
 	return g;
