@@ -1,5 +1,5 @@
 module scroll;
-import cubeui, cubeui::entity, std::io;
+import cubeui, std::io;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const int ROWS = 200;
@@ -11,9 +11,11 @@ struct List {
 fn void List.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .bg = cubeui::rgb(0xfafafa) }) {
 		cx.@div({ .p = 16, .bg = cubeui::rgb(0x1e66f5) }) {
-			cx.text(
-				string::tformat("%d rows; scrolled %.0f px", ROWS, self.scroll.y),
-				{ .color = cubeui::rgb(0xffffff), .font_size = 18 }
+			cx.textf(
+				{ .color = cubeui::rgb(0xffffff), .font_size = 18 },
+				"%d rows; scrolled %.0f px",
+				ROWS,
+				self.scroll.y
 			);
 		};
 
@@ -33,7 +35,7 @@ fn void List.render(&self, Cx* cx) {
 			for (int i = 1; i <= ROWS; i++) {
 				Color bg = i % 2 ? cubeui::rgb(0xffffff) : cubeui::rgb(0xeff1f5);
 				cx.@div({ .px = 20, .py = 8, .bg = bg, .hover = { .bg = cubeui::rgb(0xdce0e8) } }) {
-					cx.text(string::tformat("Row %d", i));
+					cx.textf({ }, "Row %d", i);
 				};
 			}
 		};

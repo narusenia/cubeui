@@ -1,5 +1,5 @@
 module text_demo;
-import cubeui, cubeui::entity, std::io;
+import cubeui, std::io;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 

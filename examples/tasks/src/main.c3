@@ -1,5 +1,5 @@
 module tasks;
-import cubeui, cubeui::entity, std::io, std::time;
+import cubeui, std::io, std::time;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const int LIMIT = 3_000_000;
@@ -56,7 +56,6 @@ fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
 			self.last = msg;
 			if (!--self.running) cx.cancel_timer(self.ticker);
 	}
-	cx.notify();
 }
 
 const Style BUTTON = {
@@ -66,30 +65,27 @@ const Style BUTTON = {
 	.align = CENTER,
 	.bg = { 0x45, 0x47, 0x5a, 255 },
 	.hover = { .bg = { 0x58, 0x5b, 0x70, 255 } },
+	.pressed = { .bg = { 0x31, 0x32, 0x44, 255 } },
 	.cursor = POINTER,
 };
 
 const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };
 
 fn void Primes.render(&self, Cx* cx) {
-	entity::Handle{Primes} me = entity::current(cx);
 	cx.@div({ .flex = COLUMN, .gap = 20, .p = 32, .bg = cubeui::rgb(0x1e1e2e) }) {
 		cx.@div({ .gap = 12 }) {
 			cx.@div(BUTTON) {
-				cx.on_click(me, (PrimesMsg) { .kind = COUNT });
-				cx.text(string::tformat("Count primes below %d", LIMIT), { .color = LABEL });
+				cx.on_click((PrimesMsg) { .kind = COUNT });
+				cx.textf({ .color = LABEL }, "Count primes below %d", LIMIT);
 			};
 			cx.@div(BUTTON) {
-				cx.on_click(me, (PrimesMsg) { .kind = BUMP });
-				cx.text(string::tformat("Clicked %d times", self.bumps), { .color = LABEL });
+				cx.on_click((PrimesMsg) { .kind = BUMP });
+				cx.textf({ .color = LABEL }, "Clicked %d times", self.bumps);
 			};
 		};
 		cx.@div({ .w = 400, .h = 8, .rounded = 4, .bg = cubeui::rgb(0x313244) }) {
 			if (self.running) {
-				cx.@div({ .w = self.phase * 8.0f }) {
-				};
-				cx.@div({ .w = 80, .h = 8, .rounded = 4, .bg = cubeui::rgb(0x89b4fa) }) {
-				};
+				cx.box({ .w = 80, .h = 8, .rounded = 4, .x = self.phase * 8.0f, .bg = cubeui::rgb(0x89b4fa) });
 			}
 		};
 		String status = self.running ? string::tformat(

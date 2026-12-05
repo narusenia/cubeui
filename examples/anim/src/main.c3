@@ -1,5 +1,5 @@
 module anim;
-import cubeui, cubeui::entity, std::io, std::time;
+import cubeui, std::io, std::time;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const int MAX_ITEMS = 6;
@@ -65,7 +65,6 @@ fn void Demo.update(&self, Cx* cx, AnimMsg msg) {
 			self.dark = !self.dark;
 			cx.app.set_theme(self.dark ? cubeui::DARK : cubeui::LIGHT);
 	}
-	cx.notify();
 }
 
 // Drop the rows whose exit has ended.
@@ -78,7 +77,7 @@ fn void Demo.prune(&self, Cx* cx) {
 	self.count = kept;
 }
 
-fn void button(Cx* cx, entity::Handle{Demo} me, String label, AnimMsg msg) {
+fn void button(Cx* cx, String label, AnimMsg msg) {
 	Theme* t = cx.theme();
 	cx.@div(
 		{
@@ -90,23 +89,22 @@ fn void button(Cx* cx, entity::Handle{Demo} me, String label, AnimMsg msg) {
 			.border = 1,
 			.border_color = t.border,
 			.hover = { .bg = t.primary, .border_color = t.primary },
-			.transition = { .duration = 150 * time::MS, .ease = ease::OUT_QUAD },
+			.transition = transition::QUICK,
 			.cursor = POINTER,
 		}
 	) {
-		cx.on_click(me, msg);
+		cx.on_click(msg); // to the entity rendering: the Demo
 		cx.text(label, { .nowrap = true });
 	};
 }
 
 fn void Demo.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	entity::Handle{Demo} me = entity::current(cx);
 	cx.@div({ .flex = COLUMN, .gap = 16, .p = 24, .align = START, .bg = t.background, .color = t.text }) {
 		cx.@div({ .flex = COLUMN }) {
 			cx.@div({ .gap = 8 }) {
-				button(cx, me, "open / close", PANEL);
-				button(cx, me, self.dark ? "light" : "dark", THEME);
+				button(cx, "open / close", PANEL);
+				button(cx, self.dark ? "light" : "dark", THEME);
 			};
 			// a tween: the room for the panel, its gap included, so nothing jumps when it is gone
 			float open = cx.animate(&self.panel);
@@ -130,28 +128,25 @@ fn void Demo.render(&self, Cx* cx) {
 		};
 
 		cx.@div({ .gap = 8, .align = CENTER }) {
-			button(cx, me, "◀", LEFT);
+			button(cx, "◀", LEFT);
 			cx.@div({ .w = TRACK, .h = DOT, .rounded = DOT / 2, .bg = t.surface, .align = CENTER }) {
-				Style dot = { .w = DOT, .h = DOT, .rounded = DOT / 2, .bg = t.primary, .overlay = true };
-				dot.mx = cx.animate(&self.dot); // a spring: overshoots, then settles
-				cx.@div(dot) {
-				};
+				// a spring: overshoots, then settles
+				cx.box({ .w = DOT, .h = DOT, .rounded = DOT / 2, .bg = t.primary, .x = cx.animate(&self.dot) });
 			};
-			button(cx, me, "▶", RIGHT);
+			button(cx, "▶", RIGHT);
 		};
 
 		cx.@div({ .gap = 8, .h = 24, .align = CENTER }) {
 			foreach (part : self.dots) {
 				float p = cx.timeline(&self.pulse, part); // a timeline: staggered, back and forth, forever
-				cx.@div({ .w = 12, .h = 12, .rounded = 6, .bg = t.primary, .fade = 0.8f * (1 - p) }) {
-				};
+				cx.box({ .w = 12, .h = 12, .rounded = 6, .bg = t.primary, .fade = 0.8f * (1 - p) });
 			}
 		};
 
 		cx.@div({ .gap = 8 }) {
-			button(cx, me, "add", ADD);
-			button(cx, me, "remove", REMOVE);
-			button(cx, me, "shuffle", SHUFFLE);
+			button(cx, "add", ADD);
+			button(cx, "remove", REMOVE);
+			button(cx, "shuffle", SHUFFLE);
 		};
 		cx.@div({ .flex = COLUMN, .w = 320 }) {
 			for (int i = 0; i < self.count; i++) {
@@ -165,15 +160,11 @@ fn void Demo.render(&self, Cx* cx) {
 						.px = 12,
 						.align = CENTER,
 						.key = (ulong)item.id,
-						.transition = {
-							.duration = 200 * time::MS,
-							.ease = ease::OUT_CUBIC,
-							.layout = true
-						}, // slides when shuffled
+						.transition = { ...transition::SMOOTH, .layout = true }, // slides when shuffled
 						.bg = i % 2 ? t.background : t.surface,
 					}
 				) {
-					cx.text(string::tformat("item %d", item.id), { .nowrap = true });
+					cx.textf({ .nowrap = true }, "item %d", item.id);
 				};
 			}
 		};

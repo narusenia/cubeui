@@ -1,5 +1,5 @@
 module views;
-import cubeui, cubeui::entity, std::io;
+import cubeui, std::io;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };
@@ -12,6 +12,7 @@ const Style BUTTON = {
 	.justify = CENTER,
 	.bg = { 0x45, 0x47, 0x5a, 255 },
 	.hover = { .bg = { 0x58, 0x5b, 0x70, 255 } },
+	.pressed = { .bg = { 0x31, 0x32, 0x44, 255 } },
 	.cursor = POINTER,
 };
 
@@ -38,19 +39,18 @@ fn void Counter.update(&self, Cx* cx, CounterMsg msg) {
 		case INC: self.count += cx.global(Step)!!.by;
 		case RESET: self.count = 0;
 	}
-	cx.notify();
 }
 
 fn void Counter.render(&self, Cx* cx) {
 	self.renders++;
 	cx.@div({ .flex = COLUMN, .grow = 1, .gap = 12, .p = 16, .rounded = 12, .bg = cubeui::rgb(0x313244) }) {
 		cx.text(self.name, { .color = MUTED, .ellipsis = true }); // long names end with "…"
-		cx.text(string::tformat("%d", self.count), { .color = LABEL, .font_size = 32 });
+		cx.textf({ .color = LABEL, .font_size = 32 }, "%d", self.count);
 		cx.@div(BUTTON) {
-			cx.on_click(entity::current{Counter}(cx), CounterMsg.INC);
-			cx.text(string::tformat("+%d", cx.global(Step)!!.by), { .color = LABEL });
+			cx.on_click(CounterMsg.INC);
+			cx.textf({ .color = LABEL }, "+%d", cx.global(Step)!!.by);
 		};
-		cx.text(string::tformat("rendered %d times", self.renders), { .color = MUTED, .font_size = 12 });
+		cx.textf({ .color = MUTED, .font_size = 12 }, "rendered %d times", self.renders);
 	};
 }
 
@@ -66,23 +66,24 @@ struct Board {
 
 fn void Board.update(&self, Cx* cx, BoardMsg msg) {
 	switch (msg) {
-		case RESET_ALL: foreach (counter : self.counters) counter.send(cx, CounterMsg.RESET);
+		case RESET_ALL:
+			foreach (counter : self.counters) counter.send(cx, CounterMsg.RESET);
+			cx.skip_render(); // the counters change, not the board
 		case TOGGLE_STEP: cubeui::set_global(cx, (Step) { cx.global(Step)!!.by == 1 ? 10 : 1 });
 	}
-	cx.notify();
 }
 
 fn void Board.render(&self, Cx* cx) {
 	self.renders++;
 	cx.@div({ .flex = COLUMN, .gap = 16, .p = 24, .bg = cubeui::rgb(0x1e1e2e) }) {
 		cx.@div({ .gap = 16, .align = CENTER }) {
-			cx.text(string::tformat("board rendered %d times", self.renders), { .color = MUTED, .grow = 1 });
+			cx.textf({ .color = MUTED, .grow = 1 }, "board rendered %d times", self.renders);
 			cx.@div(BUTTON) {
-				cx.on_click(entity::current{Board}(cx), BoardMsg.TOGGLE_STEP);
+				cx.on_click(BoardMsg.TOGGLE_STEP);
 				cx.text("step 1 / 10", { .color = LABEL });
 			};
 			cx.@div(BUTTON) {
-				cx.on_click(entity::current{Board}(cx), BoardMsg.RESET_ALL);
+				cx.on_click(BoardMsg.RESET_ALL);
 				cx.text("reset all", { .color = LABEL });
 			};
 		};

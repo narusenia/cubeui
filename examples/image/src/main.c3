@@ -1,5 +1,5 @@
 module image_example;
-import cubeui, cubeui::entity, std::io;
+import cubeui, std::io;
 
 // from the repository root, where `c3ro run` is started
 const String CUBE = "examples/image/assets/cube.png";

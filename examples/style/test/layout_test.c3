@@ -1,5 +1,5 @@
 module gallery::layout_test @test;
-import gallery, cubeui, cubeui::entity, std::io, std::io::file, std::os::env;
+import gallery, cubeui, std::io, std::io::file, std::os::env;
 
 // The layout of the gallery at 720 x 1200, against test/layout.txt; CUBEUI_UPDATE_REFERENCE=1 rewrites it.
 const String SNAPSHOT = "test/layout.txt";

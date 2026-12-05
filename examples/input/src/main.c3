@@ -1,5 +1,5 @@
 module input;
-import cubeui, cubeui::entity, std::io;
+import cubeui, std::io;
 
 alias FieldHandle = entity::Handle{TextField};
 
