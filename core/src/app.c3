@@ -178,7 +178,13 @@ fn bool App.needs_frame(&self) {
 
 <* Run until the window is closed. Waits for events, or the next timer, while nothing needs drawing. *>
 fn void App.run(&self, Backend backend) {
-	self.backend = backend;
+	// task workers wake the backend, so it changes under their lock, and they must not wake a closed window
+	self.task_lock.@in_lock() {
+		self.backend = backend;
+	};
+	defer self.task_lock.@in_lock() {
+		self.backend = null;
+	};
 	backend.set_window_area(&app_window_area, self);
 	backend.set_redraw(&app_redraw, self);
 
