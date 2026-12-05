@@ -39,8 +39,8 @@ struct Moving {
 <*
  Move every element under `root` with a transition from what it showed toward its new values at the frame time:
  first rects (with their children), then, with `hovered` set to what is under the pointer where the elements now
- are, colors (hover colors included) and fade, which drawing takes from `Element.look`. Call it after layout,
- before drawing. Elements met for the first time take their values at once.
+ are, colors (hover and pressed colors included) and fade, which drawing takes from `Element.look`. Call it after
+ layout, before drawing. Elements met for the first time take their values at once.
 *>
 fn void App.run_transitions(&self, Element* root) {
 	if (!self.moving.allocator) self.moving.init(self.allocator);
@@ -48,7 +48,7 @@ fn void App.run_transitions(&self, Element* root) {
 	self.transitions_running = false;
 	layout_tree(self, root, 0, 0, 0, 0);
 	self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
-	look_tree(self, root, self.hovered);
+	look_tree(self, root, self.hovered, self.pressed_element());
 	@pool() {
 		List{ulong} gone;
 		gone.tinit();
@@ -114,18 +114,15 @@ fn void layout_tree(App* self, Element* e, float sx, float sy, float ox, float o
 	e.rect.h = shown.h;
 }
 
-fn void look_tree(App* self, Element* e, Element* hovered) @private {
-	for (Element* c = e.first_child; c; c = c.next) look_tree(self, c, hovered);
+fn void look_tree(App* self, Element* e, Element* hovered, Element* pressed) @private {
+	for (Element* c = e.first_child; c; c = c.next) look_tree(self, c, hovered, pressed);
 	Transition t = e.style.transition;
 	e.looked = false; // a retained mount may have shown a transition before
 	if ((long)t.duration <= 0) return;
 
 	Style* s = &e.style;
-	Look target = { s.bg, s.border_color, s.color, s.fade };
-	if (hovered && e.contains(hovered)) {
-		if (s.hover.bg.a) target.bg = s.hover.bg;
-		if (s.hover.border_color.a) target.border_color = s.hover.border_color;
-	}
+	Hover colors = e.state_colors(hovered, pressed);
+	Look target = { colors.bg, colors.border_color, s.color, s.fade };
 	Moving* m = entry(self, e.key(), false);
 	if (!m) return;
 	if (!m.has_look || self.theme_moving) {

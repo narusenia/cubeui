@@ -177,3 +177,36 @@ fn void Cursors.wake(&self) @dynamic {
 fn bool Cursors.dark(&self) @dynamic => false;
 
 fn String Cursors.clipboard(&self, Allocator allocator) @dynamic => "";
+
+struct Pressable {
+	int clicks;
+}
+
+fn void Pressable.update(&self, Cx* cx, Act act) => self.clicks++;
+
+fn void Pressable.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.@div({ .w = 50, .h = 50, .bg = cubeui::rgb(0x000000), .pressed = { .bg = cubeui::rgb(0xff0000) } }) {
+			cx.on_click(Act.CLICK);
+		};
+	};
+}
+
+fn void a_held_press_shows_pressed_colors_while_over_the_element() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Pressable}(&app, { });
+	@step(&app);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
+	Element* pressed = app.pressed_element();
+	test::@check(pressed != null);
+	test::eq(pressed.state_colors(app.hovered, pressed).bg.r, 255);
+	app.pointer({ .kind = POINTER_MOVE, .x = 100, .y = 5 }); // off it: not pressed, but still a click if it comes back
+	test::eq(app.pressed_element(), null);
+	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
+	test::@check(app.pressed_element() != null);
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
+	test::eq(app.pressed_element(), null);
+}

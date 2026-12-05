@@ -262,7 +262,7 @@ fn void App.draw(&self, Backend backend) {
 			self.run_transitions(root); // sets `hovered` where the elements are shown
 			self.update_cursor();
 			self.update_text_input(backend, root);
-			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());
+			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale(), pressed: self.pressed_element());
 			$if DEBUG_TOOLS:
 				if (self.overlay) {
 					draw_outlines(root, &quads);

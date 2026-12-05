@@ -17,6 +17,29 @@ fn bool flex::Rect.contains(&self, float x, float y) {
 	return x >= self.x && y >= self.y && x < self.x + self.w && y < self.y + self.h;
 }
 
+<*
+ The element a left button press went down on to click it, while the pointer is still over it (`hovered` or one of
+ its ancestors); null otherwise. It and its ancestors show their pressed colors.
+*>
+fn Element* App.pressed_element(&self) {
+	if (self.pressed_button != LEFT_BUTTON) return null;
+	for (Element* e = self.hovered; e; e = e.parent) if (e.key() == self.pressed) return e;
+	return null;
+}
+
+<* The background and border colors of this element with its hover and pressed colors applied where they hold. *>
+fn Hover Element.state_colors(&self, Element* hovered, Element* pressed) {
+	Hover colors = { self.style.bg, self.style.border_color };
+	Hover[2] states = { self.style.hover, self.style.pressed };
+	Element*[2] at = { hovered, pressed };
+	for (int i = 0; i < 2; i++) {
+		if (!at[i] || !self.contains(at[i])) continue;
+		if (states[i].bg.a) colors.bg = states[i].bg;
+		if (states[i].border_color.a) colors.border_color = states[i].border_color;
+	}
+	return colors;
+}
+
 <* Whether this element is `other` or one of its ancestors. *>
 fn bool Element.contains(&self, Element* other) {
 	for (Element* p = other; p; p = p.parent) if (p == self) return true;
@@ -93,7 +116,7 @@ fn bool App.pointer(&self, Event event) {
 		default:
 			break;
 	}
-	return changed;
+	return changed || event.kind != POINTER_MOVE; // a press or release may change pressed colors
 }
 
 <*

@@ -21,7 +21,8 @@ struct Clip {
 
 <*
  Quads for the laid-out tree under `root`, back to front: each element's shadow, the element, its image, then its text.
- `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors. Quads fade by
+ `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors, and `pressed` and
+ its ancestors their pressed colors (see `App.pressed_element`). Quads fade by
  the `fade` of their element and its ancestors.
  Text is drawn only with `fonts`, at `scale` physical pixels per logical pixel. Quads are cut to `clip`
  (no clip by default), and the children of scroll regions and of clipping elements to them, rounded corners included.
@@ -32,16 +33,18 @@ fn void draw_list(
 	Element* hovered = null,
 	Fonts* fonts = null,
 	float scale = 1,
-	Clip clip = { }
+	Clip clip = { },
+	Element* pressed = null
 ) {
 	Style style = root.style;
 	if (root.looked) {
 		style.bg = root.look.bg;
 		style.border_color = root.look.border_color;
 		style.fade = root.look.fade;
-	} else if (hovered && root.contains(hovered)) {
-		if (style.hover.bg.a) style.bg = style.hover.bg;
-		if (style.hover.border_color.a) style.border_color = style.hover.border_color;
+	} else {
+		Hover colors = root.state_colors(hovered, pressed);
+		style.bg = colors.bg;
+		style.border_color = colors.border_color;
 	}
 
 	Style* s = &style;
@@ -80,7 +83,7 @@ fn void draw_list(
 		child_clip = intersect(clip, rect, s.rounded);
 		if (child_clip.rect[2] <= 0 || child_clip.rect[3] <= 0) return;
 	}
-	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered, fonts, scale, child_clip);
+	for (Element* c = root.first_child; c; c = c.next) draw_list(c, out, hovered, fonts, scale, child_clip, pressed);
 	if (s.scroll) push_scroll_bars(root, out, child_clip);
 }
 
