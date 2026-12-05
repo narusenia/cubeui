@@ -65,6 +65,7 @@ struct App {
 	Clock started; // timers count from here
 	bool time_fixed; // set_time was called: timers see fixed_time
 	Duration fixed_time;
+	Duration time; // `now` when the current frame started; every animation reads this one time
 	Mutex task_lock; // guards tasks and their finished order, which worker threads set
 	List{Task*} tasks;
 	ulong tasks_finished;
@@ -143,6 +144,7 @@ fn void App.deliver_messages(&self) {
 
 <* Render every dirty entity that has a render method; the others keep their last element tree. *>
 fn void App.frame(&self) {
+	self.time = self.now();
 	self.collect_tasks();
 	self.fire_timers();
 	self.deliver_messages();
