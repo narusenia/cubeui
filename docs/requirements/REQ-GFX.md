@@ -274,11 +274,13 @@
 
 - Users fill an element with their own fragment shader written in Slang, with parameters (ADR-0009)
 - Users who write shaders need Slang; users who do not, do not
+- A shader includes `shaders/cubeui.slang` and defines `float4 custom(ShaderInput input)`, which gets the element's uv, size, the App time and two `float4` parameters; cubeui rounds the corners and clips around it
+- `mise run shaders` (or the same `slangc` commands) turns it into a `ShaderSource`; `app.shader(source)` adds it and `cx.shader(shader, style, a:, b:, animated:)` draws it
 
 ### Acceptance criteria
 
 - [ ] `examples/shader` shows a gradient that changes over time, and its headless render at a fixed time (REQ-ANIM-008) matches a reference image
-- [ ] It works with the SDL3 backend and the macOS native backend
+- [x] It works with the SDL3 backend and the macOS native backend (the same reference image in both backends' tests)
 
 ### Dependencies
 

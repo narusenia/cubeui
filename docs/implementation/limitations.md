@@ -196,6 +196,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Slang needed for custom shaders (REQ-GFX-013)
 
 - Users who write their own shaders need Slang. Not planned to change (ADR-0009)
+- Shaders are compiled to MSL only, since both backends run on Metal; SPIR-V and HLSL come with the Linux and Windows backends
+- A custom shader gets two `float4` parameters and the App time; no textures, no other uniforms
+- The time is taken when the element renders, so a shader that should move needs `animated: true`, which renders its entity every frame
+- Outside this repository, shaders are converted with the `slangc` commands of `mise run shaders`, with `-I` pointing at `shaders/` of the cubeui checkout
 
 ## No Tailwind class strings (REQ-STYLE-001)
 

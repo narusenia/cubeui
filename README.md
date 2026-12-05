@@ -59,6 +59,7 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `examples/hello/` | Opens a window with text and rounded, bordered and shadowed boxes: `c3ro run -p hello` |
 | `examples/counter/` | Buttons that send messages to an entity, under a transparent title bar: `c3ro run -p counter` |
 | `examples/frameless/` | A window without a frame, moved by its top bar: `c3ro run -p frameless` |
+| `examples/shader/` | A panel filled by a custom Slang shader that changes over time: `c3ro run -p shader` |
 | `examples/text_demo/` | English and Japanese paragraphs that wrap to the window, scripts drawn with installed fonts, and an ellipsis: `c3ro run -p text_demo` |
 | `examples/scroll/` | A long list in a scroll region that clips its rows, with the wheel, the scroll bar and the keyboard: `c3ro run -p scroll` |
 | `examples/style/` | Every style property (overlays, ellipsis, fade and transitions included), light and dark themes, and the layout overlay on Cmd+Option+I: `c3ro run -p style` |
