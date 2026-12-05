@@ -133,6 +133,36 @@ fn void a_view_shown_on_its_own_again_takes_back_its_children() {
 	for (Element* c = root.first_child; c; c = c.next) test::@check(c.parent == root, "a child points elsewhere");
 }
 
+struct Spark {
+	int draws;
+}
+
+fn void Spark.draw(&self, Canvas* c) => self.draws++;
+
+fn void Spark.render(&self, Cx* cx) => cx.canvas({ .w = 20, .h = 10 }, &Spark.draw);
+
+struct Frame {
+	entity::Handle{Spark} spark;
+}
+
+fn void Frame.render(&self, Cx* cx) {
+	cx.@div({ }) {
+		cx.view(self.spark);
+	};
+}
+
+fn void a_child_view_whose_root_is_a_canvas_keeps_it_in_the_mount() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Spark} spark = entity::create(&app, (Spark) { });
+	entity::Handle{Frame} frame = entity::create(&app, (Frame) { .spark = spark });
+	app.frame();
+
+	Element* mount = app.root_tree().first_child;
+	test::@check(mount.canvas != null);
+}
+
 fn void a_click_message_is_copied_out_of_the_element_arena_when_queued() {
 	App app;
 	defer app.free();
