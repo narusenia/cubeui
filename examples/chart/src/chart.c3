@@ -11,7 +11,7 @@ struct Chart {
 
 fn void Chart.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = t.space * 2, .p = t.space * 4, .bg = t.background }) {
+	cx.@div({ .flex = COLUMN, .gap = t.space * 2, .p = t.space * 4 }) {
 		cx.text(self.title, { .font_size = t.font_size * 1.25f });
 		cx.@div(
 			{ .grow = 1, .p = t.space * 2, .bg = t.surface, .border = 1, .border_color = t.border, .rounded = t.radius }

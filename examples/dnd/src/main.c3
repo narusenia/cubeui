@@ -67,10 +67,7 @@ const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, 
 
 fn void Board.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div(
-		{ .flex = COLUMN, .gap = t.space * 4, .p = t.space * 4, .bg = t.background },
-		cx.on_drop(&Board.drop_files)
-	) {
+	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .p = t.space * 4 }, cx.on_drop(&Board.drop_files)) {
 		cx.@div({ .gap = t.space * 3, .align = START }) {
 			foreach (column, name : COLUMNS) {
 				cx.@div(lane(t), cx.on_drop(&Board.move, (int)column)) {
@@ -111,9 +108,7 @@ fn int main() {
 		},
 	};
 	board.files.init(mem);
-	entity::Handle{Board} root = entity::create(&app, board);
-	if (catch app.open_window({ .title = "dnd", .width = 640, .height = 520 }, root)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
+	if (catch app.open_window({ .title = "dnd", .width = 640, .height = 520 }, board)) return 1;
 	app.run();
 	return 0;
 }

@@ -10,7 +10,7 @@ struct Hello {
 
 fn void Hello.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .bg = t.background, .p = t.space * 8, .gap = t.space * 4, .align = START }) {
+	cx.@div({ .flex = COLUMN, .p = t.space * 8, .gap = t.space * 4, .align = START }) {
 		cx.text("hello, cubeui", { .font_size = t.font_size * 2 });
 		cx.@div({ .gap = t.space * 4 }) {
 			cx.box({ ...CARD, .bg = t.primary, .rounded = t.radius });
@@ -36,9 +36,7 @@ fn int main() {
 		return 1;
 	}
 
-	entity::Handle{Hello} root = entity::create(&app, (Hello) { });
-	if (catch app.open_window({ .title = "hello", .width = 640, .height = 400 }, root)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
+	if (catch app.open_window({ .title = "hello", .width = 640, .height = 400 }, (Hello) { })) return 1;
 	app.run();
 	return 0;
 }

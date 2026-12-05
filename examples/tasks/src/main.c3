@@ -77,7 +77,7 @@ fn Style button(Theme* t) {
 
 fn void Primes.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .p = t.space * 6, .bg = t.background }) {
+	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .p = t.space * 6 }) {
 		cx.@div({ .gap = t.space * 2 }) {
 			cx.@div(button(t), cx.on_click(&Primes.count)) {
 				cx.textf({ }, "Count primes below %d", LIMIT);
@@ -119,9 +119,10 @@ fn int main(String[] args) {
 	bool pooled = args.len > 1 && args[1] == "--pool";
 	if (pooled && @catch(app.start_task_pool(2))) return 1;
 
-	entity::Handle{Primes} root = entity::create(&app, (Primes) { .pooled = pooled });
-	if (catch app.open_window({ .title = "tasks", .width = 640, .height = 220 }, root)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
+	if (catch app.open_window(
+		{ .title = "tasks", .width = 640, .height = 220 },
+		(Primes) { .pooled = pooled }
+	)) return 1;
 	app.run();
 	return 0;
 }

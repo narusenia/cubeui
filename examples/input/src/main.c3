@@ -9,7 +9,7 @@ struct Form {
 
 fn void Form.render(&self, Cx* cx) {
 	Theme* theme = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = theme.space, .p = theme.space * 3, .grow = 1, .bg = theme.background }) {
+	cx.@div({ .flex = COLUMN, .gap = theme.space, .p = theme.space * 3, .grow = 1 }) {
 		cx.text("Name", { .color = theme.muted });
 		cx.view(self.name);
 		// reading the field here renders the form again whenever the field changes
@@ -33,9 +33,10 @@ fn int main() {
 
 	FieldHandle name = entity::create(&app, cubeui::text_field(mem, "", "Your name"));
 	FieldHandle note = entity::create(&app, cubeui::text_field(mem, "こんにちは"));
-	entity::Handle{Form} root = entity::create(&app, (Form) { .name = name, .note = note });
-	if (catch app.open_window({ .title = "input", .width = 480, .height = 240 }, root)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
+	if (catch app.open_window(
+		{ .title = "input", .width = 480, .height = 240 },
+		(Form) { .name = name, .note = note }
+	)) return 1;
 	app.run();
 	return 0;
 }

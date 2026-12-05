@@ -23,7 +23,6 @@ struct Demo {
 	Item[MAX_ITEMS] items;
 	int count;
 	int next_id;
-	bool dark;
 }
 
 fn void Demo.toggle_panel(&self, Cx* cx) => self.open = !self.open;
@@ -56,8 +55,7 @@ fn void Demo.shuffle(&self, Cx* cx) {
 }
 
 fn void Demo.toggle_theme(&self, Cx* cx) {
-	self.dark = !self.dark;
-	cx.app.set_theme(self.dark ? cubeui::DARK : cubeui::LIGHT);
+	cx.app.set_theme(cx.theme().dark ? cubeui::LIGHT : cubeui::DARK);
 }
 
 // Drop the rows whose exit has ended.
@@ -94,11 +92,11 @@ macro void button(Cx* cx, String label, ...) {
 
 fn void Demo.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = 16, .p = 24, .align = START, .bg = t.background, .color = t.text }) {
+	cx.@div({ .flex = COLUMN, .gap = 16, .p = 24, .align = START }) {
 		cx.@div({ .flex = COLUMN }) {
 			cx.@div({ .gap = 8 }) {
 				button(cx, "open / close", &Demo.toggle_panel);
-				button(cx, self.dark ? "light" : "dark", &Demo.toggle_theme);
+				button(cx, cx.theme().dark ? "light" : "dark", &Demo.toggle_theme);
 			};
 			// a tween: the room for the panel, its gap included, so nothing jumps when it is gone
 			float open = cx.tween(self.open ? 1f : 0f, cubeui::ms(300));
@@ -174,7 +172,6 @@ fn int main() {
 		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
 		return 1;
 	}
-	app.follow_system_theme();
 
 	Demo demo = { .pulse = { .repeat = cubeui::FOREVER, .alternate = true } };
 	demo.dots[0] = demo.pulse.then(cubeui::ms(400), ease::IN_OUT_SINE);
@@ -183,9 +180,7 @@ fn int main() {
 		demo.dots[i] = demo.pulse.with(cubeui::ms(400), ease::IN_OUT_SINE);
 	}
 	demo.pulse.play(&app);
-	entity::Handle{Demo} root = entity::create(&app, demo);
-	if (catch app.open_window({ .title = "anim", .width = 480, .height = 560 }, root)) return 1;
-	root.get(&app)!!.dark = app.platform.dark(); // the toggle starts on the system appearance
+	if (catch app.open_window({ .title = "anim", .width = 480, .height = 560 }, demo)) return 1;
 	app.run();
 	return 0;
 }

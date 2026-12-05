@@ -88,7 +88,7 @@ fn void Board.toggle_step(&self, Cx* cx) {
 fn void Board.render(&self, Cx* cx) {
 	self.renders++;
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = t.space * 3, .p = t.space * 4, .bg = t.background }) {
+	cx.@div({ .flex = COLUMN, .gap = t.space * 3, .p = t.space * 4 }) {
 		cx.@div({ .gap = 16, .align = CENTER }) {
 			cx.textf({ .color = t.muted, .grow = 1 }, "board rendered %d times", self.renders);
 			cx.@div(button(t), cx.on_click(&Board.toggle_step)) {
@@ -114,7 +114,7 @@ fn void Tally.render(&self, Cx* cx) {
 	int total;
 	foreach (counter : self.counters) total += counter.get(cx)!!.count;
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = t.space * 2, .p = t.space * 4, .justify = CENTER, .bg = t.background }) {
+	cx.@div({ .flex = COLUMN, .gap = t.space * 2, .p = t.space * 4, .justify = CENTER }) {
 		cx.text("all counters", { .color = t.muted });
 		cx.textf({ .font_size = t.font_size * 3 }, "%d", total);
 	};
@@ -134,11 +134,8 @@ fn int main() {
 	foreach (i, name : (String[]) { "apples", "pears", "plums picked before the rain on Sunday" }) {
 		board.counters[i] = entity::create(&app, { .name = name });
 	}
-	entity::Handle{Board} root = entity::create(&app, board);
-	if (catch app.open_window({ .title = "views", .width = 640, .height = 320 }, root)) return 1;
-	entity::Handle{Tally} tally = entity::create(&app, (Tally) { board.counters });
-	if (catch app.open_window({ .title = "total", .width = 240, .height = 160 }, tally)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
+	if (catch app.open_window({ .title = "views", .width = 640, .height = 320 }, board)) return 1;
+	if (catch app.open_window({ .title = "total", .width = 240, .height = 160 }, (Tally) { board.counters })) return 1;
 	app.run();
 	return 0;
 }

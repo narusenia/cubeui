@@ -16,9 +16,7 @@ fn int main() {
 		.title = "Visitors per month",
 		.values = { 42, 48, 61, 58, 72, 90, 104, 98, 83, 70, 55, 63 },
 	};
-	entity::Handle{Chart} root = entity::create(&app, chart);
-	if (catch app.open_window({ .title = "chart", .width = 640, .height = 400 }, root)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
+	if (catch app.open_window({ .title = "chart", .width = 640, .height = 400 }, chart)) return 1;
 	app.run();
 	return 0;
 }

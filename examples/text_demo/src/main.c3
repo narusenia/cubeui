@@ -9,7 +9,7 @@ struct Article {
 
 fn void Article.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .bg = t.background, .p = t.space * 6, .gap = t.space * 3 }) {
+	cx.@div({ .flex = COLUMN, .p = t.space * 6, .gap = t.space * 3 }) {
 		cx.text("cubeui", { .font_size = t.font_size * 2, .color = t.primary });
 		cx.text(
 			"A GPU-accelerated UI library for C3. Text is shaped with HarfBuzz, rasterized into a glyph atlas by cubeui's own rasterizer, and wrapped by its own line breaker."
@@ -40,9 +40,7 @@ fn int main() {
 		return 1;
 	}
 
-	entity::Handle{Article} root = entity::create(&app, (Article) { });
-	if (catch app.open_window({ .title = "text", .width = 640, .height = 480 }, root)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
+	if (catch app.open_window({ .title = "text", .width = 640, .height = 480 }, (Article) { })) return 1;
 	app.run();
 	return 0;
 }

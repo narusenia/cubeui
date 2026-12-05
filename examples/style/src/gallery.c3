@@ -9,19 +9,17 @@ const Color PINK = { 0xf3, 0x8b, 0xa8, 255 };
 const Style TILE = { .w = 64, .h = 64, .rounded = 8 };
 struct Gallery {
 	Scroll page;
-	bool dark;
 }
 
 fn void Gallery.toggle_theme(&self, Cx* cx) {
-	self.dark = !self.dark;
-	cx.app.set_theme(self.dark ? cubeui::DARK : cubeui::LIGHT);
+	cx.app.set_theme(cx.theme().dark ? cubeui::LIGHT : cubeui::DARK);
 }
 
 fn Style box(Cx* cx) => { .w = 32, .h = 32, .rounded = cx.theme().radius, .bg = cx.theme().primary };
 
 fn void Gallery.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .bg = t.background }) {
+	cx.@div({ .flex = COLUMN }) {
 		cx.@div({ .gap = 16, .p = 24, .align = CENTER, .drag = true }) {
 			cx.@div({ .flex = COLUMN, .gap = 4, .grow = 1 }) {
 				cx.text("style", { .font_size = 28, .color = t.text });
@@ -34,7 +32,7 @@ fn void Gallery.render(&self, Cx* cx) {
 				{ .px = t.space * 2, .py = t.space, .rounded = t.radius, .bg = t.primary, .cursor = POINTER },
 				cx.on_click(&Gallery.toggle_theme)
 			) {
-				cx.text(self.dark ? "light theme" : "dark theme", { .color = t.on_primary });
+				cx.text(t.dark ? "light theme" : "dark theme", { .color = t.on_primary });
 			};
 		};
 		cx.@div({ .flex = COLUMN, .grow = 1, .gap = 24, .px = 24, .py = 8, .scroll = &self.page }) {

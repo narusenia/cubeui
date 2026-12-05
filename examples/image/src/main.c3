@@ -10,7 +10,7 @@ struct Pictures {
 
 fn void Pictures.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .bg = t.background, .p = t.space * 4, .gap = t.space * 4, .align = END }) {
+	cx.@div({ .p = t.space * 4, .gap = t.space * 4, .align = END }) {
 		cx.image(self.cube);
 		cx.image(self.cube, { .w = 96 });
 		cx.image(self.cube, { .h = 48 });
@@ -27,9 +27,7 @@ fn int main() {
 		return 1;
 	}
 
-	entity::Handle{Pictures} root = entity::create(&app, (Pictures) { cube });
-	if (catch app.open_window({ .title = "image", .width = 480, .height = 260 }, root)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
+	if (catch app.open_window({ .title = "image", .width = 480, .height = 260 }, (Pictures) { cube })) return 1;
 	app.run();
 	return 0;
 }

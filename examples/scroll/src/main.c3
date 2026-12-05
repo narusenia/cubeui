@@ -10,7 +10,7 @@ struct List {
 
 fn void List.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .bg = t.background }) {
+	cx.@div({ .flex = COLUMN }) {
 		cx.@div({ .p = t.space * 3, .bg = t.primary }) {
 			cx.textf({ .color = t.on_primary }, "%d rows; scrolled %.0f px", ROWS, self.scroll.y);
 		};
@@ -49,9 +49,7 @@ fn int main() {
 		return 1;
 	}
 
-	entity::Handle{List} root = entity::create(&app, (List) { });
-	if (catch app.open_window({ .title = "scroll", .width = 480, .height = 600 }, root)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
+	if (catch app.open_window({ .title = "scroll", .width = 480, .height = 600 }, (List) { })) return 1;
 	app.run();
 	return 0;
 }

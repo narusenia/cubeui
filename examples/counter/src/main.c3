@@ -33,7 +33,7 @@ const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, 
 
 fn void Counter.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .px = t.space * 8, .align = START, .bg = t.background }) {
+	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .px = t.space * 8, .align = START }) {
 		cx.box({ .h = 40, .drag = true }); // the transparent title bar; the traffic lights are centered in it
 		cx.@div({ .gap = t.space * 2 }) {
 			cx.@div(button(t), cx.on_click(&Counter.dec)) {
@@ -61,12 +61,10 @@ fn int main() {
 		return 1;
 	}
 
-	entity::Handle{Counter} root = entity::create(&app, (Counter) { });
 	if (catch app.open_window(
 		{ .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT, .traffic_lights = { 16, 13 } },
-		root
+		(Counter) { }
 	)) return 1;
-	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
 	app.run();
 	return 0;
 }
