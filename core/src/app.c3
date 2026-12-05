@@ -266,6 +266,10 @@ fn void App.draw(&self, Backend backend) {
 					self.draw_stats(&quads, backend.scale());
 				}
 			$endif
+		} else {
+			// nothing is shown, so nothing moves
+			self.transitions_running = false;
+			if (self.moving.allocator) self.moving.clear();
 		}
 		backend.draw(
 			root ? root.style.bg : { },
