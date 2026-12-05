@@ -31,7 +31,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 
 ### Out of scope
 
-Planned for later (`REQ-FUT`): mobile, Web, a widget library, accessibility, hot reload, a bundled icon set, chart widgets, a general async library.
+Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled icon set, chart widgets, a general async library.
 
 ## Requirements
 
@@ -126,9 +126,11 @@ Planned for later (`REQ-FUT`): mobile, Web, a widget library, accessibility, hot
 | REQ-EDIT-011 | Font features | Should | v0.8 | Draft |
 | REQ-EDIT-012 | Shaping cache | Should | v0.8 | Draft |
 | REQ-EDIT-013 | Bidirectional text | Should | v0.8 | Draft |
+| REQ-EDIT-014 | Shader effects over a subtree | Should | v0.8 | Draft |
+| REQ-EDIT-015 | Basic component library | Should | v0.8 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
-| REQ-FUT-003 | Widget library | Could | later | Draft |
+| REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |
 | REQ-FUT-004 | Multiple windows (moved to REQ-CORE-013) | - | - | Moved |
 | REQ-FUT-005 | Accessibility | Could | later | Draft |
 | REQ-FUT-006 | Hot reload | Could | later | Draft |

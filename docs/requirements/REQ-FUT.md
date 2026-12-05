@@ -44,24 +44,7 @@
 
 ## REQ-FUT-003: Widget library
 
-| Item | Value |
-|------|-------|
-| ID | REQ-FUT-003 |
-| Priority | Could |
-| Stage | later |
-| Status | Draft |
-
-### Description
-
-- Button, checkbox, list, select and similar
-
-### Acceptance criteria
-
-- [ ] Written when work starts
-
-### Dependencies
-
-- None
+Moved to REQ-EDIT-015 (v0.8).
 
 ## REQ-FUT-004: Multiple windows
 

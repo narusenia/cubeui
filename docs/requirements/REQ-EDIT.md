@@ -256,6 +256,7 @@
 ### Description
 
 - Lines whose text and style did not change keep their shaping from the previous frame
+- Since v0.5 each font chain keeps up to 4096 shaped lines (`Font.shape`); this requirement adds the count the acceptance test needs and keeps the cache fit for the editor's many lines
 
 ### Acceptance criteria
 
@@ -285,3 +286,50 @@
 ### Dependencies
 
 - REQ-TEXT-003
+
+## REQ-EDIT-014: Shader effects over a subtree
+
+| Item | Value |
+|------|-------|
+| ID | REQ-EDIT-014 |
+| Priority | Should |
+| Stage | v0.8 |
+| Status | Draft |
+
+### Description
+
+- A shader element with children: `cx.@shader(effect, style) { ... };` draws its children into an offscreen texture first, and the shader reads that texture (such as `content(uv)` in `shaders/cubeui.slang`), in the spirit of HTML in Canvas
+- Placed at the root, it is an effect over the whole window; placed lower, an effect over that part only, like a CSS filter
+- Layout and pointer input stay with the children; the shader changes only how they look, so effects that move pixels do not move where clicks land
+
+### Acceptance criteria
+
+- [ ] An example blurs or tints a panel whose buttons still take clicks, and its headless render matches a reference image on every backend
+- [ ] The offscreen texture follows the subtree's size and the window's scale, and is not made again while they stay the same
+
+### Dependencies
+
+- REQ-GFX-013
+
+## REQ-EDIT-015: Basic component library
+
+| Item | Value |
+|------|-------|
+| ID | REQ-EDIT-015 |
+| Priority | Should |
+| Stage | v0.8 |
+| Status | Draft |
+
+### Description
+
+- The components applications and the editor build on: button, checkbox, radio buttons, switch, slider, select, list, tabs, tooltip, dialog, with the existing text field
+- Built from cubeui's own elements and the theme, so they follow light and dark themes and transitions
+- Moved here from REQ-FUT-003 so the editor stage builds the library it needs
+
+### Acceptance criteria
+
+- [ ] Written when work starts: the components and their states, keyboard use and a gallery example
+
+### Dependencies
+
+- REQ-EDIT-005

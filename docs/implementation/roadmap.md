@@ -9,7 +9,7 @@
 | v0.5 | macOS native: REQ-GFX-007, REQ-GFX-013, REQ-TEXT-007 | Every example runs on macOS without SDL3 |
 | v0.6 | Linux native: REQ-GFX-008, REQ-TEXT-009 | Every test passes in Linux CI, and the examples run without SDL3 |
 | v0.7 | Windows native: REQ-GFX-009, REQ-TEXT-008 | Every test passes in Windows CI, and the examples run without SDL3 |
-| v0.8 | Building blocks for a text editor: REQ-EDIT-001 to 013 | `examples/editor` edits files with syntax colors, several carets, completion popups, menus and file dialogs |
+| v0.8 | Building blocks for a text editor, shader effects and the basic components: REQ-EDIT-001 to 015 | `examples/editor` edits files with syntax colors, several carets, completion popups, menus and file dialogs, and a gallery shows the components |
 | Later | REQ-FUT-001 to 009 | Decided when work starts |
 
 ## Notes
