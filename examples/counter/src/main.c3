@@ -43,7 +43,9 @@ fn void Counter.render(&self, Cx* cx) {
 				cx.text("+", { .color = LABEL, .font_size = 24 });
 			};
 		};
-		cx.box({ .w = 8 + self.count * 24.0f, .h = 24, .rounded = 6, .bg = cubeui::rgb(0x89b4fa) });
+		// the bar moves to its new width over 200 ms whenever the count changes
+		float w = cx.tween(8 + self.count * 24.0f, cubeui::ms(200));
+		cx.box({ .w = w, .h = 24, .rounded = 6, .bg = cubeui::rgb(0x89b4fa) });
 	};
 }
 
