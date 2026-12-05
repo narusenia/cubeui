@@ -93,6 +93,7 @@ struct Cx {
 	Allocator elements; // the element tree of this render goes here
 	Element* root; // first element opened in this render
 	Element* parent; // element that new elements go into
+	bool skip; // update: skip_render was called
 }
 
 <* Set up an empty App whose entities, messages and fonts use `allocator`; free it with `free`. *>
@@ -148,6 +149,8 @@ fn void App.deliver_messages(&self) {
 		if (catch slot) continue; // the entity was released after the send
 		Cx cx = { .app = self, .entity = e.index };
 		e.deliver(slot.value.ptr, &cx, e.msg);
+		// a message changes the entity, unless it says otherwise; the slot list may have grown, so look again
+		if (!cx.skip) self.entities.slots[e.index].dirty = true;
 	}
 
 	self.messages.clear();
@@ -335,6 +338,9 @@ macro App* app_of(ctx) {
 		return ctx;
 	$endif
 }
+
+<* In update: this message changed nothing shown, so the entity need not render again (it does by default). *>
+fn void Cx.skip_render(&self) => self.skip = true;
 
 <* Render the entity of this context again on the next frame. *>
 fn void Cx.notify(&self) => self.app.entities.slots[self.entity].dirty = true;

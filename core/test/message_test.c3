@@ -14,8 +14,6 @@ fn void Counter.update(&self, Cx* cx, CounterMsg msg) {
 		case INC: self.count++;
 		case DEC: self.count--;
 	}
-
-	cx.notify();
 }
 fn void Counter.render(&self, Cx* cx) => self.renders++;
 

@@ -49,6 +49,12 @@ macro void @lay_out(App* app) {
 	};
 }
 
+// A frame as a window runs it: messages are delivered, entities render again, and the new tree is laid out.
+macro void @step(App* app) {
+	app.frame();
+	@lay_out(app);
+}
+
 macro void press(App* app, uint button, float x, uint clicks = 1) {
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 5, .button = button, .clicks = clicks });
 	app.pointer({ .kind = POINTER_UP, .x = x, .y = 5, .button = button, .clicks = clicks });
@@ -75,19 +81,19 @@ fn void right_and_double_clicks_send_their_own_messages() {
 	Pad* pad = @open(&app);
 
 	press(&app, 3, 5);
-	app.frame();
+	@step(&app);
 	test::eq(pad.count[Act.RIGHT.ordinal], 1);
 	test::eq(pad.count[Act.CLICK.ordinal], 0);
 
 	press(&app, 1, 5);
 	press(&app, 1, 5, 2);
-	app.frame();
+	@step(&app);
 	test::eq(pad.count[Act.CLICK.ordinal], 2);
 	test::eq(pad.count[Act.DOUBLE.ordinal], 1);
 
 	press(&app, 3, 100); // outside
 	press(&app, 2, 5); // the middle button has no handler
-	app.frame();
+	@step(&app);
 	test::eq(pad.count[Act.RIGHT.ordinal], 1);
 }
 
@@ -99,13 +105,13 @@ fn void entering_and_leaving_send_messages_once() {
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 }); // onto the outer box
 	app.pointer({ .kind = POINTER_MOVE, .x = 6, .y = 5 });
 	app.pointer({ .kind = POINTER_MOVE, .x = 20, .y = 20 }); // into the inner one, still in the outer
-	app.frame();
+	@step(&app);
 	test::eq(pad.count[Act.ENTER_OUTER.ordinal], 1);
 	test::eq(pad.count[Act.ENTER_INNER.ordinal], 1);
 	test::eq(pad.count[Act.LEAVE_OUTER.ordinal], 0);
 
 	app.pointer({ .kind = POINTER_MOVE, .x = 100, .y = 5 }); // off both
-	app.frame();
+	@step(&app);
 	test::eq(pad.count[Act.LEAVE_INNER.ordinal], 1);
 	test::eq(pad.count[Act.LEAVE_OUTER.ordinal], 1);
 }
@@ -148,8 +154,7 @@ fn void the_cursor_follows_the_hovered_element_and_its_ancestors() {
 	Cursors backend;
 	app.backend = &backend;
 	entity::create{Links}(&app, { });
-	app.frame();
-	@lay_out(&app);
+	@step(&app);
 
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
 	app.pointer({ .kind = POINTER_MOVE, .x = 6, .y = 6 }); // the same element: nothing to tell
