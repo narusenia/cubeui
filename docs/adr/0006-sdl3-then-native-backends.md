@@ -11,7 +11,7 @@ cubeui needs windows, input, IME, HiDPI and a GPU API on macOS, Linux and Window
 
 - v0.1 uses SDL3 (windows, input, IME, SDL_GPU) behind cubeui's own platform and renderer interfaces; no SDL type appears in the public API
 - The renderer interface takes batches of primitives (quads, shadows, glyphs, images, paths), shaped for the native backends
-- Native backends replace SDL3 per OS: macOS (Cocoa, Metal) in v0.4, Linux (Wayland / X11, Vulkan) in v0.5, Windows (Win32, Direct3D 11) in v0.6
+- Native backends replace SDL3 per OS: macOS (Cocoa, Metal) in v0.5, Linux (Wayland / X11, Vulkan) in v0.6, Windows (Win32, Direct3D 11) in v0.7
 - macOS goes native first to check that the interfaces hold
 - Linux and Windows are not run on SDL3 before their native backends
 - Rejected: native backends from the start (too far from the first usable UI)
@@ -22,6 +22,6 @@ cubeui needs windows, input, IME, HiDPI and a GPU API on macOS, Linux and Window
 
 ## Consequences
 
-- v0.1 to v0.4 run on macOS only
+- v0.1 to v0.5 run on macOS only
 - Whether SDL3 is removed completely once every OS is native is TBD
 - Which Linux display server comes first is TBD

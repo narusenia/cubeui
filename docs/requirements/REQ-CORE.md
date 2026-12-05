@@ -273,3 +273,28 @@
 ### Dependencies
 
 - REQ-CORE-002, REQ-CORE-011
+
+## REQ-CORE-013: Multiple windows
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-013 |
+| Priority | Should |
+| Stage | v0.4 |
+| Status | Draft |
+
+### Description
+
+- `app.open_window(options, root)` opens another window with its own root view; one App runs all of them on one thread (ADR-0024)
+- Each window has its own focus, hovering, layout overlay and frame; entities and globals are shared
+- The App ends when its last window closes
+- Moved here from REQ-FUT-004 for the inspector (REQ-DBG-007)
+
+### Acceptance criteria
+
+- [ ] An example opens a second window whose view changes when an entity shown in the first window changes
+- [ ] Closing one of two windows keeps the App running; closing the last ends it (unit test with the headless backend)
+
+### Dependencies
+
+- REQ-CORE-001, REQ-GFX-001

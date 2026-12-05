@@ -5,7 +5,7 @@
 
 ## Context
 
-The core (`cubeui`) opens no window, because backends depend on it and not the other way round (ADR-0012). An application therefore had to add the backend, `cubeui_sdl3`, by name, and its code named the backend (`cubeui_sdl3::Window`, `cubeui_sdl3::open`). With native backends coming (v0.4 to v0.6), every application would have to change its dependency and code per OS. c3ro picks the member of a git workspace whose name matches the dependency's name, which defaults to the repository's name.
+The core (`cubeui`) opens no window, because backends depend on it and not the other way round (ADR-0012). An application therefore had to add the backend, `cubeui_sdl3`, by name, and its code named the backend (`cubeui_sdl3::Window`, `cubeui_sdl3::open`). With native backends coming (v0.5 to v0.7), every application would have to change its dependency and code per OS. c3ro picks the member of a git workspace whose name matches the dependency's name, which defaults to the repository's name.
 
 ## Decision
 
@@ -15,7 +15,7 @@ The core (`cubeui`) opens no window, because backends depend on it and not the o
 - Applications that choose the backend themselves, and tests and tools that need a backend's own API (headless rendering, the benchmark), add `cubeui_core` and the backend directly instead of `cubeui`; `App.run` takes any `Backend`
 - Rejected: the core depending on a backend (breaks the direction of ADR-0012 and makes headless tests of the core need a window system)
 - Rejected: keep adding `cubeui_sdl3` by name (application code and dependencies change when the backend does)
-- Deferred to v0.4, when there is a second backend to choose: choosing it inside `cubeui` with a C3 feature (both backends are still fetched and linked), or dependencies that c3ro adds only when a feature is chosen
+- Deferred to v0.5, when there is a second backend to choose: choosing it inside `cubeui` with a C3 feature (both backends are still fetched and linked), or dependencies that c3ro adds only when a feature is chosen
 
 ## Consequences
 

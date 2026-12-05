@@ -145,7 +145,7 @@
 |------|-------|
 | ID | REQ-TEXT-007 |
 | Priority | Should |
-| Stage | v0.4 |
+| Stage | v0.5 |
 | Status | Draft |
 
 ### Description
@@ -167,7 +167,7 @@
 |------|-------|
 | ID | REQ-TEXT-008 |
 | Priority | Should |
-| Stage | v0.6 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -189,7 +189,7 @@
 |------|-------|
 | ID | REQ-TEXT-009 |
 | Priority | Should |
-| Stage | v0.5 |
+| Stage | v0.6 |
 | Status | Draft |
 
 ### Description

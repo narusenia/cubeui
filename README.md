@@ -96,7 +96,7 @@ cubeui_sdl3::Window window;
 if (catch cubeui_sdl3::open(&window, { .title = "app" })) return 1;
 ```
 
-`App.run` takes any backend, so the rest of the application is the same. SDL3 is the only backend until the native ones arrive (v0.4 to v0.6).
+`App.run` takes any backend, so the rest of the application is the same. SDL3 is the only backend until the native ones arrive (v0.5 to v0.7).
 
 Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/cubeui/releases) (from v0.2.0). Its `lib/cubeui.c3l` holds every cubeui library with SDL3 and HarfBuzz built in, so it is the only dependency:
 

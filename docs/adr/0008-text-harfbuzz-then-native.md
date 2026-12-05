@@ -11,7 +11,7 @@ Fonts are complex; shaping should not be written in-house. Dependencies should s
 
 - `text/` has a text interface; the first implementation uses HarfBuzz only (loading, shaping, glyph outlines) and rasterizes outlines with cubeui's own rasterizer into an atlas
 - Line breaking, including Japanese rules, is cubeui's own
-- Native implementations follow the drawing stages: CoreText on macOS (v0.4), FreeType and fontconfig with HarfBuzz on Linux (v0.5), DirectWrite on Windows (v0.6)
+- Native implementations follow the drawing stages: CoreText on macOS (v0.5), FreeType and fontconfig with HarfBuzz on Linux (v0.6), DirectWrite on Windows (v0.7)
 - The HarfBuzz-only implementation stays for headless tests and where no native implementation exists
 - `text/` does not import cubeui
 - Rejected: HarfBuzz and FreeType everywhere (one more dependency on macOS and Windows)

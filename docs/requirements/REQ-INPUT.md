@@ -114,17 +114,20 @@
 | Item | Value |
 |------|-------|
 | ID | REQ-INPUT-006 |
-| Priority | Could |
+| Priority | Should |
 | Stage | v0.4 |
 | Status | Draft |
 
 ### Description
 
-- Drag an element and drop it on another element
+- `cx.drag(value)` among an element's arguments makes it draggable, carrying a copy of `value`; while it is dragged, a copy of the element follows the pointer (ADR-0022)
+- `cx.on_drop(&T.m[, arg])` accepts drops whose value has the type of the method's last parameter; targets that accept the dragged value show `Style.drop_over` colors
+- Files dragged in from the system (Finder) drop as `Paths` on targets whose method takes `Paths`
 
 ### Acceptance criteria
 
-- [ ] In `examples/dnd` an element can be dropped on another element
+- [ ] In `examples/dnd` a card can be dragged to another column, and a file from Finder dropped on the window lists its path
+- [ ] A drop reaches only targets whose method takes the dragged value's type (unit test)
 
 ### Dependencies
 
@@ -141,14 +144,19 @@
 
 ### Description
 
-- Every kind of input can be handled on an element with an `on_*` handler, in the same three forms as `on_click` (a method of the rendering entity, a message to it, a message to a handle), so an entity needs no `key` or `pointer` method for ordinary cases
-- Candidates, to be settled in a design decision when the work starts: keys while the element's entity has the focus (`on_key_pressed`, `on_key_released`, or per chord), hovering (`on_hover` with whether the pointer is over the element), focus (`on_focus`, `on_blur`), raw pointer events (`on_pointer_down`, `on_pointer_move`, `on_pointer_up`), wheel scrolling (`on_scroll`), and drags (with REQ-INPUT-006)
-- Handlers that need the event (the key, the pointer position) get it as their argument
+- Handlers are arguments of the element macro after its style, not statements in its body: `cx.@div(ROW, cx.on_click(&List.select, i)) { ... };`, `cx.text("Open", LINK, cx.on_click(&Doc.open))` (ADR-0021)
+- Handlers without an event keep the three forms of `on_click` (a method of the rendering entity, a message to it, a message to a handle): `on_click`, `on_right_click`, `on_double_click`, `on_enter`, `on_leave`, `on_focus`, `on_blur`, and `on_key(chord, ...)` for one key chord in the keymap's notation
+- Handlers with an event take only a method, which gets the event as its last parameter: `on_hover` (`bool over`), `on_key_down`, `on_key_up` (`KeyEvent`), `on_text` (`TextEvent`), `on_pointer_down`, `on_pointer_move`, `on_pointer_up` (`PointerEvent`, from the element's top-left corner), `on_scroll`
+- The focus belongs to an element. Keys and text go to the focused element and then to its ancestors, across views, until a handler takes them; a handler takes its event unless it calls `cx.propagate()`
+- The element that gets a pointer press gets the moves and the release until the button goes up. Wheel events go from the innermost element outwards to the first `on_scroll`, then to built-in scrolling
+- The `key`, `pointer` and `text` methods of entities are removed; `TextField` uses element handlers
 
 ### Acceptance criteria
 
-- [ ] Each handler runs for its input on the element it is attached to, in each of the three forms (unit tests)
-- [ ] An example handles keys and hovering with element handlers only
+- [ ] Each handler runs for its input on the element it is attached to, in each form it takes (unit tests)
+- [ ] A key goes to the focused element, then to its ancestors, and stops at the first handler that does not call `cx.propagate()` (unit test)
+- [ ] Two focusable elements of one entity take the focus in turn with Tab (unit test)
+- [ ] The examples and `TextField` handle input with element handlers only
 
 ### Dependencies
 

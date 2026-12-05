@@ -1,4 +1,4 @@
-# Known limitations (v0.1 to v0.6)
+# Known limitations (v0.1 to v0.7)
 
 Gaps accepted for the stages in the roadmap. Each entry names where it would be fixed.
 
@@ -15,7 +15,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Fallback and installed fonts (REQ-TEXT-004)
 
-- Only macOS finds installed fonts (CoreText); elsewhere `load_system_font` and the system fallback find nothing until the Linux and Windows backends add fontconfig and DirectWrite (v0.5, v0.6)
+- Only macOS finds installed fonts (CoreText); elsewhere `load_system_font` and the system fallback find nothing until the Linux and Windows backends add fontconfig and DirectWrite (v0.6, v0.7)
 - Color emoji fonts (Apple Color Emoji) have no outlines, so emoji take their width but draw nothing; color glyphs need an RGBA atlas
 - Line height and the baseline come from the first font; a taller fallback glyph can reach past the line
 - There is no bidirectional reordering: a right-to-left run is in the right order only when a fallback font shapes it alone, as in mixed Latin and Hebrew text with a Latin font
@@ -29,7 +29,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## No hinting (REQ-TEXT-002)
 
-- The HarfBuzz-only implementation rasterizes without hinting, so small text on 1x monitors is slightly blurry; fixed by the native text implementations (REQ-TEXT-007 to 009, v0.4 to v0.6)
+- The HarfBuzz-only implementation rasterizes without hinting, so small text on 1x monitors is slightly blurry; fixed by the native text implementations (REQ-TEXT-007 to 009, v0.5 to v0.7)
 
 ## Flex layout gaps (REQ-STYLE-003)
 
@@ -147,11 +147,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - SDL3 is built from source by `recipes/sdl3.lua` (video and events only), so the first build needs `cmake`, a C compiler and network access
 
-- The platform layer and renderer depend on SDL3; replaced by native backends (REQ-GFX-007 to 009, v0.4 to v0.6). Whether SDL3 goes away completely is TBD
+- The platform layer and renderer depend on SDL3; replaced by native backends (REQ-GFX-007 to 009, v0.5 to v0.7). Whether SDL3 goes away completely is TBD
 
 ## macOS only (REQ-GFX-008, REQ-GFX-009)
 
-- v0.1 to v0.4 run on macOS only; Linux in v0.5, Windows in v0.6
+- v0.1 to v0.5 run on macOS only; Linux in v0.6, Windows in v0.7
 
 ## Text fields (REQ-TEXT-005, REQ-TEXT-006)
 

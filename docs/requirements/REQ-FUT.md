@@ -65,24 +65,7 @@
 
 ## REQ-FUT-004: Multiple windows
 
-| Item | Value |
-|------|-------|
-| ID | REQ-FUT-004 |
-| Priority | Could |
-| Stage | later |
-| Status | Draft |
-
-### Description
-
-- Several windows in one App
-
-### Acceptance criteria
-
-- [ ] Written when work starts
-
-### Dependencies
-
-- None
+Moved to REQ-CORE-013 (v0.4).
 
 ## REQ-FUT-005: Accessibility
 

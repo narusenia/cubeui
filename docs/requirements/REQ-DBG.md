@@ -74,11 +74,11 @@
 
 ### Description
 
-- List entities and show their state
+- List the live entities with their type, and show the fields of the selected one
 
 ### Acceptance criteria
 
-- [ ] `examples/counter` shows the entity list
+- [ ] The inspector lists the entities of `examples/counter` and shows the count of the counter
 
 ### Dependencies
 
@@ -95,11 +95,11 @@
 
 ### Description
 
-- Log which entity received which message
+- Log which entity received which message or method handler, newest first, with the message's value
 
 ### Acceptance criteria
 
-- [ ] `examples/counter` shows the message log
+- [ ] The inspector shows the messages `examples/counter` receives as its buttons are clicked
 
 ### Dependencies
 
@@ -116,11 +116,12 @@
 
 ### Description
 
-- Clicking an element tells which source line created it; the element macros record `$$FILE` and `$$LINE`
+- Picking an element in the inspector tells which source line created it; the element macros record `$$FILE` and `$$LINE`
 
 ### Acceptance criteria
 
-- [ ] `$$FILE` and `$$LINE` recorded by the macros appear in the dump
+- [x] `$$FILE` and `$$LINE` recorded by the macros appear in the dump
+- [ ] Clicking an element while picking shows its source line and style in the inspector
 
 ### Dependencies
 
@@ -131,22 +132,25 @@
 | Item | Value |
 |------|-------|
 | ID | REQ-DBG-007 |
-| Priority | Could |
+| Priority | Should |
 | Stage | v0.4 |
 | Status | Draft |
 
 ### Description
 
-- A separate window or panel that shows REQ-DBG-004 to REQ-DBG-006
+- A window of its own (REQ-CORE-013), opened and closed with a key in debug builds, that shows REQ-DBG-004 to REQ-DBG-006 in tabs (ADR-0024)
+- Written with cubeui itself; left out of release builds (REQ-DBG-008)
 
 ### Acceptance criteria
 
-- [ ] The inspector shows the information of REQ-DBG-004 to REQ-DBG-006
+- [ ] The inspector shows the information of REQ-DBG-004 to REQ-DBG-006 for `examples/counter`
 
 ### Dependencies
 
 - REQ-DBG-004
 - REQ-DBG-005
+- REQ-DBG-006
+- REQ-CORE-013
 
 ## REQ-DBG-008: Debug features left out of release builds
 

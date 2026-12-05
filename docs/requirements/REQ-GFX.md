@@ -118,11 +118,12 @@
 
 ### Description
 
-- Stroke and fill paths
+- Stroke and fill paths (lines, quadratic and cubic curves, arcs), with the non-zero and even-odd rules
+- Icons are rasterized on the CPU into the atlas and cached by shape and size; canvases are cut into triangles and drawn on the GPU (ADR-0023)
 
 ### Acceptance criteria
 
-- [ ] Headless renders of paths match reference images
+- [ ] Headless renders of filled and stroked paths, through the atlas and through triangles, match reference images
 
 ### Dependencies
 
@@ -134,7 +135,7 @@
 |------|-------|
 | ID | REQ-GFX-007 |
 | Priority | Must |
-| Stage | v0.4 |
+| Stage | v0.5 |
 | Status | Draft |
 
 ### Description
@@ -156,7 +157,7 @@
 |------|-------|
 | ID | REQ-GFX-008 |
 | Priority | Should |
-| Stage | v0.5 |
+| Stage | v0.6 |
 | Status | Draft |
 
 ### Description
@@ -177,7 +178,7 @@
 |------|-------|
 | ID | REQ-GFX-009 |
 | Priority | Should |
-| Stage | v0.6 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -224,11 +225,14 @@
 
 ### Description
 
-- An icon element reads a subset of SVG (paths and fills) and draws it with color and size from styles (ADR-0010)
+- `cx.icon(icon, style)` draws an icon with `.color` and `.w` / `.h` from its style; icons read a subset of SVG (paths and fills) (ADR-0010)
+- Icons load from a file (`app.load_icon`) or a string (`app.icon($embed(...))`), and an enum whose values hold SVG text names a set of icons (ADR-0025)
+- `cubeui::IconName` holds the few icons cubeui itself uses (check, close, chevrons and similar)
 
 ### Acceptance criteria
 
 - [ ] Headless renders of one SVG with different colors and sizes match reference images
+- [ ] `cx.icon(IconName.CHECK)` and an icon of an application's own enum draw (headless render)
 
 ### Dependencies
 
@@ -245,7 +249,7 @@
 
 ### Description
 
-- Inside an element's rectangle, a draw function (a function plus a handle) draws paths, shapes and text, for charts and similar
+- `cx.canvas(style, &T.draw[, arg])` calls a method of the rendering entity after layout with a `Canvas` the size of the element; it builds paths (`move_to`, `line_to`, `curve_to`, `arc`, `close`), fills and strokes them, and draws rectangles and text
 
 ### Acceptance criteria
 
@@ -262,7 +266,7 @@
 |------|-------|
 | ID | REQ-GFX-013 |
 | Priority | Should |
-| Stage | v0.4 |
+| Stage | v0.5 |
 | Status | Draft |
 
 ### Description
