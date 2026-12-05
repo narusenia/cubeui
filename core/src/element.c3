@@ -57,7 +57,7 @@ macro Envelope* new_envelope(Cx* cx, handle, msg) @private {
 
 <*
  A number that stays the same for the same element across renders, as long as the tree above it keeps its shape:
- made from the entity, and the source line and sibling position of the element and each of its ancestors, or their
+ made from the entity, and the source file, line and sibling position of the element and each of its ancestors, or their
  `Style.key` where it is set.
 *>
 fn ulong Element.key(&self) {
@@ -72,6 +72,7 @@ fn ulong Element.key(&self) {
 		if (e.parent) for (Element* s = e.parent.first_child; s != e; s = s.next) index++;
 		h = (h ^ index) * 1099511628211;
 		h = (h ^ (ulong)e.line) * 1099511628211;
+		h = (h ^ (ulong)(uptr)e.file.ptr) * 1099511628211; // the same call site always passes the same string
 	}
 	return h;
 }
