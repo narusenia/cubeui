@@ -179,13 +179,13 @@
 
 ### Description
 
-- Publishing a GitHub Release attaches `cubeui-<tag>-<target>.zip`, whose `lib/` holds every library as `<name>.c3l`, so a project without c3ro builds with c3c alone (`.github/workflows/release.yml`, `mise run package:release`)
-- The cubeui libraries come from `c3ro package`; SDL3 and HarfBuzz are the recipe-built libraries, with their static libraries inside
-- c3c finds a library by its file name and does not load the libraries a library depends on, so the files carry no version and an app lists all of them
+- Publishing a GitHub Release attaches `cubeui-<tag>-<target>.zip`, whose `lib/cubeui.c3l` holds every library, so a project without c3ro builds with c3c alone (`.github/workflows/release.yml`, `mise run package:release`)
+- `c3ro package --bundle` packs the cubeui libraries and the recipe-built SDL3 and HarfBuzz, with their static libraries, into that one library
+- c3c does not load the libraries a library depends on, so one library holding them all lets an app list only `cubeui`
 
 ### Acceptance criteria
 
-- [x] In CI, `examples/hello` builds with c3c alone against the zip's libraries and draws a frame
+- [x] In CI, `examples/hello` builds with c3c alone against the zip's library, listing only `cubeui` and draws a frame
 - [ ] The v0.2.0 release has the zip attached
 
 ### Dependencies
