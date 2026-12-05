@@ -55,3 +55,28 @@ fn void dump_matches_snapshot() {
 		test::eq(actual, expected);
 	};
 }
+
+struct Leaves {
+	int left;
+}
+fn void Leaves.render(&self, Cx* cx) {
+	cx.@div() {
+		cx.box({ .w = 8, .h = 8 });
+		cx.textf({ }, "%d left", self.left);
+	};
+}
+
+fn void box_and_textf_make_leaves_where_they_are_called() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Leaves} h = entity::create(&app, { .left = 3 });
+	app.frame();
+
+	Element* root = app.entities.slots[h.index].tree;
+	Element* box = root.first_child;
+	test::eq(box.first_child, null);
+	test::eq(box.style.w, 8);
+	test::eq(box.line, 64);
+	test::eq(box.next.text, "3 left");
+}

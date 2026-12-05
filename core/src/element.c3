@@ -125,6 +125,19 @@ macro void Cx.text(&self, String s, Style style = { }) {
 	self.close();
 }
 
+<* Formatted text: `cx.textf({ .color = ... }, "%d left", n);` The text is formatted into this render's arena. *>
+macro void Cx.textf(&self, Style style, String format, ...) {
+	self.open(style, $$FILE, $$LINE);
+	self.parent.text = string::format(self.elements, format, ...$vaarg);
+	self.close();
+}
+
+<* A box without children, such as a spacer or a swatch: `cx.box({ .w = 8, .h = 8, .bg = ... });` *>
+macro void Cx.box(&self, Style style = { }) {
+	self.open(style, $$FILE, $$LINE);
+	self.close();
+}
+
 <* Start a new element as the last child of the current one and make it the current one; `close` ends it. *>
 fn void Cx.open(&self, Style style, String file, int line) {
 	Element* e = alloc::new(
