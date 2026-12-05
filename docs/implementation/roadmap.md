@@ -9,6 +9,7 @@
 | v0.5 | macOS native: REQ-GFX-007, REQ-GFX-013, REQ-TEXT-007 | Every example runs on macOS without SDL3 |
 | v0.6 | Linux native: REQ-GFX-008, REQ-TEXT-009 | Every test passes in Linux CI, and the examples run without SDL3 |
 | v0.7 | Windows native: REQ-GFX-009, REQ-TEXT-008 | Every test passes in Windows CI, and the examples run without SDL3 |
+| v0.8 | Building blocks for a text editor: REQ-EDIT-001 to 013 | `examples/editor` edits files with syntax colors, several carets, completion popups, menus and file dialogs |
 | Later | REQ-FUT-001 to 009 | Decided when work starts |
 
 ## Notes
@@ -20,6 +21,7 @@
   - With that split: one stub backend shared by the core tests, in place of the two copies that each implement every method
   - Icon sets use enums with associated values (ADR-0025)
   - Not changed: `EaseCurve` stays a `switch` (BEZIER needs its control points); the text implementation gets an interface in v0.5, with CoreText (ADR-0008)
+- Goal beyond v0.7: cubeui can carry a good code editor. The editor stage (v0.8) comes after the native backends so its menus, dialogs and text measure on the native layers.
 - Gaps accepted for each stage are listed in [limitations.md](limitations.md).
 - v0.1: the acceptance criteria are met and `mise run test` passed in macOS CI on 2026-12-05 (commit 5b96a6d); released as v0.1.0.
 - Linux and Windows are not run on SDL3 before their native backends (ADR-0006).

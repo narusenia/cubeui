@@ -23,6 +23,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Platform and renderer interfaces, SDL3 backend then native backends, images, paths, icons, canvas, custom shaders (`REQ-GFX`)
 - Animation (`REQ-ANIM`)
 - Debugging and inspection (`REQ-DBG`)
+- Building blocks for a text editor, toward a code editor written with cubeui (`REQ-EDIT`)
 - Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
 - C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
 - Platforms: macOS first; Linux and Windows x64 with their native backends (v0.6, v0.7)
@@ -112,6 +113,19 @@ Planned for later (`REQ-FUT`): mobile, Web, a widget library, accessibility, hot
 | REQ-OPS-007 | Benchmarks | Should | v0.1 | Draft |
 | REQ-OPS-008 | Performance targets | Should | v0.4 | Draft |
 | REQ-OPS-009 | Libraries for plain c3c in releases | Should | v0.2 | Draft |
+| REQ-EDIT-001 | Styled text runs | Must | v0.8 | Draft |
+| REQ-EDIT-002 | Text layout queries | Must | v0.8 | Draft |
+| REQ-EDIT-003 | Rendering only the visible rows | Must | v0.8 | Draft |
+| REQ-EDIT-004 | Scroll position control | Must | v0.8 | Draft |
+| REQ-EDIT-005 | Popup layer | Must | v0.8 | Draft |
+| REQ-EDIT-006 | Multi-line text editing | Must | v0.8 | Draft |
+| REQ-EDIT-007 | Text buffer | Must | v0.8 | Draft |
+| REQ-EDIT-008 | Native menus | Must | v0.8 | Draft |
+| REQ-EDIT-009 | File dialogs and closing windows | Must | v0.8 | Draft |
+| REQ-EDIT-010 | Color emoji | Should | v0.8 | Draft |
+| REQ-EDIT-011 | Font features | Should | v0.8 | Draft |
+| REQ-EDIT-012 | Shaping cache | Should | v0.8 | Draft |
+| REQ-EDIT-013 | Bidirectional text | Should | v0.8 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library | Could | later | Draft |
