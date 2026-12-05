@@ -179,7 +179,7 @@ fn float[4] view_box(String svg_tag) @private {
 	}
 	float w = (attr(svg_tag, "width") ?? "").to_float() ?? 24;
 	float h = (attr(svg_tag, "height") ?? "").to_float() ?? 24;
-	return { 0, 0, w, h };
+	return { 0, 0, w > 0 ? w : 24, h > 0 ? h : 24 }; // a zero or negative size has nothing to scale from
 }
 
 // `inherited` with what the attributes of `tag_text` change.

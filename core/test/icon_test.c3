@@ -75,3 +75,11 @@ fn void icon_elements_take_their_size_from_the_style_or_the_text() {
 	app.frame();
 	test::eq(app.icons.len(), 2);
 }
+
+fn void svg_without_a_usable_size_falls_back_to_24() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	Icon icon = app.icon(`<svg width="0" height="-3"><path d="M0 0L10 10"/></svg>`)!!;
+	test::@check(app.icons[(sz)icon.id - 1].view_box == (float[4]) { 0, 0, 24, 24 });
+}
