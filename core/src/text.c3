@@ -149,29 +149,48 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 			float top = e.rect.y + i * line_spacing;
 			if (clip.rect[2] > 0
 				&& (top >= clip.rect[1] + clip.rect[3] || top + line_spacing <= clip.rect[1])) continue;
-			float baseline = math::round((top + half_leading + metrics.ascender) * scale);
-			float pen = e.rect.x * scale;
-			foreach (shaped : font.shape(s[line.start:line.end - line.start], size, tmem)) {
-				text::AtlasGlyph? glyph = fonts.atlas.get(shaped.font, shaped.id, size * scale);
-				if (catch glyph) break; // shortcut: an atlas at its largest drops the rest of the line, until glyphs are evicted
-				if (glyph.width) {
-					float x = math::round(pen + shaped.x_offset * scale) + glyph.left;
-					float y = math::round(baseline - shaped.y_offset * scale) - glyph.top;
-					push_clipped(
-						out,
-						{
-							.bounds = { x / scale, y / scale, glyph.width / scale, glyph.height / scale },
-							.background = color,
-							.params = { 0, 0, 0, 1 },
-							.uv = { glyph.x, glyph.y, glyph.width, glyph.height },
-						},
-						clip
-					);
-				}
-				pen += shaped.advance * scale;
-			}
+			float baseline = top + half_leading + metrics.ascender;
+			push_line(out, fonts, s[line.start:line.end - line.start], e.rect.x, baseline, size, color, scale, clip);
 		}
 	};
+}
+
+<*
+ Glyph quads of one line of `s` from `x` on `baseline` (logical pixels) at `size`, snapped to physical pixels.
+ Shapes in the temp allocator, so call it inside a `@pool`.
+*>
+fn void push_line(
+	List{Quad}* out,
+	Fonts* fonts,
+	String s,
+	float x,
+	float baseline,
+	float size,
+	float[4] color,
+	float scale,
+	Clip clip
+) @private {
+	float base = math::round(baseline * scale);
+	float pen = x * scale;
+	foreach (shaped : fonts.font.shape(s, size, tmem)) {
+		text::AtlasGlyph? glyph = fonts.atlas.get(shaped.font, shaped.id, size * scale);
+		if (catch glyph) break; // shortcut: an atlas at its largest drops the rest of the line, until glyphs are evicted
+		if (glyph.width) {
+			float gx = math::round(pen + shaped.x_offset * scale) + glyph.left;
+			float gy = math::round(base - shaped.y_offset * scale) - glyph.top;
+			push_clipped(
+				out,
+				{
+					.bounds = { gx / scale, gy / scale, glyph.width / scale, glyph.height / scale },
+					.background = color,
+					.params = { 0, 0, 0, 1 },
+					.uv = { glyph.x, glyph.y, glyph.width, glyph.height },
+				},
+				clip
+			);
+		}
+		pen += shaped.advance * scale;
+	}
 }
 
 const String ELLIPSIS = "…";

@@ -1,5 +1,5 @@
 module cubeui_sdl3 @test;
-import cubeui, cubeui::entity, cubeui_sdl3::reference, std::collections::list, std::time;
+import cubeui, cubeui::entity, cubeui_sdl3::reference, std::collections::list, std::time, std::math;
 
 struct Boxes {
 	int unused;
@@ -233,6 +233,74 @@ fn void quads_are_cut_to_the_rounded_corners_of_their_clip() {
 		test::eq(pixels[(1 * 40 + 1) * 4], 0); // outside the rounded top-left corner
 		test::eq(pixels[(1 * 40 + 38) * 4], 255); // the top-right corner is square
 		test::eq(pixels[(20 * 40 + 20) * 4], 255);
+	};
+}
+
+// Paths through triangles: a star filled by each rule, a circle, and stroked curves and corners.
+struct Shapes {
+	int unused;
+}
+
+fn void Shapes.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0xffffff), .p = 4 }) {
+		cx.canvas({ .w = 152, .h = 52 }, &Shapes.draw);
+	};
+}
+
+macro void star(Canvas* c, float cx, float cy, float r) {
+	for (int i = 0; i < 5; i++) {
+		float a = -(float)math::PI / 2 + (float)(i * 4) * (float)math::PI / 5; // every second point of five
+		float x = cx + r * math::cos(a);
+		float y = cy + r * math::sin(a);
+		if (i == 0) {
+			c.move_to(x, y);
+		} else {
+			c.line_to(x, y);
+		}
+	}
+	c.close();
+}
+
+fn void Shapes.draw(&self, Canvas* c) {
+	star(c, 24, 26, 22);
+	c.fill(cubeui::rgb(0x1e66f5));
+	c.begin_path();
+	star(c, 72, 26, 22);
+	c.fill(cubeui::rgb(0x1e66f5), EVEN_ODD);
+	c.begin_path();
+	c.arc(112, 14, 10, 0, 2 * (float)math::PI);
+	c.close();
+	c.fill({ 0xe4, 0x40, 0x40, 160 });
+	c.begin_path();
+	c.move_to(100, 46);
+	c.curve_to(110, 20, 130, 60, 146, 30);
+	c.stroke(cubeui::rgb(0x09090b), 2);
+	c.begin_path();
+	c.move_to(126, 4);
+	c.line_to(146, 4);
+	c.line_to(136, 20);
+	c.stroke(cubeui::rgb(0x40a040), 3);
+}
+
+fn void filled_and_stroked_paths_through_triangles_match_reference() {
+	Headless target;
+	open_headless(&target, 160, 60, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Shapes}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 160, 60, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads, null, null, 2);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		reference::check("paths_triangles", pixels, target.width, target.height);
 	};
 }
 

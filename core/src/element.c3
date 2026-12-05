@@ -14,6 +14,7 @@ struct Element {
 	Handlers* on; // messages sent when the pointer acts on the element; null when there are none
 	String text; // set for text elements; lives in the view's element arena
 	Image image; // set for image elements; width 0 = none
+	CanvasDraw* canvas; // set for canvas elements
 	uint entity; // slot index of the entity whose render made the element
 	uint view_index; // set by cx.view: the slot of the child view that takes this element's place
 	uint view_generation; // 0 = not a mount

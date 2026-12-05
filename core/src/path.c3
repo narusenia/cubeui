@@ -407,6 +407,22 @@ fn void Polyline.triangles(&self, List{float[<2>]}* out, FillRule rule = NONZERO
 	};
 }
 
+<* How many times the contours wind around `p`, each counted as closed: + for downward edges right of `p`. *>
+fn int Polyline.winding_at(&self, float[<2>] p) {
+	int winding = 0;
+	foreach (run : self.runs) {
+		float[<2>][] pts = self.run_points(run);
+		if (pts.len < 3) continue;
+		foreach (i, a : pts) {
+			float[<2>] b = pts[(i + 1) % pts.len];
+			if ((a.y <= p.y) == (b.y <= p.y)) continue; // does not cross the row of `p`
+			float x = a.x + (b.x - a.x) * (p.y - a.y) / (b.y - a.y);
+			if (x > p.x) winding += a.y < b.y ? 1 : -1;
+		}
+	}
+	return winding;
+}
+
 fn bool inside(int winding, FillRule rule) @private => rule == EVEN_ODD ? (winding & 1) != 0 : winding != 0;
 
 // The y where two edges cross strictly between their ends, if they do.

@@ -1,5 +1,5 @@
-// Rounded rectangles with borders and soft shadows, and glyphs from the atlas, one instance per quad,
-// drawn as a 4-vertex strip.
+// Rounded rectangles with borders and soft shadows, glyphs and images from their atlases, triangles and round-ended
+// line segments, one instance per quad, drawn as a 4-vertex strip.
 
 struct Viewport
 {
@@ -18,8 +18,12 @@ struct Quad
     float4 bounds : BOUNDS;           // x, y, width, height in logical pixels
     float4 background : BACKGROUND;   // straight alpha
     float4 border_color : BORDER_COLOR;
-    float4 params : PARAMS;           // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph, 2 = image
-    float4 uv : UV;                   // glyphs and images: x, y, width, height in their atlas, in pixels
+    // corner radius, border width, shadow blur (0 = not a shadow), kind: 1 = glyph, 2 = image, 3 = triangle, 4 = segment
+    float4 params : PARAMS;
+    // glyphs and images: x, y, width, height in their atlas, in pixels
+    // triangles: bounds holds the first two points and uv.xy the third
+    // segments: bounds holds the ends, uv.x half the width, uv.y 1 or -1 to draw only left or right of a fill's edge
+    float4 uv : UV;
     float4 clip : CLIP;               // x, y, width, height in logical pixels; width 0 = no clip
     float4 clip_radius : CLIP_RADIUS; // corner radii of the clip: top-left, top-right, bottom-right, bottom-left
 };
@@ -36,6 +40,7 @@ struct Varyings
     nointerpolation float4 background : BACKGROUND;
     nointerpolation float4 border_color : BORDER_COLOR;
     nointerpolation float4 params : PARAMS;
+    nointerpolation float4 segment : SEGMENT;   // segments: the two ends
 };
 
 [shader("vertex")]
@@ -46,12 +51,31 @@ Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
     float2 origin = quad.bounds.xy - blur;           // shadows reach `blur` beyond their rectangle
     float2 size = quad.bounds.zw + 2 * blur;
     float2 pixel = origin + corner * size;
+    float2 half_size = quad.bounds.zw / 2;
+    if (quad.params.w == 3)
+    {
+        // the fourth vertex repeats the third, so the strip's second triangle is empty
+        pixel = vertex_id == 0 ? quad.bounds.xy : (vertex_id == 1 ? quad.bounds.zw : quad.uv.xy);
+    }
+    else if (quad.params.w == 4)
+    {
+        // a box around the segment, one physical pixel wider than the stroke on every side for its soft edge
+        float2 a = quad.bounds.xy;
+        float2 b = quad.bounds.zw;
+        float len = length(b - a);
+        float2 d = len > 0 ? (b - a) / len : float2(1, 0);
+        float2 n = float2(-d.y, d.x);
+        float reach = quad.uv.x + 1 / viewport.scale;
+        pixel = (corner.x == 0 ? a - d * reach : b + d * reach) + n * reach * (corner.y * 2 - 1);
+        half_size = quad.uv.xy;
+    }
     float2 clip = pixel / viewport.size * 2 - 1;
 
     Varyings out;
     out.position = float4(clip.x, -clip.y, 0, 1);
     out.local = pixel - (quad.bounds.xy + quad.bounds.zw / 2);
-    out.half_size = quad.bounds.zw / 2;
+    out.half_size = half_size;
+    out.segment = quad.bounds;
     out.background = quad.background;
     out.border_color = quad.border_color;
     out.params = quad.params;
@@ -92,6 +116,24 @@ float4 fragment_main(Varyings v) : SV_Target
 
 float4 shade(Varyings v)
 {
+    if (v.params.w == 3)
+    {
+        return v.background;
+    }
+    if (v.params.w == 4)
+    {
+        // coverage from the distance to the segment, so the ends come out round
+        float2 pa = v.pixel - v.segment.xy;
+        float2 ba = v.segment.zw - v.segment.xy;
+        float h = saturate(dot(pa, ba) / max(dot(ba, ba), 1e-6));
+        float d = length(pa - ba * h);
+        // the soft edge of a fill: only the side away from the fill, which covers the other
+        if (v.half_size.y != 0 && (ba.x * pa.y - ba.y * pa.x) * v.half_size.y < 0)
+        {
+            return float4(0, 0, 0, 0);
+        }
+        return float4(v.background.rgb, v.background.a * saturate((v.half_size.x - d) * viewport.scale + 0.5));
+    }
     if (v.params.w == 1)
     {
         float2 size;

@@ -6,8 +6,12 @@ struct Quad {
 	float[4] bounds; // x, y, width, height in logical pixels
 	float[4] background; // straight alpha, 0..1
 	float[4] border_color;
-	float[4] params; // corner radius, border width, shadow blur (0 = not a shadow), 1 = glyph, 2 = image
-	float[4] uv; // glyphs and images: x, y, width, height in their atlas, in pixels, so the atlas may grow
+	// corner radius, border width, shadow blur (0 = not a shadow), kind: 1 = glyph, 2 = image, 3 = triangle, 4 = segment
+	float[4] params;
+	// glyphs and images: x, y, width, height in their atlas, in pixels, so the atlas may grow
+	// triangles: `bounds` holds the first two points and uv[0..1] the third
+	// segments: `bounds` holds the ends, uv[0] half the width, uv[1] 1 or -1 to draw only left or right of a fill's edge
+	float[4] uv;
 	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
 	float[4] clip_radius; // corner radii of `clip`: top-left, top-right, bottom-right, bottom-left
 }
@@ -78,6 +82,7 @@ fn void draw_list(
 
 	if (root.image.width) push_image(root, out, clip);
 	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale, clip);
+	if (root.canvas) push_canvas(root, out, fonts, scale, clip);
 
 	Clip child_clip = clip;
 	if (s.scroll || s.clip) {
@@ -148,7 +153,7 @@ fn void push_clipped(List{Quad}* out, Quad quad, Clip clip) @private {
 	float[4] c = clip.rect;
 	if (c[2] > 0) {
 		float reach = quad.params[2]; // shadows reach `blur` beyond their bounds
-		float[4] b = quad.bounds;
+		float[4] b = quad_box(&quad);
 		if (b[0] - reach >= c[0] + c[2] || b[0] + b[2] + reach <= c[0]) return;
 		if (b[1] - reach >= c[1] + c[3] || b[1] + b[3] + reach <= c[1]) return;
 		quad.clip = c;
@@ -157,6 +162,26 @@ fn void push_clipped(List{Quad}* out, Quad quad, Clip clip) @private {
 	quad.background[3] *= 1 - clip.fade;
 	quad.border_color[3] *= 1 - clip.fade;
 	out.push(quad);
+}
+
+// The x, y, width and height that `quad` covers.
+fn float[4] quad_box(Quad* quad) @private {
+	float[4] b = quad.bounds;
+	switch (quad.params[3]) {
+		case 3:
+			float x0 = math::min(b[0], b[2], quad.uv[0]);
+			float y0 = math::min(b[1], b[3], quad.uv[1]);
+			float x1 = math::max(b[0], b[2], quad.uv[0]);
+			float y1 = math::max(b[1], b[3], quad.uv[1]);
+			return { x0, y0, x1 - x0, y1 - y0 };
+		case 4:
+			float r = quad.uv[0] + 1;
+			float x0 = math::min(b[0], b[2]) - r;
+			float y0 = math::min(b[1], b[3]) - r;
+			return { x0, y0, math::abs(b[2] - b[0]) + 2 * r, math::abs(b[3] - b[1]) + 2 * r };
+		default:
+			return b;
+	}
 }
 
 // The overlap of `a` and `rect` with corner radius `radius`; an `a` of width 0 means no clip, so `rect` is returned.
