@@ -177,6 +177,22 @@ fn void shrinking_stops_at_min_width() {
 	test::eq(out[2].x, 80);
 }
 
+fn void an_overlay_takes_no_room_on_the_main_axis() {
+	Node[5] n = {
+		{ .style = { .direction = COLUMN, .align = START }, .children = { 1 } },
+		{ .style = { .align = START }, .children = { 2, 3, 4 } },
+		{ .style = { .width = 20, .height = 10 } },
+		{ .style = { .width = 1, .height = 30, .overlay = true } },
+		{ .style = { .width = 30, .height = 10 } },
+	};
+	Rect[5] out;
+
+	flex::compute(&n, 0, 200, 100, &out);
+	@expect(out[1], 0, 0, 50, 30); // the overlay counts across, not along
+	@expect(out[3], 20, 0, 1, 30);
+	@expect(out[4], 20, 0, 30, 10); // starts where the overlay does
+}
+
 module flex_test::fake;
 import flex, std::math;
 

@@ -77,6 +77,7 @@ struct Style {
 	float font_size; // zero = inherited, else DEFAULT_FONT_SIZE
 	float line_height; // multiple of the font size; zero = inherited, else the font's own
 	bool nowrap; // text: one line that never wraps, its spaces counted in its width
+	bool overlay; // takes no room along the parent's flex axis: the next sibling starts where it does, under it
 	Scroll* scroll; // makes the element a scroll region that clips its children
 	ScrollBar scroll_bar;
 }
@@ -103,5 +104,6 @@ fn flex::Style Style.layout(&self) {
 		.max_height = self.max_h,
 		.grow = self.grow,
 		.scroll = self.scroll != null,
+		.overlay = self.overlay,
 	};
 }

@@ -43,6 +43,7 @@ struct Style {
 	float min_height, max_height;
 	float grow;
 	bool scroll; // the content scrolls inside: it does not size the node, which takes width, height, grow or stretch
+	bool overlay; // takes no room along the parent's main axis: the next sibling starts where it does, under it
 }
 
 <* Content size of a leaf, such as text, given the width available to it. *>
@@ -95,7 +96,10 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 	foreach (c : children) measure(nodes, c, inner - nodes[c].style.margin.left - nodes[c].style.margin.right, out);
 	if (s.direction == ROW && !s.scroll) shrink_row(nodes, children, inner - gaps(s, children), out);
 	foreach (c : children) {
-		main_sum += main_of(s.direction, out[c]) + main_margin(s.direction, &nodes[c].style);
+		if (!nodes[c].style.overlay) main_sum += main_of(
+			s.direction,
+			out[c]
+		) + main_margin(s.direction, &nodes[c].style);
 		cross_max = math::max(cross_max, cross_of(s.direction, out[c]) + cross_margin(s.direction, &nodes[c].style));
 	}
 	main_sum += gaps(s, children);
@@ -115,7 +119,8 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 // their new width.
 fn void shrink_row(Node[] nodes, uint[] children, float room, Rect[] out) @private {
 	float used = 0;
-	foreach (c : children) used += out[c].w + nodes[c].style.margin.left + nodes[c].style.margin.right;
+	foreach (c : children) if (!nodes[c].style.overlay) used += out[c].w + nodes[c].style.margin.left
+		+ nodes[c].style.margin.right;
 	float excess = used - room;
 
 	// a child that reaches its min_width stops; the rest is shared again among the others
@@ -137,7 +142,7 @@ fn void shrink_row(Node[] nodes, uint[] children, float room, Rect[] out) @priva
 	}
 }
 
-fn bool can_shrink(Style* s, float width) @private => s.width <= 0 && width > s.min_width;
+fn bool can_shrink(Style* s, float width) @private => s.width <= 0 && !s.overlay && width > s.min_width;
 
 fn float gaps(Style* s, uint[] children) @private => children.len > 1 ? s.gap * (float)(children.len - 1) : 0;
 
@@ -164,7 +169,7 @@ fn void place(Node[] nodes, uint i, Rect rect, Rect[] out) @private {
 	float used = gaps(s, children);
 	float grow_sum = 0;
 	foreach (c : children) {
-		used += main_of(s.direction, out[c]) + main_margin(s.direction, &nodes[c].style);
+		if (!nodes[c].style.overlay) used += main_of(s.direction, out[c]) + main_margin(s.direction, &nodes[c].style);
 		grow_sum += nodes[c].style.grow;
 	}
 	float free = inner_main - used;
@@ -205,7 +210,7 @@ fn void place(Node[] nodes, uint i, Rect rect, Rect[] out) @private {
 		Rect r = s.direction == ROW ? { pos + m.left, inner.y + m.top + cross_pos, main, cross }
 			: { inner.x + m.left + cross_pos, pos + m.top, cross, main };
 		place(nodes, c, r, out);
-		pos += main + main_margin(s.direction, cs) + between;
+		if (!cs.overlay) pos += main + main_margin(s.direction, cs) + between;
 	}
 }
 
