@@ -109,7 +109,8 @@ fn bool App.drop_file(&self, Event event) {
 
 	Element* root = self.root_tree();
 	Element* target = root ? drop_target(hit_test(root, self.drop_x, self.drop_y), Paths::typeid) : null;
-	if (target && self.dropped.len()) {
+	bool queued = target && self.dropped.len();
+	if (queued) {
 		String[] paths = alloc::new_array(&self.message_arena, String, self.dropped.len());
 		foreach (i, p : self.dropped) paths[i] = p.copy(&self.message_arena);
 		Paths files = { paths };
@@ -117,5 +118,5 @@ fn bool App.drop_file(&self, Event event) {
 	}
 	foreach (p : self.dropped) p.free(self.allocator);
 	self.dropped.clear();
-	return target != null;
+	return queued;
 }
