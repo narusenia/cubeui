@@ -1,6 +1,6 @@
 # ADR-0019: Handlers go to the rendering entity, and an update renders again by default
 
-- Status: Accepted
+- Status: Accepted (handler placement and the `key`, `pointer` and `text` methods changed by ADR-0021)
 - Date: 2026-12-05
 
 ## Context
