@@ -1,7 +1,7 @@
 module cubeui::transition_test_support;
 import cubeui, cubeui::entity, std::time;
 
-const Transition LINEAR_100 = { 100 * time::MS, ease::LINEAR };
+const Transition LINEAR_100 = { .duration = 100 * time::MS, .ease = ease::LINEAR, .layout = true };
 
 // A box that is wide and white, or narrow and black, after a spacer of `before` px.
 struct Box {
@@ -43,6 +43,25 @@ fn void Rows.render(&self, Cx* cx) {
 			cx.@div({ .h = (float)key * 10, .key = key, .transition = LINEAR_100 }) {
 			};
 		}
+	};
+}
+
+// A box that changes width and color, with a transition of its colors only.
+struct Tinted {
+	bool wide;
+}
+
+fn void Tinted.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .align = START }) {
+		cx.@div(
+			{
+				.w = self.wide ? 200 : 100,
+				.h = 20,
+				.bg = self.wide ? cubeui::rgb(0xffffff) : cubeui::rgb(0x000000),
+				.transition = { .duration = 100 * time::MS, .ease = ease::LINEAR }
+			}
+		) {
+		};
 	};
 }
 
@@ -140,5 +159,22 @@ fn void keyed_rows_slide_to_their_new_places() {
 		test::eq(second.rect.y, 5);
 		test::eq(first.rect.y, 10);
 		test::eq(app.moving.len(), 2);
+	};
+}
+
+fn void without_layout_only_colors_move() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Tinted} h = entity::create(&app, (Tinted) { });
+
+	@pool() {
+		@show(&app, 0);
+		h.get(&app)!!.wide = true;
+		app.entities.slots[h.index].dirty = true;
+		@show(&app, 0);
+		Element* box = @show(&app, 50).first_child;
+		test::eq(box.rect.w, 200); // at once
+		test::eq(box.look.bg.r, 128);
 	};
 }

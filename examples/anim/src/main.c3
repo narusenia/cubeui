@@ -90,7 +90,7 @@ fn void button(Cx* cx, entity::Handle{Demo} me, String label, AnimMsg msg) {
 			.border = 1,
 			.border_color = t.border,
 			.hover = { .bg = t.primary, .border_color = t.primary },
-			.transition = { 150 * time::MS, ease::OUT_QUAD },
+			.transition = { .duration = 150 * time::MS, .ease = ease::OUT_QUAD },
 			.cursor = POINTER,
 		}
 	) {
@@ -150,7 +150,11 @@ fn void Demo.render(&self, Cx* cx) {
 						.px = 12,
 						.align = CENTER,
 						.key = (ulong)item.id,
-						.transition = { 200 * time::MS, ease::OUT_CUBIC },
+						.transition = {
+							.duration = 200 * time::MS,
+							.ease = ease::OUT_CUBIC,
+							.layout = true
+						}, // slides when shuffled
 						.bg = i % 2 ? t.background : t.surface,
 					}
 				) {

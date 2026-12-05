@@ -3,10 +3,15 @@
 module cubeui;
 import flex, std::math, std::time, std::collections::map, std::collections::list;
 
-<* How an element moves to new style values: over `duration` along `ease`. A duration of 0 = no transition. *>
+<*
+ How an element moves to new colors and fade: over `duration` along `ease`; with `layout`, its position and size
+ follow layout changes the same way. A duration of 0 = no transition.
+*>
 struct Transition {
 	Duration duration;
 	Ease ease;
+	// off by default: an element moved by something else that animates (a panel opening above it) would lag behind
+	bool layout;
 }
 
 <* What a transitioning element showed and is moving to; kept by its key from frame to frame. *>
@@ -60,8 +65,8 @@ fn void transition_tree(App* self, Element* e, Element* hovered, float sx, float
 	if ((long)e.style.transition.duration <= 0) return;
 
 	Style* s = &e.style;
-	Shown target = {
-		.rect = { e.rect.x + sx, e.rect.y + sy, e.rect.w, e.rect.h },
+	Shown target = { // without layout the rect stays out of the motion: always the same, never moved
+		.rect = s.transition.layout ? { e.rect.x + sx, e.rect.y + sy, e.rect.w, e.rect.h } : { },
 		.bg = s.bg,
 		.border_color = s.border_color,
 		.color = s.color,
@@ -76,6 +81,7 @@ fn void transition_tree(App* self, Element* e, Element* hovered, float sx, float
 	Shown shown = move_toward(self, e.key(), target, s.transition);
 	e.look = shown;
 	e.looked = true;
+	if (!s.transition.layout) return;
 	move(e, shown.rect.x - target.rect.x, shown.rect.y - target.rect.y); // layout sets the rect again each frame
 	e.rect.w = shown.rect.w;
 	e.rect.h = shown.rect.h;
