@@ -58,6 +58,7 @@ const Duration THEME_TRANSITION = 200 * time::MS;
  frame until it is done, so the same element tree comes back in the new values.
 *>
 fn void App.set_theme(&self, Theme theme, Duration duration = THEME_TRANSITION) {
+	if (same_colors(self.theme, theme)) duration = (Duration)0; // nothing to move; the sizes change at once
 	self.theme_from = self.theme;
 	self.theme_to = theme;
 	self.theme_start = self.time;
@@ -80,6 +81,14 @@ fn void App.follow_system_theme(&self, Theme light = LIGHT, Theme dark = DARK) {
 fn void apply_system_theme(App* self, Duration duration) @private {
 	if (!self.follow_system || !self.backend) return;
 	self.set_theme(self.system_themes[self.backend.dark() ? 1 : 0], duration);
+}
+
+fn bool same_colors(Theme a, Theme b) @private {
+	foreach (i, c : (Color[]) { a.background, a.surface, a.text, a.muted, a.primary, a.on_primary, a.border }) {
+		Color d = ((Color[]) { b.background, b.surface, b.text, b.muted, b.primary, b.on_primary, b.border })[i];
+		if (!same_color(c, d)) return false;
+	}
+	return true;
 }
 
 <* Set the theme for the frame time while it moves to a new one, and render every entity again; part of `frame`. *>
