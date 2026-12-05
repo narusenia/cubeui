@@ -145,6 +145,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `test::eq(x, 4)` with an unsigned `x` fails when tests build (`values must be equatable`): `test::eq(x, (uint)4)`
 - Calling C: one `@link("A.framework", "B.framework")` per module, not one per library; a C global is `extern void* name @cname("sym");`
 - `s.len` is a field, not `s.len()`
+- `math::min` / `math::max` / `math::clamp` take one type: `math::max(w, 0f)` for a float `w`, not `math::max(w, 0)`
 - `io::printn(3.75)` prints `3.750000`; use `io::printfn("%.2f", x)` for a fixed format
 - `import std::thread;` (not `threads`), `import std::collections::list;` / `std::collections::map;`
 - `c3c build` writes executables to `out/` unless `project.json` sets `"output"`

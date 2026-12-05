@@ -170,7 +170,7 @@ io::printfn("%s %s %s %s %s", math::sqrt(16.0), math::max(3, 9), math::abs(-2), 
 - `std::time::clock`: `fn Clock now()`, `fn NanoDuration Clock.mark(&self)` (elapsed, resets), `to_now()`. `NanoDuration.to_ms()`, `to_sec()`.
 - `Duration` is a `typedef` of `long` counting **microseconds**; `time::US`, `time::MS`, `time::SEC`, `time::MIN` are `Duration` constants, so write `530 * time::MS`. A bare literal needs a cast (`(Duration)0`), and `Duration`, `NanoDuration` and `Time` do not mix without casts.
 - `std::time`: `fn Time now()` (wall clock, microseconds), `time::sec(long)`, `time::ms(long)` → `Duration`; `Time + Duration`, `t.diff_sec(other)`.
-- `std::math`: macros `abs`, `min`, `max`, `clamp`, `sqrt`, `pow`, `floor`, `ceil`, `round`, `sin`, `cos`; constants `math::PI`, `math::E`, `math::TAU`, `math::HALF_PI`, `math::QUARTER_PI`, `math::INV_PI`. Names changed during 0.7–0.8 (`DIV_PI`→`INV_PI`, `cotan`→`cot`, `muladd`→`mad`); grep `math/math.c3` before using a constant.
+- `std::math`: macros `abs`, `min`, `max`, `clamp`, `sqrt`, `pow`, `floor`, `ceil`, `round`, `sin`, `cos`; constants `math::PI`, `math::E`, `math::TAU`, `math::HALF_PI`, `math::QUARTER_PI`, `math::INV_PI`. Names changed during 0.7–0.8 (`DIV_PI`→`INV_PI`, `cotan`→`cot`, `muladd`→`mad`); grep `math/math.c3` before using a constant. `min`, `max` and `clamp` require arguments of one type (`@typematch`): with a float, write the literal as `0f`, or the call fails with "The input types must be equal".
 - Random: builtins `rand(int range)` (0..range-1), `rand_in_range(min, max)`, `rnd()` (double), `srand(seed)`; no prefix needed.
 
 ## Memory (std::core::mem)
