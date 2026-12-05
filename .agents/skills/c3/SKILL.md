@@ -82,6 +82,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - No overloading of functions or methods: use different names, default arguments, or a macro
 - Named arguments must be in declaration order: `f(w: 4, h: 5)`
 - Functions from other modules need their last module name: `io::printn`, `geom::area()`. Methods do not: `list.push(x)`
+- Do not name a type `List`, `HashMap` or another std type in a submodule (tests too): it hides the std type in the parent module
 - Constants are `UPPER_CASE`, types `PascalCase`, functions and variables `snake_case`; the compiler enforces it
 
 ### Types and conversions
