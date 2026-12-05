@@ -384,13 +384,14 @@ fn void Polyline.triangles(&self, List{float[<2>]}* out, FillRule rule = NONZERO
 
 		List{Edge*} active;
 		active.tinit();
-		for (sz i = 0; i + 1 < bands.len; i++) {
-			float y0 = bands[i];
-			float y1 = bands[i + 1];
-			if (y1 - y0 < 1e-4f) continue;
+		float y0 = bands.len ? bands[0] : 0;
+		for (sz i = 1; i < bands.len; i++) {
+			float y1 = bands[i];
+			if (y1 - y0 < 1e-4f) continue; // too thin to fill alone; it joins the next band
 			float mid = (y0 + y1) / 2;
 			active.clear();
-			foreach (&edge : e) if (edge.top.y <= y0 && edge.bottom.y >= y1) active.push(edge);
+			// by the middle, so a crossing that rounds a hair past an edge's end keeps the edge
+			foreach (&edge : e) if (edge.top.y <= mid && edge.bottom.y > mid) active.push(edge);
 			Edge*[] row = active.array_view();
 			insertionsort(row, fn int (Edge* a, Edge* b, float y) => (int)math::sign(x_at(a, y) - x_at(b, y)), mid);
 
@@ -414,6 +415,7 @@ fn void Polyline.triangles(&self, List{float[<2>]}* out, FillRule rule = NONZERO
 					out.push(d);
 				}
 			}
+			y0 = y1;
 		}
 	};
 }
