@@ -116,7 +116,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Background tasks (REQ-CORE-008)
 
-- Each task starts its own thread; there is no pool, so starting hundreds at once starts hundreds of threads
+- Without `start_task_pool`, each task starts its own thread, so starting hundreds at once starts hundreds of threads; with a pool, a long task holds a worker and the tasks behind it wait
+- The pool has a fixed size for the life of the App and cannot be stopped or resized
 - A task cannot be cancelled or report progress; long work is split into several tasks, or sends nothing until it ends
 - The input and the result are copied by value; memory they point to has to stay valid across threads, and `mem` is per thread (the test runner tracks only the test thread's)
 - The result type is the entity's one message type, so an entity that also gets clicks or ticks puts them in the same type
