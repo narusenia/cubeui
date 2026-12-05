@@ -1,9 +1,10 @@
 // Windows of the platform's default backend, so applications depend on cubeui alone.
 module cubeui;
-import cubeui_sdl3, cubeui::entity, std::collections::list;
+import cubeui_macos, cubeui::entity, std::collections::list;
 
 <*
- Open a window as `options` says that shows `view`, with the default backend: SDL3 for now. `view` is the handle of an
+ Open a window as `options` says that shows `view`, with the default backend: Cocoa and Metal on macOS. `view` is the
+ handle of an
  entity, or a value that becomes a new entity, as `app.open_window(options, (Counter) { })`, which the App releases
  when the window closes (and frees with its `free` method when the window cannot open). The first call starts the
  backend. Fails when the platform refuses a step, after logging why.
@@ -30,7 +31,7 @@ macro void? App.open_window(&self, WindowOptions options, view) {
 
 // A surface of the default backend, which starts with the first one.
 fn Surface? open_surface(App* self, WindowOptions options) @private {
-	if (!self.platform) self.set_platform(cubeui_sdl3::start(self.allocator)!);
+	if (!self.platform) self.set_platform(cubeui_macos::start(self.allocator)!);
 	return self.platform.open_window(options);
 }
 
@@ -41,8 +42,8 @@ fn Surface? open_surface(App* self, WindowOptions options) @private {
  is loaded. Fails when there is no root view or the GPU refuses.
 *>
 fn char[]? App.render_offscreen(&self, uint width, uint height, float scale, Allocator allocator) {
-	cubeui_sdl3::Headless target;
-	cubeui_sdl3::open_headless(&target, width, height, scale)!;
+	cubeui_macos::Headless target;
+	cubeui_macos::open_headless(&target, width, height, scale)!;
 	defer target.close();
 	load_default_font(self);
 	self.frame();

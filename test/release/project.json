@@ -1,5 +1,5 @@
 {
-  "dependencies": [ "cubeui", "cubeui_core", "cubeui_sdl3", "flex", "harfbuzz", "sdl3", "text" ],
+  "dependencies": [ "cubeui", "cubeui_core", "cubeui_macos", "flex", "harfbuzz", "text" ],
   "dependency-search-paths": [ "../../.c3ro/deps" ],
   "langrev": "1",
   "version": "0.4.0",

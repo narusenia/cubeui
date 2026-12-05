@@ -1,6 +1,6 @@
 // Frame time of a long list of text, rendered headless: each step of a frame timed on its own.
 module bench;
-import cubeui, cubeui::entity, cubeui_sdl3, std::io, std::time, std::collections::list;
+import cubeui, cubeui::entity, cubeui_macos, std::io, std::time, std::collections::list;
 
 const int ROWS = 1000;
 const int FRAMES = 100;
@@ -31,7 +31,7 @@ fn void Rows.render(&self, Cx* cx) {
 
 fn int main() {
 	Headless target;
-	if (catch cubeui_sdl3::open_headless(&target, WIDTH, HEIGHT, SCALE)) return 1;
+	if (catch cubeui_macos::open_headless(&target, WIDTH, HEIGHT, SCALE)) return 1;
 	defer target.close();
 	App app;
 	app.init(mem);
