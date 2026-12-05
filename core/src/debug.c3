@@ -39,6 +39,7 @@ fn void dump_element(DString* out, Element* e, int depth) @private {
 	if (s.bg.a) out.appendf(" bg=%s", hex(s.bg));
 	if (s.fade) out.appendf(" fade=%g", s.fade);
 	if (s.transition.duration) out.appendf(" transition=%dms", (long)s.transition.duration / 1000);
+	if (s.transition.layout) out.append(" transition.layout");
 	if (s.key) out.appendf(" key=%d", s.key);
 	if (s.rounded) out.appendf(" rounded=%g", s.rounded);
 	if (s.border) out.appendf(" border=%g", s.border);
