@@ -71,7 +71,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Two elements with a transition and the same key: only the first moves, with a warning
 - With `layout`, a window resize moves the element over the transition too
 - A color moving to or from an unset color (alpha 0) fades the alpha of the other color
-- `cx.tween` and `cx.spring` are told apart by entity, source line and `key`: two calls on one line, or calls in a loop without a `key`, share one motion. The first call shows its target at once, so an element that should grow in needs a field Tween
+- `cx.tween` and `cx.spring` are told apart by entity, source line and `key`, then by call order: calls in a loop without a `key` swap motions when the items change order. Inside a macro they see the caller's line. The first call shows its target at once, so an element that should grow in needs a field Tween
 - Elements leave by animating to nothing in a Tween the view holds; there is no exit animation for an element that its view simply stops rendering
 
 ## Nested views (REQ-CORE-010)

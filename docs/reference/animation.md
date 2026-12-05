@@ -34,7 +34,7 @@ macro Cx.spring(&self, target, float stiffness = 0, float damping = 0, ulong key
 - `target` is a `float`, a `float[<2>]` or a `Color`; the result has the same type. Write float literals as `1f`, not `1`.
 - `tween` moves over `duration` along `ease`. `spring` moves like a weight on a spring and keeps its speed when the target changes in the middle; stiffness 0 and damping 0 take the defaults (170 and 26).
 - The first call shows the target at once. The entity renders again on every frame while the value moves.
-- The App keeps the motion for this entity and this source line. In a loop, or with two calls on one line, give each a `key`: `cx.tween(item.open ? 1f : 0f, cubeui::ms(200), key: (ulong)item.id)`. Keys are `ulong`, and C3 does not turn an `int` into one by itself.
+- The App keeps the motion for this entity and this source line. Calls that share a line (in a loop, in a helper called twice) are told apart by their order; when the order can change, as in a list that is reordered or filtered, give each a `key`: `cx.tween(item.open ? 1f : 0f, cubeui::ms(200), key: (ulong)item.id)`. Keys are `ulong`, and C3 does not turn an `int` into one by itself.
 - When the entity renders without making the call (the code took another branch), the motion is dropped; the next call starts from its target again.
 
 ## Style transitions
