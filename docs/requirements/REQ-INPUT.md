@@ -12,6 +12,7 @@
 ### Description
 
 - Hover, press and click are delivered to the topmost element under the pointer
+- An entity with a `pointer` method gets presses on its elements as `PointerEvent`s, in its own coordinates, and then the moves and the release until the button goes up, so it can follow drags
 
 ### Acceptance criteria
 

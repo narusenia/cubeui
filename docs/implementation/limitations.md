@@ -77,7 +77,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - An element is recognised across renders by its source line and its place in the tree; when the tree above it changes shape between a press and its release, the click is lost
 - `leave` is not sent when the element left the tree; `enter` and `leave` follow pointer moves only, not elements that move under a still pointer
-- No middle-button handler, no drag events, and the double-click interval is the OS's, as SDL reports it
+- No middle-button handler; drags reach only entities with a `pointer` method, not element handlers; the double-click interval is the OS's, as SDL reports it
 - The `cursor` style takes the OS's system cursors only; no cursor from an image
 
 ## Scrolling (REQ-INPUT-002)
@@ -135,7 +135,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Text fields (REQ-TEXT-005, REQ-TEXT-006)
 
 - One line only; a pasted line break ends the pasted text
-- Pressing the field focuses it but does not move the caret to the pressed point; there is no word-wise movement, no double-click word selection and no undo
+- Words are runs of letters, digits and characters past ASCII, so a Japanese sentence is one word; there is no dictionary-based word breaking
+- A press maps to a character with the field's font size and padding as `render` sets them; the text does not scroll, so text wider than the field cannot be reached with the pointer past its edge
+- The undo history keeps the last 100 edits as whole copies of the text
 - The text is drawn in pieces around the caret and the selection, so kerning across those points can be off by a little
 - The composition is shown with a tint, not an underline, and the input method's own selection inside it is not shown
 
