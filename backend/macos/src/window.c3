@@ -55,6 +55,7 @@ fn Surface? Mac.open_window(&self, WindowOptions options) @dynamic {
 	MacWindow* w = alloc::new(self.allocator, MacWindow);
 	w.mac = self;
 	w.options = options;
+	w.options.title = options.title.copy(self.allocator); // the caller's string may not outlive the window
 	w.window_id = ++self.last_window_id;
 	create(w);
 	float[<2>] size = w.size();
@@ -129,6 +130,7 @@ fn void MacWindow.close(&self) @dynamic {
 		self.window.release();
 		logging::info("closed window \"%s\"", self.options.title);
 	}
+	self.options.title.free(self.mac.allocator);
 	alloc::free(self.mac.allocator, self);
 }
 
@@ -159,6 +161,8 @@ fn void MacWindow.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
 <* Show `cursor` while the pointer is over the view. *>
 fn void MacWindow.set_cursor(&self, Cursor cursor) @dynamic {
 	if (cursor == self.cursor) return;
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
 	self.cursor = cursor;
 	ns_cursor(cursor).send_void("set");
 	self.window.send_void("invalidateCursorRectsForView:", self.view);
@@ -166,6 +170,8 @@ fn void MacWindow.set_cursor(&self, Cursor cursor) @dynamic {
 
 <* Receive TEXT and COMPOSE events while `on`, with the input method's candidates placed by `caret`. *>
 fn void MacWindow.set_text_input(&self, bool on, float[4] caret) @dynamic {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
 	ObjId context = self.view.send(ObjId, "inputContext");
 	if (!on && self.composing) {
 		context.send_void("discardMarkedText");
@@ -195,6 +201,10 @@ fn void MacWindow.draw(
 	float[<2>] size = self.size();
 	self.layer.send_void("setContentsScale:", (double)scale);
 	self.layer.send_void("setDrawableSize:", (NSSize) { (double)(size.x * scale), (double)(size.y * scale) });
+	// during a live resize the frame is shown in the transaction that resizes the window, so it does not lag behind;
+	// set before taking the drawable, which follows the mode it was taken in
+	bool live = self.window.send(bool, "inLiveResize");
+	self.layer.send_void("setPresentsWithTransaction:", live);
 	ObjId drawable = self.layer.send(ObjId, "nextDrawable");
 	if (!drawable) {
 		logging::warn("no drawable for window \"%s\"; the frame is skipped", self.options.title);
@@ -203,10 +213,11 @@ fn void MacWindow.draw(
 
 	Renderer* renderer = &self.mac.renderer;
 	ObjId cmd = renderer.queue.send(ObjId, "commandBuffer");
+	if (!cmd) {
+		logging::warn("no command buffer for window \"%s\"; the frame is skipped", self.options.title);
+		return;
+	}
 	renderer.encode(cmd, drawable.send(ObjId, "texture"), clear, quads, size, scale, glyphs, images, shaders);
-	// during a live resize the frame is shown in the transaction that resizes the window, so it does not lag behind
-	bool live = self.window.send(bool, "inLiveResize");
-	self.layer.send_void("setPresentsWithTransaction:", live);
 	if (live) {
 		cmd.send_void("commit");
 		cmd.send_void("waitUntilScheduled");

@@ -6,7 +6,8 @@ import cubeui;
 const ulong FLAG_SHIFT @private = 1 << 17;
 const ulong FLAG_CONTROL @private = 1 << 18;
 const ulong FLAG_OPTION @private = 1 << 19;
-const ulong FLAG_COMMAND @private = 1 << 20;
+<* NSEventModifierFlagCommand. *>
+const ulong FLAG_COMMAND = 1 << 20;
 
 <* The key a macOS virtual key code names when it types no character, such as arrows and function keys; 0 for others. *>
 fn Key special_key(ushort code) {

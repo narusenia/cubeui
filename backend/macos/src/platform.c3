@@ -9,6 +9,8 @@ const int SIGNAL_POLL_MS = 250;
 const short WAKE_SUBTYPE = 0x6375; // "cu"
 
 // AppKit's values used here, from the AppKit headers.
+const ulong EVENT_TYPE_KEY_DOWN @private = 10;
+const ulong EVENT_TYPE_KEY_UP @private = 11;
 const ulong EVENT_TYPE_APPLICATION_DEFINED @private = 15;
 const long ACTIVATION_POLICY_REGULAR @private = 0;
 const ulong TERMINATE_CANCEL @private = 0;
@@ -20,6 +22,7 @@ struct Mac (Platform) {
 	Allocator allocator;
 	ObjId app; // NSApp
 	ObjId window_delegate; // one CubeuiWindowDelegate for every window
+	ObjId app_delegate; // NSApp does not retain its delegate
 	Renderer renderer; // set up with the first window
 	List{Event} queue; // translated events, taken from the front
 	sz next; // index of the next event to take in `queue`
@@ -49,6 +52,7 @@ fn Mac*? start(Allocator allocator) {
 	self.queue.init(allocator);
 	self.texts.init(allocator);
 	platform = self;
+	signalled = false;
 	libc::signal(libc::SIGINT, &on_signal);
 	libc::signal(libc::SIGTERM, &on_signal);
 
@@ -57,7 +61,8 @@ fn Mac*? start(Allocator allocator) {
 	register_classes();
 	self.app = objc::@class("NSApplication").send(ObjId, "sharedApplication");
 	self.app.send_void("setActivationPolicy:", ACTIVATION_POLICY_REGULAR);
-	self.app.send_void("setDelegate:", objc::@class("CubeuiAppDelegate").send(ObjId, "new"));
+	self.app_delegate = objc::@class("CubeuiAppDelegate").send(ObjId, "new");
+	self.app.send_void("setDelegate:", self.app_delegate);
 	self.app.send_void("setMainMenu:", main_menu());
 	self.app.send_void("finishLaunching");
 	self.app.send_void("activateIgnoringOtherApps:", true);
@@ -69,8 +74,12 @@ fn void on_signal(CInt signal) @private => signalled = true;
 
 <* Release the renderer and free `self`. Close the windows first. *>
 fn void Mac.close(&self) @dynamic {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
 	self.renderer.free();
 	self.window_delegate.release();
+	self.app.send_void("setDelegate:", (ObjId)null);
+	self.app_delegate.release();
 	free_texts(self);
 	self.queue.free();
 	self.texts.free();
@@ -120,8 +129,15 @@ fn void pump(Mac* self, long wait_ms) @private {
 			true
 		);
 		if (!e) return;
-		if (e.send(ulong, "type") == EVENT_TYPE_APPLICATION_DEFINED && e.send(short, "subtype") == WAKE_SUBTYPE) {
+		ulong type = e.send(ulong, "type");
+		if (type == EVENT_TYPE_APPLICATION_DEFINED && e.send(short, "subtype") == WAKE_SUBTYPE) {
 			self.push({ .kind = NONE });
+		} else if (type == EVENT_TYPE_KEY_DOWN || type == EVENT_TYPE_KEY_UP) {
+			handle_key(e, type == EVENT_TYPE_KEY_DOWN);
+			// Command shortcuts still go to the menu, such as Quit
+			if (type == EVENT_TYPE_KEY_DOWN && (e.send(ulong, "modifierFlags") & FLAG_COMMAND)) {
+				self.app.send_void("sendEvent:", e);
+			}
 		} else {
 			self.app.send_void("sendEvent:", e);
 		}

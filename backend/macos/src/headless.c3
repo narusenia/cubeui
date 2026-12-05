@@ -15,8 +15,18 @@ struct Headless {
 	float scale;
 }
 
-<* A `width` x `height` logical-pixel target at `scale` physical pixels per logical pixel. Call `close` either way. *>
+<* A `width` x `height` logical-pixel target at `scale` physical pixels per logical pixel; cleans up when it fails. *>
 fn Headless*? open_headless(Headless* self, uint width, uint height, float scale = 1) {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	if (catch err = open_target(self, width, height, scale)) {
+		self.close();
+		return err~;
+	}
+	return self;
+}
+
+fn void? open_target(Headless* self, uint width, uint height, float scale) @private {
 	self.scale = scale;
 	self.width = (uint)(width * scale);
 	self.height = (uint)(height * scale);
@@ -36,7 +46,6 @@ fn Headless*? open_headless(Headless* self, uint width, uint height, float scale
 	desc.send_void("setStorageMode:", STORAGE_MANAGED);
 	self.texture = self.renderer.device.send(ObjId, "newTextureWithDescriptor:", desc);
 	if (!self.texture) return failed("newTextureWithDescriptor", null)~;
-	return self;
 }
 
 <* Release the texture and the renderer. *>

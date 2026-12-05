@@ -48,8 +48,9 @@ fn void register_view() @private {
 	view.add_method("rightMouseDragged:", &pointer_move, "v@:@");
 	view.add_method("otherMouseDragged:", &pointer_move, "v@:@");
 	view.add_method("scrollWheel:", &scroll_wheel, "v@:@");
-	view.add_method("keyDown:", &key_down, "v@:@");
-	view.add_method("keyUp:", &key_up, "v@:@");
+	// keys come from the event stream (see `handle_key`); these only keep AppKit from beeping
+	view.add_method("keyDown:", &ignore_key, "v@:@");
+	view.add_method("keyUp:", &ignore_key, "v@:@");
 	view.add_method("resetCursorRects", &reset_cursor_rects, "v@:");
 	view.add_method("viewDidChangeEffectiveAppearance", &appearance_changed, "v@:");
 	view.add_method("draggingEntered:", &dragging_entered, "Q@:@");
@@ -167,9 +168,30 @@ fn Key key_of(ObjId e) @private {
 	return key_for(e.send(ushort, "keyCode"), character);
 }
 
-fn void key_down(ObjId self, ObjSel cmd, ObjId e) @private {
-	MacWindow* w = window_of(self);
+fn void ignore_key(ObjId self, ObjSel cmd, ObjId e) @private {
+}
+
+<*
+ Queue the key event `e` for the window it belongs to, and hand a key press to the input method while text input is
+ on. Taken from the event stream, because AppKit sends no keyUp: while Command is held and keeps Command key presses
+ for menus.
+*>
+fn void handle_key(ObjId e, bool down) {
+	ObjId window = e.send(ObjId, "window");
+	ObjId view = window ? window.send(ObjId, "contentView") : null;
+	MacWindow* w = window_of(view);
 	if (!w) return;
+	if (!down) {
+		w.mac.push(
+			{
+				.kind = KEY_UP,
+				.window = w.window_id,
+				.key = key_of(e),
+				.mods = modifiers(e.send(ulong, "modifierFlags"))
+			}
+		);
+		return;
+	}
 	w.mac.push(
 		{
 			.kind = KEY_DOWN,
@@ -181,16 +203,8 @@ fn void key_down(ObjId self, ObjSel cmd, ObjId e) @private {
 	);
 	// the input context calls back insertText: and setMarkedText: for what the key types
 	if (w.text_input) {
-		self.send_void("interpretKeyEvents:", objc::@class("NSArray").send(ObjId, "arrayWithObject:", e));
+		view.send_void("interpretKeyEvents:", objc::@class("NSArray").send(ObjId, "arrayWithObject:", e));
 	}
-}
-
-fn void key_up(ObjId self, ObjSel cmd, ObjId e) @private {
-	MacWindow* w = window_of(self);
-	if (!w) return;
-	w.mac.push(
-		{ .kind = KEY_UP, .window = w.window_id, .key = key_of(e), .mods = modifiers(e.send(ulong, "modifierFlags")) }
-	);
 }
 
 fn void reset_cursor_rects(ObjId self, ObjSel cmd) @private {
@@ -262,14 +276,20 @@ fn void set_marked_text(ObjId self, ObjSel cmd, ObjId text, NSRange selected, NS
 	ObjId plain = plain_string(text);
 	w.marked_length = plain.send(ulong, "length");
 	w.composing = w.marked_length > 0;
-	int start = utf8_length(plain, selected.location);
+	if (!w.composing || selected.location == NOT_FOUND) {
+		w.mac.push({ .kind = COMPOSE, .window = w.window_id, .text = utf8(plain), .selection_start = -1 });
+		return;
+	}
+	ulong first = math::min(selected.location, w.marked_length);
+	ulong last = math::min(selected.length, w.marked_length - first) + first;
+	int start = utf8_length(plain, first);
 	w.mac.push(
 		{
 			.kind = COMPOSE,
 			.window = w.window_id,
 			.text = utf8(plain),
 			.selection_start = start,
-			.selection_length = utf8_length(plain, selected.location + selected.length) - start
+			.selection_length = utf8_length(plain, last) - start
 		}
 	);
 }

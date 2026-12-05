@@ -100,6 +100,7 @@ fn Surface? Sdl.open_window(&self, WindowOptions options) @dynamic {
 	SdlWindow* w = alloc::new(self.allocator, SdlWindow);
 	w.sdl = self;
 	w.options = options;
+	w.options.title = options.title.copy(self.allocator); // the caller's string may not outlive the window
 	if (catch err = create(w)) {
 		w.close();
 		return err~;
@@ -159,6 +160,7 @@ fn void SdlWindow.close(&self) @dynamic {
 		sdl::destroy_window(self.window);
 		logging::info("closed window \"%s\"", self.options.title);
 	}
+	self.options.title.free(self.sdl.allocator);
 	alloc::free(self.sdl.allocator, self);
 }
 
