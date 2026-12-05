@@ -9,8 +9,7 @@ App app;
 app.init(mem);       // everything the App allocates comes from this allocator
 defer app.free();    // waits for background tasks, then frees it all
 
-entity::Handle{Main} root = entity::create(&app, (Main) { });
-if (catch app.open_window({ .title = "app" }, root)) return 1;
+if (catch app.open_window({ .title = "app" }, (Main) { })) return 1;
 app.run();           // until the last window is closed
 ```
 
@@ -18,7 +17,7 @@ app.run();           // until the last window is closed
 |---|---|
 | `app.init(allocator)` | Sets up an empty App |
 | `app.free()` | Waits for running tasks, releases every entity (calling `free` methods) and frees the App |
-| `app.open_window(options, handle)` | Opens a window that shows this entity's view (see [Windows](#windows)) |
+| `app.open_window(options, view)` | Opens a window that shows the view of an entity: a handle, or a value that becomes a new entity (see [Windows](#windows)) |
 | `app.run()` | Runs every open window until the last one is closed. Sleeps while nothing needs drawing |
 | `app.set_root(handle)` | Makes this entity the current window's root view; for tests without a window (else: the first view that no other view places) |
 | `app.time` | The frame time: time since the App started, taken at the start of each frame |
@@ -54,7 +53,7 @@ A window without a frame, or with a transparent title bar, is moved by elements 
 cx.box({ .h = 36, .drag = true, .bg = t.surface }); // a title bar of your own
 ```
 
-`app.platform.dark()` tells, once a window is open, whether the system appearance is dark (see [Themes](themes.md)).
+`app.platform.dark()` tells, once a window is open, whether the system appearance is dark; the theme follows it by default (see [Themes](themes.md)).
 
 To pick the backend by name instead of the default, add `cubeui_sdl3` as the dependency, start it and hand its windows to the App; the rest of the app is the same:
 

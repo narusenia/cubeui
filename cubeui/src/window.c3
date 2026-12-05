@@ -1,14 +1,22 @@
 // Windows of the platform's default backend, so applications depend on cubeui alone.
 module cubeui;
-import cubeui_sdl3, std::collections::list;
+import cubeui_sdl3, cubeui::entity, std::collections::list;
 
 <*
- Open a window as `options` says that shows the entity of `handle`, with the default backend: SDL3 for now. The first
- call starts the backend. Fails when the platform refuses a step, after logging why.
+ Open a window as `options` says that shows `view`, with the default backend: SDL3 for now. `view` is the handle of an
+ entity, or a value that becomes a new entity, as `app.open_window(options, (Counter) { })`. The first call starts
+ the backend. Fails when the platform refuses a step, after logging why.
 *>
-macro void? App.open_window(&self, WindowOptions options, handle) {
+macro void? App.open_window(&self, WindowOptions options, view) {
 	if (!self.platform) self.set_platform(cubeui_sdl3::start(self.allocator)!);
-	self.add_window(self.platform.open_window(options)!, handle.index, handle.generation);
+	Surface surface = self.platform.open_window(options)!;
+	$if $Typeof(view)::qname.len > 23 &&& $Typeof(view)::qname[:23] == "cubeui::entity::Handle{":
+		Window* w = self.add_window(surface, view.index, view.generation);
+	$else
+		entity::Handle{$Typeof(view)} handle = entity::create(self, view);
+		Window* w = self.add_window(surface, handle.index, handle.generation);
+	$endif
+	w.transparent = options.transparent;
 }
 
 <*
@@ -30,7 +38,7 @@ fn char[]? App.render_offscreen(&self, uint width, uint height, float scale, All
 		quads.tinit();
 		draw_list(root, &quads, null, &self.fonts, scale);
 		return target.render(
-			clear_color(root),
+			clear_color(root, self.theme.background),
 			quads.array_view(),
 			allocator,
 			&self.fonts.atlas,
