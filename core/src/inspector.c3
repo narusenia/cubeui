@@ -11,7 +11,10 @@ fn void App.log_messages(&self, bool on) {
 	if (!on) free_log(self);
 }
 
-<* The `i`th newest logged message; `i` below `app.logged_count()`. *>
+<*
+ The `i`th newest logged message.
+ @require i >= 0 && i < self.logged_count()
+*>
 fn LogEntry* App.logged(&self, sz i) {
 	sz n = self.log.len();
 	return &self.log[(self.log_next + n - 1 - i) % n];
