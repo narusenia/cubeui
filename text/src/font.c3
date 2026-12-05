@@ -129,6 +129,12 @@ fn uint? face_index(SystemFont found) @private {
 	return NOT_FOUND~;
 }
 
+<* Turn system fallback on or off for this chain; turning it on shapes again what lacked characters before. *>
+fn void Font.set_system_fallback(&self, bool on) {
+	if (on && !self.system_fallback) forget_shapes(self);
+	self.system_fallback = on;
+}
+
 <*
  Weight of a variable font, 100 (thin) to 900 (black), for this font and the fallbacks after it, including those
  added later. Fonts without a weight axis ignore it. Loading sets 400.
@@ -270,11 +276,14 @@ struct Bitmap {
 }
 
 <*
- Rasterize glyph `id` at `size` pixels into pixels allocated from `allocator`. Glyphs without an outline, such as
- spaces, give an empty bitmap with no pixels.
+ Rasterize glyph `id` at `size` pixels into pixels allocated from `allocator`, with the outline the face has at
+ `optical` pixels (0: `size`): on a dense display text is set at its logical size and drawn at more pixels, and faces
+ with optical sizes must keep the shapes of the logical size. Glyphs without an outline, such as spaces, give an empty
+ bitmap with no pixels.
 *>
-fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
-	GlyphBox e = self.face.glyph_box(id, size);
+fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator, float optical = 0) {
+	if (optical <= 0) optical = size;
+	GlyphBox e = self.face.glyph_box(id, optical);
 	if (e.width == 0 || e.height == 0) return { };
 
 	float k = size / self.units_per_em;
@@ -289,7 +298,7 @@ fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
 	@pool() {
 		GlyphDraw d = { .k = k, .dx = (float)-x0, .dy = (float)top };
 		d.raster.init(tmem, b.width, b.height);
-		self.face.draw(id, size, &d);
+		self.face.draw(id, optical, &d);
 		d.raster.fill(b.pixels);
 	};
 	return b;

@@ -120,3 +120,16 @@ fn void fallbacks_follow_the_weight_of_the_first_font() {
 		test::@check(ink_heavy > ink_thin, "%d %d", ink_heavy, ink_thin);
 	};
 }
+
+fn void turning_system_fallback_on_shapes_cached_text_again() {
+	Font f;
+	f.load(mem, NOTO)!!;
+	defer f.free();
+
+	@pool() {
+		f.set_system_fallback(false);
+		test::eq(f.shape("ש", 16, tmem)[0].id, (uint)0);
+		f.set_system_fallback(true);
+		test::@check(f.shape("ש", 16, tmem)[0].id != 0, "a system font has Hebrew");
+	};
+}

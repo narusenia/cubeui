@@ -65,7 +65,7 @@ fn void? App.add_system_fallback_font(&self, String name) => (void)self.fonts.fo
  and added to the fallbacks; on by default.
  @require self.fonts.loaded : "load a font first"
 *>
-fn void App.set_system_fallback(&self, bool on) => self.fonts.font.system_fallback = on;
+fn void App.set_system_fallback(&self, bool on) => self.fonts.font.set_system_fallback(on);
 
 <* Free the loaded font and empty the atlas of its glyphs and the icons; does nothing when no font is loaded. *>
 fn void App.free_font(&self) {
@@ -182,7 +182,7 @@ fn void push_line(
 	float base = math::round(baseline * scale);
 	float pen = x * scale;
 	foreach (shaped : fonts.font.shape(s, size, tmem)) {
-		text::AtlasGlyph? glyph = fonts.atlas.get(shaped.font, shaped.id, size * scale);
+		text::AtlasGlyph? glyph = fonts.atlas.get(shaped.font, shaped.id, size * scale, size);
 		if (catch glyph) break; // shortcut: an atlas at its largest drops the rest of the line, until glyphs are evicted
 		if (glyph.width) {
 			float gx = math::round(pen + shaped.x_offset * scale) + glyph.left;
