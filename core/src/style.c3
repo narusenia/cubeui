@@ -78,6 +78,7 @@ struct Style {
 	float line_height; // multiple of the font size; zero = inherited, else the font's own
 	bool nowrap; // text: one line that never wraps, its spaces counted in its width
 	bool overlay; // takes no room along the parent's flex axis: the next sibling starts where it does, under it
+	bool ellipsis; // text: one line, no wider than its parent allows, cut with "…" where it does not fit
 	Scroll* scroll; // makes the element a scroll region that clips its children
 	ScrollBar scroll_bar;
 }

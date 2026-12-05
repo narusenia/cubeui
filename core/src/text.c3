@@ -98,12 +98,14 @@ struct TextLeaf @private {
 	float size;
 	float line_spacing;
 	bool nowrap;
+	bool ellipsis;
 }
 
 fn flex::Size measure_text(void* data, float max_width) @private {
 	TextLeaf* leaf = data;
-	// unrounded: pieces of one line set side by side, as in a text field, keep their glyphs where they are
+	// unrounded: a line that never wraps can take its exact width
 	if (leaf.nowrap) return { leaf.font.width(leaf.text, leaf.size), leaf.line_spacing };
+	if (leaf.ellipsis) return { math::min(leaf.font.width(leaf.text, leaf.size), max_width), leaf.line_spacing };
 	float width = 0;
 	sz count;
 
@@ -130,14 +132,16 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 	float half_leading = (line_spacing - (metrics.ascender - metrics.descender + metrics.line_gap)) / 2;
 
 	@pool() {
-		text::Line[] lines = e.style.nowrap ? { { 0, e.text.len, 0 } } : font.wrap(e.text, size, e.rect.w, tmem);
+		String s = e.style.ellipsis ? cut_to_width(font, e.text, size, e.rect.w) : e.text;
+		text::Line[] lines = e.style.nowrap || e.style.ellipsis ? { { 0, s.len, 0 } }
+			: font.wrap(s, size, e.rect.w, tmem);
 		foreach (i, line : lines) {
 			float top = e.rect.y + i * line_spacing;
 			if (clip.rect[2] > 0
 				&& (top >= clip.rect[1] + clip.rect[3] || top + line_spacing <= clip.rect[1])) continue;
 			float baseline = math::round((top + half_leading + metrics.ascender) * scale);
 			float pen = e.rect.x * scale;
-			foreach (shaped : font.shape(e.text[line.start:line.end - line.start], size, tmem)) {
+			foreach (shaped : font.shape(s[line.start:line.end - line.start], size, tmem)) {
 				text::AtlasGlyph? glyph = fonts.atlas.get(shaped.font, shaped.id, size * scale);
 				if (catch glyph) break; // shortcut: an atlas at its largest drops the rest of the line, until glyphs are evicted
 				if (glyph.width) {
@@ -158,4 +162,23 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 			}
 		}
 	};
+}
+
+const String ELLIPSIS = "…";
+
+<*
+ `s` as it fits in `width` at `size`: whole when it fits, else its longest start that leaves room for "…", with "…"
+ after it. A cut string comes from the temp allocator.
+*>
+fn String cut_to_width(text::Font* font, String s, float size, float width) @private {
+	if (font.width(s, size) <= width + 0.01f) return s;
+	float room = width - font.width(ELLIPSIS, size);
+	float[] prefix = font.prefix_widths(s, size);
+	sz end = 0;
+	for (sz at = 0; at < s.len; at++) {
+		if ((s[at] & 0xC0) == 0x80) continue; // inside a character
+		if (prefix[at] > room) break;
+		end = at;
+	}
+	return s[:end].trim_right(" ").tconcat(ELLIPSIS);
 }

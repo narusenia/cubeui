@@ -126,3 +126,43 @@ fn void text_takes_unset_values_from_its_ancestors() {
 		test::@check(center > 24 && center < 40, "glyph center %f", center);
 	};
 }
+
+struct Cut {
+	int unused;
+}
+fn void Cut.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .w = 72, .align = START }) {
+		cx.text("日本語の文章です。", { .ellipsis = true });
+		cx.text("日本", { .ellipsis = true });
+	};
+}
+
+fn void text_that_does_not_fit_ends_with_an_ellipsis() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	entity::create{Cut}(&app, { });
+	app.frame();
+
+	Element* root = app.root_tree();
+	@pool() {
+		cubeui::layout(root, 200, 200, tmem, &app.fonts);
+		Element* cut = root.first_child;
+		Element* whole = cut.next;
+		test::eq(cut.rect.w, 72);
+		test::eq(cut.rect.h, whole.rect.h); // one line
+		test::eq(whole.rect.w, 32);
+
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+		// 72 px holds three 16 px characters and the ellipsis, then the two of the short text
+		test::eq(quads.len(), 4 + 2);
+		foreach (q : quads) test::@check(
+			q.bounds[0] + q.bounds[2] <= 72,
+			"a glyph reaches %f",
+			q.bounds[0] + q.bounds[2]
+		);
+	};
+}
