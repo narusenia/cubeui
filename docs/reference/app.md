@@ -115,6 +115,7 @@ fn void the_button_adds_one() @test {
 | `app.set_time(t)` | Fixes the time that timers and animations see, so a test can look at any moment of an animation |
 | `app.needs_frame()` | Whether something is still due: messages, timers, tasks, animations |
 | `cubeui::dump(root, allocator)` | The tree as text (see below), for snapshot tests |
+| `app.render_offscreen(w, h, scale, allocator)` | Renders what changed, then draws the root view offscreen with the default backend and returns its RGBA pixels, for comparing with reference images (`examples/chart/test` does) |
 
 ## Debugging
 

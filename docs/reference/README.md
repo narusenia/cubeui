@@ -9,6 +9,7 @@ This reference is for people who build applications with cubeui. It explains eve
 | [Elements](elements.md) | `div`, `box`, `text`, `textf`, `image`, `view`, text fields, and event handlers on elements |
 | [Styles and layout](style.md) | Every `Style` field, colors, flex layout, scrolling, shared styles |
 | [Animation](animation.md) | `cx.tween`, `cx.spring`, tweens and springs in fields, timelines, easing, style transitions |
+| [Icons and canvases](drawing.md) | `cx.icon` with SVG icons and icon enums, `cx.canvas` with paths, fills and strokes |
 | [Themes](themes.md) | Theme tokens, light and dark themes, following the system appearance |
 | [Input](input.md) | Pointer, keyboard, focus, key bindings, scrolling, cursors, the clipboard |
 | [Apps, windows and tools](app.md) | `App`, windows, fonts, images, testing without a window, debugging tools |

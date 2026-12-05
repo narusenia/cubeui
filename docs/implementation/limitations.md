@@ -220,6 +220,15 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - An image pixel is one logical pixel unless `w` / `h` say otherwise, so images look soft on 2x displays; no @2x variants
 - Pixels are straight alpha and sampled linearly, so scaled images can show dark fringes where they meet transparent pixels
 
+## Paths, icons and canvases (REQ-GFX-006, REQ-GFX-011, REQ-GFX-012)
+
+- Icons read `<svg viewBox>` and `<path>` with `d`, `fill`, `fill-rule`, `stroke` and `stroke-width` on the path or the `<svg>`; not `<g>`, `transform`, `<circle>`, `<rect>`, `<line>`, `<polyline>`, CSS or colors (an icon has the one color of its style). Unknown path data ends the path where it stops
+- Strokes always have round joins and ends; `stroke-linecap`, `stroke-linejoin` and dashes are not read, and a canvas has no other join
+- Icons are kept in the glyph atlas per pixel size and never evicted, like glyphs; loading another font empties it
+- A translucent canvas stroke is darker where its lines meet, since each line is drawn on its own
+- Fills are cut into bands at every point and crossing, testing every pair of edges: fine for hundreds of edges, slow for thousands
+- A fill's soft edge is drawn outside it, so at inner corners it can cover a pixel of the fill twice; fill triangles have hard edges where they do not meet the outline
+
 ## Use from other projects (REQ-OPS-005)
 
 - The `cubeui` library picks SDL3 as the backend on every OS; it chooses per target when native backends exist

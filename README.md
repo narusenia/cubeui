@@ -67,6 +67,7 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `examples/tasks/` | Heavy work on worker threads or a pool, with a timer, while the window keeps answering: `c3ro run -p tasks` |
 | `examples/anim/` | Tweens, a spring, a timeline, rows that grow in, shrink out and slide when shuffled, hover transitions and theme colors that move: `c3ro run -p anim` |
 | `examples/dnd/` | Cards dragged between columns that light up when they can take them, and files dropped from Finder: `c3ro run -p dnd` |
+| `examples/chart/` | A line chart drawn by a canvas element, with a reference image test: `c3ro run -p chart` |
 
 The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler and network access.
 

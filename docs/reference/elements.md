@@ -20,6 +20,8 @@ fn void Card.render(&self, Cx* cx) {
 | `cx.text(s, style)` | Text that wraps to the width it gets |
 | `cx.textf(style, format, args...)` | Formatted text, as `string::format` formats it |
 | `cx.image(image, style)` | An image loaded with `app.load_image` |
+| `cx.icon(icon, style)` | An SVG icon in the style's color (see [Icons and canvases](drawing.md)) |
+| `cx.canvas(style, &T.draw[, arg])` | An element a method draws paths, rectangles and text into after layout (see [Icons and canvases](drawing.md#canvases)) |
 | `cx.view(handle)` | The tree of another view (see [Nested views](entities.md#nested-views)) |
 
 The style argument is optional for `@div`, `box`, `text` and `image`: `cx.@div() { ... };`, `cx.text("Hi");`.

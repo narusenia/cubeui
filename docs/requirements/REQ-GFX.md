@@ -123,7 +123,7 @@
 
 ### Acceptance criteria
 
-- [ ] Headless renders of filled and stroked paths, through the atlas and through triangles, match reference images
+- [x] Headless renders of filled and stroked paths, through the atlas and through triangles, match reference images
 
 ### Dependencies
 
@@ -231,8 +231,8 @@
 
 ### Acceptance criteria
 
-- [ ] Headless renders of one SVG with different colors and sizes match reference images
-- [ ] `cx.icon(IconName.CHECK)` and an icon of an application's own enum draw (headless render)
+- [x] Headless renders of one SVG with different colors and sizes match reference images
+- [x] `cx.icon(IconName.CHECK)` and an icon of an application's own enum draw (headless render)
 
 ### Dependencies
 
@@ -253,7 +253,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/chart` draws a line chart, and its headless render matches a reference image
+- [x] `examples/chart` draws a line chart, and its headless render matches a reference image
 
 ### Dependencies
 
