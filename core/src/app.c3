@@ -150,9 +150,11 @@ fn void App.deliver_messages(&self) {
 		entity::Slot*? slot = self.entities.slot(e.index, e.generation, e.type);
 		if (catch slot) continue; // the entity was released after the send
 		Cx cx = { .app = self, .entity = e.index };
+		// input events go to key, text and pointer methods, which say themselves when the entity changed
+		bool input = e.deliver == slot.key || e.deliver == slot.text || e.deliver == slot.pointer;
 		e.deliver(slot.value.ptr, &cx, e.msg);
 		// a message changes the entity, unless it says otherwise; the slot list may have grown, so look again
-		if (!cx.skip) self.entities.slots[e.index].dirty = true;
+		if (!input && !cx.skip) self.entities.slots[e.index].dirty = true;
 	}
 
 	self.messages.clear();
