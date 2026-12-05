@@ -12,6 +12,12 @@ fn String dump(Element* root, Allocator allocator) {
 
 fn void dump_element(DString* out, Element* e, int depth) @private {
 	for (int i = 0; i < depth; i++) out.append("  ");
+	describe_element(out, e);
+	for (Element* c = e.first_child; c; c = c.next) dump_element(out, c, depth + 1);
+}
+
+<* One line for `e`: its kind, rect, the style fields that are set, and its source line. *>
+fn void describe_element(DString* out, Element* e) {
 	if (e.text.len) {
 		out.appendf("text %g,%g %gx%g \"%s\"", e.rect.x, e.rect.y, e.rect.w, e.rect.h, e.text);
 	} else {
@@ -67,8 +73,6 @@ fn void dump_element(DString* out, Element* e, int depth) @private {
 	if (s.font_size) out.appendf(" font_size=%g", s.font_size);
 	if (s.line_height) out.appendf(" line_height=%g", s.line_height);
 	out.appendf("  @%s:%d\n", e.file, e.line);
-
-	for (Element* c = e.first_child; c; c = c.next) dump_element(out, c, depth + 1);
 }
 
 fn String hex(Color c) @private => string::tformat("#%02x%02x%02x%02x", c.r, c.g, c.b, c.a);

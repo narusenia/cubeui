@@ -95,3 +95,27 @@ fn void the_log_drops_the_oldest_beyond_its_size() {
 	test::eq(app.logged_count(), cubeui::MESSAGE_LOG_SIZE);
 	test::eq(app.logged(cubeui::MESSAGE_LOG_SIZE - 1).value, "ONCE"); // TWICE was the oldest
 }
+
+fn void picking_notes_the_element_and_its_ancestors_instead_of_clicking() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	app.start_picking();
+
+	click_at(&app, 5);
+	app.frame();
+
+	test::eq(h.get(&app)!!.clicks, 0);
+	test::@check(!app.picking);
+	@pool() {
+		String[] lines = app.picked.str_view().tsplit("\n");
+		test::@check(lines[0].starts_with("div 0,0 10x10 w=10 h=10  @"));
+		test::@check(lines[0].ends_with("inspector_test.c3:49"));
+		test::@check(lines[1].starts_with("div 0,0 100x100"));
+	};
+
+	click_at(&app, 5); // picked once: the next press clicks
+	app.frame();
+	test::eq(h.get(&app)!!.clicks, 1);
+}

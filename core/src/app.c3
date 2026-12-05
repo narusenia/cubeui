@@ -80,6 +80,10 @@ struct App {
 	List{LogEntry} log; // messages delivered while logging, a ring of at most MESSAGE_LOG_SIZE
 	sz log_next; // where the next entry goes once the ring is full
 	bool logging; // log delivered messages; set by log_messages
+	bool picking; // the next press in a window picks the element under it for the inspector
+	DString picked; // the picked element and its ancestors, one line each; in `allocator`
+	uint inspector_index; // the inspector's entity; inspector_generation 0 = not open
+	uint inspector_generation;
 	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
 	uint link_pass; // counts link_views calls; slots are stamped with it
 	bool warned_view_twice; // a view was mounted twice once; warned only the first time
@@ -148,6 +152,7 @@ fn void App.free(&self) {
 	self.end_drag();
 	$if DEBUG_TOOLS:
 		free_log(self);
+		self.picked.free();
 	$endif
 	foreach (p : self.dropped) p.free(self.allocator);
 	self.dropped.free();

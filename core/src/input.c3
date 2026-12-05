@@ -94,6 +94,9 @@ const uint RIGHT_BUTTON = 3;
 fn bool App.pointer(&self, Event event) {
 	self.window.pointer_x = event.x;
 	self.window.pointer_y = event.y;
+	$if DEBUG_TOOLS:
+		if (self.picking && event.kind == POINTER_DOWN && pick(self, event.x, event.y)) return true;
+	$endif
 	if (self.drag_thumb(event)) return true;
 
 	Element* root = self.root_tree();

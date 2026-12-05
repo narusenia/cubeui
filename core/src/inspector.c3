@@ -47,3 +47,21 @@ fn void free_log(App* self) @private {
 	self.log.free();
 	self.log_next = 0;
 }
+
+<* Pick the element under the next press in a window other than the inspector's, instead of pressing it. *>
+fn void App.start_picking(&self) => self.picking = true;
+
+// Note the element at (x, y) of the current window and its ancestors in `picked`; false in the inspector's window.
+fn bool pick(App* self, float x, float y) @private {
+	if (self.inspector_generation && self.window.root_index == self.inspector_index) return false;
+	Element* root = self.root_tree();
+	Element* hit = root ? hit_test(root, x, y) : null;
+	if (!hit) return false;
+
+	if (!self.picked) self.picked.init(self.allocator);
+	self.picked.clear();
+	for (Element* e = hit; e; e = e.parent) describe_element(&self.picked, e);
+	self.picking = false;
+	if (self.inspector_generation) self.entities.slots[self.inspector_index].dirty = true;
+	return true;
+}
