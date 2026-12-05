@@ -13,7 +13,7 @@ The C3 language rules are in `c3.md`. This file covers what the formatter does n
 - `mise run fmt` formats every member; `mise run test` fails when a file is not formatted. The settings are in `c3ro.json` (`"fmt"`): K&R braces (`if (x) {`, `} else {`, `fn void f() {`), 120 columns, tabs, no alignment of `=`.
 - Format before committing. Do not hand-align code or trailing comments; the formatter undoes it.
 - Commit a formatting-only change separately from a change in behavior.
-- Generated files (`backend/sdl3/src/shaders/*.c3`) are written by `mise run shaders`, not edited.
+- Generated files (`backend/*/src/shaders/*.c3`, `examples/*/src/shaders/*.c3`) are written by `mise run shaders` from `shaders/` and `examples/*/shaders/`, not edited.
 - c3fmt 0.3.4 does not know `excuse` and indents it; wrap the declaration and its doc comment in `// c3fmt off` / `// c3fmt on`.
 
 ## Blank lines
