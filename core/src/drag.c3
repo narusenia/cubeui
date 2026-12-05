@@ -33,7 +33,11 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 			for (Element* e = hit; e; e = e.parent) {
 				if (!e.on || !e.on.drag) continue;
 				*d = { .source = e.key(), .start_x = event.x, .start_y = event.y, .type = e.on.drag.type };
-				d.value = alloc::new_array(self.allocator, char, e.on.drag.bytes.len);
+				sz len = e.on.drag.bytes.len;
+				d.value = ((char*)alloc::malloc(
+					self.allocator,
+					len
+				))[:len]; // aligned for any value, unlike a char array
 				d.value[..] = e.on.drag.bytes[..];
 				break;
 			}
