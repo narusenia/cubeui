@@ -81,12 +81,12 @@
 
 ### Description
 
-- The `hover` style applies while the pointer is over the element, and the `pressed` style while the left button holds it down to click it
+- The `hover` style applies while the pointer is over the element, and the `pressed` style while the left button holds it down
 
 ### Acceptance criteria
 
 - [x] In `examples/style`, hovering an element changes its color
-- [x] Holding the left button on an element with a click handler shows its pressed colors until the release or the pointer leaves (unit test)
+- [x] Holding the left button on an element shows its pressed colors until the release or the pointer leaves, with or without a click handler (unit test)
 
 ### Dependencies
 

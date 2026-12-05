@@ -108,5 +108,5 @@ cx.@div(ROW) {
 
 - A click goes to the innermost element under the pointer that has a handler for that button.
 - A render between the press and the release keeps the click, as long as the element is made on the same line and in the same place.
-- An element with a click handler shows its `pressed` colors while it is held down (see [Styles](style.md#hover-and-pressed)).
+- Give a clickable element `pressed` colors to show while it is held down (see [Styles](style.md#hover-and-pressed)).
 - For drags and raw pointer positions, give the entity a `pointer` method (see [Input](input.md#raw-pointer-events)).

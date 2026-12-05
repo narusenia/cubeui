@@ -99,7 +99,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - No middle-button handler; drags reach only entities with a `pointer` method, not element handlers; the double-click interval is the OS's, as SDL reports it
 - The `cursor` style takes the OS's system cursors only; no cursor from an image
 - Method handlers run on the entity rendering the element, with at most one argument; for another entity use a handle and a message
-- Pressed colors show only for the left button, on an element with a click handler and its ancestors
+- Pressed colors show only for the left button
 
 ## Scrolling (REQ-INPUT-002)
 

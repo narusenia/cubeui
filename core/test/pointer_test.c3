@@ -236,3 +236,31 @@ fn void a_child_outside_its_parent_is_hit_unless_the_parent_clips() {
 		test::eq(hit == spill, !clip);
 	}
 }
+
+// A plain box with pressed colors and no handler.
+struct Plain {
+	int unused;
+}
+
+fn void Plain.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.box({ .w = 50, .h = 50, .pressed = { .bg = cubeui::rgb(0xff0000) } });
+	};
+}
+
+fn void pressed_colors_need_no_handler_and_survive_other_buttons() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Plain}(&app, { });
+	@step(&app);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
+	Element* pressed = app.pressed_element();
+	test::@check(pressed == app.root_tree().first_child);
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = cubeui::RIGHT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = cubeui::RIGHT_BUTTON });
+	test::@check(app.pressed_element() == pressed, "the right button leaves the left press alone");
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
+	test::eq(app.pressed_element(), null);
+}

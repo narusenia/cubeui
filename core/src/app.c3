@@ -37,6 +37,7 @@ struct App {
 	Cursor cursor; // the cursor the backend shows
 	ulong pressed; // key of the element a button went down on, so a render before the release keeps the click
 	uint pressed_button; // 0 = none
+	ulong press_hit; // key of the innermost element the left button is held down on, for pressed colors; 0 = none
 	uint pointer_index; // the entity a press went to, which gets the moves and the release; pointer_generation 0 = none
 	uint pointer_generation;
 	uint pointer_button; // the button whose release ends the capture

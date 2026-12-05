@@ -19,12 +19,12 @@ fn bool flex::Rect.contains(&self, float x, float y) {
 }
 
 <*
- The element a left button press went down on to click it, while the pointer is still over it (`hovered` or one of
- its ancestors); null otherwise. It and its ancestors show their pressed colors.
+ The innermost element the left button is held down on, while the pointer is still over it (`hovered` or one of its
+ ancestors); null otherwise. It and its ancestors show their pressed colors.
 *>
 fn Element* App.pressed_element(&self) {
-	if (self.pressed_button != LEFT_BUTTON) return null;
-	for (Element* e = self.hovered; e; e = e.parent) if (e.key() == self.pressed) return e;
+	if (!self.press_hit) return null;
+	for (Element* e = self.hovered; e; e = e.parent) if (e.key() == self.press_hit) return e;
 	return null;
 }
 
@@ -98,7 +98,11 @@ fn bool App.pointer(&self, Event event) {
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
-			if (event.button == LEFT_BUTTON) self.focus_at(hit);
+			if (event.button == LEFT_BUTTON) {
+				self.focus_at(hit);
+				self.press_hit = hit ? hit.key() : 0;
+			}
+			if (self.pressed_button) break; // another button is held for a click; that one decides
 			Element* target = clickable(hit, event.button);
 			self.pressed = target ? target.key() : 0;
 			self.pressed_button = target ? event.button : 0;
@@ -113,7 +117,8 @@ fn bool App.pointer(&self, Event event) {
 					if (on.double_click && event.clicks == 2) self.messages.push(*on.double_click);
 				}
 			}
-			self.pressed_button = 0;
+			if (event.button == self.pressed_button) self.pressed_button = 0;
+			if (event.button == LEFT_BUTTON) self.press_hit = 0;
 		default:
 			break;
 	}

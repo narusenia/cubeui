@@ -123,7 +123,7 @@ const Style BUTTON = {
 ```
 
 - `hover` applies while the pointer is over the element or any of its children.
-- `pressed` applies while the left button, pressed on an element with a click handler, is held down and the pointer is still over it. The element's ancestors show their pressed colors too.
+- `pressed` applies while the left button is held down on the element or one of its children, and the pointer is still over it. It needs no click handler.
 - With a `transition`, both move in and out smoothly instead of jumping.
 
 ## Scrolling
