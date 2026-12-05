@@ -140,6 +140,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - The layout overlay (Cmd+Option+I, REQ-DBG-001) shows the statistics of the frame before; it needs a loaded font for them, and the key is fixed
 - `frame_time` includes the backend's draw call, which can wait for the display, so it is not the CPU time of the frame
 
+## Inspector (REQ-DBG-004 to 007)
+
+- Entity fields are written with `%s`: a struct field shows its own fields one level down, but structs inside arrays and deeper show as `<struct ...>` unless their type has `to_format`
+- Messages are logged only while the inspector is open, and handlers that get an event (`on_key_down`, `on_pointer_move`, ...) are logged without the event
+- The inspector draws with the App's font; an app without a loaded font shows empty rows
+- Picking does not highlight the element under the pointer before the click
+
 ## Debugging tools in release builds (REQ-DBG-008)
 
 - The layout overlay and `dump` exist only in safe builds (`-O0`, `-O1`); a release build (`-O2` and up) has neither, and there is no switch to keep them
