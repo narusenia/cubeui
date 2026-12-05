@@ -58,6 +58,7 @@ fn void dump_element(DString* out, Element* e, int depth) @private {
 	if (s.nowrap) out.append(" nowrap");
 	if (s.ellipsis) out.append(" ellipsis");
 	if (s.cursor != DEFAULT) out.appendf(" cursor=%s", s.cursor);
+	if (s.x || s.y) out.appendf(" x=%g y=%g", s.x, s.y);
 	if (s.clip) out.append(" clip");
 	if (s.scroll) out.appendf(" scroll=%g,%g", s.scroll.x, s.scroll.y);
 	if (s.color.a) out.appendf(" color=%s", hex(s.color));

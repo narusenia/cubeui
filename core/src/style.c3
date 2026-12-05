@@ -62,6 +62,7 @@ struct Style {
 	float w, h; // a set width never shrinks
 	float min_w, max_w, min_h, max_h; // 0 = no limit
 	float grow;
+	float x, y; // moves the element and its children after layout, without moving anything else
 	Color bg;
 	float fade; // 0 = opaque, 1 = invisible: how far the element and its children fade, on top of the parent's fade
 	float rounded; // corner radius

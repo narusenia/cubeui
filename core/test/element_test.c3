@@ -80,3 +80,33 @@ fn void box_and_textf_make_leaves_where_they_are_called() {
 	test::eq(box.line, 64);
 	test::eq(box.next.text, "3 left");
 }
+
+struct Nudged {
+	int unused;
+}
+fn void Nudged.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.@div({ .w = 20, .h = 20, .p = 5, .x = 3, .y = -2 }) {
+			cx.box({ .w = 10, .h = 10 });
+		};
+		cx.box({ .w = 10, .h = 10 });
+	};
+}
+
+fn void an_offset_moves_the_element_and_its_children_only() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Nudged}(&app, { });
+	app.frame();
+
+	Element* root = app.root_tree();
+	@pool() {
+		cubeui::layout(root, 100, 100, tmem);
+	};
+	Element* nudged = root.first_child;
+	test::eq(nudged.rect.x, 3);
+	test::eq(nudged.rect.y, -2);
+	test::eq(nudged.first_child.rect.x, 8);
+	test::eq(nudged.next.rect.x, 20); // laid out as if the offset were not there
+}

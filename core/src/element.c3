@@ -181,11 +181,13 @@ fn void layout(Element* root, float width, float height, Allocator scratch, Font
 	to_nodes(root, nodes, order, &next, scratch, fonts);
 	flex::compute(nodes, 0, width, height, rects);
 	foreach (i, e : order) e.rect = rects[i];
-	apply_scroll(root);
+	apply_moves(root);
 }
 
-// Top-down: clamp each scroll region's position to its content and move its descendants by it.
-fn void apply_scroll(Element* e) @private {
+// Top-down: move each element with an x or y offset, with its children; then clamp each scroll region's position
+// to its content and move its descendants by it. Offsets are left out of the content a region scrolls over.
+fn void apply_moves(Element* e) @private {
+	if (e.style.x || e.style.y) move(e, e.style.x, e.style.y);
 	Scroll* scroll = e.style.scroll;
 	if (scroll) {
 		flex::Edges padding = e.style.layout().padding;
@@ -203,7 +205,7 @@ fn void apply_scroll(Element* e) @private {
 		for (Element* c = e.first_child; c; c = c.next) move(c, -scroll.x, -scroll.y);
 	}
 
-	for (Element* c = e.first_child; c; c = c.next) apply_scroll(c);
+	for (Element* c = e.first_child; c; c = c.next) apply_moves(c);
 }
 
 fn void move(Element* e, float dx, float dy) @private {
