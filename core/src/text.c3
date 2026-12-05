@@ -15,7 +15,10 @@ struct Fonts {
 	bool loaded;
 }
 
-<* Set text in the font file at `path`. *>
+<*
+ Set text in the font file at `path`. Characters it lacks come from the fallback fonts, then from an installed font
+ that has them (see `set_system_fallback`).
+*>
 fn void? App.load_font(&self, String path) {
 	if (self.fonts.loaded) self.free_font();
 	self.fonts.font.load(self.allocator, path)!;
@@ -23,10 +26,41 @@ fn void? App.load_font(&self, String path) {
 	self.fonts.loaded = true;
 }
 
+<*
+ Set text in the installed font named `name`: a family ("Hiragino Sans"), a full name or a PostScript name, case
+ ignored. NOT_FOUND when no installed font has that name; only macOS looks installed fonts up for now.
+*>
+fn void? App.load_system_font(&self, String name) {
+	if (self.fonts.loaded) self.free_font();
+	self.fonts.font.load_system(self.allocator, name)!;
+	self.fonts.atlas.init(self.allocator);
+	self.fonts.loaded = true;
+}
+
+<*
+ Draw characters the font lacks with the font file at `path`, tried after the fallbacks added before it.
+ @require self.fonts.loaded : "load a font first"
+*>
+fn void? App.add_fallback_font(&self, String path) => (void)self.fonts.font.add_fallback(path)!;
+
+<*
+ Draw characters the font lacks with the installed font named `name` (as in `load_system_font`), tried after the
+ fallbacks added before it.
+ @require self.fonts.loaded : "load a font first"
+*>
+fn void? App.add_system_fallback_font(&self, String name) => (void)self.fonts.font.add_system_fallback(name)!;
+
+<*
+ Whether a character that no loaded font has is drawn with an installed font that has it, found through the OS
+ and added to the fallbacks; on by default.
+ @require self.fonts.loaded : "load a font first"
+*>
+fn void App.set_system_fallback(&self, bool on) => self.fonts.font.system_fallback = on;
+
 <* Free the loaded font and its atlas; does nothing when no font is loaded. *>
 fn void App.free_font(&self) {
 	if (!self.fonts.loaded) return;
-	self.fonts.font.free(self.allocator);
+	self.fonts.font.free();
 	self.fonts.atlas.free();
 	self.fonts.loaded = false;
 }
@@ -103,7 +137,7 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 			float baseline = math::round((top + half_leading + metrics.ascender) * scale);
 			float pen = e.rect.x * scale;
 			foreach (shaped : font.shape(e.text[line.start:line.end - line.start], size, tmem)) {
-				text::AtlasGlyph? glyph = fonts.atlas.get(font, shaped.id, size * scale);
+				text::AtlasGlyph? glyph = fonts.atlas.get(shaped.font, shaped.id, size * scale);
 				if (catch glyph) break; // shortcut: an atlas at its largest drops the rest of the line, until glyphs are evicted
 				if (glyph.width) {
 					float x = math::round(pen + shaped.x_offset * scale) + glyph.left;
