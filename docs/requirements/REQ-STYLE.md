@@ -132,7 +132,7 @@
 
 ### Acceptance criteria
 
-- [ ] Switching the theme changes the colors of the same element tree, and changing the macOS appearance switches it
+- [x] Switching the theme changes the colors of the same element tree, and changing the macOS appearance switches it
 
 ### Dependencies
 
