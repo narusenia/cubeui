@@ -5,13 +5,11 @@ const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, 
 const int LIMIT = 3_000_000;
 
 enum Kind {
-	COUNT, // the button that starts a task
-	BUMP, // the other button, which answers while tasks run
 	TICK, // moves the bar while tasks run
 	COUNTED, // a task's result
 }
 
-// The one message type of Primes: clicks, ticks and the results of its tasks.
+// The message type of Primes: ticks of its timer and the results of its tasks. Its buttons run methods.
 struct PrimesMsg {
 	Kind kind;
 	int primes;
@@ -44,13 +42,17 @@ struct Primes {
 	bool pooled; // tasks run on a pool of two workers
 }
 
-fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
+// Start a task, and the timer that moves the bar while tasks run.
+fn void Primes.count(&self, Cx* cx) {
 	entity::Handle{Primes} me = entity::current(cx);
+	if (catch me.spawn(cx, &count_primes, LIMIT)) return;
+	if (!self.running++) self.ticker = me.send_every(cx, cubeui::ms(30), (PrimesMsg) { .kind = TICK });
+}
+
+fn void Primes.bump(&self, Cx* cx) => self.bumps++;
+
+fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
 	switch (msg.kind) {
-		case COUNT:
-			if (catch me.spawn(cx, &count_primes, LIMIT)) break;
-			if (!self.running++) self.ticker = me.send_every(cx, cubeui::ms(30), (PrimesMsg) { .kind = TICK });
-		case BUMP: self.bumps++;
 		case TICK: self.phase = (self.phase + 1) % 40;
 		case COUNTED:
 			self.last = msg;
@@ -75,11 +77,11 @@ fn void Primes.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .gap = 20, .p = 32, .bg = cubeui::rgb(0x1e1e2e) }) {
 		cx.@div({ .gap = 12 }) {
 			cx.@div(BUTTON) {
-				cx.on_click((PrimesMsg) { .kind = COUNT });
+				cx.on_click(&Primes.count);
 				cx.textf({ .color = LABEL }, "Count primes below %d", LIMIT);
 			};
 			cx.@div(BUTTON) {
-				cx.on_click((PrimesMsg) { .kind = BUMP });
+				cx.on_click(&Primes.bump);
 				cx.textf({ .color = LABEL }, "Clicked %d times", self.bumps);
 			};
 		};

@@ -15,35 +15,32 @@ Status: v0.2.0 ([release notes](https://github.com/NaruseNia/cubeui/releases/tag
 A shortened `examples/counter`:
 
 ```c3
-enum CounterMsg { INC, DEC }
 struct Counter { int count; }
 
-fn void Counter.update(&self, Cx* cx, CounterMsg msg) {
-	switch (msg) {
-		case INC: self.count++;
-		case DEC: if (self.count > 0) self.count--;
-	}
-	// the counter renders again; an update that changes nothing shown calls cx.skip_render()
-}
+// handlers are methods; the counter renders again after each
+fn void Counter.inc(&self, Cx* cx) => self.count++;
+fn void Counter.dec(&self, Cx* cx) => self.count--;
 
 const Style BUTTON = { .w = 48, .h = 48, .rounded = 12, .align = CENTER, .justify = CENTER, .bg = ..., .hover = { .bg = ... } };
 
 fn void Counter.render(&self, Cx* cx) {
 	cx.@div({ .gap = 12, .p = 40 }) {
 		cx.@div(BUTTON) {
-			cx.on_click(CounterMsg.DEC); // to this counter
+			cx.on_click(&Counter.dec);
 			cx.text("−");
 		};
 		cx.textf({ .font_size = 32 }, "%d", self.count);
 		cx.@div({ ...BUTTON, .w = 64 }) { // a constant style, splatted and changed
-			cx.on_click(CounterMsg.INC);
+			cx.on_click(&Counter.inc);
 			cx.text("+");
 		};
+		// moves to its new width over 200 ms whenever the count changes
+		cx.box({ .w = cx.tween(8 + self.count * 24f, cubeui::ms(200)), .h = 24, .bg = ... });
 	};
 }
 ```
 
-- State lives in entities; events arrive as messages, not closures
+- State lives in entities; events run methods or arrive as messages (`update`), not closures
 - One context type, `Cx`
 - The element tree is rebuilt on each render in a per-frame arena, so there is nothing to free
 

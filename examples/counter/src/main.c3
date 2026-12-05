@@ -1,20 +1,15 @@
 module counter;
 import cubeui, std::io;
 
-enum CounterMsg {
-	INC,
-	DEC
-}
-
 struct Counter {
 	int count;
 }
 
-fn void Counter.update(&self, Cx* cx, CounterMsg msg) {
-	switch (msg) {
-		case INC: self.count++;
-		case DEC: if (self.count > 0) self.count--;
-	}
+// The buttons run these methods; the counter renders again after each.
+fn void Counter.inc(&self, Cx* cx) => self.count++;
+
+fn void Counter.dec(&self, Cx* cx) {
+	if (self.count > 0) self.count--;
 }
 
 const Style BUTTON = {
@@ -37,14 +32,14 @@ fn void Counter.render(&self, Cx* cx) {
 		cx.box({ .h = 40, .drag = true }); // the transparent title bar; the traffic lights are centered in it
 		cx.@div({ .gap = 12 }) {
 			cx.@div(BUTTON) {
-				cx.on_click(CounterMsg.DEC);
+				cx.on_click(&Counter.dec);
 				cx.text("−", { .color = LABEL, .font_size = 24 });
 			};
 			cx.@div({ .w = 96, .align = CENTER, .justify = CENTER }) {
 				cx.textf({ .color = LABEL, .font_size = 32 }, "%d", self.count);
 			};
 			cx.@div(BUTTON) {
-				cx.on_click(CounterMsg.INC);
+				cx.on_click(&Counter.inc);
 				cx.text("+", { .color = LABEL, .font_size = 24 });
 			};
 		};

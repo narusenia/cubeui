@@ -7,21 +7,14 @@ const Color GREEN = { 0xa6, 0xe3, 0xa1, 255 };
 const Color PINK = { 0xf3, 0x8b, 0xa8, 255 };
 // the size of most tiles; a style splats it and adds its own fields: { ...TILE, .bg = GREEN }
 const Style TILE = { .w = 64, .h = 64, .rounded = 8 };
-enum GalleryMsg {
-	TOGGLE_THEME
-}
-
 struct Gallery {
 	Scroll page;
 	bool dark;
 }
 
-fn void Gallery.update(&self, Cx* cx, GalleryMsg msg) {
-	switch (msg) {
-		case TOGGLE_THEME:
-			self.dark = !self.dark;
-			cx.app.set_theme(self.dark ? cubeui::DARK : cubeui::LIGHT);
-	}
+fn void Gallery.toggle_theme(&self, Cx* cx) {
+	self.dark = !self.dark;
+	cx.app.set_theme(self.dark ? cubeui::DARK : cubeui::LIGHT);
 }
 
 fn Style box(Cx* cx) => { .w = 32, .h = 32, .rounded = cx.theme().radius, .bg = cx.theme().primary };
@@ -38,7 +31,7 @@ fn void Gallery.render(&self, Cx* cx) {
 				);
 			};
 			cx.@div({ .px = t.space * 2, .py = t.space, .rounded = t.radius, .bg = t.primary, .cursor = POINTER }) {
-				cx.on_click(GalleryMsg.TOGGLE_THEME);
+				cx.on_click(&Gallery.toggle_theme);
 				cx.text(self.dark ? "light theme" : "dark theme", { .color = t.on_primary });
 			};
 		};

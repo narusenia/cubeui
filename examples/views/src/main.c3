@@ -22,8 +22,8 @@ struct Step {
 	int by;
 }
 
+// What the board tells every counter: a message, since it goes to other entities.
 enum CounterMsg {
-	INC,
 	RESET
 }
 
@@ -36,10 +36,12 @@ struct Counter {
 
 fn void Counter.update(&self, Cx* cx, CounterMsg msg) {
 	switch (msg) {
-		case INC: self.count += cx.global(Step)!!.by;
 		case RESET: self.count = 0;
 	}
 }
+
+// Its own button runs a method.
+fn void Counter.inc(&self, Cx* cx) => self.count += cx.global(Step)!!.by;
 
 fn void Counter.render(&self, Cx* cx) {
 	self.renders++;
@@ -47,16 +49,11 @@ fn void Counter.render(&self, Cx* cx) {
 		cx.text(self.name, { .color = MUTED, .ellipsis = true }); // long names end with "…"
 		cx.textf({ .color = LABEL, .font_size = 32 }, "%d", self.count);
 		cx.@div(BUTTON) {
-			cx.on_click(CounterMsg.INC);
+			cx.on_click(&Counter.inc);
 			cx.textf({ .color = LABEL }, "+%d", cx.global(Step)!!.by);
 		};
 		cx.textf({ .color = MUTED, .font_size = 12 }, "rendered %d times", self.renders);
 	};
-}
-
-enum BoardMsg {
-	RESET_ALL,
-	TOGGLE_STEP,
 }
 
 struct Board {
@@ -64,14 +61,12 @@ struct Board {
 	int renders;
 }
 
-fn void Board.update(&self, Cx* cx, BoardMsg msg) {
-	switch (msg) {
-		case RESET_ALL:
-			foreach (counter : self.counters) counter.send(cx, CounterMsg.RESET);
-			cx.skip_render(); // the counters change, not the board
-		case TOGGLE_STEP: cubeui::set_global(cx, (Step) { cx.global(Step)!!.by == 1 ? 10 : 1 });
-	}
+fn void Board.reset_all(&self, Cx* cx) {
+	foreach (counter : self.counters) counter.send(cx, CounterMsg.RESET);
+	cx.skip_render(); // the counters change, not the board
 }
+
+fn void Board.toggle_step(&self, Cx* cx) => cubeui::set_global(cx, (Step) { cx.global(Step)!!.by == 1 ? 10 : 1 });
 
 fn void Board.render(&self, Cx* cx) {
 	self.renders++;
@@ -79,11 +74,11 @@ fn void Board.render(&self, Cx* cx) {
 		cx.@div({ .gap = 16, .align = CENTER }) {
 			cx.textf({ .color = MUTED, .grow = 1 }, "board rendered %d times", self.renders);
 			cx.@div(BUTTON) {
-				cx.on_click(BoardMsg.TOGGLE_STEP);
+				cx.on_click(&Board.toggle_step);
 				cx.text("step 1 / 10", { .color = LABEL });
 			};
 			cx.@div(BUTTON) {
-				cx.on_click(BoardMsg.RESET_ALL);
+				cx.on_click(&Board.reset_all);
 				cx.text("reset all", { .color = LABEL });
 			};
 		};
