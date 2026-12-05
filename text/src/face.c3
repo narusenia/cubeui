@@ -1,0 +1,61 @@
+// The text interface: what a font library does for one face. Font, the fallback chain, wrapping and the atlas are
+// built on it.
+module text;
+import std::collections::list;
+
+<* Which library opens, shapes and outlines fonts. *>
+enum Engine {
+	HARFBUZZ, // everywhere; the reference for tests
+	CORETEXT, // macOS
+}
+
+<* The engine fonts load with unless told: the platform's own where cubeui has one. *>
+const Engine DEFAULT_ENGINE = env::DARWIN ??? CORETEXT : HARFBUZZ;
+
+<* One shaped glyph in font units. *>
+struct Shaped {
+	uint id; // glyph index; 0 when the face lacks the character
+	uint cluster; // byte offset in the shaped text
+	float advance, x_offset, y_offset;
+}
+
+<* The ink box of a glyph in font units, y up: the top-left corner and the size, with `height` negative. *>
+struct GlyphBox {
+	float x_bearing, y_bearing, width, height;
+}
+
+<* How glyph outlines in font units land in a raster: x * k + dx, dy - y * k. *>
+struct GlyphDraw {
+	Raster raster;
+	float k, dx, dy;
+}
+
+macro float GlyphDraw.x(&self, float x) => x * self.k + self.dx;
+
+macro float GlyphDraw.y(&self, float y) => self.dy - y * self.k;
+
+<* One font face opened by an engine. Lengths are in font units. *>
+interface Face {
+	fn float units_per_em();
+	fn uint glyph_count();
+	<* Weight of a variable font, 100 to 900; faces without a weight axis ignore it. *>
+	fn void set_weight(float weight);
+	<* Ascender, descender (negative) and line gap. *>
+	fn Metrics metrics();
+	<* Append the glyphs of `s` in visual order; characters the face lacks get glyph 0. *>
+	fn void shape(String s, List{Shaped}* out);
+	fn GlyphBox glyph_box(uint id);
+	<* Draw the outline of glyph `id` into `d`'s raster. *>
+	fn void draw(uint id, GlyphDraw* d);
+	<* Release the face and free it. *>
+	fn void free();
+}
+
+<*
+ Open face `index` of the font file at `path` with `engine` (HarfBuzz where the engine is not available), allocated
+ from `allocator`. Fails when the file cannot be read or holds no glyphs in that face, after logging why.
+*>
+fn Face? open_face(Allocator allocator, String path, uint index, Engine engine) {
+	// shortcut: CoreText waits for its own change; until then every engine opens with HarfBuzz
+	return open_harfbuzz(allocator, path, index);
+}

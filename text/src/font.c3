@@ -1,24 +1,22 @@
-// Fonts and shaping on HarfBuzz. Sizes are in pixels; HarfBuzz works in font units, converted here.
+// Fonts, their fallback chains, shaping and rasterizing. Sizes are in pixels; faces work in font units, converted here.
 module text;
 import text::hb, text::logging, text::system, std::io, std::math, std::collections::list;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
-<* The file has no glyphs, so it is not a font HarfBuzz can use. *>
+<* The file has no glyphs, so it is not a font cubeui can use. *>
 excuse FONT_INVALID;
 // c3fmt on
 
 <*
- A font face with the HarfBuzz objects that shape and draw it, and the fonts tried after it for characters it
- lacks: the fallback chain the first font owns.
+ A font face, opened by an engine, and the fonts tried after it for characters it lacks: the fallback chain the first
+ font owns.
 *>
 struct Font {
 	Allocator allocator;
 	String path;
 	uint index; // face in a collection file
-	void* blob; // the file, mapped by HarfBuzz
-	void* face;
-	void* font;
-	void* draw_funcs;
+	Engine engine; // the fallbacks use the first font's
+	Face face;
 	float units_per_em;
 	float weight; // of a variable font; the fallbacks follow the first font's
 	ushort id; // place in the fallback chain, 0 for the first font; part of the atlas key
@@ -46,35 +44,20 @@ struct SystemFont {
 }
 
 <*
- Load face `index` of the font file at `path`, with system fallback on. HarfBuzz maps the file; release it with
- `free`, which also frees the fallback chain. Memory the font keeps comes from `allocator`.
+ Load face `index` of the font file at `path` with `engine`, with system fallback on; release it with `free`, which
+ also frees the fallback chain. Memory the font keeps comes from `allocator`.
 *>
-fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0) {
-	*self = { .allocator = allocator, .index = index, .system_fallback = true };
-	@pool() {
-		self.blob = hb::blob_create_from_file_or_fail(path.zstr_tcopy());
-	};
-	if (!self.blob) {
-		logging::error("cannot read font %s", path);
-		return file::is_file(path) ? io::UNKNOWN_ERROR~ : io::FILE_NOT_FOUND~;
-	}
+fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0, Engine engine = DEFAULT_ENGINE) {
+	*self = { .allocator = allocator, .index = index, .engine = engine, .system_fallback = true };
+	self.face = open_face(allocator, path, index, engine)!;
 	self.path = path.copy(allocator);
-
-	self.face = hb::face_create(self.blob, index);
-	if (hb::face_get_glyph_count(self.face) == 0) {
-		logging::error("%s has no glyphs in face %d", path, index);
-		self.free();
-		return FONT_INVALID~;
-	}
-
-	self.font = hb::font_create(self.face);
-	self.draw_funcs = new_draw_funcs();
+	self.units_per_em = self.face.units_per_em();
 	self.set_weight(400);
-	self.units_per_em = hb::face_get_upem(self.face);
 	logging::info(
-		"loaded %s: %d glyphs, %d units per em",
+		"loaded %s with %s: %d glyphs, %d units per em",
 		path,
-		hb::face_get_glyph_count(self.face),
+		engine,
+		self.face.glyph_count(),
 		self.units_per_em
 	);
 	return self;
@@ -84,21 +67,21 @@ fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0) {
  Load the installed font named `name` (see `system::find`), with system fallback on. NOT_FOUND when no installed
  font has that name, which is always so where cubeui cannot look fonts up yet.
 *>
-fn Font*? Font.load_system(&self, Allocator allocator, String name) => @pool() {
+fn Font*? Font.load_system(&self, Allocator allocator, String name, Engine engine = DEFAULT_ENGINE) => @pool() {
 	SystemFont found = system::find(tmem, name)!;
-	return self.load(allocator, found.path, face_index(found)!);
+	return self.load(allocator, found.path, face_index(found)!, engine);
 }
 
 <* Load the font the system shows its own interface in, with system fallback on; NOT_FOUND as in `load_system`. *>
-fn Font*? Font.load_system_ui(&self, Allocator allocator) => @pool() {
+fn Font*? Font.load_system_ui(&self, Allocator allocator, Engine engine = DEFAULT_ENGINE) => @pool() {
 	SystemFont found = system::ui(tmem)!;
-	return self.load(allocator, found.path, face_index(found)!);
+	return self.load(allocator, found.path, face_index(found)!, engine);
 }
 
 <* Load the font file at `path` as the last fallback of this chain; this font frees it. *>
 fn Font*? Font.add_fallback(&self, String path, uint index = 0) {
 	Font* f = alloc::new(self.allocator, Font);
-	if (catch err = f.load(self.allocator, path, index)) {
+	if (catch err = f.load(self.allocator, path, index, self.engine)) {
 		alloc::free(self.allocator, f);
 		return err~;
 	}
@@ -147,32 +130,27 @@ fn uint? face_index(SystemFont found) @private {
 fn void Font.set_weight(&self, float weight) {
 	for (Font* f = self; f; f = f.fallback) {
 		f.weight = weight;
-		Variation v = { hb::TAG_WGHT, weight };
-		hb::font_set_variations(f.font, &v, 1);
+		f.face.set_weight(weight);
 	}
 }
 
-<* Destroy the HarfBuzz objects and free the fallback chain. *>
+<* Release the face and free the fallback chain. *>
 fn void Font.free(&self) {
 	if (self.fallback) {
 		Font* next = self.fallback;
 		next.free();
 		alloc::free(self.allocator, next);
 	}
-	if (self.draw_funcs) hb::draw_funcs_destroy(self.draw_funcs);
-	if (self.font) hb::font_destroy(self.font);
-	if (self.face) hb::face_destroy(self.face);
-	if (self.blob) hb::blob_destroy(self.blob);
+	if (self.face) self.face.free();
 	if (self.path.len) self.path.free(self.allocator);
 	*self = { };
 }
 
 <* Vertical metrics at `size` pixels. *>
 fn Metrics Font.metrics(&self, float size) {
-	FontExtents e;
-	hb::font_get_h_extents(self.font, &e);
+	Metrics m = self.face.metrics();
 	float k = size / self.units_per_em;
-	return { e.ascender * k, e.descender * k, e.line_gap * k };
+	return { m.ascender * k, m.descender * k, m.line_gap * k };
 }
 
 <*
@@ -187,19 +165,17 @@ fn Glyph[] Font.shape(&self, String s, float size, Allocator allocator) {
 }
 
 fn void shape_into(Font* self, List{Glyph}* out, String s, uint base, float size, Font* first) @private {
-	void* buffer = hb::buffer_create();
-	defer hb::buffer_destroy(buffer);
-	hb::buffer_add_utf8(buffer, s.ptr, (CInt)s.len, 0, (CInt)s.len);
-	hb::buffer_guess_segment_properties(buffer);
-	hb::shape(self.font, buffer, null, 0);
-
-	uint count;
-	GlyphInfo* infos = hb::buffer_get_glyph_infos(buffer, &count);
-	GlyphPosition* positions = hb::buffer_get_glyph_positions(buffer, &count);
+	List{Shaped} shaped;
+	// not the temp allocator: `out` may grow there, and a pool here would free its growth
+	shaped.init(self.allocator);
+	defer shaped.free();
+	self.face.shape(s, &shaped);
+	Shaped[] infos = shaped.array_view();
+	uint count = (uint)infos.len;
 	float k = size / self.units_per_em;
 	for (uint i = 0; i < count;) {
 		uint run = i;
-		while (run < count && infos[run].codepoint == 0) run++;
+		while (run < count && infos[run].id == 0) run++;
 		if (run > i) {
 			// bytes of the missing run: from its lowest cluster to the next cluster after its highest, either direction
 			uint start = uint::max;
@@ -220,11 +196,11 @@ fn void shape_into(Font* self, List{Glyph}* out, String s, uint base, float size
 		}
 		out.push(
 			{
-				infos[i].codepoint,
+				infos[i].id,
 				base + infos[i].cluster,
-				positions[i].x_advance * k,
-				positions[i].x_offset * k,
-				positions[i].y_offset * k,
+				infos[i].advance * k,
+				infos[i].x_offset * k,
+				infos[i].y_offset * k,
 				self
 			}
 		);
@@ -267,8 +243,7 @@ struct Bitmap {
  spaces, give an empty bitmap with no pixels.
 *>
 fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
-	GlyphExtents e;
-	hb::font_get_glyph_extents(self.font, id, &e);
+	GlyphBox e = self.face.glyph_box(id);
 	if (e.width == 0 || e.height == 0) return { };
 
 	float k = size / self.units_per_em;
@@ -283,7 +258,7 @@ fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
 	@pool() {
 		GlyphDraw d = { .k = k, .dx = (float)-x0, .dy = (float)top };
 		d.raster.init(tmem, b.width, b.height);
-		hb::font_draw_glyph(self.font, id, self.draw_funcs, &d);
+		self.face.draw(id, &d);
 		d.raster.fill(b.pixels);
 	};
 	return b;
@@ -291,67 +266,3 @@ fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
 
 <* Release the pixels, with the allocator given to `Font.rasterize`. *>
 fn void Bitmap.free(&self, Allocator allocator) => alloc::free(allocator, self.pixels.ptr);
-
-struct GlyphDraw @private {
-	Raster raster;
-	float k, dx, dy; // font units to bitmap pixels: x * k + dx, dy - y * k
-}
-
-macro float GlyphDraw.x(&self, float x) => x * self.k + self.dx;
-macro float GlyphDraw.y(&self, float y) => self.dy - y * self.k;
-
-fn void* new_draw_funcs() @private {
-	void* f = hb::draw_funcs_create();
-	hb::draw_funcs_set_move_to_func(f, &draw_move_to, null, null);
-	hb::draw_funcs_set_line_to_func(f, &draw_line_to, null, null);
-	hb::draw_funcs_set_quadratic_to_func(f, &draw_quadratic_to, null, null);
-	hb::draw_funcs_set_cubic_to_func(f, &draw_cubic_to, null, null);
-	hb::draw_funcs_set_close_path_func(f, &draw_close_path, null, null);
-	hb::draw_funcs_make_immutable(f);
-	return f;
-}
-
-fn void draw_move_to(void* f, void* data, DrawState* st, float x, float y, void* user) @private {
-	GlyphDraw* d = data;
-	d.raster.move_to(d.x(x), d.y(y));
-}
-
-fn void draw_line_to(void* f, void* data, DrawState* st, float x, float y, void* user) @private {
-	GlyphDraw* d = data;
-	d.raster.line_to(d.x(x), d.y(y));
-}
-
-fn void draw_quadratic_to(
-	void* f,
-	void* data,
-	DrawState* st,
-	float cx,
-	float cy,
-	float x,
-	float y,
-	void* user
-) @private {
-	GlyphDraw* d = data;
-	d.raster.quadratic_to(d.x(cx), d.y(cy), d.x(x), d.y(y));
-}
-
-fn void draw_cubic_to(
-	void* f,
-	void* data,
-	DrawState* st,
-	float c1x,
-	float c1y,
-	float c2x,
-	float c2y,
-	float x,
-	float y,
-	void* user
-) @private {
-	GlyphDraw* d = data;
-	d.raster.cubic_to(d.x(c1x), d.y(c1y), d.x(c2x), d.y(c2y), d.x(x), d.y(y));
-}
-
-fn void draw_close_path(void* f, void* data, DrawState* st, void* user) @private {
-	GlyphDraw* d = data;
-	d.raster.close();
-}
