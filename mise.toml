@@ -66,28 +66,22 @@ echo "release ok"
 
 [tasks."package:release"]
 shell = "bash -c"
-description = "Write dist/cubeui-<RELEASE_TAG or dev>-<target>.zip: every library as lib/<name>.c3l for plain c3c, SDL3 and HarfBuzz built in, checked by building examples/hello with c3c alone"
+description = "Write dist/cubeui-<RELEASE_TAG or dev>-<target>.zip: lib/cubeui.c3l for plain c3c, holding every library with SDL3 and HarfBuzz built in, checked by building examples/hello with c3c alone"
 depends = ["fonts"]
 run = '''
 set -eu
-root=$PWD
 target="macos-$(uname -m | sed 's/arm64/aarch64/')"
 name="cubeui-${RELEASE_TAG:-dev}-$target"
 rm -rf dist
-c3ro -q package
+c3ro -q package --bundle -p cubeui
 mkdir -p "dist/$name/lib"
-# c3c finds a library by its file name, so the version c3ro puts in the name goes
-for f in dist/*.c3l; do n=$(basename "$f" .c3l); cp "$f" "dist/$name/lib/${n%-*}.c3l"; done
-# recipe-built libraries, with their static libraries inside
-for n in sdl3 harfbuzz; do (cd "$(readlink ".c3ro/deps/$n.c3l")" && zip -qr -X "$root/dist/$name/lib/$n.c3l" .); done
+cp dist/bundle/cubeui.c3l "dist/$name/lib/"
 
-# c3c does not load the libraries a library depends on, so an app lists them all
 check="dist/check"
 mkdir -p "$check/src"
 cp examples/hello/src/*.c3 "$check/src/"
-deps=$(cd "dist/$name/lib" && ls *.c3l | sed 's/\.c3l$//' | sed 's/.*/"&"/' | paste -sd, -)
-printf '{ "langrev": "1", "dependency-search-paths": [ "../%s/lib" ], "dependencies": [ %s ], "sources": [ "src/**" ], "output": "build", "targets": { "app": { "type": "executable" } } }\n' "$name" "$deps" > "$check/project.json"
-if ! (cd "$check" && c3c build > build.log 2>&1); then cat "$check/build.log"; echo "c3c alone cannot build hello with the libraries"; exit 1; fi
+printf '{ "langrev": "1", "dependency-search-paths": [ "../%s/lib" ], "dependencies": [ "cubeui" ], "sources": [ "src/**" ], "output": "build", "targets": { "app": { "type": "executable" } } }\n' "$name" > "$check/project.json"
+if ! (cd "$check" && c3c build > build.log 2>&1); then cat "$check/build.log"; echo "c3c alone cannot build hello with the library"; exit 1; fi
 CUBEUI_QUIT_AFTER_FIRST_FRAME=1 "$check/build/app" > /dev/null
 rm -rf "$check"
 
