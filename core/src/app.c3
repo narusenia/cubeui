@@ -145,6 +145,8 @@ fn App* App.init(&self, Allocator allocator) {
 	self.task_ready.init()!!;
 	self.started = clock::now();
 	self.theme = LIGHT;
+	self.fonts.size = LIGHT.font_size;
+	self.fonts.color = LIGHT.text;
 	return self;
 }
 

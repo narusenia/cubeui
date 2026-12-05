@@ -13,6 +13,8 @@ struct Fonts {
 	text::Font font;
 	text::Atlas atlas;
 	bool loaded;
+	float size; // of text whose style and ancestors set none: the theme's font_size
+	Color color; // likewise: the theme's text color
 }
 
 <*
@@ -65,20 +67,24 @@ fn void App.free_font(&self) {
 	self.fonts.loaded = false;
 }
 
-<* The font size of this text: its own, else the nearest ancestor's, else DEFAULT_FONT_SIZE; logical pixels. *>
-fn float Element.text_size(&self) {
+<* The font size of this text: its own, else the nearest ancestor's, else `fallback`; logical pixels. *>
+fn float Element.text_size(&self, float fallback = DEFAULT_FONT_SIZE) {
 	for (Element* e = self; e; e = e.parent) if (e.style.font_size > 0) return e.style.font_size;
-	return DEFAULT_FONT_SIZE;
+	return fallback;
 }
 
-<* The color of this text: its own, else the nearest ancestor's, else DEFAULT_TEXT_COLOR. *>
-fn Color Element.text_color(&self) {
+<* The color of this text: its own, else the nearest ancestor's, else `fallback`. *>
+fn Color Element.text_color(&self, Color fallback = DEFAULT_TEXT_COLOR) {
 	for (Element* e = self; e; e = e.parent) {
 		Color color = e.looked ? e.look.color : e.style.color;
 		if (color.a) return color;
 	}
-	return DEFAULT_TEXT_COLOR;
+	return fallback;
 }
+
+// The theme's text size and color, for text that sets none.
+fn float default_size(Fonts* fonts) @private => fonts && fonts.size > 0 ? fonts.size : DEFAULT_FONT_SIZE;
+fn Color default_color(Fonts* fonts) @private => fonts && fonts.color.a ? fonts.color : DEFAULT_TEXT_COLOR;
 
 <*
  Distance between the baselines of two lines of this text at `size`: `size` times its own or the nearest ancestor's
@@ -128,8 +134,8 @@ fn flex::Size measure_text(void* data, float max_width) @private {
 *>
 fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip clip) @private {
 	text::Font* font = &fonts.font;
-	float size = e.text_size();
-	float[4] color = to_float(e.text_color());
+	float size = e.text_size(default_size(fonts));
+	float[4] color = to_float(e.text_color(default_color(fonts)));
 	text::Metrics metrics = font.metrics(size);
 	float line_spacing = e.line_spacing(font, size);
 	// extra spacing is split above and below the line, as in CSS

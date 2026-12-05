@@ -17,6 +17,7 @@ macro String @dump_at(float width) {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
+	app.fonts.size = 16; // the sizes below are for 16 px text
 
 	entity::create{Note}(&app, { });
 	app.frame();
@@ -142,6 +143,7 @@ fn void text_that_does_not_fit_ends_with_an_ellipsis() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
+	app.fonts.size = 16; // the sizes below are for 16 px text
 	entity::create{Cut}(&app, { });
 	app.frame();
 

@@ -122,6 +122,8 @@ fn void text_matches_reference_at_two_widths() {
 		app.init(mem);
 		defer app.free();
 		app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+		app.fonts.size = 16; // the reference images show 16 px text
+		app.fonts.color = cubeui::DEFAULT_TEXT_COLOR;
 
 		entity::create{Paragraphs}(&app, { });
 		app.frame();

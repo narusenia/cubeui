@@ -113,5 +113,7 @@ fn void App.step_theme(&self) {
 		self.theme.on_primary = mix_color(from.on_primary, to.on_primary, k);
 		self.theme.border = mix_color(from.border, to.border, k);
 	}
+	self.fonts.size = self.theme.font_size;
+	self.fonts.color = self.theme.text;
 	foreach (&slot : self.entities.slots) if (slot.live) slot.dirty = true;
 }

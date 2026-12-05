@@ -204,7 +204,7 @@ fn uint to_nodes(
 	}
 	if (e.text.len && fonts && fonts.loaded) {
 		nodes[index].measure = &measure_text;
-		float size = e.text_size();
+		float size = e.text_size(default_size(fonts));
 		nodes[index].data = alloc::new(
 			scratch,
 			TextLeaf,
