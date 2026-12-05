@@ -147,6 +147,7 @@ defer ch.destroy();
 - `alias ThreadFn = fn int(void* arg);` — thread fns take `void*`, return `int`. `macro void? Thread.create(&thread, ThreadFn thread_fn, void* arg, ThreadSettings settings = {})`, `macro int? Thread.join(thread)`, `detach()`. Lambdas work: `t.create(fn int(void* a) { return 0; }, null)!!;`.
 - `Mutex`: `init()` (optional), `lock()`, `unlock()`, `try_lock()`, `destroy()`; scope form `m.@in_lock() { ... };`. Also `RecursiveMutex`, `ConditionVariable`, `OnceFlag`.
 - Channels: `fn BufferedChannel*? create_buffered(Allocator allocator, sz size = 1)`, `create_unbuffered(alloc)`, `push(val)`, `pop()` (optional; fails after `close()` once drained), `try_push`, `try_pop`, `close()`, `destroy()`.
+- `Thread.create` hands the new thread a pointer to the `Thread` itself, which it reads as it starts: create threads where they stay (a struct field, an array that does not grow), never in a local copied into a list afterwards. A moved `Thread` crashes the new thread at start (a bus error or segfault in `std.thread.os.callback`).
 - Sleep: `thread::sleep_ms(long ms)`, `thread::sleep(Duration)`. `ThreadPool`/`FixedThreadPool` are deprecated.
 
 ## std::sort
