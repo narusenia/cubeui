@@ -143,6 +143,16 @@ fn void size_section(Cx* cx) {
 }
 
 fn void paint_section(Cx* cx) {
+	@section(cx, "overlay: a badge and a label over one box, taking no room") {
+		cx.@div({ .p = 8 }) {
+			cx.@div({ .w = 120, .h = 64, .rounded = 8, .bg = cx.theme().primary, .align = START }) {
+				// children draw after their parent, so these lie on top of the box; the overlay takes no width
+				cx.@div({ .w = 20, .h = 20, .rounded = 10, .bg = PINK, .overlay = true, .mx = 92 }) {
+				};
+				cx.text("box", { .color = cx.theme().on_primary, .m = 8 });
+			};
+		};
+	};
 	@section(cx, "bg, rounded, border, shadow, hover") {
 		cx.@div({ .gap = 24, .p = 8 }) {
 			cx.@div({ .w = 64, .h = 64, .bg = cx.theme().primary }) {
@@ -184,6 +194,15 @@ fn void text_section(Cx* cx) {
 			cx.text("default", { .color = cx.theme().text });
 			cx.text("large", { .font_size = 24, .color = PINK });
 			cx.text("larger", { .font_size = 36, .color = GREEN });
+		};
+	};
+	@section(cx, "nowrap, ellipsis: buttons 120 px wide") {
+		cx.@div({ .gap = 16 }) {
+			foreach (label : (String[]) { "Save", "Save and close", "Save a copy to another folder" }) {
+				cx.@div({ .w = 120, .px = 12, .py = 8, .rounded = cx.theme().radius, .bg = cx.theme().primary }) {
+					cx.text(label, { .color = cx.theme().on_primary, .ellipsis = true });
+				};
+			}
 		};
 	};
 }

@@ -75,17 +75,32 @@ div 0,0 720x1200 column bg=#eff1f5ff  @gallery.c3:29
         div 24,930.992 48x48 w=48 h=48 bg=#1e66f5ff rounded=8  @gallery.c3:135
         text 80,930.992 597x46.336 "A long line of text next to a fixed box. When the window is narrower than the text, the row shrinks it and the text wraps." color=#4c4f69ff  @gallery.c3:137
     div 24,1002.99 672x111.168 column gap=8  @gallery.c3:146
-      text 24,1002.99 672x23.168 "bg, rounded, border, shadow, hover" color=#4c4f69ff font_size=16  @gallery.c3:146
-      div 24,1034.16 672x80 gap=24 p=8  @gallery.c3:147
-        div 32,1042.16 64x64 w=64 h=64 bg=#1e66f5ff  @gallery.c3:148
-        div 120,1042.16 64x64 w=64 h=64 bg=#1e66f5ff rounded=16  @gallery.c3:150
-        div 208,1042.16 64x64 w=64 h=64 rounded=8 border=3 border_color=#f38ba8ff  @gallery.c3:152
-        div 296,1042.16 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 shadow=0,6,12,#000000a0  @gallery.c3:154
-        div 384,1042.16 64x64 w=64 h=64 bg=#ffffffff rounded=8 border=2 border_color=#8c8fa1ff hover.bg=#1e66f5ff hover.border_color=#4c4f69ff  @gallery.c3:164
-    div 24,1138.16 672x83.296 column gap=8  @gallery.c3:181
-      text 24,1138.16 672x23.168 "color, font_size" color=#4c4f69ff font_size=16  @gallery.c3:181
-      div 24,1169.33 672x52.128 align=END gap=16  @gallery.c3:182
-        text 24,1204.08 31x17.376 "small" color=#8c8fa1ff font_size=12  @gallery.c3:183
-        text 71,1198.29 53x23.168 "default" color=#4c4f69ff  @gallery.c3:184
-        text 140,1186.7 56x34.752 "large" color=#f38ba8ff font_size=24  @gallery.c3:185
-        text 212,1169.33 98x52.128 "larger" color=#a6e3a1ff font_size=36  @gallery.c3:186
+      text 24,1002.99 672x23.168 "overlay: a badge and a label over one box, taking no room" color=#4c4f69ff font_size=16  @gallery.c3:146
+      div 24,1034.16 672x80 p=8  @gallery.c3:147
+        div 32,1042.16 120x64 align=START w=120 h=64 bg=#1e66f5ff rounded=8  @gallery.c3:148
+          div 124,1042.16 20x20 mx=92 w=20 h=20 bg=#f38ba8ff rounded=10 overlay  @gallery.c3:150
+          text 40,1050.16 28x23.168 "box" m=8 color=#ffffffff  @gallery.c3:152
+    div 24,1138.16 672x111.168 column gap=8  @gallery.c3:156
+      text 24,1138.16 672x23.168 "bg, rounded, border, shadow, hover" color=#4c4f69ff font_size=16  @gallery.c3:156
+      div 24,1169.33 672x80 gap=24 p=8  @gallery.c3:157
+        div 32,1177.33 64x64 w=64 h=64 bg=#1e66f5ff  @gallery.c3:158
+        div 120,1177.33 64x64 w=64 h=64 bg=#1e66f5ff rounded=16  @gallery.c3:160
+        div 208,1177.33 64x64 w=64 h=64 rounded=8 border=3 border_color=#f38ba8ff  @gallery.c3:162
+        div 296,1177.33 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 shadow=0,6,12,#000000a0  @gallery.c3:164
+        div 384,1177.33 64x64 w=64 h=64 bg=#ffffffff rounded=8 border=2 border_color=#8c8fa1ff hover.bg=#1e66f5ff hover.border_color=#4c4f69ff  @gallery.c3:174
+    div 24,1273.33 672x83.296 column gap=8  @gallery.c3:191
+      text 24,1273.33 672x23.168 "color, font_size" color=#4c4f69ff font_size=16  @gallery.c3:191
+      div 24,1304.5 672x52.128 align=END gap=16  @gallery.c3:192
+        text 24,1339.25 31x17.376 "small" color=#8c8fa1ff font_size=12  @gallery.c3:193
+        text 71,1333.46 53x23.168 "default" color=#4c4f69ff  @gallery.c3:194
+        text 140,1321.87 56x34.752 "large" color=#f38ba8ff font_size=24  @gallery.c3:195
+        text 212,1304.5 98x52.128 "larger" color=#a6e3a1ff font_size=36  @gallery.c3:196
+    div 24,1380.62 672x70.336 column gap=8  @gallery.c3:199
+      text 24,1380.62 672x23.168 "nowrap, ellipsis: buttons 120 px wide" color=#4c4f69ff font_size=16  @gallery.c3:199
+      div 24,1411.79 672x39.168 gap=16  @gallery.c3:200
+        div 24,1411.79 120x39.168 px=12 py=8 w=120 bg=#1e66f5ff rounded=8  @gallery.c3:202
+          text 36,1419.79 35.632x23.168 "Save" ellipsis color=#ffffffff  @gallery.c3:203
+        div 160,1411.79 120x39.168 px=12 py=8 w=120 bg=#1e66f5ff rounded=8  @gallery.c3:202
+          text 172,1419.79 96x23.168 "Save and close" ellipsis color=#ffffffff  @gallery.c3:203
+        div 296,1411.79 120x39.168 px=12 py=8 w=120 bg=#1e66f5ff rounded=8  @gallery.c3:202
+          text 308,1419.79 96x23.168 "Save a copy to another folder" ellipsis color=#ffffffff  @gallery.c3:203
