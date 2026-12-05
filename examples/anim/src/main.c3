@@ -103,16 +103,31 @@ fn void Demo.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	entity::Handle{Demo} me = entity::current(cx);
 	cx.@div({ .flex = COLUMN, .gap = 16, .p = 24, .align = START, .bg = t.background, .color = t.text }) {
-		cx.@div({ .gap = 8 }) {
-			button(cx, me, "open / close", PANEL);
-			button(cx, me, self.dark ? "light" : "dark", THEME);
-		};
-		float open = cx.animate(&self.panel); // a tween: height and fade
-		if (open > 0) {
-			cx.@div({ .w = 320, .h = 64 * open, .fade = 1 - open, .p = 12, .bg = t.surface, .rounded = t.radius }) {
-				cx.text("A panel that opens with a tween", { .nowrap = true });
+		cx.@div({ .flex = COLUMN }) {
+			cx.@div({ .gap = 8 }) {
+				button(cx, me, "open / close", PANEL);
+				button(cx, me, self.dark ? "light" : "dark", THEME);
 			};
-		}
+			// a tween: the room for the panel, its gap included, so nothing jumps when it is gone
+			float open = cx.animate(&self.panel);
+			cx.@div({ .flex = COLUMN, .justify = END, .h = 80 * open }) {
+				if (open > 0) {
+					cx.@div(
+						{
+							.w = 320,
+							.h = 64 * open,
+							.fade = 1 - open,
+							.px = 12,
+							.align = CENTER,
+							.bg = t.surface,
+							.rounded = t.radius
+						}
+					) {
+						cx.text("A panel that opens with a tween", { .nowrap = true });
+					};
+				}
+			};
+		};
 
 		cx.@div({ .gap = 8, .align = CENTER }) {
 			button(cx, me, "◀", LEFT);
