@@ -5,6 +5,9 @@ import cubeui;
 <* Hands `msg` to the update method of the entity at `entity`. *>
 alias DeliverFn = fn void(void* entity, Cx* cx, void* msg);
 
+<* Writes `value` as text to `out`, for the debugging tools. *>
+alias DescribeFn = fn void(DString* out, void* value);
+
 <* A queued message and the entity it goes to. *>
 struct Envelope {
 	uint index;

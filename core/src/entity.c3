@@ -29,6 +29,8 @@ struct Slot {
 	uint mounted; // App.link_pass when another view's tree places this one
 	uint linked; // App.link_pass when its tree was linked into the window's tree
 	List{ulong} reads; // entities its last render read, as index << 32 | generation
+	String name; // the type's name
+	DescribeFn describe; // writes the fields; null in release builds
 }
 
 <* Every entity of an App, indexed by slot; released slots are reused. *>
@@ -102,7 +104,7 @@ fn void Store.drop(&self, Slot* slot) {
 }
 
 module cubeui::entity <Type>;
-import cubeui, cubeui::message, std::time, std::thread;
+import cubeui, cubeui::message, std::time, std::thread, std::io;
 
 <* A generational reference to an entity of type `Type`; it goes stale when the entity is released. *>
 struct Handle {
@@ -156,6 +158,10 @@ fn Handle add(Store* store, Type value) @private {
 	$endif
 
 	uint index = store.insert(copy, render);
+	store.slots[index].name = Type::name;
+	$if cubeui::DEBUG_TOOLS:
+		store.slots[index].describe = &describe_of;
+	$endif
 	// a method named update that is not `update(&self, Cx* cx, Msg msg)` is not a message handler
 	$if $defined(Type.update) &&& $Typeof(&Type.update)::params.len == 3
 		&&& $Typeof(&Type.update)::params[1].type == Cx*::typeid:
@@ -181,6 +187,26 @@ fn void? release_in(Handle handle, Store* store) @private {
 fn void? notify_in(Handle handle, Store* store) @private {
 	Slot* slot = store.slot(handle.index, handle.generation, Type::typeid)!;
 	slot.dirty = true;
+}
+
+<* Write the handle as `#index`, as the debugging tools show entities. *>
+fn sz? Handle.to_format(&self, Formatter* f) @dynamic => f.printf("#%d", self.index);
+
+<*
+ Write each field of the entity at `entity` as `name = value` lines; the fields of a struct field without its own
+ format one level down. The DescribeFn stored for entities of `Type` in debug builds.
+*>
+fn void describe_of(DString* out, void* entity) {
+	Type* value = entity;
+	$foreach $m : Type::members:
+		$if $Typeof(value.$m)::kind == STRUCT &&& !$defined(value.$m.to_format):
+			$foreach $s : $Typeof(value.$m)::members:
+				out.appendf("%s.%s = %s\n", $m.name, $s.name, value.$m.$s);
+			$endforeach
+		$else
+			out.appendf("%s = %s\n", $m.name, value.$m);
+		$endif
+	$endforeach
 }
 
 <* Calls `Type.free`; the FreeFn stored for entities of `Type`. *>
