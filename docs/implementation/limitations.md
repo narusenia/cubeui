@@ -115,6 +115,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A message to an entity released after the send is dropped silently
 - At most 100,000 messages are delivered per frame; the rest are dropped with one warning, so a message loop stops but loses messages, and so would a burst larger than the limit
 
+## Background tasks (REQ-CORE-008)
+
+- Each task starts its own thread; there is no pool, so starting hundreds at once starts hundreds of threads
+- A task cannot be cancelled or report progress; long work is split into several tasks, or sends nothing until it ends
+- The input and the result are copied by value; memory they point to has to stay valid across threads, and `mem` is per thread (the test runner tracks only the test thread's)
+- The result type is the entity's one message type, so an entity that also gets clicks or ticks puts them in the same type
+
 ## SDL3 dependency (REQ-GFX-003)
 
 - SDL3 is built from source by `recipes/sdl3.lua` (video and events only), so the first build needs `cmake`, a C compiler and network access
