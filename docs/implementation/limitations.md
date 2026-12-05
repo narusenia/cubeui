@@ -229,6 +229,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A translucent canvas stroke is darker where its lines meet, since each line is drawn on its own
 - Fills are cut into bands at every point and crossing, testing every pair of edges: fine for hundreds of edges, slow for thousands
 - A fill's soft edge is drawn outside it, so at inner corners it can cover a pixel of the fill twice; fill triangles have hard edges where they do not meet the outline
+- The soft edge is chosen per edge, at its middle: an edge that crosses another (a star, a bow tie) gets it on one side or not at all, so self-crossing fills can show hard or doubled edges; splitting edges at their crossings would fix it
 
 ## Use from other projects (REQ-OPS-005)
 
