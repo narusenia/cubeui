@@ -109,6 +109,7 @@ bool flag = a != 0;
   - splat-then-override `{ ...p, .y = 9 }`
   - compound literal `(Point){ 3, 4 }`, or just `{ 3, 4 }` when the type is inferred (returns, arguments)
 - Assigning the same member twice in one initializer is an error (0.8.6).
+- A positional initializer must give every field (`Too few elements in initializer`; C zero-fills the rest), and positional and named values cannot be mixed in one initializer. Named initializers zero-fill: prefer them for structs that may grow a field.
 - Nested named struct: `struct pos { int x; }` inside the body, with the member name after `struct`.
   The C form `struct { int x; } pos;` is an error. Anonymous `union { ... }` members are accessed directly.
 - `inline Base base;` creates a subtype: `Derived*` passes where `Base*` is expected, and `d.id` reaches into `base`.

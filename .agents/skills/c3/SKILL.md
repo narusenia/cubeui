@@ -95,6 +95,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Type properties use `::`: `int::max`, `Foo::size`, `Color::values`. Not `sizeof(Foo)`, `Foo.sizeof`, `int.max`
 - C's `typedef` is `alias`. C3's `typedef` makes a distinct type (literals need a cast unless `@constinit`)
 - `String` is a slice (`char[]`), not NUL-terminated. `ZString` is the C string; convert with `(ZString)s` / `z.str_view()`
+- A positional struct initializer lists every field, and cannot be mixed with `.field = value`: `{ 100, 2 }` for a three-field struct fails; write `{ .duration = 100, .ease = 2 }`
 - `"a" + "b"` does not exist: `s.tconcat(t)`, `string::tformat(...)`, or a `DString`
 - `"\u{e9}"` → `"\u00e9"` (four hex digits) or `"\U0001F600"` (eight)
 - `Duration` (std::time) is microseconds and a distinct type: `530 * time::MS`, `(Duration)0`
