@@ -115,3 +115,50 @@ fn void a_handler_without_a_handle_goes_to_the_entity_rendering() {
 	test::eq(h.get(&app)!!.count, 1);
 	test::eq(h.get(&app)!!.renders, 2); // the first render and the one after INC; DEC skipped it
 }
+
+enum Side {
+	LEFT,
+	RIGHT
+}
+
+// Handlers that are methods: a click toggles `on`, a right click moves to the right.
+struct Toggle {
+	bool on;
+	Side side;
+	int renders;
+}
+
+fn void Toggle.flip(&self, Cx* cx) => self.on = !self.on;
+fn void Toggle.move(&self, Cx* cx, Side side) => self.side = side;
+
+fn void Toggle.render(&self, Cx* cx) {
+	self.renders++;
+	cx.@div({ .w = 50, .h = 50 }) {
+		cx.on_click(&Toggle.flip);
+		cx.on_right_click(&Toggle.move, RIGHT);
+	};
+}
+
+fn void methods_are_handlers_with_or_without_an_argument() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Toggle} h = entity::create(&app, { });
+	app.frame();
+	@pool() {
+		cubeui::layout(app.root_tree(), 100, 100, tmem);
+	};
+
+	foreach (button : (uint[]) { cubeui::LEFT_BUTTON, 3 }) {
+		app.pointer({ .kind = POINTER_DOWN, .x = 10, .y = 10, .button = button, .clicks = 1 });
+		app.pointer({ .kind = POINTER_UP, .x = 10, .y = 10, .button = button, .clicks = 1 });
+		app.frame();
+		@pool() {
+			cubeui::layout(app.root_tree(), 100, 100, tmem);
+		};
+	}
+	Toggle* t = h.get(&app)!!;
+	test::@check(t.on);
+	test::eq(t.side, Side.RIGHT);
+	test::eq(t.renders, 3); // a method handler renders the entity again too
+}

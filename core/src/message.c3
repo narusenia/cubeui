@@ -18,10 +18,31 @@ module cubeui::message <Type, Msg>;
 import cubeui;
 
 <* The DeliverFn for messages of type `Msg` to entities of type `Type`. *>
-fn void deliver(void* entity, Cx* cx, void* msg) => ((Type*)entity).update(cx, *(Msg*)msg);
+fn void deliver(void* entity, Cx* cx, void* msg) @if($defined(Type.update)) => ((Type*)entity).update(cx, *(Msg*)msg);
+
+<* A method of `Type` that takes a `Msg`, used as a handler: `cx.on_click(&Demo.move, RIGHT)`. *>
+alias MethodWith = fn void(Type*, Cx*, Msg);
+
+<* A method handler and its argument, queued as one message. *>
+struct Call {
+	MethodWith method;
+	Msg arg;
+}
+
+<* The DeliverFn for a Call: runs the method on the entity with the argument. *>
+fn void call_with(void* entity, Cx* cx, void* msg) {
+	Call* c = msg;
+	c.method((Type*)entity, cx, c.arg);
+}
 
 module cubeui::message <Type>;
 import cubeui;
+
+<* A method of `Type` used as a handler: `cx.on_click(&Demo.toggle)`. *>
+alias Method = fn void(Type*, Cx*);
+
+<* The DeliverFn for a Method: runs it on the entity. *>
+fn void call(void* entity, Cx* cx, void* msg) => (*(Method*)msg)((Type*)entity, cx);
 
 <* The DeliverFn for key events to entities of type `Type`. *>
 fn void deliver_key(

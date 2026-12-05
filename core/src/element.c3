@@ -32,20 +32,21 @@ struct Handlers {
 
 <*
  Inside an element's body: when the element is clicked with the left button, send `msg` to the entity rendering it,
- or with two arguments `(handle, msg)`, to `handle`.
+ or with two arguments `(handle, msg)`, to `handle`. A method of the rendering entity is a handler too, run in place
+ of its update: `cx.on_click(&Demo.toggle)`, or with one argument `cx.on_click(&Demo.move, RIGHT)`.
 *>
 macro void Cx.on_click(&self, ...) => self.handlers().click = new_envelope(self, ...$vaarg);
 
-<* Inside an element's body: send `msg` (or `handle, msg`) when the element is clicked with the right button. *>
+<* Inside an element's body: as `on_click`, when the element is clicked with the right button. *>
 macro void Cx.on_right_click(&self, ...) => self.handlers().right_click = new_envelope(self, ...$vaarg);
 
-<* Inside an element's body: send `msg` (or `handle, msg`) on the second click of a double click. *>
+<* Inside an element's body: as `on_click`, on the second click of a double click. *>
 macro void Cx.on_double_click(&self, ...) => self.handlers().double_click = new_envelope(self, ...$vaarg);
 
-<* Inside an element's body: send `msg` (or `handle, msg`) when the pointer moves onto the element. *>
+<* Inside an element's body: as `on_click`, when the pointer moves onto the element. *>
 macro void Cx.on_enter(&self, ...) => self.handlers().enter = new_envelope(self, ...$vaarg);
 
-<* Inside an element's body: send `msg` (or `handle, msg`) when the pointer leaves the element. *>
+<* Inside an element's body: as `on_click`, when the pointer leaves the element. *>
 macro void Cx.on_leave(&self, ...) => self.handlers().leave = new_envelope(self, ...$vaarg);
 
 <* The handlers of the current element, made on first use. *>
@@ -69,13 +70,34 @@ macro Envelope Cx.envelope(&self, msg) {
 	};
 }
 
-// `(msg)` for the entity rendering, or `(handle, msg)`.
+// `(msg)` for the entity rendering, `(handle, msg)`, or a method of the entity rendering with its argument if any.
 macro Envelope* new_envelope(Cx* cx, ...) @private {
-	$if $vaarg.len == 1:
-		return alloc::new(cx.elements, Envelope, cx.envelope($vaarg[0]));
+	$if $Typeof($vaarg[0])::kind == FUNC:
+		return method_envelope(cx, ...$vaarg);
 	$else
-		return alloc::new(cx.elements, Envelope, $vaarg[0].envelope(cx.elements, $vaarg[1]));
+		$if $vaarg.len == 1:
+			return alloc::new(cx.elements, Envelope, cx.envelope($vaarg[0]));
+		$else
+			return alloc::new(cx.elements, Envelope, $vaarg[0].envelope(cx.elements, $vaarg[1]));
+		$endif
 	$endif
+}
+
+// `method` of the entity rendering, and its argument if it takes one, as a message in the element arena.
+macro Envelope* method_envelope(Cx* cx, method, ...) @private {
+	var $Type = $Typefrom($Typeof(method)::params[0].type.inner); // the method's self
+	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
+	assert(slot.value.type == $Type::typeid, "a method handler of %s in the render of another type", $Type::name);
+	Envelope e = { .index = cx.entity, .generation = slot.generation, .type = slot.value.type };
+	$if $vaarg.len == 0:
+		e.deliver = &message::call{$Type};
+		e.msg = alloc::clone(cx.elements, method);
+	$else
+		var $Arg = $Typefrom($Typeof(method)::params[2].type);
+		e.deliver = &message::call_with{$Type, $Arg};
+		e.msg = alloc::clone(cx.elements, (message::Call{$Type, $Arg}) { method, $vaarg[0] });
+	$endif
+	return alloc::new(cx.elements, Envelope, e);
 }
 
 <*
