@@ -24,7 +24,7 @@ With [c3ro](https://github.com/NaruseNia/c3ro) 0.5.0 or later:
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:NaruseNia/cubeui@v0.3.0"
+c3ro add "github:NaruseNia/cubeui@v0.4.0"
 ```
 
 The first build clones and builds SDL3 and HarfBuzz, so it needs `cmake`, a C compiler and network access. c3ro 0.6.0 and later ask before running those build recipes. Without c3ro, use the `cubeui.c3l` library from a release zip (see the repository README).
