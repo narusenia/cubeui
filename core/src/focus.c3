@@ -8,6 +8,11 @@ import cubeui::entity, std::collections::list;
  window, or, when it shows none yet, to the first one it shows later. Both entities render again.
 *>
 fn void App.set_focus(&self, uint index, uint generation) {
+	if (generation) {
+		if (index >= self.entities.slots.len()) return;
+		entity::Slot* slot = &self.entities.slots[index];
+		if (!slot.live || slot.generation != generation) return; // a stale handle; its slot may hold another entity
+	}
 	Element* root = self.root_tree();
 	Element* first = generation && root ? first_focusable_of(root, index) : null;
 	if (first) {

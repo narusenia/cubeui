@@ -230,3 +230,20 @@ fn void key_releases_and_text_reach_the_focused_element_of_an_entity() {
 	test::eq(p.typed[0], "");
 	test::eq(p.typed[1], "é");
 }
+
+fn void a_stale_handle_leaves_the_focus_where_it_is() {
+	App app;
+	defer app.free();
+	FormHandle form = @open(&app);
+	Form* f = form.get(&app)!!;
+	FieldHandle old_a = f.a;
+
+	press(&app, 60); // field b
+	f.a.release(&app)!!;
+	f.a = entity::create(&app, (Field) { }); // takes the slot of the old field a
+	@settle(&app);
+	app.set_focus(old_a.index, old_a.generation);
+	@settle(&app);
+	test::@check(f.b.get(&app)!!.focused);
+	test::@check(!f.a.get(&app)!!.focused);
+}
