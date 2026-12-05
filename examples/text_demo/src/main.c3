@@ -17,6 +17,10 @@ fn void Article.render(&self, Cx* cx) {
 			"日本語の文章も表示できます。行頭に「。」や「、」が来てしまうときは、その前の文字ごと次の行へ送ります（禁則処理）。ウィンドウの幅を変えると、折り返す位置が変わります。",
 			{ .font_size = 18 }
 		);
+		cx.text(
+			"Characters Noto Sans JP lacks come from an installed font: 한국어, ไทย, עברית",
+			{ .font_size = 14 }
+		);
 		cx.@div({ .p = 12, .bg = cubeui::rgb(0x313244), .rounded = 8 }) {
 			cx.text(
 				"Light text in a dark box: 暗い箱の中の文字",
