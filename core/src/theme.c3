@@ -19,32 +19,32 @@ struct Theme {
 	float font_size; // body text
 }
 
-<* Dark text on light surfaces. The theme a new App starts with. *>
+<* Neutral grays with dark text, compact sizes and small radii. The theme a new App starts with. *>
 const Theme LIGHT = {
-	.background = { 0xef, 0xf1, 0xf5, 255 },
+	.background = { 0xfa, 0xfa, 0xfa, 255 },
 	.surface = { 0xff, 0xff, 0xff, 255 },
-	.text = { 0x4c, 0x4f, 0x69, 255 },
-	.muted = { 0x8c, 0x8f, 0xa1, 255 },
-	.primary = { 0x1e, 0x66, 0xf5, 255 },
-	.on_primary = { 0xff, 0xff, 0xff, 255 },
-	.border = { 0xcc, 0xd0, 0xda, 255 },
-	.space = 8,
-	.radius = 8,
-	.font_size = 16,
+	.text = { 0x09, 0x09, 0x0b, 255 },
+	.muted = { 0x71, 0x71, 0x7a, 255 },
+	.primary = { 0x18, 0x18, 0x1b, 255 },
+	.on_primary = { 0xfa, 0xfa, 0xfa, 255 },
+	.border = { 0xe4, 0xe4, 0xe7, 255 },
+	.space = 6,
+	.radius = 4,
+	.font_size = 14,
 };
 
-<* Light text on dark surfaces. *>
+<* The same neutral grays with light text. *>
 const Theme DARK = {
-	.background = { 0x1e, 0x1e, 0x2e, 255 },
-	.surface = { 0x31, 0x32, 0x44, 255 },
-	.text = { 0xcd, 0xd6, 0xf4, 255 },
-	.muted = { 0x7f, 0x84, 0x9c, 255 },
-	.primary = { 0x89, 0xb4, 0xfa, 255 },
-	.on_primary = { 0x1e, 0x1e, 0x2e, 255 },
-	.border = { 0x45, 0x47, 0x5a, 255 },
-	.space = 8,
-	.radius = 8,
-	.font_size = 16,
+	.background = { 0x09, 0x09, 0x0b, 255 },
+	.surface = { 0x18, 0x18, 0x1b, 255 },
+	.text = { 0xfa, 0xfa, 0xfa, 255 },
+	.muted = { 0xa1, 0xa1, 0xaa, 255 },
+	.primary = { 0xfa, 0xfa, 0xfa, 255 },
+	.on_primary = { 0x18, 0x18, 0x1b, 255 },
+	.border = { 0x27, 0x27, 0x2a, 255 },
+	.space = 6,
+	.radius = 4,
+	.font_size = 14,
 };
 
 <* The App's theme. *>

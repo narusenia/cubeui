@@ -379,7 +379,7 @@ fn void TextField.render(&self, Cx* cx) {
 				.border = FIELD_BORDER, // one width whether focused or not
 				.border_color = focused ? theme.primary : theme.border,
 				.font_size = theme.font_size,
-				.rounded = theme.radius / 2,
+				.rounded = theme.radius,
 				.cursor = TEXT,
 				.focusable = true,
 			},
