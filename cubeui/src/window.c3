@@ -10,7 +10,8 @@ import cubeui_sdl3, cubeui::entity, std::collections::list;
 macro void? App.open_window(&self, WindowOptions options, view) {
 	if (!self.platform) self.set_platform(cubeui_sdl3::start(self.allocator)!);
 	Surface surface = self.platform.open_window(options)!;
-	$if $Typeof(view)::qname.len > 23 &&& $Typeof(view)::qname[:23] == "cubeui::entity::Handle{":
+	$if $Typeof(view)::kind == STRUCT &&& $Typeof(view)::qname.len > 23
+		&&& $Typeof(view)::qname[:23] == "cubeui::entity::Handle{":
 		Window* w = self.add_window(surface, view.index, view.generation);
 	$else
 		entity::Handle{$Typeof(view)} handle = entity::create(self, view);
