@@ -78,7 +78,7 @@
 
 ### Description
 
-- An event handler is a message value, not a closure (C3 lambdas do not capture): `cx.on_click(msg)` sends it to the entity rendering the element, `cx.on_click(handle, msg)` to another entity (ADR-0019)
+- An event handler is a message value, not a closure (C3 lambdas do not capture): `cx.on_click(msg)` sends it to the entity rendering the element, `cx.on_click(handle, msg)` to another entity, and `cx.on_click(&Demo.toggle)` or `cx.on_click(&Demo.move, RIGHT)` runs a method of the rendering entity in place of its update (ADR-0019)
 - The entity receives the message in its `update` function
 
 ### Acceptance criteria

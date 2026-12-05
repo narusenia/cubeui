@@ -10,6 +10,7 @@ Element trees are rebuilt on every render and live in a per-view arena (ADR-0003
 ## Decision
 
 - **Values in entities**: `Tween{Value}` and `Spring{Value}` are fields of an entity. `update` starts them (`tween.to(cx, target, duration, ease)`), and `render` reads the value at the frame time with `cx.animate(&tween)`. While it runs, reading it asks for another render of the entity, so frames are drawn only while something moves. Values are `float`, `float[<2>]` and `Color`
+- **Values without fields**: `cx.tween(target, duration)` and `cx.spring(target)` in `render` return the moving value; the App keeps the motion for the call site of the entity (and a `key` for calls in a loop) and starts it when the target changes. A render that does not make the call drops the motion. Fields stay for motions that `update` must look at, such as an exit that ends with the row being removed
 - **Easing**: `Ease` values for the usual curves (quad, cubic, quart, sine, expo, back; in, out, in-out) and cubic Bézier curves, as in CSS
 - **Timelines**: a `Timeline` places animations one after another (`then`), together (`with`) or after a pause (`wait`), and repeats the whole, alternating if asked; `render` reads the progress of each part
 - **Enter and exit**: a `Tween{float}` from 0 to 1 when an element is added and back to 0 when it is removed; the view shows the element while the value is above 0 and styles it by the value (height, `Style.fade`)

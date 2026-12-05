@@ -13,10 +13,12 @@
 
 - Animations get the frame time, and frames keep being drawn only while an animation runs
 - `cx.animate(&tween)` reads a value at `App.time`, taken once per frame, and renders the entity again while it moves
+- `cx.tween(target, duration)` and `cx.spring(target)` need no field: the App keeps the motion of each call site and starts it when the target changes (ADR-0018)
 
 ### Acceptance criteria
 
 - [x] After an animation ends the frame counter stops
+- [x] `cx.tween` and `cx.spring` move toward a changed target, and their state is dropped when the entity renders without the call or is released (unit test)
 
 ### Dependencies
 
