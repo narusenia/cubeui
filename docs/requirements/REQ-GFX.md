@@ -145,7 +145,7 @@
 
 ### Acceptance criteria
 
-- [ ] The same examples run on macOS without SDL3
+- [x] The same examples run on macOS without SDL3
 
 ### Dependencies
 
