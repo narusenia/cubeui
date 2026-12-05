@@ -2,13 +2,12 @@
 
 [tools]
 "github:c3lang/c3c" = "0.8.6"
-"github:NaruseNia/c3ro" = "0.5.0"
+"github:NaruseNia/c3ro" = "0.6.0"
 "github:shader-slang/slang" = "2026.23.1"
 
 [tasks.build]
 description = "Build every workspace member"
-# one at a time: c3c opens every .c3l in .c3ro/deps, so a member fails while a library member rewrites its own
-run = "c3ro -q build -j 1"
+run = "c3ro -q build"
 
 [tasks.test]
 description = "Run the unit tests of every member, then the format, boundary, shader and release checks"
