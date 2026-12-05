@@ -14,6 +14,12 @@
 ## Notes
 
 - v0.4 order, one short branch each: element handlers as arguments, element focus and every `on_*` handler, removing the entities' `key`, `pointer` and `text` methods (the breaking changes first); drag and drop with file drops; multiple windows; entity list, message log and inspector; paths, icons with `IconName`, and canvas; performance targets. The native macOS backend moved to v0.5 so that v0.4 stays on SDL3.
+- v0.4 refactors, each before the step that needs it:
+  - Before multiple windows: split the `Backend` interface into one for the App (events, wake, clipboard, appearance, opening windows) and one per window (size, scale, drawing, cursor, window areas, redraw, text input)
+  - With that split: the backend maps `Cursor` and `WindowArea` to its own values with a table indexed by the enum; the core enums stop following SDL's order
+  - With that split: one stub backend shared by the core tests, in place of the two copies that each implement every method
+  - Icon sets use enums with associated values (ADR-0025)
+  - Not changed: `EaseCurve` stays a `switch` (BEZIER needs its control points); the text implementation gets an interface in v0.5, with CoreText (ADR-0008)
 - Gaps accepted for each stage are listed in [limitations.md](limitations.md).
 - v0.1: the acceptance criteria are met and `mise run test` passed in macOS CI on 2026-12-05 (commit 5b96a6d); released as v0.1.0.
 - Linux and Windows are not run on SDL3 before their native backends (ADR-0006).
