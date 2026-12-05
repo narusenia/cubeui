@@ -113,14 +113,17 @@ fn void App.pointer_to_entity(&self, Event event, Element* hit) {
 	if (!self.pointer_generation) return;
 
 	entity::Slot* slot = &self.entities.slots[self.pointer_index];
-	if (!slot.live || slot.generation != self.pointer_generation || !slot.tree) {
+	Element* root = self.root_tree();
+	// a placed view is laid out where its mount is, not in its own tree
+	Element* outer = root ? outermost_of(root, self.pointer_index) : null;
+	if (!slot.live || slot.generation != self.pointer_generation || !outer) {
 		self.pointer_generation = 0;
 		return;
 	}
 	PointerEvent pointer = {
 		.kind = event.kind,
-		.x = event.x - slot.tree.rect.x,
-		.y = event.y - slot.tree.rect.y,
+		.x = event.x - outer.rect.x,
+		.y = event.y - outer.rect.y,
 		.button = event.button,
 		.clicks = event.clicks,
 		.mods = event.mods,
@@ -135,6 +138,16 @@ fn void App.pointer_to_entity(&self, Event event, Element* hit) {
 		}
 	);
 	if (event.kind == POINTER_UP) self.pointer_generation = 0;
+}
+
+// The first element of `entity` in the tree under `e`, depth first: its outermost one.
+fn Element* outermost_of(Element* e, uint entity) @private {
+	if (e.entity == entity) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = outermost_of(c, entity);
+		if (found) return found;
+	}
+	return null;
 }
 
 <*
