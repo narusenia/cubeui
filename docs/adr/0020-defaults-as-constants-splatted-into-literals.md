@@ -12,6 +12,7 @@ Styles and options are struct literals (ADR-0004). C3 has no default values for 
 - A named starting point is a constant of the struct type, and callers splat it: `.transition = transition::QUICK`, `{ ...transition::SMOOTH, .layout = true }`, `{ ...TILE, .bg = GREEN }`
 - Fields keep "zero means not set", so a literal without a splat stays valid
 - Rejected: a `Style.with(over)` method that copies the non-zero fields of `over` (it cannot set a field back to 0, and it duplicates a language feature)
+- Rejected: a generic `@defaults(Type)`, like Rust's `Default::default()` (zero already is the default of every cubeui type; a macro method returning the defaults is not constant, so it cannot start a `const`; a library macro cannot find the caller's `TYPE_DEFAULTS` constant by name)
 - Rejected: an `opacity` field defaulting to 1 (a literal without a splat would be invisible)
 
 ## Consequences
