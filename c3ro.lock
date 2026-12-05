@@ -2,7 +2,7 @@
   "version": 1,
   "c3c": "0.8.6",
   "packages": [
-    { "name": "cubeui", "source": "path", "location": "cubeui", "requested-by": [ "counter", "frameless", "hello", "image", "input", "release", "scroll", "style", "tasks", "text_demo", "views" ] },
+    { "name": "cubeui", "source": "path", "location": "cubeui", "requested-by": [ "anim", "counter", "frameless", "hello", "image", "input", "release", "scroll", "style", "tasks", "text_demo", "views" ] },
     { "name": "cubeui_core", "source": "path", "location": "core", "requested-by": [ "bench", "cubeui", "cubeui_sdl3", "sdl3" ] },
     { "name": "cubeui_sdl3", "source": "path", "location": "backend/sdl3", "requested-by": [ "bench", "cubeui" ] },
     { "name": "flex", "source": "path", "location": "flex", "requested-by": [ "core", "cubeui_core" ] },
