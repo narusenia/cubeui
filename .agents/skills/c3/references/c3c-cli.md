@@ -115,7 +115,8 @@ fn void twice_works() @test
 ```
 (`examples/cli/unit_tests.c3`; module-wide form `module x_test @test;` in `templates/project/test/text_test.c3`.)
 
-- `@test` fns: no params, return `void`. Put `@test` on the fn, or on the `module` line to mark all its fns.
+- `@test` fns: no params, return `void`. Put `@test` on the fn, or on the `module` line to mark all its fns. In a `module x @test;` section a helper with parameters fails (`'@test' and '@benchmark' functions may not take any parameters.`): put helpers in a section without `@test` in the same file and call them with its prefix.
+- Leak checks track `mem` on the test's own thread only: `mem` is per thread, so memory allocated on one thread and freed on another shows up as a leak. Allocate and free on the test thread; hand workers memory to fill.
 - Use `assert(cond, "fmt", args)`, `test::eq(a, b)`, `test::@check(cond)`, `test::@error(expr, FAULT)`.
 - `test::eq` needs both sides of one type: `test::eq(glyph.cluster, 4)` with a `uint` field fails only when the tests are built (`@require ... violated: 'values must be equatable'`; `compile -C` does not show it). Write `test::eq(glyph.cluster, (uint)4)` or `test::@check(glyph.cluster == 4)`.
 - Runner exits 1 on any failure. The test runner uses a tracking allocator: a test that leaks heap memory **fails** with `LEAKS DETECTED!` (disable with `--test-noleak`).

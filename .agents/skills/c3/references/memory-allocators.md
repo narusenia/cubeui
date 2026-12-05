@@ -80,6 +80,8 @@ defer free(c);
 ```
 Backed by `examples/memory/allocator_param.c3`.
 
+- `mem` is per thread (`thread_allocator`): the test runner swaps in a tracking allocator on the test thread only. Free memory with the allocator of the thread that allocated it, or pass the allocator along.
+
 ## Temp allocator and `@pool`
 
 - `@pool() { ... };` pushes a temp scope; everything allocated on `tmem` inside is released at the end.

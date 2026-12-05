@@ -155,6 +155,8 @@ defer ch.destroy();
 - Custom order: pass a comparator returning `int`: `quicksort(words, fn int(String a, String b) => a.compare_to(b));`
 - Example: `examples/stdlib/sorting.c3`
 
+- `sort::quicksort(&list, cmp)`: lists go by pointer (or a slice, `list.array_view()`); `sort::quicksort(list)` fails with `Expected a list passed by reference or be a slice`. The comparator can be a lambda: `fn int(Task* a, Task* b) => a.n < b.n ? -1 : 1`.
+
 ## std::time, std::math
 
 ```c3

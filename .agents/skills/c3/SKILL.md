@@ -137,6 +137,9 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `io::printn` (line), `io::printfn` (formatted line), `io::print`, `io::printf`. Not `println`, `printf` without `io::`
 - `%d` for every integer type (no `%u`, `%lu`); `%s` for strings and anything printable. Format strings are checked at compile time
 - No `equals_ignore_case`: `a.compare_to_ignore_case(b) == 0`
+- `sort::quicksort(&list, cmp)`: pass a list by pointer
+- `mem` is per thread, and tests track it on the test thread only: free on the thread that allocated
+- In `module x @test;` every function is a test: put helpers with parameters in another module section
 - `test::eq(x, 4)` with an unsigned `x` fails when tests build (`values must be equatable`): `test::eq(x, (uint)4)`
 - Calling C: one `@link("A.framework", "B.framework")` per module, not one per library; a C global is `extern void* name @cname("sym");`
 - `s.len` is a field, not `s.len()`
