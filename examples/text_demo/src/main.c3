@@ -21,6 +21,9 @@ fn void Article.render(&self, Cx* cx) {
 			"Characters Noto Sans JP lacks come from an installed font: 한국어, ไทย, עברית",
 			{ .font_size = 14 }
 		);
+		cx.@div({ .w = 280 }) {
+			cx.text("A line in a 280 px box that is cut with an ellipsis when it does not fit", { .ellipsis = true });
+		};
 		cx.@div({ .p = 12, .bg = cubeui::rgb(0x313244), .rounded = 8 }) {
 			cx.text(
 				"Light text in a dark box: 暗い箱の中の文字",
