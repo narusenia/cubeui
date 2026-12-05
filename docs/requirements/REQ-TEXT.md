@@ -156,7 +156,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/text_demo` is shown with the CoreText implementation, and metrics differ from the HarfBuzz implementation by no more than the threshold above
+- [x] `examples/text_demo` is shown with the CoreText implementation, and metrics differ from the HarfBuzz implementation by no more than the threshold above
 
 ### Dependencies
 
