@@ -142,6 +142,7 @@ fn void stop_task_pool(App* self) @private {
 	foreach (t : self.task_workers) (void)t.join();
 	alloc::free(self.allocator, self.task_workers.ptr);
 	self.task_workers = { };
+	self.tasks_stopping = false; // no worker is left to see it, and a pool started again must not stop at once
 }
 
 <*
