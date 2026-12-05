@@ -1,0 +1,144 @@
+module cubeui::transition_test_support;
+import cubeui, cubeui::entity, std::time;
+
+const Transition LINEAR_100 = { 100 * time::MS, ease::LINEAR };
+
+// A box that is wide and white, or narrow and black, after a spacer of `before` px.
+struct Box {
+	bool wide;
+	float before;
+	Scroll scroll;
+}
+
+fn void Box.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .align = START, .scroll = &self.scroll, .h = 100 }) {
+		cx.@div({ .h = self.before }) {
+		};
+		cx.@div(
+			{
+				.w = self.wide ? 200 : 100,
+				.h = 20,
+				.bg = self.wide ? cubeui::rgb(0xffffff) : cubeui::rgb(0x000000),
+				.hover = { .bg = cubeui::rgb(0xff0000) },
+				.transition = LINEAR_100
+			}
+		) {
+			cx.@div({ .w = 10, .h = 10 }) {
+			};
+		};
+		cx.@div({ .h = 200 }) {
+		};
+	};
+}
+
+// Two keyed rows, in either order.
+struct Rows {
+	bool swapped;
+}
+
+fn void Rows.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		foreach (i : (ulong[]) { 1, 2 }) {
+			ulong key = self.swapped ? 3 - i : i;
+			cx.@div({ .h = (float)key * 10, .key = key, .transition = LINEAR_100 }) {
+			};
+		}
+	};
+}
+
+module cubeui::transition_test @test;
+import cubeui, cubeui::entity, cubeui::transition_test_support, std::time;
+
+// Render, lay out at 300 x 200 and run transitions at `ms`, as a window's draw does; the root element.
+macro Element* @show(App* app, int ms, Element* hovered = null) {
+	app.set_time(ms * time::MS);
+	app.frame();
+	Element* root = app.root_tree();
+	cubeui::layout(root, 300, 200, tmem);
+	app.run_transitions(root, hovered);
+	return root;
+}
+
+fn void size_and_color_move_over_the_transition() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Box} h = entity::create(&app, (Box) { });
+
+	@pool() {
+		Element* box = @show(&app, 0).first_child.next;
+		test::eq(box.rect.w, 100); // first seen: no motion
+		test::@check(!app.needs_frame());
+
+		h.get(&app)!!.wide = true;
+		app.entities.slots[h.index].dirty = true;
+		box = @show(&app, 10).first_child.next;
+		test::eq(box.rect.w, 100);
+		box = @show(&app, 60).first_child.next;
+		test::eq(box.rect.w, 150);
+		test::eq(box.look.bg.r, 128);
+		test::@check(app.needs_frame());
+		box = @show(&app, 110).first_child.next;
+		test::eq(box.rect.w, 200);
+		test::eq(box.look.bg.r, 255);
+		test::@check(!app.needs_frame(), "the transition ended, so no more frames");
+	};
+}
+
+fn void position_moves_with_the_children_but_scrolling_does_not() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Box} h = entity::create(&app, (Box) { });
+
+	@pool() {
+		@show(&app, 0);
+		h.get(&app)!!.before = 40;
+		app.entities.slots[h.index].dirty = true;
+		@show(&app, 0);
+		Element* box = @show(&app, 50).first_child.next;
+		test::eq(box.rect.y, 20);
+		test::eq(box.first_child.rect.y, 20); // carried along
+
+		h.get(&app)!!.scroll.y = 30;
+		app.entities.slots[h.index].dirty = true;
+		box = @show(&app, 100).first_child.next;
+		test::eq(box.rect.y, 10); // 40 down, 30 scrolled, at once
+	};
+}
+
+fn void hover_colors_move_too() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Box}(&app, { });
+
+	@pool() {
+		Element* box = @show(&app, 0).first_child.next;
+		box = @show(&app, 0, box).first_child.next;
+		box = @show(&app, 50, box).first_child.next;
+		test::eq(box.look.bg.r, 128);
+		test::eq(box.style.bg.r, 0); // the style stays as rendered
+	};
+}
+
+fn void keyed_rows_slide_to_their_new_places() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Rows} h = entity::create(&app, (Rows) { });
+
+	@pool() {
+		@show(&app, 0);
+		h.get(&app)!!.swapped = true;
+		app.entities.slots[h.index].dirty = true;
+		@show(&app, 0);
+		Element* root = @show(&app, 50);
+		Element* second = root.first_child; // h 20 now, moving from y 10 to 0
+		Element* first = second.next; // h 10 now, moving from y 0 to 20
+		test::eq(second.style.key, (ulong)2);
+		test::eq(second.rect.y, 5);
+		test::eq(first.rect.y, 10);
+		test::eq(app.moving.len(), 2);
+	};
+}

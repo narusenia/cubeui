@@ -35,7 +35,11 @@ fn void draw_list(
 	Clip clip = { }
 ) {
 	Style style = root.style;
-	if (hovered && root.contains(hovered)) {
+	if (root.looked) {
+		style.bg = root.look.bg;
+		style.border_color = root.look.border_color;
+		style.fade = root.look.fade;
+	} else if (hovered && root.contains(hovered)) {
 		if (style.hover.bg.a) style.bg = style.hover.bg;
 		if (style.hover.border_color.a) style.border_color = style.hover.border_color;
 	}

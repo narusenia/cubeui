@@ -73,7 +73,10 @@ fn float Element.text_size(&self) {
 
 <* The color of this text: its own, else the nearest ancestor's, else DEFAULT_TEXT_COLOR. *>
 fn Color Element.text_color(&self) {
-	for (Element* e = self; e; e = e.parent) if (e.style.color.a) return e.style.color;
+	for (Element* e = self; e; e = e.parent) {
+		Color color = e.looked ? e.look.color : e.style.color;
+		if (color.a) return color;
+	}
 	return DEFAULT_TEXT_COLOR;
 }
 

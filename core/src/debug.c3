@@ -38,6 +38,8 @@ fn void dump_element(DString* out, Element* e, int depth) @private {
 	if (s.grow) out.appendf(" grow=%g", s.grow);
 	if (s.bg.a) out.appendf(" bg=%s", hex(s.bg));
 	if (s.fade) out.appendf(" fade=%g", s.fade);
+	if (s.transition.duration) out.appendf(" transition=%dms", (long)s.transition.duration / 1000);
+	if (s.key) out.appendf(" key=%d", s.key);
 	if (s.rounded) out.appendf(" rounded=%g", s.rounded);
 	if (s.border) out.appendf(" border=%g", s.border);
 	if (s.border_color.a) out.appendf(" border_color=%s", hex(s.border_color));

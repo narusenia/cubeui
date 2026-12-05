@@ -17,6 +17,8 @@ struct Element {
 	uint entity; // slot index of the entity whose render made the element
 	uint view_index; // set by cx.view: the slot of the child view that takes this element's place
 	uint view_generation; // 0 = not a mount
+	Shown look; // colors and fade drawn in place of the style's while `looked`, from run_transitions
+	bool looked;
 }
 
 <* Messages an element sends when the pointer acts on it; they live in the view's element arena. *>
@@ -55,12 +57,17 @@ macro Envelope* new_envelope(Cx* cx, handle, msg) @private {
 
 <*
  A number that stays the same for the same element across renders, as long as the tree above it keeps its shape:
- made from the entity, and the source line and sibling position of the element and each of its ancestors.
+ made from the entity, and the source line and sibling position of the element and each of its ancestors, or their
+ `Style.key` where it is set.
 *>
 fn ulong Element.key(&self) {
 	ulong h = 14695981039346656037; // FNV-1a
 	h = (h ^ self.entity) * 1099511628211;
 	for (Element* e = self; e; e = e.parent) {
+		if (e.style.key) {
+			h = (h ^ e.style.key) * 1099511628211;
+			continue;
+		}
 		uint index = 0;
 		if (e.parent) for (Element* s = e.parent.first_child; s != e; s = s.next) index++;
 		h = (h ^ index) * 1099511628211;

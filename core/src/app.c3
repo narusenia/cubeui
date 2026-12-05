@@ -1,5 +1,5 @@
 module cubeui;
-import cubeui::entity, cubeui::message, cubeui::logging, std::core::mem::allocators, std::collections::list, std::time, std::thread;
+import cubeui::entity, cubeui::message, cubeui::logging, std::core::mem::allocators, std::collections::list, std::collections::map, std::time, std::thread;
 
 <* Page size of each entity's element arena, in bytes. *>
 const sz ELEMENT_ARENA_PAGE = 4096;
@@ -66,6 +66,9 @@ struct App {
 	bool time_fixed; // set_time was called: timers see fixed_time
 	Duration fixed_time;
 	Duration time; // `now` when the current frame started; every animation reads this one time
+	HashMap{ulong, Moving} moving; // what elements with a transition showed, by key
+	uint transition_pass; // counts run_transitions calls
+	bool transitions_running; // an element was still moving in the last run_transitions
 	Mutex task_lock; // guards tasks and their finished order, which worker threads set
 	List{Task*} tasks;
 	ulong tasks_finished;
@@ -115,6 +118,7 @@ fn void App.free(&self) {
 	self.clipboard.free();
 	self.free_font();
 	self.images.free(self.allocator);
+	self.moving.free();
 }
 
 <* Deliver queued messages in send order, including those sent while delivering, up to MAX_MESSAGES_PER_FRAME. *>
@@ -172,9 +176,9 @@ fn void App.frame(&self) {
 	self.link_views();
 }
 
-<* Whether messages are queued, a timer is due, a task has finished, or a live entity is dirty. *>
+<* Whether messages are queued, a timer is due, a task has finished, a transition runs, or a live entity is dirty. *>
 fn bool App.needs_frame(&self) {
-	if (self.messages.len() || self.timer_due() || self.task_done()) return true;
+	if (self.messages.len() || self.timer_due() || self.task_done() || self.transitions_running) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty) return true;
 	return false;
 }
@@ -239,6 +243,7 @@ fn void App.draw(&self, Backend backend) {
 			float[<2>] size = backend.size();
 			layout(root, size.x, size.y, tmem, &self.fonts);
 			self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
+			self.run_transitions(root, self.hovered);
 			self.update_cursor();
 			self.update_text_input(backend, root);
 			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());

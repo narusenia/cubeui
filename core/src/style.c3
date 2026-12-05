@@ -82,6 +82,8 @@ struct Style {
 	bool ellipsis; // text: one line, no wider than its parent allows, cut with "…" where it does not fit
 	Scroll* scroll; // makes the element a scroll region that clips its children
 	ScrollBar scroll_bar;
+	Transition transition; // colors, fade, position and size move to new values over it instead of jumping
+	ulong key; // names the element across renders wherever it is among its siblings (a row of a list); 0 = by its place
 }
 
 <* The layout part of the style for the flex engine, with `px` / `py` applied over `p`, and `mx` / `my` over `m`. *>
