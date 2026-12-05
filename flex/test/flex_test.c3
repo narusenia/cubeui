@@ -193,6 +193,21 @@ fn void an_overlay_takes_no_room_on_the_main_axis() {
 	@expect(out[4], 20, 0, 30, 10); // starts where the overlay does
 }
 
+fn void an_overlay_adds_no_gap_and_takes_no_free_space() {
+	Node[4] n = {
+		{ .style = { .gap = 10, .justify = SPACE_BETWEEN, .align = START }, .children = { 1, 2, 3 } },
+		{ .style = { .width = 10, .height = 10, .overlay = true, .grow = 1 } },
+		{ .style = { .width = 50, .height = 10 } },
+		{ .style = { .width = 50, .height = 10 } },
+	};
+	Rect[4] out;
+
+	flex::compute(&n, 0, 200, 100, &out);
+	@expect(out[1], 0, 0, 10, 10); // does not grow
+	@expect(out[2], 0, 0, 50, 10);
+	@expect(out[3], 150, 0, 50, 10); // all the free space goes between the two boxes
+}
+
 module flex_test::fake;
 import flex, std::math;
 

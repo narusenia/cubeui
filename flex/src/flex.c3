@@ -94,7 +94,7 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 
 	uint[] children = nodes[i].children;
 	foreach (c : children) measure(nodes, c, inner - nodes[c].style.margin.left - nodes[c].style.margin.right, out);
-	if (s.direction == ROW && !s.scroll) shrink_row(nodes, children, inner - gaps(s, children), out);
+	if (s.direction == ROW && !s.scroll) shrink_row(nodes, children, inner - gaps(nodes, s, children), out);
 	foreach (c : children) {
 		if (!nodes[c].style.overlay) main_sum += main_of(
 			s.direction,
@@ -102,7 +102,7 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 		) + main_margin(s.direction, &nodes[c].style);
 		cross_max = math::max(cross_max, cross_of(s.direction, out[c]) + cross_margin(s.direction, &nodes[c].style));
 	}
-	main_sum += gaps(s, children);
+	main_sum += gaps(nodes, s, children);
 
 	float w = s.direction == ROW ? main_sum : cross_max;
 	float h = s.direction == ROW ? cross_max : main_sum;
@@ -144,7 +144,17 @@ fn void shrink_row(Node[] nodes, uint[] children, float room, Rect[] out) @priva
 
 fn bool can_shrink(Style* s, float width) @private => s.width <= 0 && !s.overlay && width > s.min_width;
 
-fn float gaps(Style* s, uint[] children) @private => children.len > 1 ? s.gap * (float)(children.len - 1) : 0;
+fn float gaps(Node[] nodes, Style* s, uint[] children) @private {
+	sz n = flow_count(nodes, children);
+	return n > 1 ? s.gap * (float)(n - 1) : 0;
+}
+
+// The children that take room along the main axis: all but overlays.
+fn sz flow_count(Node[] nodes, uint[] children) @private {
+	sz n;
+	foreach (c : children) if (!nodes[c].style.overlay) n++;
+	return n;
+}
 
 fn float clamp_size(float size, float min, float max) @private {
 	if (max > 0 && size > max) size = max;
@@ -166,10 +176,11 @@ fn void place(Node[] nodes, uint i, Rect rect, Rect[] out) @private {
 	};
 	float inner_main = s.direction == ROW ? inner.w : inner.h;
 	float inner_cross = s.direction == ROW ? inner.h : inner.w;
-	float used = gaps(s, children);
+	float used = gaps(nodes, s, children);
 	float grow_sum = 0;
 	foreach (c : children) {
-		if (!nodes[c].style.overlay) used += main_of(s.direction, out[c]) + main_margin(s.direction, &nodes[c].style);
+		if (nodes[c].style.overlay) continue;
+		used += main_of(s.direction, out[c]) + main_margin(s.direction, &nodes[c].style);
 		grow_sum += nodes[c].style.grow;
 	}
 	float free = inner_main - used;
@@ -180,7 +191,9 @@ fn void place(Node[] nodes, uint i, Rect rect, Rect[] out) @private {
 			case START: break;
 			case CENTER: offset = free / 2;
 			case END: offset = free;
-			case SPACE_BETWEEN: if (children.len > 1) between += free / (float)(children.len - 1);
+			case SPACE_BETWEEN:
+				sz n = flow_count(nodes, children);
+				if (n > 1) between += free / (float)(n - 1);
 		}
 	}
 
@@ -252,7 +265,7 @@ fn void grow(Node[] nodes, Direction d, uint[] children, float free, Rect[] out)
 
 fn bool can_grow(Direction d, Style* s, Rect r) @private {
 	float max = d == ROW ? s.max_width : s.max_height;
-	return s.grow > 0 && (max <= 0 || main_of(d, r) < max);
+	return s.grow > 0 && !s.overlay && (max <= 0 || main_of(d, r) < max);
 }
 
 fn float main_of(Direction d, Rect r) @private => d == ROW ? r.w : r.h;
