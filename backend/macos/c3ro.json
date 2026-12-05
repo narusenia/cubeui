@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "cubeui_core": { "path": "../../core" }
+  }
+}
