@@ -127,6 +127,8 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Operators: `fn Vec Vec.add(self, Vec o) @operator(+)`; define `==` and `<`, not `!=`
 - Every function of a generic module is compiled for every instance, used or not: gate the ones that need more of `Type` with `@if($defined(Type.method))`
 - Generic modules of one name (`gen <Type>` and `gen <Type, Arg>`) share a namespace: the same function name in both `would shadow a previous declaration`
+- `$$LINE` / `$$FILE` in a macro called from another macro are the outermost call's: state keyed by call site needs another tie-breaker
+- Function pointers convert only between identical signatures: assign a method to a typed alias to check its shape at compile time
 - A method as a value: `&Foo.bar` is a function pointer (`$Typeof(f)::kind == FUNC`); its self type is `$Typefrom($Typeof(f)::params[0].type.inner)`
 - No static or associated methods (`fn Foo Foo.make()` fails): use a module function `foo_make()` or a constant
 - A method's parameter type by reflection: `$Typefrom($Typeof(&Foo.update)::params[2].type)` (`params` counts `self`)
