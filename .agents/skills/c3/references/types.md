@@ -108,6 +108,13 @@ bool flag = a != 0;
   - nested `{ .pos.x = 1 }`
   - splat-then-override `{ ...p, .y = 9 }`
   - compound literal `(Point){ 3, 4 }`, or just `{ 3, 4 }` when the type is inferred (returns, arguments)
+- Defaults (Rust `Default`, `..Default::default()`): struct fields cannot have default values (`int a = 3;` → `Expected ';'`), and there are no static methods or type-scoped constants. Keep defaults in a module constant and splat it into a named initializer:
+  - `const Spring SPRING_DEFAULT = { .stiffness = 170 };` then `Spring s = { ...SPRING_DEFAULT, .target = 1 };`
+  - the splat comes first; `{ .a = 1, ...BASE }` is the named/unnamed mixing error
+  - later fields override it, a given `0` included; any value splats (a variable, a function result)
+  - `.at.x = 9` keeps the rest of `at`; `.at = { .x = 9 }` replaces all of `at`
+  - a plain `{ .b = 1 }` still zero-fills: a field whose 0 must mean something else is read as "0 = default" by the code that uses it
+  - `examples/types/struct_defaults.c3`
 - Assigning the same member twice in one initializer is an error (0.8.6).
 - A positional initializer must give every field (`Too few elements in initializer`; C zero-fills the rest), and positional and named values cannot be mixed in one initializer. Named initializers zero-fill: prefer them for structs that may grow a field.
 - Nested named struct: `struct pos { int x; }` inside the body, with the member name after `struct`.
