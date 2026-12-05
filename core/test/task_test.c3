@@ -12,7 +12,7 @@ fn Slept sleep_for(int ms) {
 }
 
 struct Collector {
-	int[4] got;
+	int[8] got;
 	int count;
 }
 
@@ -72,4 +72,45 @@ fn void freeing_the_app_waits_for_running_tasks() {
 
 	h.spawn(&app, &task_test_support::sleep_for, 50)!!;
 	app.free(); // the test runner fails on leaks, so the late result must be freed too
+}
+
+fn void one_pool_worker_runs_tasks_in_the_order_they_were_spawned() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.start_task_pool(1)!!;
+	CollectorHandle h = entity::create(&app, (Collector) { });
+
+	h.spawn(&app, &task_test_support::sleep_for, 60)!!;
+	h.spawn(&app, &task_test_support::sleep_for, 0)!!;
+	task_test_support::wait_for(&app, h, 2);
+
+	Collector* c = h.get(&app)!!;
+	test::eq(c.count, 2);
+	test::eq(c.got[0], 60);
+	test::eq(c.got[1], 0);
+}
+
+fn void a_pool_runs_more_tasks_than_it_has_workers() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.start_task_pool(2)!!;
+	CollectorHandle h = entity::create(&app, (Collector) { });
+
+	for (int i = 0; i < 6; i++) h.spawn(&app, &task_test_support::sleep_for, 10)!!;
+	task_test_support::wait_for(&app, h, 6);
+
+	test::eq(h.get(&app)!!.count, 6);
+	test::@check(app.task_queue.len() == 0, "%d tasks queued", app.task_queue.len());
+}
+
+fn void freeing_the_app_drops_tasks_still_queued_for_the_pool() {
+	App app;
+	app.init(mem);
+	app.start_task_pool(1)!!;
+	CollectorHandle h = entity::create(&app, (Collector) { });
+
+	for (int i = 0; i < 3; i++) h.spawn(&app, &task_test_support::sleep_for, 30)!!;
+	app.free(); // waits for the running task only; the leak check covers the dropped ones
 }

@@ -236,7 +236,7 @@ macro void? Handle.spawn(self, ctx, work, input) {
 		{ .app = app, .task = task, .work = work, .input = input }
 	);
 	task.job = job;
-	return app.run_task(task, &task::run{$Typeof(input), $Typeof(result)}, job);
+	return app.run_task(task, &task::run{$Typeof(input), $Typeof(result)});
 }
 
 <* `msg` for this entity, copied into `allocator`, ready to queue. *>

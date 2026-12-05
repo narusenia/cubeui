@@ -1,10 +1,13 @@
-// Background tasks: work runs on a worker thread and its result comes back to an entity as a message.
+// Background tasks: work runs on a worker thread and its result comes back to an entity as a message. Each task
+// gets a thread of its own, or, once `start_task_pool` was called, waits for one of a fixed set of workers.
 module cubeui;
 import cubeui::message, cubeui::logging, std::thread, std::sort, std::collections::list;
 
 <* A task started with `Handle.spawn`; the App keeps it until its result is delivered and its thread joined. *>
 struct Task {
-	Thread thread;
+	Thread thread; // its own thread; unset when a pool worker runs it
+	bool pooled;
+	ThreadFn run; // runs the job
 	void* job; // the job the worker runs, which holds the result; both are allocated and freed on the UI thread
 	Envelope result; // its message points into the job once the worker is done
 	sz size; // of the message
@@ -20,9 +23,21 @@ fn Task* App.new_task(&self, Envelope envelope) {
 	return task;
 }
 
-<* Start a thread running `run` with `job`, which hands its result to `finish_task`; on failure the task is dropped. *>
-fn void? App.run_task(&self, Task* task, ThreadFn run, void* job) {
-	if (catch err = task.thread.create(run, job)) {
+<*
+ Run `run` with the task's job, which hands its result to `finish_task`: on a pool worker when the pool is started,
+ else on a thread of its own. When no thread can be started the task is dropped.
+*>
+fn void? App.run_task(&self, Task* task, ThreadFn run) {
+	task.run = run;
+	if (self.task_workers.len) {
+		task.pooled = true;
+		self.task_lock.@in_lock() {
+			self.task_queue.push(task);
+			(void)self.task_ready.signal();
+		};
+		return;
+	}
+	if (catch err = task.thread.create(run, task.job)) {
 		logging::error("cannot start a background task: %s", err);
 		self.task_lock.@in_lock() {
 			self.tasks.remove_item(task);
@@ -73,7 +88,7 @@ fn void App.collect_tasks(&self) {
 		sort::quicksort(&done, fn int (Task* a, Task* b) => a.finished < b.finished ? -1 : 1);
 
 		foreach (task : done) {
-			(void)task.thread.join();
+			if (!task.pooled) (void)task.thread.join();
 			Envelope e = task.result;
 			e.msg = alloc::malloc(&self.message_arena, task.size);
 			mem::copy(e.msg, task.result.msg, task.size);
@@ -84,15 +99,66 @@ fn void App.collect_tasks(&self) {
 	};
 }
 
-<* Wait for every running task and drop the results not delivered; part of `App.free`. *>
+<*
+ Start `workers` threads that run the tasks spawned from now on, in the order they were spawned; without a pool each
+ task starts a thread of its own. Fails, after logging why, when a thread cannot be started; the pool is then not
+ used.
+ @require workers > 0 : "a pool needs a worker"
+ @require !self.task_workers.len : "the pool is already started"
+*>
+fn void? App.start_task_pool(&self, int workers) {
+	// a starting thread reads its Thread where `create` was called on it, so the array must not move
+	self.task_workers = alloc::new_array(self.allocator, Thread, workers);
+	foreach (i, &t : self.task_workers) {
+		if (catch err = t.create(&pool_worker, self)) {
+			logging::error("cannot start task pool worker %d of %d: %s", i + 1, workers, err);
+			self.task_workers = self.task_workers[:i];
+			stop_task_pool(self);
+			return err~;
+		}
+	}
+}
+
+// Take queued tasks and run them until the pool stops; the tasks still queued then are left for end_tasks.
+fn int pool_worker(void* arg) @private {
+	App* app = arg;
+	while (true) {
+		Task* task;
+		app.task_lock.@in_lock() {
+			while (!app.task_queue.len() && !app.tasks_stopping) (void)app.task_ready.wait(&app.task_lock);
+			if (!app.tasks_stopping) task = app.task_queue.pop_first()!!;
+		};
+		if (!task) return 0;
+		task.run(task.job);
+	}
+}
+
+// Let the workers finish the task they run and end; tasks still queued stay in task_queue.
+fn void stop_task_pool(App* self) @private {
+	self.task_lock.@in_lock() {
+		self.tasks_stopping = true;
+		(void)self.task_ready.broadcast();
+	};
+	foreach (t : self.task_workers) (void)t.join();
+	alloc::free(self.allocator, self.task_workers.ptr);
+	self.task_workers = { };
+}
+
+<*
+ Wait for running tasks and drop the results not delivered and the tasks still queued for the pool; part of
+ `App.free`.
+*>
 fn void App.end_tasks(&self) {
+	stop_task_pool(self);
 	// no lock while joining: a worker takes it to finish
-	foreach (task : self.tasks) (void)task.thread.join();
+	foreach (task : self.tasks) if (!task.pooled) (void)task.thread.join();
 	foreach (task : self.tasks) {
 		free(task.job);
 		free(task);
 	}
 	self.tasks.free();
+	self.task_queue.free();
+	(void)self.task_ready.destroy();
 	self.task_lock.destroy();
 }
 

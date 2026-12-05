@@ -65,6 +65,10 @@ struct App {
 	Mutex task_lock; // guards tasks and their finished order, which worker threads set
 	List{Task*} tasks;
 	ulong tasks_finished;
+	Thread[] task_workers; // the pool; empty when each task starts a thread
+	List{Task*} task_queue; // tasks waiting for a pool worker
+	ConditionVariable task_ready;
+	bool tasks_stopping;
 }
 
 <* The one context type: what render and update get. *>
@@ -86,7 +90,9 @@ fn App* App.init(&self, Allocator allocator) {
 	self.timers.init(allocator);
 	self.globals.init(allocator);
 	self.tasks.init(allocator);
+	self.task_queue.init(allocator);
 	self.task_lock.init()!!;
+	self.task_ready.init()!!;
 	self.started = clock::now();
 	self.theme = LIGHT;
 	return self;
