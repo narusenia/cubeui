@@ -161,7 +161,6 @@ fn void TextField.text(&self, Cx* cx, TextEvent event) {
 
 fn void TextField.update(&self, Cx* cx, TextFieldMsg msg) {
 	self.caret_hidden = !self.caret_hidden;
-	cx.notify();
 }
 
 <* Do `action` to the text, the caret or the clipboard. *>
