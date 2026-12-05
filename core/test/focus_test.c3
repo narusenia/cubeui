@@ -160,9 +160,15 @@ struct Twin {
 	int[2] keys;
 	int[2] focuses;
 	int[2] blurs;
+	int[2] releases;
+	String[2] typed;
 }
 
 fn void Twin.pressed(&self, Cx* cx, int field, KeyEvent event) => self.keys[field]++;
+
+fn void Twin.released(&self, Cx* cx, int field, KeyEvent event) => self.releases[field]++;
+
+fn void Twin.typed_text(&self, Cx* cx, int field, TextEvent event) => self.typed[field] = event.text.copy(mem);
 
 fn void Twin.focused(&self, Cx* cx, int field) => self.focuses[field]++;
 
@@ -174,6 +180,8 @@ fn void Twin.render(&self, Cx* cx) {
 			cx.box(
 				{ .w = 50, .h = 20, .focusable = true },
 				cx.on_key_down(&Twin.pressed, i),
+				cx.on_key_up(&Twin.released, i),
+				cx.on_text(&Twin.typed_text, i),
 				cx.on_focus(&Twin.focused, i),
 				cx.on_blur(&Twin.blurred, i)
 			);
@@ -200,4 +208,25 @@ fn void tab_moves_between_two_elements_of_one_entity_with_focus_and_blur() {
 	test::eq(p.focuses[1], 1);
 	test::eq(p.blurs[0], 1);
 	test::eq(p.blurs[1], 0);
+}
+
+fn void key_releases_and_text_reach_the_focused_element_of_an_entity() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::Handle{Twin} h = entity::create(&app, { });
+	@settle(&app);
+	Twin* p = h.get(&app)!!;
+	defer for (int i = 0; i < 2; i++) p.typed[i].free(mem);
+
+	type(&app, TAB);
+	type(&app, TAB);
+	int[2] before = p.releases;
+	type(&app);
+	app.text({ .kind = TEXT, .text = "é" });
+	@settle(&app);
+	test::eq(p.releases[0], before[0]);
+	test::eq(p.releases[1], before[1] + 1);
+	test::eq(p.typed[0], "");
+	test::eq(p.typed[1], "é");
 }
