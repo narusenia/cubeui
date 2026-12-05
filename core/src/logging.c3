@@ -14,5 +14,8 @@ fn LogCategory category() {
 	return cubeui_category;
 }
 
+<* Log at ERROR, prefixed with "cubeui: ". *>
+macro void error(String $fmt, ...) => log::error("cubeui: " +++ $fmt, ...$vaarg, category: category());
+
 <* Log at WARN, prefixed with "cubeui: ". *>
 macro void warn(String $fmt, ...) => log::warn("cubeui: " +++ $fmt, ...$vaarg, category: category());
