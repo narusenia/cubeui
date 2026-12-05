@@ -76,6 +76,7 @@ fn void Canvas.fill(&self, Color color, FillRule rule = NONZERO) {
 
 <* Stroke the current path in `color`, `width` logical pixels wide, with round joins and ends. *>
 fn void Canvas.stroke(&self, Color color, float width = 1) {
+	if (width <= 0) return;
 	@pool() {
 		Polyline line;
 		line.init(tmem);
