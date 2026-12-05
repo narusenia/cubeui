@@ -56,11 +56,12 @@
 ### Description
 
 - An entity that renders builds its element tree from scratch on each render (ADR-0003)
-- `cx.notify()` marks the entity dirty; only dirty entities render again
+- An entity renders again after its `update` handles a message, unless the update calls `cx.skip_render()` (ADR-0019); `cx.notify()` marks it dirty from elsewhere; only dirty entities render again
 
 ### Acceptance criteria
 
 - [x] Only notified entities have `render` called (unit test counting calls)
+- [x] An update renders its entity again unless it calls `cx.skip_render()` (unit test counting calls)
 
 ### Dependencies
 
@@ -77,7 +78,7 @@
 
 ### Description
 
-- An event handler is a handle plus a message value (`cx.send(handle, msg)`), not a closure (C3 lambdas do not capture)
+- An event handler is a message value, not a closure (C3 lambdas do not capture): `cx.on_click(msg)` sends it to the entity rendering the element, `cx.on_click(handle, msg)` to another entity (ADR-0019)
 - The entity receives the message in its `update` function
 
 ### Acceptance criteria

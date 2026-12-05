@@ -12,7 +12,9 @@
 ### Description
 
 - Styles are struct literals with named fields (ADR-0004): color, padding and margin, corner radius, border, shadow, size
-- Hover styles nest: `.hover = { ... }`
+- Hover and pressed styles nest: `.hover = { ... }`, `.pressed = { ... }`
+- `x` and `y` move an element and its children after layout; `clip` cuts the children to the element without scrolling
+- A shared style is a constant splatted into a literal: `{ ...BUTTON, .w = 120 }` (ADR-0020)
 
 ### Acceptance criteria
 
@@ -34,6 +36,7 @@
 ### Description
 
 - Elements are written with trailing-body macro methods on `Cx`, `cx.@div({ ... }) { children };`, so nesting in code matches nesting on screen
+- Leaves without children: `cx.box({ ... });`, `cx.text(s, { ... });`, and formatted text `cx.textf({ ... }, "%d", n);`
 - They are methods on `Cx` because C3 requires a module prefix (`cubeui::@div`) for macros from other modules, but not for methods
 
 ### Acceptance criteria
@@ -78,11 +81,12 @@
 
 ### Description
 
-- The `hover` style applies while the pointer is over the element
+- The `hover` style applies while the pointer is over the element, and the `pressed` style while the left button holds it down to click it
 
 ### Acceptance criteria
 
 - [x] In `examples/style`, hovering an element changes its color
+- [x] Holding the left button on an element with a click handler shows its pressed colors until the release or the pointer leaves (unit test)
 
 ### Dependencies
 

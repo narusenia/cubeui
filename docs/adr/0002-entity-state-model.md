@@ -1,6 +1,6 @@
 # ADR-0002: Entities with handles, messages and one context type
 
-- Status: Accepted
+- Status: Accepted; handlers and `cx.notify()` amended by ADR-0019
 - Date: 2026-12-04
 
 ## Context

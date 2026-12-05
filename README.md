@@ -12,29 +12,33 @@ Status: v0.2.0 ([release notes](https://github.com/NaruseNia/cubeui/releases/tag
 
 ## The shape of the API
 
-A sketch of where the API is heading; it does not compile yet.
+A shortened `examples/counter`:
 
 ```c3
-struct Counter { int count; }
 enum CounterMsg { INC, DEC }
+struct Counter { int count; }
 
-fn void Counter.update(&self, Cx* cx, CounterMsg msg)
-{
-	switch (msg)
-	{
+fn void Counter.update(&self, Cx* cx, CounterMsg msg) {
+	switch (msg) {
 		case INC: self.count++;
-		case DEC: self.count--;
+		case DEC: if (self.count > 0) self.count--;
 	}
-	cx.notify();
+	// the counter renders again; an update that changes nothing shown calls cx.skip_render()
 }
 
-fn void Counter.render(&self, Cx* cx)
-{
-	cx.@div({ .flex = ROW, .gap = 2, .p = 4, .bg = theme::SURFACE })
-	{
-		cx.@button("-", on_click: cx.send(self, CounterMsg.DEC));
-		cubeui::text(cx, string::tformat("%d", self.count));
-		cx.@button("+", on_click: cx.send(self, CounterMsg.INC));
+const Style BUTTON = { .w = 48, .h = 48, .rounded = 12, .align = CENTER, .justify = CENTER, .bg = ..., .hover = { .bg = ... } };
+
+fn void Counter.render(&self, Cx* cx) {
+	cx.@div({ .gap = 12, .p = 40 }) {
+		cx.@div(BUTTON) {
+			cx.on_click(CounterMsg.DEC); // to this counter
+			cx.text("−");
+		};
+		cx.textf({ .font_size = 32 }, "%d", self.count);
+		cx.@div({ ...BUTTON, .w = 64 }) { // a constant style, splatted and changed
+			cx.on_click(CounterMsg.INC);
+			cx.text("+");
+		};
 	};
 }
 ```

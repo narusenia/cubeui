@@ -41,7 +41,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Styles and elements (REQ-STYLE-001, REQ-STYLE-002)
 
 - No per-side padding or margin beyond `p`, `px`, `py` and `m`, `mx`, `my`
-- Only `div`, `text` and `image`
+- Only `div` (with `box` for leaves), `text` and `image`
+- `x` and `y` do not move siblings, and a part moved outside its parent cannot be clicked or hovered there: hit testing stops at the parent's rect
+- No default values in struct literals beyond zero; presets are constants to splat (ADR-0020)
 
 ## Drawing (REQ-GFX-002, REQ-GFX-004)
 
@@ -95,6 +97,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - `leave` is not sent when the element left the tree; `enter` and `leave` follow pointer moves only, not elements that move under a still pointer
 - No middle-button handler; drags reach only entities with a `pointer` method, not element handlers; the double-click interval is the OS's, as SDL reports it
 - The `cursor` style takes the OS's system cursors only; no cursor from an image
+- Pressed colors show only for the left button, on an element with a click handler and its ancestors
 
 ## Scrolling (REQ-INPUT-002)
 
@@ -164,7 +167,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## No closures for events (REQ-CORE-004)
 
-- Handlers are a handle plus a message value; C3 lambdas do not capture. Not planned to change (ADR-0002)
+- Handlers are a message value, to the rendering entity or a handle; C3 lambdas do not capture. Not planned to change (ADR-0002, ADR-0019)
 
 ## Slang needed for custom shaders (REQ-GFX-013)
 

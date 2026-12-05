@@ -34,7 +34,7 @@
 ### Description
 
 - Transition color, size, position and opacity
-- `anim::Tween{Value}` for `float`, `float[<2>]` and `Color` in entities; `Style.transition` for colors and `Style.fade`, with `.layout` for position and size
+- `anim::Tween{Value}` for `float`, `float[<2>]` and `Color` in entities; `Style.transition` for colors and `Style.fade`, with `.layout` for position and size; presets `transition::QUICK` and `transition::SMOOTH`
 
 ### Acceptance criteria
 
