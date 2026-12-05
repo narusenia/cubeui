@@ -1,6 +1,6 @@
 // Every style property, one section each; the page scrolls.
 module gallery;
-import cubeui, cubeui::entity;
+import cubeui, cubeui::entity, std::time;
 
 // colors outside the theme, for contrast with its tokens
 const Color GREEN = { 0xa6, 0xe3, 0xa1, 255 };
@@ -44,6 +44,7 @@ fn void Gallery.render(&self, Cx* cx) {
 			flex_section(cx);
 			size_section(cx);
 			paint_section(cx);
+			motion_section(cx);
 			text_section(cx);
 		};
 	};
@@ -180,6 +181,30 @@ fn void paint_section(Cx* cx) {
 					.bg = cx.theme().surface,
 					.border_color = cx.theme().muted,
 					.hover = { .bg = cx.theme().primary, .border_color = cx.theme().text }
+				}
+			) {
+			};
+		};
+	};
+}
+
+fn void motion_section(Cx* cx) {
+	@section(cx, "fade, transition: the hover color moves in over 200 ms") {
+		cx.@div({ .gap = 24, .p = 8 }) {
+			foreach (fade : (float[]) { 0, 0.25, 0.5, 0.75 }) {
+				cx.@div({ .w = 64, .h = 64, .rounded = 8, .bg = cx.theme().primary, .fade = fade }) {
+				};
+			}
+			cx.@div(
+				{
+					.w = 64,
+					.h = 64,
+					.rounded = 8,
+					.border = 2,
+					.bg = cx.theme().surface,
+					.border_color = cx.theme().muted,
+					.hover = { .bg = cx.theme().primary, .border_color = cx.theme().text },
+					.transition = { .duration = 200 * time::MS, .ease = ease::OUT_CUBIC }
 				}
 			) {
 			};
