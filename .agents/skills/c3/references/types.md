@@ -159,6 +159,7 @@ Flags f = { .visible, .locked = true };   // (char)f == 5
   `Color::RED` is an error, because `::` is for type properties.
 - Associated values: `enum Planet : (String label, double mass) { EARTH { "Earth", 5.97e24 } }`, then `p.label`.
   An optional backing type goes before the parens: `enum State : int (String label)`.
+  Associated values are constants: `$embed("file")` works there (`CHECK { $embed("check.svg") }`), runtime calls do not.
 - Properties:
   - `e.ordinal`, and `e.description` for the name (`.nameof` was removed in 0.8.0).
   - `Color::from_ordinal(n)`, `Color::values`, `Color::names` and `Color::len`.
