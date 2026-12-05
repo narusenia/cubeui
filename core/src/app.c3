@@ -1,5 +1,5 @@
 module cubeui;
-import cubeui::entity, cubeui::message, cubeui::logging, std::core::mem::allocators, std::collections::list, std::collections::map, std::time, std::thread;
+import cubeui::entity, cubeui::message, cubeui::logging, std::core::mem::allocators, std::collections::list, std::collections::map, std::time, std::thread, std::math;
 
 <* Page size of each entity's element arena, in bytes. *>
 const sz ELEMENT_ARENA_PAGE = 4096;
@@ -272,7 +272,7 @@ fn void App.draw(&self, Backend backend) {
 			if (self.moving.allocator) self.moving.clear();
 		}
 		backend.draw(
-			root ? root.style.bg : { },
+			root ? clear_color(root) : { },
 			quads.array_view(),
 			self.fonts.loaded ? &self.fonts.atlas : null,
 			self.images.pixels.len ? &self.images : null
@@ -282,6 +282,14 @@ fn void App.draw(&self, Backend backend) {
 
 	self.stats.frames++;
 	self.stats.frame_time = start.to_now();
+}
+
+// The window's background: the root's color as drawn, faded with it.
+fn Color clear_color(Element* root) @private {
+	Color c = root.looked ? root.look.bg : root.style.bg;
+	float fade = math::clamp(root.looked ? root.look.fade : root.style.fade, 0f, 1f);
+	c.a = (char)math::round(c.a * (1 - fade));
+	return c;
 }
 
 fn void app_redraw(void* data) @private {
