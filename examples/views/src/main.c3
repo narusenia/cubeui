@@ -1,7 +1,5 @@
 module views;
-import cubeui, std::io;
-
-const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
+import cubeui;
 
 fn Style button(Theme* t) {
 	return {
@@ -124,11 +122,6 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	if (catch app.load_font(FONT)) {
-		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
-		return 1;
-	}
-
 	cubeui::set_global(&app, (Step) { 1 });
 	Board board;
 	foreach (i, name : (String[]) { "apples", "pears", "plums picked before the rain on Sunday" }) {

@@ -1,5 +1,5 @@
 module dnd;
-import cubeui, std::io, std::collections::list;
+import cubeui, std::collections::list;
 
 // What a dragged card carries; columns take values of this type.
 struct CardId {
@@ -63,8 +63,6 @@ fn Style card(Theme* t) {
 	};
 }
 
-const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
-
 fn void Board.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .p = t.space * 4 }, cx.on_drop(&Board.drop_files)) {
@@ -92,11 +90,6 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	if (catch app.load_font(FONT)) {
-		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
-		return 1;
-	}
-
 	Board board = {
 		.cards = {
 			{ "Write the plan", 0 },

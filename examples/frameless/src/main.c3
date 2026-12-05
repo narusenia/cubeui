@@ -20,7 +20,6 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-
 	if (catch app.open_window(
 		{ .title = "frameless", .width = 480, .height = 320, .min_width = 240, .min_height = 160, .titlebar = NONE },
 		(Frameless) { }

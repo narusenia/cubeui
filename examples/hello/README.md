@@ -1,8 +1,6 @@
 # hello
 
-Opens a window with the SDL3 backend and draws a line of text and three boxes: rounded, bordered, and shadowed. Close the window to quit; the exit status is 0, or 1 when the window or the font cannot be opened.
-
-Run `mise run fonts` once first to download the font.
+Opens a window with the SDL3 backend and draws a line of text and three boxes: rounded, bordered, and shadowed. Close the window to quit; the exit status is 0, or 1 when the window cannot be opened. Text is set in the system's interface font, as no font is loaded.
 
 ```sh
 c3ro run -p hello   # from the repository root

@@ -1,7 +1,6 @@
 module anim;
-import cubeui, std::io;
+import cubeui;
 
-const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const int MAX_ITEMS = 6;
 const float TRACK = 300;
 const float DOT = 24;
@@ -168,11 +167,6 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	if (catch app.load_font(FONT)) {
-		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
-		return 1;
-	}
-
 	Demo demo = { .pulse = { .repeat = cubeui::FOREVER, .alternate = true } };
 	demo.dots[0] = demo.pulse.then(cubeui::ms(400), ease::IN_OUT_SINE);
 	for (int i = 1; i < 3; i++) {

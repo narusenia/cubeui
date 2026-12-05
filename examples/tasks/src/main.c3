@@ -1,7 +1,6 @@
 module tasks;
-import cubeui, std::io, std::time;
+import cubeui, std::time;
 
-const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const int LIMIT = 3_000_000;
 
 enum Kind {
@@ -110,11 +109,6 @@ fn int main(String[] args) {
 	App app;
 	app.init(mem);
 	defer app.free();
-	if (catch app.load_font(FONT)) {
-		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
-		return 1;
-	}
-
 	// `-- --pool` runs the tasks on two workers, so a third press waits for one; without it each press gets a thread
 	bool pooled = args.len > 1 && args[1] == "--pool";
 	if (pooled && @catch(app.start_task_pool(2))) return 1;

@@ -1,7 +1,6 @@
 module scroll;
-import cubeui, std::io;
+import cubeui;
 
-const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const int ROWS = 200;
 
 struct List {
@@ -44,11 +43,6 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	if (catch app.load_font(FONT)) {
-		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
-		return 1;
-	}
-
 	if (catch app.open_window({ .title = "scroll", .width = 480, .height = 600 }, (List) { })) return 1;
 	app.run();
 	return 0;

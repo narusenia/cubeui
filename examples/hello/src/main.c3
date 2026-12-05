@@ -1,7 +1,6 @@
 module hello;
-import cubeui, std::io;
+import cubeui;
 
-const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const Style CARD = { .w = 160, .h = 100 }; // splatted into each card's style, which adds its own fields
 
 struct Hello {
@@ -31,11 +30,6 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	if (catch app.load_font(FONT)) {
-		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
-		return 1;
-	}
-
 	if (catch app.open_window({ .title = "hello", .width = 640, .height = 400 }, (Hello) { })) return 1;
 	app.run();
 	return 0;

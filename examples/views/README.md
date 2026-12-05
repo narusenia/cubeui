@@ -5,6 +5,5 @@ A board that places three counter views. Each counter is its own entity with its
 A second window, "total", shows the sum of the counters. It reads them in render, so it changes whenever a counter in the first window does. Closing one window leaves the other running; closing both ends the app.
 
 ```sh
-mise run fonts        # once, for the bundled font
 c3ro run -p views     # from the repository root
 ```

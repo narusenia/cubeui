@@ -1,5 +1,5 @@
 module counter;
-import cubeui, std::io;
+import cubeui;
 
 struct Counter {
 	int count;
@@ -29,8 +29,6 @@ fn Style button(Theme* t) {
 	};
 }
 
-const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
-
 fn void Counter.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .px = t.space * 8, .align = START }) {
@@ -56,11 +54,6 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	if (catch app.load_font(FONT)) {
-		io::eprintfn("cannot load %s; run `mise run fonts` first", FONT);
-		return 1;
-	}
-
 	if (catch app.open_window(
 		{ .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT, .traffic_lights = { 16, 13 } },
 		(Counter) { }
