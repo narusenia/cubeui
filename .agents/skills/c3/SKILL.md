@@ -133,6 +133,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 ### Macros and compile time
 
 - Macros that take `#expr` or a trailing body are named `@name`
+- A macro with a normal parameter is not constant in a `const` initializer (`The expression must be a constant value.`), even with constant arguments: take `$n`, or write the expression
 - `$assert cond : "msg";`, not `$assert(cond, "msg")`. `$for ...: ... $endfor`, no braces
 - No top-level `$if`: mark declarations with `@feat(NAME)`
 
