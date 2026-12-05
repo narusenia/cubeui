@@ -1,5 +1,5 @@
 module cubeui;
-import cubeui::entity, cubeui::message, cubeui::logging, std::core::mem::allocators, std::collections::list, std::time;
+import cubeui::entity, cubeui::message, cubeui::logging, std::core::mem::allocators, std::collections::list, std::time, std::thread;
 
 <* Page size of each entity's element arena, in bytes. *>
 const sz ELEMENT_ARENA_PAGE = 4096;
@@ -62,6 +62,9 @@ struct App {
 	Clock started; // timers count from here
 	bool time_fixed; // set_time was called: timers see fixed_time
 	Duration fixed_time;
+	Mutex task_lock; // guards tasks and their finished order, which worker threads set
+	List{Task*} tasks;
+	ulong tasks_finished;
 }
 
 <* The one context type: what render and update get. *>
@@ -82,13 +85,16 @@ fn App* App.init(&self, Allocator allocator) {
 	self.message_arena.init(allocator, MESSAGE_ARENA_PAGE);
 	self.timers.init(allocator);
 	self.globals.init(allocator);
+	self.tasks.init(allocator);
+	self.task_lock.init()!!;
 	self.started = clock::now();
 	self.theme = LIGHT;
 	return self;
 }
 
-<* Free the entities, the message queue and the loaded font. *>
+<* Wait for running background tasks, then free the entities, the message queue and the loaded font. *>
 fn void App.free(&self) {
+	self.end_tasks();
 	self.entities.free();
 	self.messages.free();
 	self.hover_keys.free();
@@ -128,6 +134,7 @@ fn void App.deliver_messages(&self) {
 
 <* Render every dirty entity that has a render method; the others keep their last element tree. *>
 fn void App.frame(&self) {
+	self.collect_tasks();
 	self.fire_timers();
 	self.deliver_messages();
 	self.spread_changes();
@@ -154,9 +161,9 @@ fn void App.frame(&self) {
 	self.link_views();
 }
 
-<* Whether messages are queued, a timer is due, or a live entity is dirty. *>
+<* Whether messages are queued, a timer is due, a task has finished, or a live entity is dirty. *>
 fn bool App.needs_frame(&self) {
-	if (self.messages.len() || self.timer_due()) return true;
+	if (self.messages.len() || self.timer_due() || self.task_done()) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty) return true;
 	return false;
 }

@@ -109,7 +109,7 @@ fn void Store.drop(&self, Slot* slot) {
 }
 
 module cubeui::entity <Type>;
-import cubeui, cubeui::message, std::time;
+import cubeui, cubeui::message, std::time, std::thread;
 
 <* A generational reference to an entity of type `Type`; it goes stale when the entity is released. *>
 struct Handle {
@@ -213,6 +213,30 @@ macro TimerId Handle.send_after(self, ctx, Duration delay, msg) {
 macro TimerId Handle.send_every(self, ctx, Duration interval, msg) {
 	App* app = cubeui::app_of(ctx);
 	return app.add_timer(self.envelope(app.allocator, msg), $Typeof(msg)::size, interval, interval);
+}
+
+<*
+ Run `work(input)` on a worker thread and send its result to this entity as a message, as `send` does; results
+ arrive in the order the tasks finish. `work` gets a copy of `input` and must not touch the App or its entities.
+ Fails, after logging why, when no thread can be started. `ctx` is the App or a Cx.
+*>
+macro void? Handle.spawn(self, ctx, work, input) {
+	App* app = cubeui::app_of(ctx);
+	$Typeof(work(input)) result;
+	Task* task = app.new_task(
+		{
+			.index = self.index,
+			.generation = self.generation,
+			.type = Type::typeid,
+			.deliver = &message::deliver{Type, $Typeof(result)},
+		}
+	);
+	task::Job{$Typeof(input), $Typeof(result)}* job = mem::new(
+		task::Job{$Typeof(input), $Typeof(result)},
+		{ .app = app, .task = task, .work = work, .input = input }
+	);
+	task.job = job;
+	return app.run_task(task, &task::run{$Typeof(input), $Typeof(result)}, job);
 }
 
 <* `msg` for this entity, copied into `allocator`, ready to queue. *>

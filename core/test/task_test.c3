@@ -1,0 +1,75 @@
+// Work and an entity for the tests; a module of its own, since every function of a @test module is a test.
+module cubeui::task_test_support;
+import cubeui, cubeui::entity, std::thread;
+
+struct Slept {
+	int ms;
+}
+
+fn Slept sleep_for(int ms) {
+	thread::sleep_ms(ms);
+	return { ms };
+}
+
+struct Collector {
+	int[4] got;
+	int count;
+}
+
+fn void Collector.update(&self, Cx* cx, Slept msg) => self.got[self.count++] = msg.ms;
+
+alias CollectorHandle = entity::Handle{Collector};
+
+// Frame until `count` results arrived, or about two seconds passed.
+fn void wait_for(App* app, CollectorHandle h, int count) {
+	for (int i = 0; i < 400 && h.get(app)!!.count < count; i++) {
+		thread::sleep_ms(5);
+		if (app.needs_frame()) app.frame();
+	}
+}
+
+module cubeui::task_test @test;
+import cubeui, cubeui::entity, cubeui::task_test_support;
+
+fn void results_reach_update_in_the_order_the_tasks_finish() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	CollectorHandle h = entity::create(&app, (Collector) { });
+
+	h.spawn(&app, &task_test_support::sleep_for, 120)!!;
+	h.spawn(&app, &task_test_support::sleep_for, 0)!!;
+	h.spawn(&app, &task_test_support::sleep_for, 60)!!;
+	task_test_support::wait_for(&app, h, 3);
+
+	Collector* c = h.get(&app)!!;
+	test::eq(c.count, 3);
+	test::eq(c.got[0], 0);
+	test::eq(c.got[1], 60);
+	test::eq(c.got[2], 120);
+	test::@check(app.tasks.len() == 0, "%d tasks left", app.tasks.len());
+}
+
+fn void the_result_for_a_released_entity_is_dropped() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	CollectorHandle gone = entity::create(&app, (Collector) { });
+	CollectorHandle stays = entity::create(&app, (Collector) { });
+
+	gone.spawn(&app, &task_test_support::sleep_for, 0)!!;
+	stays.spawn(&app, &task_test_support::sleep_for, 20)!!;
+	gone.release(&app)!!;
+	task_test_support::wait_for(&app, stays, 1);
+
+	test::eq(stays.get(&app)!!.count, 1);
+}
+
+fn void freeing_the_app_waits_for_running_tasks() {
+	App app;
+	app.init(mem);
+	CollectorHandle h = entity::create(&app, (Collector) { });
+
+	h.spawn(&app, &task_test_support::sleep_for, 50)!!;
+	app.free(); // the test runner fails on leaks, so the late result must be freed too
+}
