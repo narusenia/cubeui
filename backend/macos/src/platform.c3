@@ -1,0 +1,220 @@
+// cubeui's Platform on AppKit: the application, its event loop, the clipboard and the system theme.
+module cubeui_macos;
+import cubeui, std::os::darwin::objc, std::os::env, std::collections::list, std::math, libc, cubeui_macos::logging;
+
+<* Longest idle wait for an event, in milliseconds; how late a SIGINT or SIGTERM ends the app at most. *>
+const int SIGNAL_POLL_MS = 250;
+
+<* The subtype of the application-defined event that `wake` posts. *>
+const short WAKE_SUBTYPE = 0x6375; // "cu"
+
+// AppKit's values used here, from the AppKit headers.
+const ulong EVENT_TYPE_APPLICATION_DEFINED @private = 15;
+const long ACTIVATION_POLICY_REGULAR @private = 0;
+const ulong TERMINATE_CANCEL @private = 0;
+const ZString RUN_LOOP_DEFAULT_MODE @private = "kCFRunLoopDefaultMode";
+const ZString PASTEBOARD_TYPE_STRING @private = "public.utf8-plain-text";
+
+<* The AppKit Platform: the shared application, the Metal renderer every window shares, and the events not yet taken. *>
+struct Mac (Platform) {
+	Allocator allocator;
+	ObjId app; // NSApp
+	ObjId window_delegate; // one CubeuiWindowDelegate for every window
+	Renderer renderer; // set up with the first window
+	List{Event} queue; // translated events, taken from the front
+	sz next; // index of the next event to take in `queue`
+	List{String} texts; // copies of the queued events' text, freed once the queue is taken
+	ulong last_window_id;
+	bool quit_after_frame; // CUBEUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
+	bool drawn;
+}
+
+// AppKit calls back into class methods with no way to pass the Platform; there is one per process.
+Mac* platform @private;
+// Set by the SIGINT and SIGTERM handler, read by next_event.
+bool signalled @private;
+
+<*
+ Start the shared application and register the backend's Objective-C classes, in a new Mac allocated with
+ `allocator`; `close` frees it. Only one runs at a time.
+*>
+fn Mac*? start(Allocator allocator) {
+	if (platform) {
+		logging::error("the macOS backend is already started");
+		return METAL_FAILED~;
+	}
+	Mac* self = alloc::new(allocator, Mac);
+	self.allocator = allocator;
+	self.quit_after_frame = env::tget_var("CUBEUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
+	self.queue.init(allocator);
+	self.texts.init(allocator);
+	platform = self;
+	libc::signal(libc::SIGINT, &on_signal);
+	libc::signal(libc::SIGTERM, &on_signal);
+
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	register_classes();
+	self.app = objc::@class("NSApplication").send(ObjId, "sharedApplication");
+	self.app.send_void("setActivationPolicy:", ACTIVATION_POLICY_REGULAR);
+	self.app.send_void("setDelegate:", objc::@class("CubeuiAppDelegate").send(ObjId, "new"));
+	self.app.send_void("setMainMenu:", main_menu());
+	self.app.send_void("finishLaunching");
+	self.app.send_void("activateIgnoringOtherApps:", true);
+	self.window_delegate = objc::@class("CubeuiWindowDelegate").send(ObjId, "new");
+	return self;
+}
+
+fn void on_signal(CInt signal) @private => signalled = true;
+
+<* Release the renderer and free `self`. Close the windows first. *>
+fn void Mac.close(&self) @dynamic {
+	self.renderer.free();
+	self.window_delegate.release();
+	free_texts(self);
+	self.queue.free();
+	self.texts.free();
+	platform = null;
+	alloc::free(self.allocator, self);
+}
+
+<*
+ Take the next event of any window; with `wait_ms`, block until one arrives, `wake` is called or the wait ends (at
+ most SIGNAL_POLL_MS, to notice signals). False when there is none. With CUBEUI_QUIT_AFTER_FIRST_FRAME=1 in the
+ environment, QUIT comes once a frame was drawn.
+*>
+fn bool Mac.next_event(&self, Event* event, long wait_ms) @dynamic {
+	if (signalled || (self.quit_after_frame && self.drawn)) {
+		*event = { .kind = QUIT };
+		return true;
+	}
+
+	if (self.next == self.queue.len()) {
+		self.queue.clear();
+		self.next = 0;
+		free_texts(self);
+		pump(self, wait_ms);
+	}
+	if (self.next == self.queue.len()) return false;
+	*event = self.queue[self.next++];
+	return true;
+}
+
+// Hand AppKit's pending events to their windows, which queue them translated; the first one waits up to `wait_ms`.
+fn void pump(Mac* self, long wait_ms) @private {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	ObjClass date_class = objc::@class("NSDate");
+	ObjId mode = objc_string(RUN_LOOP_DEFAULT_MODE);
+	long wait = wait_ms < 0 || wait_ms > SIGNAL_POLL_MS ? SIGNAL_POLL_MS : wait_ms;
+	ObjId until = wait ? date_class.send(ObjId, "dateWithTimeIntervalSinceNow:", wait / 1000.0)
+		: date_class.send(ObjId, "distantPast");
+
+	while (true) {
+		ObjId e = self.app.send(
+			ObjId,
+			"nextEventMatchingMask:untilDate:inMode:dequeue:",
+			ulong::max,
+			until,
+			mode,
+			true
+		);
+		if (!e) return;
+		if (e.send(ulong, "type") == EVENT_TYPE_APPLICATION_DEFINED && e.send(short, "subtype") == WAKE_SUBTYPE) {
+			self.push({ .kind = NONE });
+		} else {
+			self.app.send_void("sendEvent:", e);
+		}
+		until = date_class.send(ObjId, "distantPast");
+	}
+}
+
+<* Queue `event`, with its text copied until the queue is taken. *>
+fn void Mac.push(&self, Event event) {
+	if (event.text.len) {
+		event.text = event.text.copy(self.allocator);
+		self.texts.push(event.text);
+	}
+	self.queue.push(event);
+}
+
+fn void free_texts(Mac* self) @private {
+	foreach (text : self.texts) alloc::free(self.allocator, text.ptr);
+	self.texts.clear();
+}
+
+<* Post an application-defined event, which a waiting `next_event` returns as NONE; AppKit allows it from any thread. *>
+fn void Mac.wake(&self) @dynamic {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	ObjId e = objc::@class("NSEvent")
+		.send(
+			ObjId,
+			"otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:",
+			EVENT_TYPE_APPLICATION_DEFINED,
+			(NSPoint) { },
+			(ulong)0,
+			0.0,
+			(long)0,
+			(ObjId)null,
+			WAKE_SUBTYPE,
+			(long)0,
+			(long)0
+		);
+	self.app.send_void("postEvent:atStart:", e, true);
+}
+
+<* Whether the application shows dark windows. *>
+fn bool Mac.dark(&self) @dynamic {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	ObjId[2] names = { objc_string("NSAppearanceNameAqua"), objc_string("NSAppearanceNameDarkAqua") };
+	ObjId list = objc::@class("NSArray").send(ObjId, "arrayWithObjects:count:", (ObjId*)&names, (ulong)2);
+	ObjId appearance = self.app.send(ObjId, "effectiveAppearance");
+	ObjId best = appearance.send(ObjId, "bestMatchFromAppearancesWithNames:", list);
+	return best && best.send(bool, "isEqualToString:", names[1]);
+}
+
+<* Put `text` on the general pasteboard. *>
+fn void Mac.set_clipboard(&self, String text) @dynamic {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	ObjId board = objc::@class("NSPasteboard").send(ObjId, "generalPasteboard");
+	board.send(long, "clearContents");
+	if (!board.send(bool, "setString:forType:", nsstring(text), objc_string(PASTEBOARD_TYPE_STRING))) {
+		logging::warn("cannot set the clipboard");
+	}
+}
+
+<* The text on the general pasteboard, copied into `allocator`. *>
+fn String Mac.clipboard(&self, Allocator allocator) @dynamic {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	ObjId board = objc::@class("NSPasteboard").send(ObjId, "generalPasteboard");
+	return utf8(board.send(ObjId, "stringForType:", objc_string(PASTEBOARD_TYPE_STRING))).copy(allocator);
+}
+
+// The menu bar: the application menu with Quit, which asks the app to end through the delegate.
+fn ObjId main_menu() @private {
+	ObjId bar = objc::@class("NSMenu").send(ObjId, "new").send(ObjId, "autorelease");
+	ObjId app_item = objc::@class("NSMenuItem").send(ObjId, "new").send(ObjId, "autorelease");
+	bar.send_void("addItem:", app_item);
+	ObjId app_menu = objc::@class("NSMenu").send(ObjId, "new").send(ObjId, "autorelease");
+	ObjId quit = objc::@class("NSMenuItem").alloc()
+		.send(
+			ObjId,
+			"initWithTitle:action:keyEquivalent:",
+			objc_string("Quit"),
+			objc::sel_registerName("terminate:"),
+			objc_string("q")
+		);
+	app_menu.send_void("addItem:", quit.send(ObjId, "autorelease"));
+	app_item.send_void("setSubmenu:", app_menu);
+	return bar;
+}
+
+// Quit from the menu or the Dock asks the app to end instead of ending the process.
+fn ulong should_terminate(ObjId self, ObjSel cmd, ObjId sender) @private {
+	if (platform) platform.push({ .kind = QUIT });
+	return TERMINATE_CANCEL;
+}

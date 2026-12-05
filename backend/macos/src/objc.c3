@@ -21,3 +21,29 @@ fn String utf8(ObjId text) {
 	ZString bytes = text.send(ZString, "UTF8String");
 	return bytes ? bytes.str_view() : "";
 }
+
+<* AppKit's NSPoint (CGPoint). *>
+struct NSPoint {
+	double x, y;
+}
+
+<* AppKit's NSSize (CGSize). *>
+struct NSSize {
+	double w, h;
+}
+
+<* AppKit's NSRect (CGRect). *>
+struct NSRect {
+	double x, y, w, h;
+}
+
+<* Foundation's NSRange, in UTF-16 code units. *>
+struct NSRange {
+	ulong location, length;
+}
+
+<* Foundation's NSNotFound. *>
+const ulong NOT_FOUND = long::max;
+
+extern fn bool class_add_protocol(ObjClass cls, void* protocol) @cname("class_addProtocol");
+extern fn void* objc_get_protocol(ZString name) @cname("objc_getProtocol");
