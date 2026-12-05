@@ -132,6 +132,7 @@ Type properties (0.8.6): `size`, `alignment`, `name`, `qname`, `cname`, `kind` (
 
 - `$reflect(x)` props: `name`, `qname`, `cname`, `offset`, `alignment`, `size`, `bitoffset`, `bitsize`, `param_struct`, `tags`, `get_tag`. Shortcuts: `@sizeof(x)`, `@alignof(x)`, `@kindof(x)`.
 - `members` / `methods` are compile-time untyped lists: index them or `$foreach` them; they cannot be passed to `printf` whole.
+- A method's parameter type: `$Typefrom($Typeof(&Foo.update)::params[2].type)`; `params` counts `self`, and `.type` is a typeid. Guard with `$defined(Foo.update)` (`examples/macros/method_param_type.c3`).
 - A value has no `::`: `p.x::typeid` fails; use `$Typeof(p.x)::typeid`.
 - Field access by reflection: `value.$m` and `value.$m = x` (0.8.1+); `value.$eval("name")`.
 - `$Typefrom("int")` / `$Typefrom(id)` turns a string or constant typeid into a type.
