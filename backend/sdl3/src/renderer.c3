@@ -1,6 +1,6 @@
 // Draws quads into a GPU texture; shared by the window and headless rendering.
 module cubeui_sdl3;
-import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::shaders, cubeui_sdl3::logging;
+import cubeui, text, std::collections::list, cubeui_sdl3::sdl, cubeui_sdl3::shaders, cubeui_sdl3::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* An SDL call failed; its name and SDL's reason were logged. *>
@@ -11,12 +11,20 @@ excuse SDL_FAILED;
 struct Renderer {
 	void* device;
 	void* pipeline;
+	CInt format; // of the targets, for pipelines made later
+	List{CustomPipeline} custom; // by place in the shaders `draw` gets
 	void* quads; // instance buffer on the GPU
 	void* upload; // transfer buffer of the same size
 	uint quad_capacity;
 	void* sampler;
 	Sheet glyphs; // coverage, one byte per pixel
 	Sheet images; // RGBA
+}
+
+<* The pipeline of a custom shader, made when a quad first uses it; null after it failed. *>
+struct CustomPipeline {
+	void* pipeline;
+	bool tried;
 }
 
 <* An atlas texture and the transfer buffer that fills it; 2 x 2 until an atlas is drawn with. *>
@@ -41,7 +49,8 @@ struct Viewport {
 *>
 fn Renderer*? Renderer.init(&self, void* device, CInt format) {
 	self.device = device;
-	self.pipeline = quad_pipeline(device, format)!;
+	self.format = format;
+	self.pipeline = quad_pipeline(device, format, shaders::QUAD_VERT, shaders::QUAD_FRAG)!;
 	self.sampler = sdl::create_gpu_sampler(
 		device,
 		&&(SamplerCreateInfo) {
@@ -67,6 +76,8 @@ fn void Renderer.free(&self) {
 	if (self.quads) sdl::release_gpu_buffer(self.device, self.quads);
 	if (self.upload) sdl::release_gpu_transfer_buffer(self.device, self.upload);
 	if (self.pipeline) sdl::release_gpu_graphics_pipeline(self.device, self.pipeline);
+	foreach (c : self.custom) if (c.pipeline) sdl::release_gpu_graphics_pipeline(self.device, c.pipeline);
+	self.custom.free();
 	if (self.sampler) sdl::release_gpu_sampler(self.device, self.sampler);
 	self.glyphs.free(self.device);
 	self.images.free(self.device);
@@ -150,7 +161,8 @@ fn void Renderer.draw(
 	float[<2>] size,
 	float scale,
 	text::Atlas* glyphs = null,
-	Images* images = null
+	Images* images = null,
+	ShaderSource[] shaders = { }
 ) {
 	if (glyphs && !self.glyphs.update(self.device, cmd, glyphs)) {
 		logging::warn("uploading the glyph atlas failed: %s; the frame is drawn empty", sdl::get_error());
@@ -174,7 +186,6 @@ fn void Renderer.draw(
 	void* pass = sdl::begin_gpu_render_pass(cmd, &info, 1, null);
 	if (quads.len) {
 		Viewport viewport = { { size.x, size.y }, scale, 0 };
-		sdl::bind_gpu_graphics_pipeline(pass, self.pipeline);
 		sdl::bind_gpu_vertex_buffers(pass, 0, &&(BufferBinding) { self.quads, 0 }, 1);
 		TextureSamplerBinding[2] samplers = {
 			{ self.glyphs.texture, self.sampler },
@@ -183,7 +194,15 @@ fn void Renderer.draw(
 		sdl::bind_gpu_fragment_samplers(pass, 0, &samplers, 2);
 		sdl::push_gpu_vertex_uniform_data(cmd, 0, &viewport, Viewport::size);
 		sdl::push_gpu_fragment_uniform_data(cmd, 0, &viewport, Viewport::size);
-		sdl::draw_gpu_primitives(pass, 4, (uint)quads.len, 0, 0);
+		for (sz start = 0; start < quads.len;) {
+			sz end = cubeui::shader_run_end(quads, start);
+			void* run = self.pipeline_for(cubeui::quad_shader(&quads[start]), shaders);
+			if (run) {
+				sdl::bind_gpu_graphics_pipeline(pass, run);
+				sdl::draw_gpu_primitives(pass, 4, (uint)(end - start), 0, (uint)start);
+			}
+			start = end;
+		}
 	}
 	sdl::end_gpu_render_pass(pass);
 }
@@ -227,10 +246,37 @@ fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads) {
 	return true;
 }
 
-fn void*? quad_pipeline(void* device, CInt format) @private {
-	void* vert = shader(device, shaders::QUAD_VERT, sdl::SHADERSTAGE_VERTEX, "vertex_main", 0)!;
+<*
+ The pipeline for quads of custom shader `shader` (-1: cubeui's own), compiled from `shaders` on first use; null, with
+ a warning the first time, when there is no such shader or it does not compile.
+*>
+fn void* Renderer.pipeline_for(&self, int shader, ShaderSource[] shaders) {
+	if (shader < 0) return self.pipeline;
+	if (!self.custom.allocator) self.custom.init(mem);
+	while (self.custom.len() <= shader) self.custom.push({ });
+	CustomPipeline* c = &self.custom[shader];
+	if (c.tried) return c.pipeline;
+	c.tried = true;
+	if (shader >= shaders.len) {
+		logging::warn("no custom shader %d; its elements are not drawn", shader);
+		return null;
+	}
+	c.pipeline = quad_pipeline(self.device, self.format, shaders[shader].vertex, shaders[shader].fragment) ?? null;
+	if (!c.pipeline) logging::warn("custom shader %d does not compile; its elements are not drawn", shader);
+	return c.pipeline;
+}
+
+fn void*? quad_pipeline(void* device, CInt format, String vertex, String fragment) @private {
+	void* vert = shader(device, vertex, sdl::SHADERSTAGE_VERTEX, "vertex_main", 0)!;
 	defer sdl::release_gpu_shader(device, vert);
-	void* frag = shader(device, shaders::QUAD_FRAG, sdl::SHADERSTAGE_FRAGMENT, "fragment_main", 2)!;
+	// SDL wants the number of samplers the code declares; a custom shader may sample no atlas
+	void* frag = shader(
+		device,
+		fragment,
+		sdl::SHADERSTAGE_FRAGMENT,
+		"fragment_main",
+		(uint)fragment.count("[[sampler(")
+	)!;
 	defer sdl::release_gpu_shader(device, frag);
 
 	VertexBufferDescription buffer = { .slot = 0, .pitch = Quad::size, .input_rate = sdl::VERTEXINPUTRATE_INSTANCE };

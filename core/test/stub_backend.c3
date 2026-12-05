@@ -48,7 +48,14 @@ fn float[<2>] Stub.size(&self) @dynamic => { 200, 100 };
 
 fn float Stub.scale(&self) @dynamic => 1;
 
-fn void Stub.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
+fn void Stub.draw(
+	&self,
+	Color clear,
+	Quad[] quads,
+	text::Atlas* glyphs,
+	Images* images,
+	ShaderSource[] shaders
+) @dynamic {
 	self.cleared = clear;
 }
 

@@ -69,6 +69,7 @@ struct App {
 	float drop_x, drop_y; // where the last file was dropped
 	Fonts fonts;
 	Images images;
+	List{ShaderSource} shaders; // from `shader`; elements name them by place
 	List{IconData*} icons; // every icon read, by id - 1; the List is set up with the first
 	HashMap{ulong, IconData*} icon_sets; // icons of icon enums, by enum and value
 	Platform platform; // set when the first window opens
@@ -180,6 +181,7 @@ fn void App.free(&self) {
 	self.free_font();
 	self.fonts.atlas.free();
 	self.images.free(self.allocator);
+	self.shaders.free();
 	self.free_icons();
 	self.animated.free();
 }
@@ -404,7 +406,8 @@ fn void draw_window(App* self, Window* w) @private {
 			root ? clear_color(root, background) : background,
 			quads.array_view(),
 			&self.fonts.atlas,
-			self.images.pixels.len ? &self.images : null
+			self.images.pixels.len ? &self.images : null,
+			self.shaders.array_view()
 		);
 		self.stats.quads = quads.len();
 	};

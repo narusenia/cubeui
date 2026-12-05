@@ -60,7 +60,8 @@ fn char[]? App.render_offscreen(&self, uint width, uint height, float scale, All
 			quads.array_view(),
 			allocator,
 			&self.fonts.atlas,
-			self.images.pixels.len ? &self.images : null
+			self.images.pixels.len ? &self.images : null,
+			self.shaders.array_view()
 		);
 	};
 }

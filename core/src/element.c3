@@ -16,6 +16,7 @@ struct Element {
 	Image image; // set for image elements; width 0 = none
 	CanvasDraw* canvas; // set for canvas elements
 	IconData* icon; // set for icon elements
+	ShaderFill* shader; // set for shader elements
 	uint entity; // slot index of the entity whose render made the element
 	uint view_index; // set by cx.view: the slot of the child view that takes this element's place
 	uint view_generation; // 0 = not a mount

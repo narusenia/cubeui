@@ -177,10 +177,18 @@ fn void MacWindow.set_text_input(&self, bool on, float[4] caret) @dynamic {
 }
 
 <*
- Clear the window to `clear`, draw `quads` and present the frame; glyph quads sample `glyphs`, image quads `images`.
+ Clear the window to `clear`, draw `quads` and present the frame; glyph quads sample `glyphs`, image quads `images`,
+ custom shader quads use `shaders`.
  Skips the frame, with a warning, when the layer gives no drawable.
 *>
-fn void MacWindow.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
+fn void MacWindow.draw(
+	&self,
+	Color clear,
+	Quad[] quads,
+	text::Atlas* glyphs,
+	Images* images,
+	ShaderSource[] shaders
+) @dynamic {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);
 	float scale = self.scale();
@@ -195,7 +203,7 @@ fn void MacWindow.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Im
 
 	Renderer* renderer = &self.mac.renderer;
 	ObjId cmd = renderer.queue.send(ObjId, "commandBuffer");
-	renderer.encode(cmd, drawable.send(ObjId, "texture"), clear, quads, size, scale, glyphs, images);
+	renderer.encode(cmd, drawable.send(ObjId, "texture"), clear, quads, size, scale, glyphs, images, shaders);
 	// during a live resize the frame is shown in the transaction that resizes the window, so it does not lag behind
 	bool live = self.window.send(bool, "inLiveResize");
 	self.layer.send_void("setPresentsWithTransaction:", live);

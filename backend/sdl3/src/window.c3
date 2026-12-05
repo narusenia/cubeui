@@ -316,7 +316,14 @@ fn float SdlWindow.scale(&self) @dynamic => sdl::get_window_pixel_density(self.w
  `options` wants
  them.
 *>
-fn void SdlWindow.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Images* images) @dynamic {
+fn void SdlWindow.draw(
+	&self,
+	Color clear,
+	Quad[] quads,
+	text::Atlas* glyphs,
+	Images* images,
+	ShaderSource[] shaders
+) @dynamic {
 	void* cmd = sdl::acquire_gpu_command_buffer(self.sdl.device);
 	if (!cmd) {
 		logging::warn("no GPU command buffer: %s; the frame is skipped", sdl::get_error());
@@ -325,7 +332,7 @@ fn void SdlWindow.draw(&self, Color clear, Quad[] quads, text::Atlas* glyphs, Im
 
 	void* target;
 	if (sdl::wait_and_acquire_gpu_swapchain_texture(cmd, self.window, &target, null, null) && target) {
-		self.sdl.renderer.draw(cmd, target, clear, quads, self.size(), self.scale(), glyphs, images);
+		self.sdl.renderer.draw(cmd, target, clear, quads, self.size(), self.scale(), glyphs, images, shaders);
 	}
 	sdl::submit_gpu_command_buffer(cmd);
 	self.sdl.drawn = true;

@@ -6,11 +6,13 @@ struct Quad {
 	float[4] bounds; // x, y, width, height in logical pixels
 	float[4] background; // straight alpha, 0..1
 	float[4] border_color;
-	// corner radius, border width, shadow blur (0 = not a shadow), kind: 1 = glyph, 2 = image, 3 = triangle, 4 = segment
+	// corner radius, border width, shadow blur (0 = not a shadow), kind: 1 = glyph, 2 = image, 3 = triangle, 4 = segment,
+	// 5 = custom shader (border width: its place in the shaders given to `Surface.draw`)
 	float[4] params;
 	// glyphs and images: x, y, width, height in their atlas, in pixels, so the atlas may grow
 	// triangles: `bounds` holds the first two points and uv[0..1] the third
 	// segments: `bounds` holds the ends, uv[0] half the width, uv[1] 1 or -1 to draw only left or right of a fill's edge
+	// custom shaders: uv[0] the time in seconds; background and border_color are the shader's parameters
 	float[4] uv;
 	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
 	float[4] clip_radius; // corner radii of `clip`: top-left, top-right, bottom-right, bottom-left
@@ -81,6 +83,7 @@ fn void draw_list(
 	}
 
 	if (root.image.width) push_image(root, out, clip);
+	if (root.shader) push_shader(root, out, clip);
 	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale, clip);
 	if (root.canvas) push_canvas(root, out, fonts, scale, clip);
 	if (root.icon && fonts) push_icon(root, out, fonts, scale, clip);

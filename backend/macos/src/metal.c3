@@ -1,6 +1,6 @@
 // Draws quads into a Metal texture; shared by the windows and headless rendering.
 module cubeui_macos;
-import cubeui, text, std::os::darwin::objc, cubeui_macos::shaders, cubeui_macos::logging;
+import cubeui, text, std::os::darwin::objc, std::collections::list, cubeui_macos::shaders, cubeui_macos::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* A Metal call failed; what and why were logged. *>
@@ -44,9 +44,17 @@ struct Renderer {
 	ObjId device;
 	ObjId queue;
 	ObjId pipeline;
+	ulong format; // of the targets, for pipelines made later
+	List{CustomPipeline} custom; // by place in the shaders `encode` gets
 	ObjId sampler;
 	Sheet glyphs; // coverage, one byte per pixel
 	Sheet images; // RGBA
+}
+
+<* The pipeline of a custom shader, made when a quad first uses it; null after it failed. *>
+struct CustomPipeline {
+	ObjId pipeline;
+	bool tried;
 }
 
 <* An atlas texture; 2 x 2 until an atlas is drawn with. *>
@@ -73,7 +81,8 @@ fn Renderer*? Renderer.init(&self, ulong format) {
 	if (!self.device) return failed("MTLCreateSystemDefaultDevice", null)~;
 	self.queue = self.device.send(ObjId, "newCommandQueue");
 	if (!self.queue) return failed("newCommandQueue", null)~;
-	self.pipeline = quad_pipeline(self.device, format)!;
+	self.format = format;
+	self.pipeline = pipeline(self.device, format, shaders::QUAD_VERT, shaders::QUAD_FRAG)!;
 
 	ObjId desc = objc::@class("MTLSamplerDescriptor").send(ObjId, "new");
 	desc.send_void("setMinFilter:", FILTER_LINEAR);
@@ -96,6 +105,8 @@ fn void Renderer.free(&self) {
 	self.images.free();
 	if (self.sampler) self.sampler.release();
 	if (self.pipeline) self.pipeline.release();
+	foreach (c : self.custom) if (c.pipeline) c.pipeline.release();
+	self.custom.free();
 	if (self.queue) self.queue.release();
 	if (self.device) self.device.release();
 	*self = { };
@@ -163,7 +174,8 @@ fn void Renderer.encode(
 	float[<2>] size,
 	float scale,
 	text::Atlas* glyphs = null,
-	Images* images = null
+	Images* images = null,
+	ShaderSource[] shaders = { }
 ) {
 	if (glyphs && !self.glyphs.update(self.device, glyphs)) {
 		logging::warn("uploading the glyph atlas failed; the frame is drawn empty");
@@ -200,7 +212,6 @@ fn void Renderer.encode(
 	ObjId encoder = cmd.send(ObjId, "renderCommandEncoderWithDescriptor:", pass);
 	if (quads.len) {
 		Viewport viewport = { { size.x, size.y }, scale, 0 };
-		encoder.send_void("setRenderPipelineState:", self.pipeline);
 		encoder.send_void("setVertexBuffer:offset:atIndex:", buffer, (ulong)0, QUAD_BUFFER);
 		encoder.send_void("setVertexBytes:length:atIndex:", (void*)&viewport, (ulong)Viewport::size, (ulong)0);
 		encoder.send_void("setFragmentBytes:length:atIndex:", (void*)&viewport, (ulong)Viewport::size, (ulong)0);
@@ -208,22 +219,51 @@ fn void Renderer.encode(
 		encoder.send_void("setFragmentTexture:atIndex:", self.images.texture, (ulong)1);
 		encoder.send_void("setFragmentSamplerState:atIndex:", self.sampler, (ulong)0);
 		encoder.send_void("setFragmentSamplerState:atIndex:", self.sampler, (ulong)1);
-		encoder.send_void(
-			"drawPrimitives:vertexStart:vertexCount:instanceCount:",
-			PRIMITIVE_TRIANGLE_STRIP,
-			(ulong)0,
-			(ulong)4,
-			(ulong)quads.len
-		);
+		for (sz start = 0; start < quads.len;) {
+			sz end = cubeui::shader_run_end(quads, start);
+			ObjId run = self.pipeline_for(cubeui::quad_shader(&quads[start]), shaders);
+			if (run) {
+				encoder.send_void("setRenderPipelineState:", run);
+				encoder.send_void(
+					"drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:",
+					PRIMITIVE_TRIANGLE_STRIP,
+					(ulong)0,
+					(ulong)4,
+					(ulong)(end - start),
+					(ulong)start
+				);
+			}
+			start = end;
+		}
 	}
 	encoder.send_void("endEncoding");
 	if (buffer) buffer.release();
 }
 
-fn ObjId? quad_pipeline(ObjId device, ulong format) @private {
-	ObjId vertex = shader_function(device, shaders::QUAD_VERT, "vertex_main")!;
+<*
+ The pipeline for quads of custom shader `shader` (-1: cubeui's own), compiled from `shaders` on first use; null, with
+ a warning the first time, when there is no such shader or it does not compile.
+*>
+fn ObjId Renderer.pipeline_for(&self, int shader, ShaderSource[] shaders) {
+	if (shader < 0) return self.pipeline;
+	if (!self.custom.allocator) self.custom.init(mem);
+	while (self.custom.len() <= shader) self.custom.push({ });
+	CustomPipeline* c = &self.custom[shader];
+	if (c.tried) return c.pipeline;
+	c.tried = true;
+	if (shader >= shaders.len) {
+		logging::warn("no custom shader %d; its elements are not drawn", shader);
+		return null;
+	}
+	c.pipeline = pipeline(self.device, self.format, shaders[shader].vertex, shaders[shader].fragment) ?? null;
+	if (!c.pipeline) logging::warn("custom shader %d does not compile; its elements are not drawn", shader);
+	return c.pipeline;
+}
+
+fn ObjId? pipeline(ObjId device, ulong format, String vertex_source, String fragment_source) @private {
+	ObjId vertex = shader_function(device, vertex_source, "vertex_main")!;
 	defer vertex.release();
-	ObjId fragment = shader_function(device, shaders::QUAD_FRAG, "fragment_main")!;
+	ObjId fragment = shader_function(device, fragment_source, "fragment_main")!;
 	defer fragment.release();
 
 	ObjId desc = objc::@class("MTLRenderPipelineDescriptor").send(ObjId, "new");

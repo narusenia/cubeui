@@ -66,13 +66,14 @@ fn char[]? Headless.render(
 	Quad[] quads,
 	Allocator allocator,
 	text::Atlas* glyphs = null,
-	Images* images = null
+	Images* images = null,
+	ShaderSource[] shaders = { }
 ) {
 	void* cmd = sdl::acquire_gpu_command_buffer(self.device);
 	if (!cmd) return failed("SDL_AcquireGPUCommandBuffer")~;
 
 	float[<2>] size = { self.width / self.scale, self.height / self.scale };
-	self.renderer.draw(cmd, self.texture, clear, quads, size, self.scale, glyphs, images);
+	self.renderer.draw(cmd, self.texture, clear, quads, size, self.scale, glyphs, images, shaders);
 	void* copy = sdl::begin_gpu_copy_pass(cmd);
 	sdl::download_from_gpu_texture(
 		copy,

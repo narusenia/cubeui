@@ -56,7 +56,8 @@ fn char[]? Headless.render(
 	Quad[] quads,
 	Allocator allocator,
 	text::Atlas* glyphs = null,
-	Images* images = null
+	Images* images = null,
+	ShaderSource[] shaders = { }
 ) {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);
@@ -64,7 +65,7 @@ fn char[]? Headless.render(
 	if (!cmd) return failed("commandBuffer", null)~;
 
 	float[<2>] size = { self.width / self.scale, self.height / self.scale };
-	self.renderer.encode(cmd, self.texture, clear, quads, size, self.scale, glyphs, images);
+	self.renderer.encode(cmd, self.texture, clear, quads, size, self.scale, glyphs, images, shaders);
 	ObjId blit = cmd.send(ObjId, "blitCommandEncoder");
 	blit.send_void("synchronizeResource:", self.texture);
 	blit.send_void("endEncoding");
