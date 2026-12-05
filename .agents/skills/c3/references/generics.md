@@ -103,6 +103,7 @@ struct Cell <Elem>
 File: `examples/generics/constraints.c3`
 
 - A failing contract reports: "Parameter(s) would violate constraint: @require ... violated: '<message>'".
+- Every function of a generic module is checked for every instance, used or not: `fn void Box.speak(&self) => self.v.speak();` makes `Box{int}` fail with `There is no member or method 'speak' on 'int'`. Gate it: `fn void Box.speak(&self) @if($defined(Type.speak)) => ...` (`examples/generics/conditional_members.c3`).
 - `@if(...)` is the conditional-compilation attribute for generic declarations/members. On non-generic top-level declarations use `@feat` (see `macros.md`).
 - Generic reflection (0.8.2+): `Foo{int}::is_generic(Foo)`, `::generic_qname`, `::generic_args`.
 

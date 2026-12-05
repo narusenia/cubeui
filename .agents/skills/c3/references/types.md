@@ -49,6 +49,7 @@ io::printfn("limits %d %d %d", int::max, ichar::min, char::max);
 - Character literals: `'A'`. Multi-char literals `'ab'`, `'TEST'` and `'FOOBARXX'` become `ushort`, `uint` and `ulong`.
 - Strings: `"..."` with escapes, `` `raw` `` without escapes (double a backtick to embed one).
   `x"48 65"` (hex) and `b64"..."` produce byte arrays.
+- Unicode escapes take a fixed number of hex digits: `"\u00e9"`, `"\U0001F600"`. `"\u{e9}"` gives `Invalid escape in string.`
 - The null pointer is `null`. `NULL`, `nullptr` and `nil` do not exist.
   `NULL` gives a confusing `Did you mean the fault 'NULL' in module std::collections::ref?`
 

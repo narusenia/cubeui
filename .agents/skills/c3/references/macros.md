@@ -61,6 +61,8 @@ File: `examples/macros/macro_basics.c3` (`const long FIB10 = @fib(10);`)
 
 - `$stringify(#expr)` gives the source text of an argument.
 
+A `$Type` parameter cannot be named in the macro's return type (`macro $Type pick($Type, x)` gives `'$Type' could not be found`). Leave the return type out and return a typed local: `macro pick($Type, x) { $Type v = ($Type)x; return v; }`. The same goes for optionals: declare `$Type? v = ...;` inside.
+
 ## Trailing bodies
 
 Declare `; @body(params)` after the normal parameters. At the call site, pass typed names after `;`, then a block, then `;`.

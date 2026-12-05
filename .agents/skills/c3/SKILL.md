@@ -78,6 +78,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `if (c) a(); else { ... }` → braces on every branch once there is an `else`; `else if` needs braces too
 - `switch` cases do not fall through; use `nextcase;` to fall through. Not `fallthrough`
 - `for (int i = 0, j = 0; ...)` → `for (int i = 0, int j = 0; ...)`
+- `@private` on a method is ignored (a warning): make a private helper a function, `fn void helper(Foo* self) @private`
 - No overloading of functions or methods: use different names, default arguments, or a macro
 - Named arguments must be in declaration order: `f(w: 4, h: 5)`
 - Functions from other modules need their last module name: `io::printn`, `geom::area()`. Methods do not: `list.push(x)`
@@ -95,6 +96,8 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - C's `typedef` is `alias`. C3's `typedef` makes a distinct type (literals need a cast unless `@constinit`)
 - `String` is a slice (`char[]`), not NUL-terminated. `ZString` is the C string; convert with `(ZString)s` / `z.str_view()`
 - `"a" + "b"` does not exist: `s.tconcat(t)`, `string::tformat(...)`, or a `DString`
+- `"\u{e9}"` → `"\u00e9"` (four hex digits) or `"\U0001F600"` (eight)
+- `Duration` (std::time) is microseconds and a distinct type: `530 * time::MS`, `(Duration)0`
 
 ### Errors and optionals
 
@@ -109,6 +112,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 ### Memory
 
 - Allocation functions take an allocator: `string::format(mem, ...)`, `s.split(mem, ",")`, `file::load(mem, path)`. `mem` is the heap. The `t`-prefixed versions use the temp allocator: `tformat`, `tsplit`, `tconcat`, `treadline`, `file::load_temp`
+- `int x = @pool() => f();` does not exist: assign inside `@pool() { ... };`. `fn T f() => @pool() { ... };` is fine
 - Temp allocations must happen inside `@pool() { ... };` (note the `;`) or they live until program exit. Do not return temp memory out of its `@pool`
 - `mem::new(Foo)` returns `Foo*`; free with `free(p)`. Heap `String`s are freed with `s.free(mem)` or `free(s)`. Containers: `.free()`; `defer` it
 
@@ -119,6 +123,8 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - No `impl`, `trait`, `this`. Methods: `fn void Foo.bar(&self)`; call `foo.bar()` or `Foo.bar(&foo)`
 - Interfaces: `interface Shape { fn double area(); }`, implement with `struct Circle (Shape) { ... }` and mark each implementing method `@dynamic`. Store `&circle` in a `Shape`; never `Shape*`
 - Operators: `fn Vec Vec.add(self, Vec o) @operator(+)`; define `==` and `<`, not `!=`
+- Every function of a generic module is compiled for every instance, used or not: gate the ones that need more of `Type` with `@if($defined(Type.method))`
+- A macro's return type cannot name a `$Type` parameter: leave it out and return a typed local
 
 ### Macros and compile time
 
@@ -130,6 +136,9 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 
 - `io::printn` (line), `io::printfn` (formatted line), `io::print`, `io::printf`. Not `println`, `printf` without `io::`
 - `%d` for every integer type (no `%u`, `%lu`); `%s` for strings and anything printable. Format strings are checked at compile time
+- No `equals_ignore_case`: `a.compare_to_ignore_case(b) == 0`
+- `test::eq(x, 4)` with an unsigned `x` fails when tests build (`values must be equatable`): `test::eq(x, (uint)4)`
+- Calling C: one `@link("A.framework", "B.framework")` per module, not one per library; a C global is `extern void* name @cname("sym");`
 - `s.len` is a field, not `s.len()`
 - `io::printn(3.75)` prints `3.750000`; use `io::printfn("%.2f", x)` for a fixed format
 - `import std::thread;` (not `threads`), `import std::collections::list;` / `std::collections::map;`

@@ -89,7 +89,7 @@ Backed by `examples/memory/allocator_param.c3`.
 - Since 0.8.0, new temp helpers take a `t` prefix rather than `temp_`: `json::tload` replaces `json::temp_load`
   (deprecated) and `path::tnew` replaces `path::temp`. `mem::temp_array` still exists in 0.8.6.
 - Sizes and counts use `sz` (signed; `isz` was renamed to `sz` in 0.8.0), e.g. `alloc::new_array(a, T, sz n)`.
-- `fn T f(...) => @pool() { ... }` wraps a whole function body.
+- `fn T f(...) => @pool() { ... }` wraps a whole function body. That `=>` form is only a function body: `int x = @pool() => g();` gives `Expected ';'`; declare `x` and assign it inside `@pool() { ... };`.
 - `main` gets an implicit pool, so `t` helpers work there without writing `@pool`.
 - `@pool` is a statement, not an expression: `String q = @pool() { return ...; };` →
   `cannot implicitly be converted to 'void'`. A `return` inside the body returns from the enclosing function.

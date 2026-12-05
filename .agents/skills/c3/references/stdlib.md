@@ -84,6 +84,8 @@ int zed = ages.get("zed") ?? 0;
 - `keys(alloc)` copies each String key again: free every key and then the array (`foreach (k : keys) k.free(mem); free(keys);`), or use `tkeys()` inside `@pool`.
 - Others: `OrderedMap` (was `LinkedHashMap`), `HashSet`, `Deque`, `PriorityQueue`, `LinkedList`, `FixedList`.
 
+- No `equals_ignore_case`: compare with `a.compare_to_ignore_case(b) == 0`, or lower both with `to_lower_tcopy()`.
+
 ## std::io::file and std::io::path
 
 ```c3
@@ -163,6 +165,7 @@ io::printfn("%s %s %s %s %s", math::sqrt(16.0), math::max(3, 9), math::abs(-2), 
 (`examples/stdlib/time_math.c3`)
 
 - `std::time::clock`: `fn Clock now()`, `fn NanoDuration Clock.mark(&self)` (elapsed, resets), `to_now()`. `NanoDuration.to_ms()`, `to_sec()`.
+- `Duration` is a `typedef` of `long` counting **microseconds**; `time::US`, `time::MS`, `time::SEC`, `time::MIN` are `Duration` constants, so write `530 * time::MS`. A bare literal needs a cast (`(Duration)0`), and `Duration`, `NanoDuration` and `Time` do not mix without casts.
 - `std::time`: `fn Time now()` (wall clock, microseconds), `time::sec(long)`, `time::ms(long)` → `Duration`; `Time + Duration`, `t.diff_sec(other)`.
 - `std::math`: macros `abs`, `min`, `max`, `clamp`, `sqrt`, `pow`, `floor`, `ceil`, `round`, `sin`, `cos`; constants `math::PI`, `math::E`, `math::TAU`, `math::HALF_PI`, `math::QUARTER_PI`, `math::INV_PI`. Names changed during 0.7–0.8 (`DIV_PI`→`INV_PI`, `cotan`→`cot`, `muladd`→`mad`); grep `math/math.c3` before using a constant.
 - Random: builtins `rand(int range)` (0..range-1), `rand_in_range(min, max)`, `rnd()` (double), `srand(seed)`; no prefix needed.

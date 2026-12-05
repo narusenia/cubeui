@@ -117,6 +117,7 @@ fn void twice_works() @test
 
 - `@test` fns: no params, return `void`. Put `@test` on the fn, or on the `module` line to mark all its fns.
 - Use `assert(cond, "fmt", args)`, `test::eq(a, b)`, `test::@check(cond)`, `test::@error(expr, FAULT)`.
+- `test::eq` needs both sides of one type: `test::eq(glyph.cluster, 4)` with a `uint` field fails only when the tests are built (`@require ... violated: 'values must be equatable'`; `compile -C` does not show it). Write `test::eq(glyph.cluster, (uint)4)` or `test::@check(glyph.cluster == 4)`.
 - Runner exits 1 on any failure. The test runner uses a tracking allocator: a test that leaks heap memory **fails** with `LEAKS DETECTED!` (disable with `--test-noleak`).
 - Useful flags: `--test-filter <substr>`, `--test-show-output` (stdout is captured by default), `--test-quiet`.
 - `@benchmark` fns run via `c3c benchmark` / `compile-benchmark`.
@@ -131,6 +132,8 @@ extern fn CInt puts(ZString s);
 
 - Declare C functions with `extern fn`; use C types (`CInt`, `CLong`, `CChar`, `ZString`, `void*`). A String literal converts to `ZString`; a runtime `String` needs `.zstr_tcopy()`.
 - `import libc;` exposes prebound libc (`libc::printf`, `libc::atoi`...). Prefer stdlib equivalents.
+- A C global variable: `extern void* url_attribute @cname("kCTFontURLAttribute");` (`examples/cli/extern_variable.c3`).
+- A module can link its own system libraries: `module m @feat(DARWIN) @link("CoreText.framework", "CoreFoundation.framework");`. List every library in one `@link`; a second `@link` gives `Repeat of attribute '@link' here.`
 - C sources in a project: `c-sources` (+ `c-include-dirs`, `cflags`). External libraries: `-l name` / `linked-libraries`. Forgetting them gives a linker error `Undefined symbols ... "_name"`.
 
 ## Scripts
