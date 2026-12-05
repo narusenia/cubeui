@@ -65,6 +65,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Springs step in 1 ms, so a spring read after a long pause catches up in many small steps; they stop once within 0.001 of the target
 - Style transitions move colors and fade, and with `layout` the rect: a size transition does not lay the children out again on each frame, and an element moved by another animation lags behind it, so `layout` is opt-in
 - Elements are matched across frames by their place in the tree unless `Style.key` is set; one that changes place without a key starts over instead of moving
+- Keys leave out the entity's generation: an entity created in the slot of one released in the same frame may take over its transitions
+- Two elements with a transition and the same key: only the first moves, with a warning
 - With `layout`, a window resize moves the element over the transition too
 - A color moving to or from an unset color (alpha 0) fades the alpha of the other color
 - Elements leave by animating to nothing in a Tween the view holds; there is no exit animation for an element that its view simply stops rendering
