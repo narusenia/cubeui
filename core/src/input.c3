@@ -230,11 +230,12 @@ fn bool page_at(App* self, Element* root, float x, float y) @private {
 		Thumbs thumbs = scroll_thumbs(e);
 		flex::Rect v = thumbs.vertical;
 		flex::Rect h = thumbs.horizontal;
-		if (v.w && x >= v.x && x < v.x + v.w) {
+		// each track runs along its side up to the corner the other one leaves
+		if (v.w && x >= v.x && x < v.x + v.w && y >= e.rect.y && y < (h.w ? h.y : e.rect.y + e.rect.h)) {
 			(void)self.scroll_region(e, 0, (y < v.y ? -1 : 1) * page(e.rect.h));
 			return true;
 		}
-		if (h.w && y >= h.y && y < h.y + h.h) {
+		if (h.w && y >= h.y && y < h.y + h.h && x >= e.rect.x && x < (v.w ? v.x : e.rect.x + e.rect.w)) {
 			(void)self.scroll_region(e, (x < h.x ? -1 : 1) * page(e.rect.w), 0);
 			return true;
 		}
