@@ -258,7 +258,8 @@ fn void an_entity_keeps_the_focus_while_another_window_is_current() {
 	Stub one = { .number = 1 };
 	Stub two = { .number = 2 };
 	app.add_window(&one, form.index, form.generation); // the window the form was already shown in
-	app.window = app.add_window(&two, form.index, form.generation);
+	FieldHandle lone = entity::create(&app, (Field) { });
+	app.window = app.add_window(&two, lone.index, lone.generation);
 	f.a.notify(&app)!!;
 	app.frame();
 	test::@check(f.a.get(&app)!!.focused);
