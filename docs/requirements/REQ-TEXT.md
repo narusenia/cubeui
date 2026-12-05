@@ -55,6 +55,7 @@
 ### Description
 
 - Show Latin and Japanese text and wrap lines, including Japanese line-breaking rules (kinsoku), with cubeui's own line breaker
+- `.nowrap` keeps text on one line; `.ellipsis` also keeps it no wider than its parent allows and ends it with "…" where it does not fit
 
 ### Acceptance criteria
 
