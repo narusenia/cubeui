@@ -1,6 +1,6 @@
 // Element handlers: the on_* macros that make them, and how elements keep them.
 module cubeui;
-import cubeui::message;
+import cubeui::message, cubeui::entity, cubeui::event_handler, cubeui::event_handler_with;
 
 <* Messages an element sends when the pointer acts on it; they live in the view's element arena. *>
 struct Handlers {
@@ -9,6 +9,41 @@ struct Handlers {
 	Envelope* double_click; // the second click of a double click, sent after its `click`
 	Envelope* enter; // the pointer moved onto the element or one of its children
 	Envelope* leave; // the pointer left the element and its children
+	EventHandler* hover; // gets `true` on entering, `false` on leaving
+	EventHandler* pointer_down;
+	EventHandler* pointer_move;
+	EventHandler* pointer_up;
+	EventHandler* scroll;
+}
+
+<* Copies a handler's method (and argument) with `event` into one message in `allocator`. *>
+alias BindFn = fn void*(Allocator allocator, void* method, void* event);
+
+<* A method of the rendering entity that gets the event: made at render time, bound to an event when one comes. *>
+struct EventHandler {
+	uint index;
+	uint generation;
+	typeid type;
+	DeliverFn deliver;
+	BindFn bind;
+	void* method; // the method and its argument, in the element arena
+}
+
+<* The message that runs the handler with `event`, copied into `allocator`. *>
+fn Envelope EventHandler.envelope(&self, Allocator allocator, void* event) {
+	return {
+		.index = self.index,
+		.generation = self.generation,
+		.type = self.type,
+		.deliver = self.deliver,
+		.msg = self.bind(allocator, self.method, event),
+	};
+}
+
+<* How far the wheel scrolled over an element, as `on_scroll` gets it. *>
+struct ScrollEvent {
+	float dx, dy; // in logical pixels; positive moves toward the end (right, down)
+	float x, y; // the pointer, from the element's top-left corner
 }
 
 <* Which input a handler answers. *>
@@ -18,12 +53,18 @@ enum HandlerKind {
 	DOUBLE_CLICK,
 	ENTER,
 	LEAVE,
+	HOVER,
+	POINTER_DOWN,
+	POINTER_MOVE,
+	POINTER_UP,
+	SCROLL,
 }
 
 <* A handler made by an `on_*` macro, passed to an element macro after its style. *>
 struct On {
 	HandlerKind kind;
-	Envelope* envelope; // in the element arena
+	Envelope* envelope; // in the element arena; null for handlers that get an event
+	EventHandler* event;
 }
 
 <*
@@ -32,19 +73,61 @@ struct On {
  run in place of its update: `cx.@div(BUTTON, cx.on_click(&Demo.toggle)) { ... };`, or with one argument
  `cx.on_click(&Demo.move, RIGHT)`.
 *>
-macro On Cx.on_click(&self, ...) @nodiscard => { CLICK, new_envelope(self, ...$vaarg) };
+macro On Cx.on_click(&self, ...) @nodiscard => { .kind = CLICK, .envelope = new_envelope(self, ...$vaarg) };
 
 <* As `on_click`, when the element is clicked with the right button. *>
-macro On Cx.on_right_click(&self, ...) @nodiscard => { RIGHT_CLICK, new_envelope(self, ...$vaarg) };
+macro On Cx.on_right_click(&self, ...) @nodiscard => { .kind = RIGHT_CLICK, .envelope = new_envelope(self, ...$vaarg) };
 
 <* As `on_click`, on the second click of a double click. *>
-macro On Cx.on_double_click(&self, ...) @nodiscard => { DOUBLE_CLICK, new_envelope(self, ...$vaarg) };
+macro On Cx.on_double_click(
+	&self,
+	...
+) @nodiscard => { .kind = DOUBLE_CLICK, .envelope = new_envelope(self, ...$vaarg) };
 
 <* As `on_click`, when the pointer moves onto the element. *>
-macro On Cx.on_enter(&self, ...) @nodiscard => { ENTER, new_envelope(self, ...$vaarg) };
+macro On Cx.on_enter(&self, ...) @nodiscard => { .kind = ENTER, .envelope = new_envelope(self, ...$vaarg) };
 
 <* As `on_click`, when the pointer leaves the element. *>
-macro On Cx.on_leave(&self, ...) @nodiscard => { LEAVE, new_envelope(self, ...$vaarg) };
+macro On Cx.on_leave(&self, ...) @nodiscard => { .kind = LEAVE, .envelope = new_envelope(self, ...$vaarg) };
+
+<*
+ A handler for an element's arguments: when the pointer enters or leaves the element, run a method of the rendering
+ entity with whether it is over it now: `cx.on_hover(&Row.hovered, i)` runs
+ `fn void Row.hovered(&self, Cx* cx, int i, bool over)`.
+*>
+macro On Cx.on_hover(&self, method, ...) @nodiscard {
+	return { .kind = HOVER, .event = event_handler(self, bool, method, ...$vaarg) };
+}
+
+<*
+ A handler for an element's arguments: when a pointer button goes down on the element, run a method of the rendering
+ entity with the PointerEvent, its position from the element's top-left corner. The element then gets the moves and
+ the release (`on_pointer_move`, `on_pointer_up`), also outside it, until the button goes up.
+*>
+macro On Cx.on_pointer_down(&self, method, ...) @nodiscard {
+	return { .kind = POINTER_DOWN, .event = event_handler(self, PointerEvent, method, ...$vaarg) };
+}
+
+<*
+ As `on_pointer_down`, when the pointer moves: over the element, or anywhere while a press on the element lasts.
+*>
+macro On Cx.on_pointer_move(&self, method, ...) @nodiscard {
+	return { .kind = POINTER_MOVE, .event = event_handler(self, PointerEvent, method, ...$vaarg) };
+}
+
+<* As `on_pointer_down`, when a button goes up over the element, or anywhere after a press on it. *>
+macro On Cx.on_pointer_up(&self, method, ...) @nodiscard {
+	return { .kind = POINTER_UP, .event = event_handler(self, PointerEvent, method, ...$vaarg) };
+}
+
+<*
+ A handler for an element's arguments: when the wheel scrolls over the element, run a method of the rendering entity
+ with the ScrollEvent. The innermost element under the pointer with one takes the wheel; scroll regions outside it
+ do not move.
+*>
+macro On Cx.on_scroll(&self, method, ...) @nodiscard {
+	return { .kind = SCROLL, .event = event_handler(self, ScrollEvent, method, ...$vaarg) };
+}
 
 <* Attach `on` to the current element. *>
 fn void Cx.attach(&self, On on) {
@@ -56,6 +139,11 @@ fn void Cx.attach(&self, On on) {
 		case DOUBLE_CLICK: h.double_click = on.envelope;
 		case ENTER: h.enter = on.envelope;
 		case LEAVE: h.leave = on.envelope;
+		case HOVER: h.hover = on.event;
+		case POINTER_DOWN: h.pointer_down = on.event;
+		case POINTER_MOVE: h.pointer_move = on.event;
+		case POINTER_UP: h.pointer_up = on.event;
+		case SCROLL: h.scroll = on.event;
 	}
 }
 
@@ -116,4 +204,83 @@ macro Envelope* method_envelope(Cx* cx, method, ...) @private {
 		e.msg = alloc::clone(cx.elements, (handler::Call{$Type, $Arg}) { m, $vaarg[0] });
 	$endif
 	return alloc::new(cx.elements, Envelope, e);
+}
+
+// `method` of the entity rendering, and its argument if it takes one, as a handler of `$Event`s in the element arena.
+macro EventHandler* event_handler(Cx* cx, $Event, method, ...) @private {
+	var $Type = $Typefrom($Typeof(method)::params[0].type.inner); // the method's self
+	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
+	assert(slot.value.type == $Type::typeid, "a method handler of %s in the render of another type", $Type::name);
+	EventHandler h = { .index = cx.entity, .generation = slot.generation, .type = slot.value.type };
+	$assert $vaarg.len <= 1 : "a method handler takes at most one argument before the event";
+	// assigning to the handler's own type makes a method of another shape a compile error
+	$if $vaarg.len == 0:
+		event_handler::Method{$Type, $Event} m = method;
+		h.deliver = &event_handler::call{$Type, $Event};
+		h.bind = &event_handler::bind{$Type, $Event};
+		h.method = alloc::clone(cx.elements, m);
+	$else
+		var $Arg = $Typefrom($Typeof(method)::params[2].type);
+		event_handler_with::Method{$Type, $Arg, $Event} m = method;
+		h.deliver = &event_handler_with::call{$Type, $Arg, $Event};
+		h.bind = &event_handler_with::bind{$Type, $Arg, $Event};
+		h.method = alloc::clone(cx.elements, (event_handler_with::Bound{$Type, $Arg, $Event}) { m, $vaarg[0] });
+	$endif
+	return alloc::new(cx.elements, EventHandler, h);
+}
+
+module cubeui::event_handler <Type, Event>;
+import cubeui;
+
+<* A method of `Type` that gets an `Event`: `fn void Paint.stroke(&self, Cx* cx, PointerEvent e)`. *>
+alias Method = fn void(Type*, Cx*, Event);
+
+<* A method and the event it runs with, queued as one message. *>
+struct Call {
+	Method method;
+	Event event;
+}
+
+<* The DeliverFn for a Call. *>
+fn void call(void* entity, Cx* cx, void* msg) {
+	Call* c = msg;
+	c.method((Type*)entity, cx, c.event);
+}
+
+<* The BindFn for a Method. *>
+fn void* bind(Allocator allocator, void* method, void* event) {
+	return alloc::clone(allocator, (Call) { *(Method*)method, *(Event*)event });
+}
+
+module cubeui::event_handler_with <Type, Arg, Event>;
+import cubeui;
+
+<*
+ A method of `Type` that takes an `Arg` and gets an `Event`: `fn void List.drag(&self, Cx* cx, int i, PointerEvent e)`.
+*>
+alias Method = fn void(Type*, Cx*, Arg, Event);
+
+<* A method and its argument, kept by the element until an event comes. *>
+struct Bound {
+	Method method;
+	Arg arg;
+}
+
+<* A method, its argument and the event, queued as one message. *>
+struct Call {
+	Method method;
+	Arg arg;
+	Event event;
+}
+
+<* The DeliverFn for a Call. *>
+fn void call(void* entity, Cx* cx, void* msg) {
+	Call* c = msg;
+	c.method((Type*)entity, cx, c.arg, c.event);
+}
+
+<* The BindFn for a Bound. *>
+fn void* bind(Allocator allocator, void* method, void* event) {
+	Bound* b = method;
+	return alloc::clone(allocator, (Call) { b.method, b.arg, *(Event*)event });
 }

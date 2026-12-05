@@ -55,7 +55,7 @@ fn WindowArea App.window_area(&self, float x, float y) {
 	Element* root = self.root_tree();
 	if (root && thumb_at(root, x, y).scroll) return NORMAL;
 	for (Element* e = root ? hit_test(root, x, y) : null; e; e = e.parent) {
-		if (clickable(e, LEFT_BUTTON) || clickable(e, RIGHT_BUTTON)) return NORMAL;
+		if (clickable(e, LEFT_BUTTON) || clickable(e, RIGHT_BUTTON) || (e.on && e.on.pointer_down)) return NORMAL;
 		if (e.style.drag) return DRAG;
 	}
 	return NORMAL;
@@ -94,6 +94,7 @@ fn bool App.pointer(&self, Event event) {
 	}
 
 	self.pointer_to_entity(event, hit);
+	self.pointer_to_handlers(event, root, hit);
 
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
@@ -123,6 +124,49 @@ fn bool App.pointer(&self, Event event) {
 			break;
 	}
 	return changed || event.kind != POINTER_MOVE; // a press or release may change pressed colors
+}
+
+<*
+ Queue `event` for the pointer handler of its kind: on the element a press was on, until that button goes up (also
+ when that element has no handler of this kind); else on the innermost element under the pointer that has one.
+*>
+fn void App.pointer_to_handlers(&self, Event event, Element* root, Element* hit) {
+	Element* held = self.held_key && root ? find_key(root, self.held_key) : null;
+	if (!held) self.held_key = 0; // released, or gone from the tree
+	if (event.kind == POINTER_DOWN && !held) {
+		for (Element* e = hit; e && !held; e = e.parent) {
+			if (e.on && (e.on.pointer_down || e.on.pointer_move || e.on.pointer_up)) held = e;
+		}
+		self.held_key = held ? held.key() : 0;
+		self.held_button = event.button;
+	}
+
+	Element* target = held;
+	if (!target) for (target = hit; target && !pointer_handler(target, event.kind); target = target.parent);
+	EventHandler* handler = target ? pointer_handler(target, event.kind) : null;
+	if (handler) {
+		PointerEvent pointer = {
+			.kind = event.kind,
+			.x = event.x - target.rect.x,
+			.y = event.y - target.rect.y,
+			.button = event.button,
+			.clicks = event.clicks,
+			.mods = event.mods,
+		};
+		self.messages.push(handler.envelope(&self.message_arena, &pointer));
+	}
+	if (event.kind == POINTER_UP && event.button == self.held_button) self.held_key = 0;
+}
+
+// The handler of `e` for pointer events of `kind`, or null.
+fn EventHandler* pointer_handler(Element* e, EventKind kind) @private {
+	if (!e.on) return null;
+	switch (kind) {
+		case POINTER_DOWN: return e.on.pointer_down;
+		case POINTER_MOVE: return e.on.pointer_move;
+		case POINTER_UP: return e.on.pointer_up;
+		default: return null;
+	}
 }
 
 <*
@@ -343,7 +387,8 @@ fn void App.update_cursor(&self) {
 	self.backend.set_cursor(cursor);
 }
 
-// Queue `leave` for handlers no longer under the pointer and `enter` for new ones, outermost first.
+// Queue `leave` and `hover(false)` for handlers no longer under the pointer, and `enter` and `hover(true)` for new
+// ones, outermost first.
 fn void enter_and_leave(App* self, Element* root, Element* hit) @private {
 	@pool() {
 		List{ulong} keys;
@@ -351,19 +396,27 @@ fn void enter_and_leave(App* self, Element* root, Element* hit) @private {
 		List{Element*} entered;
 		entered.tinit();
 		for (Element* e = hit; e; e = e.parent) {
-			if (!e.on || !(e.on.enter || e.on.leave)) continue;
+			if (!e.on || !(e.on.enter || e.on.leave || e.on.hover)) continue;
 			ulong key = e.key();
 			keys.push(key);
-			if (!self.hover_keys.contains(key) && e.on.enter) entered.push(e);
+			if (!self.hover_keys.contains(key)) entered.push(e);
 		}
 
 		foreach (key : self.hover_keys) {
 			if (keys.contains(key)) continue;
 			// shortcut: an element that left the tree sends no leave, until handlers outlive the tree
 			Element* gone = root ? find_key(root, key) : null;
-			if (gone && gone.on.leave) self.messages.push(*gone.on.leave);
+			if (!gone) continue;
+			if (gone.on.leave) self.messages.push(*gone.on.leave);
+			bool over = false;
+			if (gone.on.hover) self.messages.push(gone.on.hover.envelope(&self.message_arena, &over));
 		}
-		for (sz i = entered.len(); i > 0; i--) self.messages.push(*entered[i - 1].on.enter);
+		for (sz i = entered.len(); i > 0; i--) {
+			Handlers* on = entered[i - 1].on;
+			if (on.enter) self.messages.push(*on.enter);
+			bool over = true;
+			if (on.hover) self.messages.push(on.hover.envelope(&self.message_arena, &over));
+		}
 
 		self.hover_keys.clear();
 		foreach (key : keys) self.hover_keys.push(key);
@@ -380,14 +433,22 @@ fn Element* find_key(Element* e, ulong key) @private {
 }
 
 <*
- Scroll the innermost scroll region under the pointer that can still move by the event's amount, clamped to its
- content, and render the entity that made the region again. True when one moved.
+ Queue the event for the innermost `on_scroll` handler under the pointer; without one, scroll the innermost scroll
+ region under the pointer that can still move by the event's amount, clamped to its content, and render the entity
+ that made the region again. True when a handler got it or a region moved.
 *>
 fn bool App.scroll(&self, Event event) {
 	Element* root = self.root_tree();
 	if (!root) return false;
 
-	for (Element* e = hit_test(root, event.x, event.y); e; e = e.parent) {
+	Element* hit = hit_test(root, event.x, event.y);
+	for (Element* e = hit; e; e = e.parent) {
+		if (!e.on || !e.on.scroll) continue;
+		ScrollEvent wheel = { event.dx, event.dy, event.x - e.rect.x, event.y - e.rect.y };
+		self.messages.push(e.on.scroll.envelope(&self.message_arena, &wheel));
+		return true;
+	}
+	for (Element* e = hit; e; e = e.parent) {
 		if (e.style.scroll && self.scroll_region(e, event.dx, event.dy)) return true;
 	}
 	return false;

@@ -93,33 +93,51 @@ The focused entity gets key and text events.
 
 ## Raw pointer events
 
-For drags, drawing or sliders, give the entity a `pointer` method. When the pointer is pressed on one of its elements (the nearest entity with a `pointer` method from the element up), it gets the press, then every move and the release, also outside its elements, until the button goes up.
+For drags, drawing or sliders, give an element pointer handlers. Each takes a method of the rendering entity that gets a `PointerEvent`, after the method's own argument if it has one:
 
 ```c3
-fn void Slider.pointer(&self, Cx* cx, PointerEvent event) {
-	if (event.kind == POINTER_UP) return;
+cx.box(TRACK, cx.on_pointer_down(&Slider.drag), cx.on_pointer_move(&Slider.drag));
+
+fn void Slider.drag(&self, Cx* cx, PointerEvent event) {
 	self.value = math::clamp(event.x / WIDTH, 0f, 1f);
-	cx.notify();
 }
 ```
+
+| Macro | When it runs |
+|---|---|
+| `cx.on_pointer_down(method[, arg])` | A button goes down on the element |
+| `cx.on_pointer_move(method[, arg])` | The pointer moves over the element, or anywhere while a press on it lasts |
+| `cx.on_pointer_up(method[, arg])` | A button goes up over the element, or anywhere after a press on it |
+
+- The element a button goes down on (the innermost one under the pointer with any pointer handler) gets the moves and the release that follow, also outside it, until that button goes up.
+- Without a press, a move goes to the innermost element under the pointer that has `on_pointer_move`.
+- `x` and `y` are measured from the element's top-left corner.
 
 ```c3
 struct PointerEvent {
 	EventKind kind;  // POINTER_DOWN, POINTER_MOVE or POINTER_UP
-	float x, y;      // from the top-left corner of the entity's outermost element
+	float x, y;      // from the element's top-left corner
 	uint button;     // LEFT_BUTTON (1), 2 for the middle button, RIGHT_BUTTON (3)
 	uint clicks;     // on POINTER_DOWN: 2 for a double click, 3 for a triple click
 	Modifiers mods;
 }
 ```
 
-Element handlers (`on_click`) and a `pointer` method can be used together.
+Pointer handlers and `on_click` can be on the same element. An entity's `pointer` method still gets the same events, measured from its outermost element, until it is removed in a later version.
+
+## Hovering
+
+`cx.on_hover(method[, arg])` runs the method with `true` when the pointer moves onto the element or one of its children, and with `false` when it leaves them: `fn void Row.hovered(&self, Cx* cx, int row, bool over)`. For colors alone, `.hover` in the style is enough (see [Styles](style.md#hover-and-pressed)).
+
+## The wheel
+
+`cx.on_scroll(method[, arg])` gets the wheel over the element as a `ScrollEvent` (`dx`, `dy` in logical pixels, positive toward the end; `x`, `y` from the element's corner). The innermost element under the pointer with a handler takes it, and scroll regions around it do not move.
 
 ## Scrolling
 
 Scroll regions (see [Styles](style.md#scrolling)) scroll with:
 
-- the wheel and the trackpad: the innermost region under the pointer that can still move that way,
+- the wheel and the trackpad: the innermost region under the pointer that can still move that way, unless an element under the pointer has `on_scroll`,
 - dragging a scroll bar thumb,
 - the keyboard, when no focused entity takes the key: arrows by 40 px (`SCROLL_LINE`), Page Up, Page Down and Space (Shift+Space back) by a page, Home and End to the ends. The keys move the innermost region under the pointer that can move, else the first in the window.
 
