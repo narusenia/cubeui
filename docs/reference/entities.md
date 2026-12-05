@@ -37,10 +37,9 @@ cubeui looks for these methods by name when the entity is created. All are optio
 |---|---|
 | `fn void T.render(&self, Cx* cx)` | The entity must show itself: on the first frame, and after it changed. Builds its element tree |
 | `fn void T.update(&self, Cx* cx, Msg msg)` | A message of type `Msg` arrives (one message type per entity) |
-| `fn void T.key(&self, Cx* cx, KeyEvent event)` | A key goes down or up while the entity has the focus (see [Input](input.md#keyboard)) |
-| `fn void T.text(&self, Cx* cx, TextEvent event)` | Text is typed or composed while the entity has the focus |
-| `fn void T.pointer(&self, Cx* cx, PointerEvent event)` | The pointer is pressed on one of its elements, then moves or is released (see [Input](input.md#raw-pointer-events)) |
 | `fn void T.free(&self)` | The entity is released, or the App is freed: free what the entity owns (lists, strings) |
+
+Keys, text and pointer events reach an entity through the handlers of its elements (see [Input](input.md)); a `key`, `text` or `pointer` method that takes those events is a compile error, as they were how entities got input before.
 
 An entity without `render` is plain state, for example a model that several views read.
 
@@ -125,7 +124,7 @@ Use messages where a method handler does not fit: to reach another entity, for t
 | Call | Use it when |
 |---|---|
 | `cx.skip_render()` | In `update` or a handler: this message changed nothing the entity shows. For example, it only forwarded messages to other entities |
-| `cx.notify()` | The entity changed outside a handler or `update`, for example in its `key`, `text` or `pointer` method |
+| `cx.notify()` | The entity changed outside a handler or `update` |
 
 ## Timers
 
@@ -217,4 +216,4 @@ The board owns the handles and releases the counters when it is done with them (
 
 ### The root view
 
-The window shows one root view. Without `app.set_root(handle)`, it is the first entity with an element tree that no other view places. Key events go to the focused entity, else to the root view.
+The window shows one root view. Without `app.set_root(handle)`, it is the first entity with an element tree that no other view places. Key events start at the focused element, else at the root view's root element.

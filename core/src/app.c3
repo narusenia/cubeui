@@ -38,9 +38,6 @@ struct App {
 	ulong pressed; // key of the element a button went down on, so a render before the release keeps the click
 	uint pressed_button; // 0 = none
 	ulong press_hit; // key of the innermost element the left button is held down on, for pressed colors; 0 = none
-	uint pointer_index; // the entity a press went to, which gets the moves and the release; pointer_generation 0 = none
-	uint pointer_generation;
-	uint pointer_button; // the button whose release ends the capture
 	ulong held_key; // key of the element a press with pointer handlers was on, until its button goes up; 0 = none
 	uint held_button;
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
@@ -64,8 +61,9 @@ struct App {
 	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
 	uint link_pass; // counts link_views calls; slots are stamped with it
 	bool warned_view_twice; // a view was mounted twice once; warned only the first time
-	uint focus_index; // the entity that gets key events; focus_generation 0 = none, so the root view gets them
+	uint focus_index; // the entity of the focused element; focus_generation 0 = none, so the root element gets keys
 	uint focus_generation;
+	ulong focus_key; // key of the focused element; 0 = the entity's first focusable element, found when needed
 	bool text_input; // the backend sends TEXT and COMPOSE events
 	float[4] text_caret; // where the backend was told the caret is
 	DString clipboard; // the clipboard without a backend, as in tests
@@ -98,6 +96,7 @@ struct Cx {
 	Element* root; // first element opened in this render
 	Element* parent; // element that new elements go into
 	bool skip; // update: skip_render was called
+	bool propagating; // a key or text handler: propagate was called
 }
 
 <* Set up an empty App whose entities, messages and fonts use `allocator`; free it with `free`. *>
@@ -149,19 +148,27 @@ fn void App.deliver_messages(&self) {
 			}
 			break;
 		}
-		Envelope e = self.messages[i]; // a copy: delivering may grow the list
-		entity::Slot*? slot = self.entities.slot(e.index, e.generation, e.type);
-		if (catch slot) continue; // the entity was released after the send
-		Cx cx = { .app = self, .entity = e.index };
-		// input events go to key, text and pointer methods, which say themselves when the entity changed
-		bool input = e.deliver == slot.key || e.deliver == slot.text || e.deliver == slot.pointer;
-		e.deliver(slot.value.ptr, &cx, e.msg);
-		// a message changes the entity, unless it says otherwise; the slot list may have grown, so look again
-		if (!input && !cx.skip) self.entities.slots[e.index].dirty = true;
+		// a copy: delivering may grow the list; handlers that propagate pass the event to the next in its chain
+		Envelope e = self.messages[i];
+		while (self.deliver(e) && e.next) e = *e.next;
 	}
 
 	self.messages.clear();
 	self.message_arena.reset();
+}
+
+<*
+ Hand one message to its entity, which then renders again unless the handler called `cx.skip_render()`. True when
+ the handler called `cx.propagate()`, or the entity was released after the send, so the next in a chain gets it.
+*>
+fn bool App.deliver(&self, Envelope e) {
+	entity::Slot*? slot = self.entities.slot(e.index, e.generation, e.type);
+	if (catch slot) return true;
+	Cx cx = { .app = self, .entity = e.index };
+	e.deliver(slot.value.ptr, &cx, e.msg);
+	// the slot list may have grown, so look again
+	if (!cx.skip) self.entities.slots[e.index].dirty = true;
+	return cx.propagating;
 }
 
 <* Render every dirty entity that has a render method; the others keep their last element tree. *>
@@ -350,6 +357,9 @@ macro App* app_of(ctx) {
 
 <* In update: this message changed nothing shown, so the entity need not render again (it does by default). *>
 fn void Cx.skip_render(&self) => self.skip = true;
+
+<* In a key or text handler: pass the event on to the next handler up the tree, as if this one had none. *>
+fn void Cx.propagate(&self) => self.propagating = true;
 
 <* Render the entity of this context again on the next frame. *>
 fn void Cx.notify(&self) => self.app.entities.slots[self.entity].dirty = true;

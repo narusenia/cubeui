@@ -4,16 +4,28 @@ Most apps need only element handlers (`cx.on_click` and its siblings, see [Eleme
 
 ## Keyboard
 
-An entity with a `key` method gets key events while it has the focus. When no entity with a `key` method has the focus, the window's root view gets them.
+Keys go to handlers on elements: from the focused element up to the root, or from the root element when nothing has the focus.
 
 ```c3
-fn void Editor.key(&self, Cx* cx, KeyEvent event) {
-	if (!event.down) return;
-	if (event.key == Key.ESCAPE) self.close();
-	if (event.key == 's' && event.mods.cmd) self.save();
-	cx.notify(); // key methods are not handlers: say when the view changed
+cx.@div(EDITOR, cx.on_key("primary+s", &Editor.save), cx.on_key("escape", &Editor.close), cx.on_key_down(&Editor.press)) {
+	...
+};
+
+fn void Editor.press(&self, Cx* cx, KeyEvent event) {
+	if (event.key != 'j' || !event.mods.ctrl) return cx.propagate(); // not ours: the next handler up gets it
+	self.join_lines();
 }
 ```
+
+| Macro | When it runs |
+|---|---|
+| `cx.on_key(chord, ...)` | The chord is pressed (and repeated while held). Takes the three forms of `on_click`; an element takes any number |
+| `cx.on_key_down(method[, arg])` | A key goes down; the method gets the `KeyEvent` |
+| `cx.on_key_up(method[, arg])` | A key goes up |
+
+- At each element, its matching `on_key` chords come first, then its `on_key_down` or `on_key_up`.
+- The first handler takes the key. To pass it on to the next handler up the tree, call `cx.propagate()` (and `cx.skip_render()` when nothing changed).
+- A key no handler takes, or that the last one passes on, scrolls the window (see [Scrolling](#scrolling)).
 
 ```c3
 struct KeyEvent {
@@ -26,11 +38,11 @@ struct KeyEvent {
 
 Other keys are `Key` constants: `ENTER`, `ESCAPE`, `BACKSPACE`, `TAB`, `SPACE`, `DELETE`, `INSERT`, `HOME`, `END`, `PAGE_UP`, `PAGE_DOWN`, `LEFT`, `RIGHT`, `UP`, `DOWN`, and `F1` to `F12`. Compare printable keys with a character: `event.key == 's'`.
 
-Tab and Shift+Tab move the focus while the window has focusable elements, and then do not reach `key` methods.
+Tab and Shift+Tab move the focus while the window has focusable elements, and then do not reach key handlers.
 
 ## Typed text
 
-An entity with a `text` method gets typed text, and the compositions of input methods (Japanese, Chinese), while it has the focus and shows an element with `.text_caret = true`. Text fields do this for you; write a `text` method only for an editor of your own.
+`cx.on_text(method[, arg])` gets typed text, and the compositions of input methods (Japanese, Chinese), as a `TextEvent`, from the focused element up, like keys. Text input is on while the focused element's entity shows an element with `.text_caret = true`. Text fields do this for you; use `on_text` only for an editor of your own.
 
 ```c3
 struct TextEvent {
@@ -56,7 +68,7 @@ keys.init(mem);
 keys.bind("primary+s", SAVE)!!;   // Cmd+S on macOS, Ctrl+S elsewhere
 keys.bind("primary+f", FIND)!!;
 
-// in the key method
+// in an on_key_down method
 if (try action = self.keys.lookup(event)) {
 	switch (action) { ... }
 }
@@ -85,11 +97,12 @@ A text field's keymap (`field.keymap`) binds these by default; bind over them to
 
 ## Focus
 
-The focused entity gets key and text events.
+One element has the focus; key and text events start there.
 
-- Pressing an element with `.focusable = true` gives the focus to the entity that rendered it; pressing elsewhere takes it away.
-- Tab moves the focus to the next focusable element in tree order, Shift+Tab to the previous one, wrapping around.
-- From code: `cx.focus(handle)`, `cx.blur()`, and `cx.has_focus()` (does the entity being rendered have it?). Gaining or losing the focus renders the entity again, so `render` can draw a focus ring.
+- Pressing an element with `.focusable = true` gives it the focus; pressing elsewhere takes it away.
+- Tab moves the focus to the next focusable element in tree order, Shift+Tab to the previous one, wrapping around. Two fields of one entity are two stops.
+- From code: `cx.focus(handle)` (the entity's first focusable element), `cx.blur()`, and `cx.has_focus()` (is the focused element one of the entity being rendered?). Gaining or losing the focus renders the entity again, so `render` can draw a focus ring.
+- `cx.on_focus(...)` and `cx.on_blur(...)` on an element run when it takes or loses the focus; they take the three forms of `on_click`.
 
 ## Raw pointer events
 
@@ -123,7 +136,7 @@ struct PointerEvent {
 }
 ```
 
-Pointer handlers and `on_click` can be on the same element. An entity's `pointer` method still gets the same events, measured from its outermost element, until it is removed in a later version.
+Pointer handlers and `on_click` can be on the same element.
 
 ## Hovering
 
@@ -139,7 +152,7 @@ Scroll regions (see [Styles](style.md#scrolling)) scroll with:
 
 - the wheel and the trackpad: the innermost region under the pointer that can still move that way, unless an element under the pointer has `on_scroll`,
 - dragging a scroll bar thumb,
-- the keyboard, when no focused entity takes the key: arrows by 40 px (`SCROLL_LINE`), Page Up, Page Down and Space (Shift+Space back) by a page, Home and End to the ends. The keys move the innermost region under the pointer that can move, else the first in the window.
+- the keyboard, when no key handler takes the key: arrows by 40 px (`SCROLL_LINE`), Page Up, Page Down and Space (Shift+Space back) by a page, Home and End to the ends. The keys move the innermost region under the pointer that can move, else the first in the window.
 
 ## Cursors
 

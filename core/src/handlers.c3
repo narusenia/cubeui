@@ -14,6 +14,19 @@ struct Handlers {
 	EventHandler* pointer_move;
 	EventHandler* pointer_up;
 	EventHandler* scroll;
+	Envelope* focus; // the element took the focus
+	Envelope* blur; // the element lost the focus
+	KeyBinding* keys; // on_key chords, in the order they were given
+	EventHandler* key_down;
+	EventHandler* key_up;
+	EventHandler* text;
+}
+
+<* One `on_key` handler: the message for a key chord. *>
+struct KeyBinding {
+	Chord chord;
+	Envelope* envelope;
+	KeyBinding* next;
 }
 
 <* Copies a handler's method (and argument) with `event` into one message in `allocator`. *>
@@ -58,6 +71,12 @@ enum HandlerKind {
 	POINTER_MOVE,
 	POINTER_UP,
 	SCROLL,
+	FOCUS,
+	BLUR,
+	KEY,
+	KEY_DOWN,
+	KEY_UP,
+	TEXT,
 }
 
 <* A handler made by an `on_*` macro, passed to an element macro after its style. *>
@@ -65,6 +84,7 @@ struct On {
 	HandlerKind kind;
 	Envelope* envelope; // in the element arena; null for handlers that get an event
 	EventHandler* event;
+	KeyBinding* binding;
 }
 
 <*
@@ -129,6 +149,49 @@ macro On Cx.on_scroll(&self, method, ...) @nodiscard {
 	return { .kind = SCROLL, .event = event_handler(self, ScrollEvent, method, ...$vaarg) };
 }
 
+<* As `on_click`, when the element takes the focus: pressed, reached with Tab, or given it with `cx.focus`. *>
+macro On Cx.on_focus(&self, ...) @nodiscard => { .kind = FOCUS, .envelope = new_envelope(self, ...$vaarg) };
+
+<* As `on_click`, when the element loses the focus. *>
+macro On Cx.on_blur(&self, ...) @nodiscard => { .kind = BLUR, .envelope = new_envelope(self, ...$vaarg) };
+
+<*
+ A handler for an element's arguments: as `on_click`, when the chord `keys` (such as "primary+s", as `chord` reads
+ it) is pressed while the element or one inside it has the focus, or, without a focused element, for the root
+ element. An element takes any number; they come before its `on_key_down`. A key held down sends it again. A string
+ that is not a chord stops the app.
+*>
+macro On Cx.on_key(&self, String keys, ...) @nodiscard {
+	KeyBinding* b = alloc::new(
+		self.elements,
+		KeyBinding,
+		{ .chord = chord(keys)!!, .envelope = new_envelope(self, ...$vaarg) }
+	);
+	return { .kind = KEY, .binding = b };
+}
+
+<*
+ A handler for an element's arguments: when a key goes down while the element or one inside it has the focus, run a
+ method of the rendering entity with the KeyEvent. The innermost element with a handler for the key takes it; the
+ method calls `cx.propagate()` to pass it to the next one up, and keys no one takes scroll the window.
+*>
+macro On Cx.on_key_down(&self, method, ...) @nodiscard {
+	return { .kind = KEY_DOWN, .event = event_handler(self, KeyEvent, method, ...$vaarg) };
+}
+
+<* As `on_key_down`, when a key goes up. *>
+macro On Cx.on_key_up(&self, method, ...) @nodiscard {
+	return { .kind = KEY_UP, .event = event_handler(self, KeyEvent, method, ...$vaarg) };
+}
+
+<*
+ As `on_key_down`, for typed text and an input method's composition, as a TextEvent. Text input is on while the
+ focused element's entity shows an element with `.text_caret`.
+*>
+macro On Cx.on_text(&self, method, ...) @nodiscard {
+	return { .kind = TEXT, .event = event_handler(self, TextEvent, method, ...$vaarg) };
+}
+
 <* Attach `on` to the current element. *>
 fn void Cx.attach(&self, On on) {
 	if (!self.parent.on) self.parent.on = alloc::new(self.elements, Handlers);
@@ -144,6 +207,15 @@ fn void Cx.attach(&self, On on) {
 		case POINTER_MOVE: h.pointer_move = on.event;
 		case POINTER_UP: h.pointer_up = on.event;
 		case SCROLL: h.scroll = on.event;
+		case FOCUS: h.focus = on.envelope;
+		case BLUR: h.blur = on.envelope;
+		case KEY:
+			KeyBinding** last = &h.keys;
+			while (*last) last = &(*last).next;
+			*last = on.binding;
+		case KEY_DOWN: h.key_down = on.event;
+		case KEY_UP: h.key_up = on.event;
+		case TEXT: h.text = on.event;
 	}
 }
 

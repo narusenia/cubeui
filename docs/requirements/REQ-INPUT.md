@@ -12,7 +12,7 @@
 ### Description
 
 - Hover, press and click are delivered to the topmost element under the pointer
-- An entity with a `pointer` method gets presses on its elements as `PointerEvent`s, in its own coordinates, and then the moves and the release until the button goes up, so it can follow drags
+- An element with pointer handlers gets presses on it as `PointerEvent`s, in its own coordinates, and then the moves and the release until the button goes up, so it can follow drags (v0.4, REQ-INPUT-007; before: an entity `pointer` method)
 
 ### Acceptance criteria
 
@@ -35,7 +35,7 @@
 
 - Mouse wheel and trackpad scrolling; scroll regions clip their content
 - Thumbs can be dragged, and a press on a track beside its thumb scrolls a page toward the press
-- Keys that no entity takes (no focused entity and no root view with a `key` method) scroll the region under the pointer, else the first one: arrows, Page Up / Page Down, Space and Shift+Space, Home and End
+- Keys that no key handler takes (or that the last one passes on) scroll the region under the pointer, else the first one: arrows, Page Up / Page Down, Space and Shift+Space, Home and End
 
 ### Acceptance criteria
 
@@ -57,6 +57,7 @@
 ### Description
 
 - v0.1: key events reach entities as messages
+- v0.4: an element holds the focus, and keys start at it (REQ-INPUT-007, ADR-0021)
 - v0.2: an entity holds the focus and receives the key events (`cx.focus(handle)`, `cx.blur()`, `cx.has_focus()`). Pressing an element with `.focusable` gives the focus to the entity that rendered it; pressing elsewhere takes it away. Without a focused entity that has a `key` method, the window's root view gets the key events. The entities that gain and lose the focus render again
 
 ### Acceptance criteria
@@ -99,7 +100,7 @@
 
 ### Description
 
-- A key binding table maps keys to actions: `Keymap{Action}` binds chords written as text ("primary+shift+z"; `primary` is Cmd on macOS and Ctrl elsewhere) to values of the app's or a widget's action type, and an entity's `key` method looks the event up. A later binding of the same chord wins, so apps bind over a widget's defaults
+- A key binding table maps keys to actions: `Keymap{Action}` binds chords written as text ("primary+shift+z"; `primary` is Cmd on macOS and Ctrl elsewhere) to values of the app's or a widget's action type, and an `on_key_down` handler looks the event up (an entity's `key` method before v0.4). A later binding of the same chord wins, so apps bind over a widget's defaults
 
 ### Acceptance criteria
 
@@ -154,9 +155,9 @@
 ### Acceptance criteria
 
 - [ ] Each handler runs for its input on the element it is attached to, in each form it takes (unit tests)
-- [ ] A key goes to the focused element, then to its ancestors, and stops at the first handler that does not call `cx.propagate()` (unit test)
-- [ ] Two focusable elements of one entity take the focus in turn with Tab (unit test)
-- [ ] The examples and `TextField` handle input with element handlers only
+- [x] A key goes to the focused element, then to its ancestors, and stops at the first handler that does not call `cx.propagate()` (unit test)
+- [x] Two focusable elements of one entity take the focus in turn with Tab (unit test)
+- [x] The examples and `TextField` handle input with element handlers only
 
 ### Dependencies
 

@@ -4,30 +4,23 @@ module cubeui;
 import cubeui::entity;
 
 <*
- Queue a TEXT or COMPOSE event for the `text` method of the focused entity, delivered with the other messages on
- the next frame. True when one was queued.
+ Queue a TEXT or COMPOSE event for the `on_text` handlers from the focused element up; the first one gets it, and the
+ next only when it calls `cx.propagate()`. True when one was queued.
 *>
 fn bool App.text(&self, Event event) {
-	int index = self.focused_entity();
-	if (index < 0) return false;
-	entity::Slot* slot = &self.entities.slots[index];
-	if (!slot.text) return false;
-
+	Element* start = self.focused_element(self.root_tree());
 	TextEvent text = {
 		.text = event.text.copy(&self.message_arena),
 		.composing = event.kind == COMPOSE,
 		.selection_start = event.selection_start,
 		.selection_length = event.selection_length,
 	};
-	self.messages.push(
-		{
-			.index = (uint)index,
-			.generation = slot.generation,
-			.type = slot.value.type,
-			.deliver = slot.text,
-			.msg = alloc::clone(&self.message_arena, text),
-		}
-	);
+	Chain chain = { .arena = &self.message_arena };
+	for (Element* e = start; e; e = e.parent) {
+		if (e.on && e.on.text) chain.add(e.on.text.envelope(&self.message_arena, &text));
+	}
+	if (!chain.first) return false;
+	self.messages.push(*chain.first);
 	return true;
 }
 

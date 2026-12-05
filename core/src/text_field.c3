@@ -138,17 +138,22 @@ fn sz[2] TextField.selection(
 	&self
 ) => self.caret < self.anchor ? { self.caret, self.anchor } : { self.anchor, self.caret };
 
-fn void TextField.key(&self, Cx* cx, KeyEvent event) {
+<* The field's `on_key_down`: runs the action its keymap binds the key to; other keys go on up the tree. *>
+fn void TextField.press_key(&self, Cx* cx, KeyEvent event) {
 	if (self.composition.len()) return; // the input method has the keys
 	TextAction? action = self.keymap.lookup(event);
-	if (catch action) return;
+	if (catch action) {
+		cx.propagate();
+		cx.skip_render();
+		return;
+	}
 	if (action != UNDO && action != REDO) self.typing = self.typing && action == COPY;
 	self.act(cx, action);
 	self.caret_hidden = false;
-	cx.notify();
 }
 
-fn void TextField.text(&self, Cx* cx, TextEvent event) {
+<* The field's `on_text`: inserts typed text, or shows an input method's composition. *>
+fn void TextField.type_text(&self, Cx* cx, TextEvent event) {
 	self.composition.clear();
 	if (event.composing) {
 		self.composition.append(event.text);
@@ -156,7 +161,6 @@ fn void TextField.text(&self, Cx* cx, TextEvent event) {
 		edit(self, event.text, typed: true);
 	}
 	self.caret_hidden = false;
-	cx.notify();
 }
 
 fn void TextField.update(&self, Cx* cx, TextFieldMsg msg) {
@@ -289,8 +293,8 @@ fn sz next_word(String s, sz at) @private {
  Press to place the caret, drag or shift-press to select, press twice to select a word and three times to select
  everything.
 *>
-fn void TextField.pointer(&self, Cx* cx, PointerEvent event) {
-	if (event.kind != POINTER_MOVE && event.button != LEFT_BUTTON) return;
+fn void TextField.use_pointer(&self, Cx* cx, PointerEvent event) {
+	if (event.kind != POINTER_MOVE && event.button != LEFT_BUTTON) return cx.skip_render();
 	// shortcut: a drag after a double or triple press keeps the word or the whole text, it does not extend by words
 	if (event.kind != POINTER_MOVE) self.dragging = event.kind == POINTER_DOWN && event.clicks < 2;
 	if (self.composition.len()) return;
@@ -298,7 +302,7 @@ fn void TextField.pointer(&self, Cx* cx, PointerEvent event) {
 	sz at = self.offset_at(cx, event.x);
 	switch {
 		case event.kind == POINTER_MOVE:
-			if (!self.dragging) return;
+			if (!self.dragging) return cx.skip_render();
 			self.caret = at;
 		case event.kind != POINTER_DOWN: return;
 		case event.clicks >= 3:
@@ -314,7 +318,6 @@ fn void TextField.pointer(&self, Cx* cx, PointerEvent event) {
 	}
 	self.typing = false;
 	self.caret_hidden = false;
-	cx.notify();
 }
 
 <*
@@ -379,7 +382,12 @@ fn void TextField.render(&self, Cx* cx) {
 				.rounded = theme.radius / 2,
 				.cursor = TEXT,
 				.focusable = true,
-			}
+			},
+			cx.on_key_down(&TextField.press_key),
+			cx.on_text(&TextField.type_text),
+			cx.on_pointer_down(&TextField.use_pointer),
+			cx.on_pointer_move(&TextField.use_pointer),
+			cx.on_pointer_up(&TextField.use_pointer)
 		) {
 			if (sel[1] > sel[0]) {
 				Color highlight = theme.primary;

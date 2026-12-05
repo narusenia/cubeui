@@ -4,16 +4,18 @@ import cubeui, cubeui::entity;
 struct Field {
 	int keys;
 	bool focused; // has_focus, as the last render saw it
+	bool passes; // hands every key on up the tree
 }
 
 fn void Field.render(&self, Cx* cx) {
 	self.focused = cx.has_focus();
-	cx.@div({ .w = 50, .h = 20, .focusable = true }) {
+	cx.@div({ .w = 50, .h = 20, .focusable = true }, cx.on_key_down(&Field.pressed)) {
 	};
 }
 
-fn void Field.key(&self, Cx* cx, KeyEvent event) {
-	if (event.down) self.keys++;
+fn void Field.pressed(&self, Cx* cx, KeyEvent event) {
+	self.keys++;
+	if (self.passes) cx.propagate();
 }
 
 alias FieldHandle = entity::Handle{Field};
@@ -21,20 +23,20 @@ alias FieldHandle = entity::Handle{Field};
 struct Form {
 	FieldHandle a, b;
 	int keys;
+	int saves;
 }
+
+fn void Form.pressed(&self, Cx* cx, KeyEvent event) => self.keys++;
+
+fn void Form.save(&self, Cx* cx) => self.saves++;
 
 // field a covers x 0..50, field b 50..100, and a plain box 100..150
 fn void Form.render(&self, Cx* cx) {
-	cx.@div({ .align = START }) {
+	cx.@div({ .align = START }, cx.on_key("primary+s", &Form.save), cx.on_key_down(&Form.pressed)) {
 		cx.view(self.a);
 		cx.view(self.b);
-		cx.@div({ .w = 50, .h = 20 }) {
-		};
+		cx.box({ .w = 50, .h = 20 });
 	};
-}
-
-fn void Form.key(&self, Cx* cx, KeyEvent event) {
-	if (event.down) self.keys++;
 }
 
 alias FormHandle = entity::Handle{Form};
@@ -67,7 +69,7 @@ macro void type(App* app, Key key = (Key)'x', Modifiers mods = { }) {
 	@settle(app);
 }
 
-fn void a_key_press_reaches_the_focused_entity() {
+fn void a_key_press_reaches_the_focused_element_and_stops_there() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
@@ -81,6 +83,33 @@ fn void a_key_press_reaches_the_focused_entity() {
 	test::@check(f.b.get(&app)!!.focused);
 }
 
+fn void a_handler_that_propagates_passes_the_key_up() {
+	App app;
+	defer app.free();
+	FormHandle form = @open(&app);
+	Form* f = form.get(&app)!!;
+	f.a.get(&app)!!.passes = true;
+
+	press(&app, 10);
+	type(&app);
+	test::eq(f.a.get(&app)!!.keys, 1);
+	test::eq(f.keys, 1);
+}
+
+fn void a_chord_handler_up_the_tree_takes_its_chord() {
+	App app;
+	defer app.free();
+	FormHandle form = @open(&app);
+	Form* f = form.get(&app)!!;
+	f.a.get(&app)!!.passes = true;
+	Modifiers primary = env::DARWIN ? (Modifiers) { .cmd = true } : (Modifiers) { .ctrl = true };
+
+	press(&app, 10);
+	type(&app, (Key)'s', primary);
+	test::eq(f.saves, 1);
+	test::eq(f.keys, 0); // the chord came first at the form and did not pass the key on
+}
+
 fn void pressing_outside_focusable_elements_takes_the_focus_away() {
 	App app;
 	defer app.free();
@@ -92,11 +121,11 @@ fn void pressing_outside_focusable_elements_takes_the_focus_away() {
 	test::@check(f.a.get(&app)!!.focused);
 	press(&app, 120);
 	type(&app);
-	test::eq(f.keys, 1); // the root view gets keys again
+	test::eq(f.keys, 1); // the root element gets keys again
 	test::@check(!f.a.get(&app)!!.focused); // it rendered again when it lost the focus
 }
 
-fn void a_released_focused_entity_gives_keys_back_to_the_root_view() {
+fn void a_released_focused_entity_gives_keys_back_to_the_root_element() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
@@ -104,6 +133,7 @@ fn void a_released_focused_entity_gives_keys_back_to_the_root_view() {
 
 	press(&app, 10);
 	f.a.release(&app)!!;
+	@settle(&app);
 	type(&app);
 	test::eq(f.keys, 1);
 }
@@ -122,5 +152,52 @@ fn void tab_moves_the_focus_through_focusable_elements_and_wraps() {
 	test::eq(app.focused_entity(), (int)f.a.index);
 	type(&app, TAB, { .shift = true });
 	test::eq(app.focused_entity(), (int)f.b.index);
-	test::eq(f.keys + f.a.get(&app)!!.keys + f.b.get(&app)!!.keys, 0); // Tab reached no key method
+	test::eq(f.keys + f.a.get(&app)!!.keys + f.b.get(&app)!!.keys, 0); // Tab reached no key handler
+}
+
+// Two fields in one entity, told apart by the focus.
+struct Twin {
+	int[2] keys;
+	int[2] focuses;
+	int[2] blurs;
+}
+
+fn void Twin.pressed(&self, Cx* cx, int field, KeyEvent event) => self.keys[field]++;
+
+fn void Twin.focused(&self, Cx* cx, int field) => self.focuses[field]++;
+
+fn void Twin.blurred(&self, Cx* cx, int field) => self.blurs[field]++;
+
+fn void Twin.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		for (int i = 0; i < 2; i++) {
+			cx.box(
+				{ .w = 50, .h = 20, .focusable = true },
+				cx.on_key_down(&Twin.pressed, i),
+				cx.on_focus(&Twin.focused, i),
+				cx.on_blur(&Twin.blurred, i)
+			);
+		}
+	};
+}
+
+fn void tab_moves_between_two_elements_of_one_entity_with_focus_and_blur() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::Handle{Twin} h = entity::create(&app, { });
+	@settle(&app);
+	Twin* p = h.get(&app)!!;
+
+	type(&app, TAB);
+	type(&app);
+	type(&app, TAB);
+	type(&app);
+	type(&app);
+	test::eq(p.keys[0], 1);
+	test::eq(p.keys[1], 2);
+	test::eq(p.focuses[0], 1);
+	test::eq(p.focuses[1], 1);
+	test::eq(p.blurs[0], 1);
+	test::eq(p.blurs[1], 0);
 }

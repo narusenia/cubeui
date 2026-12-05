@@ -21,9 +21,6 @@ struct Slot {
 	bool dirty; // render again on the next frame
 	uint renders; // how many times it rendered
 	RenderFn render; // null when the type has no render method
-	DeliverFn key; // hands a KeyEvent to the type's key method; null when it has none
-	DeliverFn text; // hands a TextEvent to the type's text method; null when it has none
-	DeliverFn pointer; // hands a PointerEvent to the type's pointer method; null when it has none
 	DeliverFn update; // hands a message to the type's update method; null when it has none
 	typeid message; // the type update takes
 	FreeFn dispose; // the type's free method; null when it has none
@@ -61,16 +58,8 @@ fn void Store.free(&self) {
  Add `value` as a dirty live entity in a free slot or a new one, and return the slot index.
  The store takes ownership of `value`, which must be allocated with the store's allocator.
 *>
-fn uint Store.insert(&self, any value, RenderFn render, DeliverFn key = null, DeliverFn text = null) {
-	Slot fresh = {
-		.value = value,
-		.generation = 1,
-		.live = true,
-		.dirty = true,
-		.render = render,
-		.key = key,
-		.text = text
-	};
+fn uint Store.insert(&self, any value, RenderFn render) {
+	Slot fresh = { .value = value, .generation = 1, .live = true, .dirty = true, .render = render };
 
 	if (try index = self.free_slots.pop()) {
 		fresh.generation = self.slots[index].generation;
@@ -123,9 +112,8 @@ struct Handle {
 
 <*
  Copy `value` into the App's store as a new entity, which renders on the next frame when `Type` has a render
- method. A `key(&self, Cx* cx, KeyEvent event)` method receives key events, and a `text(&self, Cx* cx, TextEvent
- event)` method typed and composed text, while the entity has the focus (key events: or is the window's root view
- and no focused entity takes them). A `free(&self)` method is called when the entity is released, or with the App,
+ method. Keys, text and pointer events reach it through the handlers of its elements (`cx.on_key_down`,
+ `cx.on_text`, `cx.on_pointer_down`). A `free(&self)` method is called when the entity is released, or with the App,
  to free what it owns. `ctx` is the App or a Cx.
 *>
 macro Handle create(ctx, Type value) => add(&cubeui::app_of(ctx).entities, value);
@@ -153,20 +141,21 @@ fn Handle add(Store* store, Type value) @private {
 	$if $defined(Type.render):
 		render = &render_of;
 	$endif
-	DeliverFn key = null;
-	$if $defined(Type.key):
-		key = &message::deliver_key{Type};
+	// entities got input through these methods before element handlers; stop them at compile time, not silently
+	$if $defined(Type.key) &&& $Typeof(&Type.key)::params.len == 3
+		&&& $Typeof(&Type.key)::params[2].type == KeyEvent::typeid:
+		$error "entities no longer get keys through a key method: use cx.on_key_down on an element";
+	$endif
+	$if $defined(Type.text) &&& $Typeof(&Type.text)::params.len == 3
+		&&& $Typeof(&Type.text)::params[2].type == TextEvent::typeid:
+		$error "entities no longer get text through a text method: use cx.on_text on an element";
+	$endif
+	$if $defined(Type.pointer) &&& $Typeof(&Type.pointer)::params.len == 3
+		&&& $Typeof(&Type.pointer)::params[2].type == PointerEvent::typeid:
+		$error "entities no longer get pointer events through a pointer method: use cx.on_pointer_down on an element";
 	$endif
 
-	DeliverFn text = null;
-	$if $defined(Type.text):
-		text = &message::deliver_text{Type};
-	$endif
-
-	uint index = store.insert(copy, render, key, text);
-	$if $defined(Type.pointer):
-		store.slots[index].pointer = &message::deliver_pointer{Type};
-	$endif
+	uint index = store.insert(copy, render);
 	// a method named update that is not `update(&self, Cx* cx, Msg msg)` is not a message handler
 	$if $defined(Type.update) &&& $Typeof(&Type.update)::params.len == 3
 		&&& $Typeof(&Type.update)::params[1].type == Cx*::typeid:

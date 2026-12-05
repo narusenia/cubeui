@@ -96,7 +96,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - An element is recognised across renders by its source line and its place in the tree; when the tree above it changes shape between a press and its release, the click is lost
 - `leave` is not sent when the element left the tree; `enter` and `leave` follow pointer moves only, not elements that move under a still pointer
-- No middle-button handler; drags reach only entities with a `pointer` method, not element handlers; the double-click interval is the OS's, as SDL reports it
+- No middle-button handler; drags are raw pointer handlers until drag and drop (REQ-INPUT-006); the double-click interval is the OS's, as SDL reports it
 - The `cursor` style takes the OS's system cursors only; no cursor from an image
 - Method handlers run on the entity rendering the element, with at most one argument; for another entity use a handle and a message
 - Pressed colors show only for the left button
@@ -105,7 +105,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - The wheel amounts are converted with macOS units (SDL gives a tenth of a point for trackpads, lines for wheels); measured again on each OS with its native backend
 - Scroll bar thumbs do not fade out or change on hover, and holding a press on the track pages once, not again and again
-- Keyboard scrolling stops as soon as an entity takes keys (a focused one, or a root view with a `key` method); that entity scrolls by writing `Scroll.x` / `Scroll.y`, the only way to scroll from code
+- Keyboard scrolling runs only for keys no handler takes; a handler scrolls by writing `Scroll.x` / `Scroll.y`, the only way to scroll from code
 - Momentum is what macOS sends as wheel events after the fingers lift (SDL needs `SDL_MAC_SCROLL_MOMENTUM` for it); cubeui adds none, so wheels on other OSes will stop dead until it does
 - No rubber band at the ends: SDL does not pass on whether the fingers are down (the scroll phase); possible with the native macOS backend
 - A wheel event goes to the innermost region under the pointer that can still move that way
@@ -115,7 +115,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Keyboard (REQ-INPUT-003)
 
-- Focus belongs to an entity, not to an element: an entity that renders several focusable elements is one Tab stop, and it tells its parts apart itself
+- The focused element is remembered by its key (source line and place, or `Style.key`): when its place in the tree changes without a `key`, the focus is lost
+- An `on_key` chord string is read on every render; a string that is not a chord stops the app
 - There is no focus ring style; an entity draws its own with `cx.has_focus()`
 - `Key` names only the keys that type no character (arrows, function keys, editing keys); others are the character they type without Shift, so layouts decide what `'a'` is
 - Modifiers do not tell left from right

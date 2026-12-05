@@ -12,6 +12,7 @@ struct Envelope {
 	typeid type;
 	DeliverFn deliver;
 	void* msg; // copy in the App's message arena
+	Envelope* next; // delivered after this one when its handler calls cx.propagate(); in the message arena
 }
 
 module cubeui::message <Type, Msg>;
@@ -19,30 +20,6 @@ import cubeui;
 
 <* The DeliverFn for messages of type `Msg` to entities of type `Type`. *>
 fn void deliver(void* entity, Cx* cx, void* msg) @if($defined(Type.update)) => ((Type*)entity).update(cx, *(Msg*)msg);
-
-module cubeui::message <Type>;
-import cubeui;
-
-<* The DeliverFn for key events to entities of type `Type`. *>
-fn void deliver_key(
-	void* entity,
-	Cx* cx,
-	void* event
-) @if($defined(Type.key)) => ((Type*)entity).key(cx, *(KeyEvent*)event);
-
-<* The DeliverFn for pointer events to entities of type `Type`. *>
-fn void deliver_pointer(
-	void* entity,
-	Cx* cx,
-	void* event
-) @if($defined(Type.pointer)) => ((Type*)entity).pointer(cx, *(PointerEvent*)event);
-
-<* The DeliverFn for text events to entities of type `Type`. *>
-fn void deliver_text(
-	void* entity,
-	Cx* cx,
-	void* event
-) @if($defined(Type.text)) => ((Type*)entity).text(cx, *(TextEvent*)event);
 
 // Method handlers live in modules of their own: every function of a generic module is compiled for each instance,
 // so a `deliver` for the handler's argument type would call `update` with the wrong type.

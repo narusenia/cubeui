@@ -129,16 +129,13 @@ struct Editor {
 
 fn void Editor.render(&self, Cx* cx) {
 	self.renders++;
-	cx.@div({ }) {
+	cx.@div({ }, cx.on_key_down(&Editor.pressed)) {
 	};
 }
 
-fn void Editor.key(&self, Cx* cx, KeyEvent event) {
-	if (event.down) self.keys[self.n++] = event.key;
-	cx.notify();
-}
+fn void Editor.pressed(&self, Cx* cx, KeyEvent event) => self.keys[self.n++] = event.key;
 
-fn void key_presses_reach_the_root_view_as_messages() {
+fn void key_presses_reach_the_root_element_as_messages() {
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -146,7 +143,7 @@ fn void key_presses_reach_the_root_view_as_messages() {
 	app.frame();
 
 	test::@check(app.key({ .kind = KEY_DOWN, .key = (Key)'a' }));
-	test::@check(app.key({ .kind = KEY_UP, .key = (Key)'a' }));
+	test::@check(!app.key({ .kind = KEY_UP, .key = (Key)'a' })); // no on_key_up
 	test::@check(app.key({ .kind = KEY_DOWN, .key = (Key)'b' }));
 	Editor* editor = h.get(&app)!!;
 	test::eq(editor.n, 0); // nothing runs until the frame
@@ -157,7 +154,7 @@ fn void key_presses_reach_the_root_view_as_messages() {
 	test::eq(editor.renders, 2);
 }
 
-fn void key_presses_without_a_key_method_are_dropped() {
+fn void key_presses_without_handlers_are_dropped() {
 	App app;
 	app.init(mem);
 	defer app.free();

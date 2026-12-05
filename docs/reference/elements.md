@@ -99,6 +99,8 @@ Handlers are arguments of an element macro, after its style: `@div`, `box`, `tex
 | `cx.on_hover(method[, arg])` | Both: the method gets `true` on entering and `false` on leaving |
 | `cx.on_pointer_down`, `on_pointer_move`, `on_pointer_up` | Raw pointer events, with the position (see [Input](input.md#raw-pointer-events)) |
 | `cx.on_scroll(method[, arg])` | The wheel over the element (see [Input](input.md#the-wheel)) |
+| `cx.on_focus(...)`, `cx.on_blur(...)` | The element takes or loses the focus (see [Input](input.md#focus)) |
+| `cx.on_key(chord, ...)`, `on_key_down`, `on_key_up`, `on_text` | Keys and text while the element or one inside it has the focus (see [Input](input.md#keyboard)) |
 
 ```c3
 cx.@div(ROW, cx.on_click(&List.select, i), cx.on_double_click(&List.open, i), cx.on_enter(&List.preview, i)) {
@@ -112,4 +114,4 @@ cx.text("Open", LINK, cx.on_click(&Doc.open));
 - A click goes to the innermost element under the pointer that has a handler for that button.
 - A render between the press and the release keeps the click, as long as the element is made on the same line and in the same place.
 - Give a clickable element `pressed` colors to show while it is held down (see [Styles](style.md#hover-and-pressed)).
-- The handlers that get an event (`on_hover`, the pointer ones, `on_scroll`) take only a method of the rendering entity, which gets the event as its last parameter.
+- The handlers that get an event (`on_hover`, the pointer ones, `on_scroll`, `on_key_down`, `on_key_up`, `on_text`) take only a method of the rendering entity, which gets the event as its last parameter.

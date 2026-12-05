@@ -1,20 +1,42 @@
-// Focus: the entity that receives key events. Elements with `.focusable` hand it to the entity that rendered them
-// when pressed or reached with Tab.
+// Focus: the element that receives key events and text. Elements with `.focusable` take it when pressed or reached
+// with Tab; the entity that rendered the focused element "has the focus".
 module cubeui;
 import cubeui::entity, std::collections::list;
 
 <*
- Give the focus to the entity at slot `index` with `generation` (0: none); both it and the one that loses it render
- again.
+ Give the focus to the entity at slot `index` with `generation` (0: none): to its first focusable element in the
+ window, or, when it shows none yet, to the first one it shows later. Both entities render again.
 *>
 fn void App.set_focus(&self, uint index, uint generation) {
-	if (index == self.focus_index && generation == self.focus_generation) return;
-	int old = self.focused_entity();
-	if (old >= 0) self.entities.slots[old].dirty = true;
+	Element* root = self.root_tree();
+	Element* first = generation && root ? first_focusable_of(root, index) : null;
+	if (first) {
+		self.focus_element(first);
+		return;
+	}
+	move_focus(self, root, index, generation, 0);
+}
+
+<* Give the focus to element `e` of the window's tree, sending `on_blur` and `on_focus` to the elements concerned. *>
+fn void App.focus_element(&self, Element* e) {
+	move_focus(self, self.root_tree(), e.entity, self.entities.slots[e.entity].generation, e.key());
+}
+
+// Move the focus to element `key` of entity `index` (key 0: the entity's first focusable one, found later).
+fn void move_focus(App* self, Element* root, uint index, uint generation, ulong key) @private {
+	Element* old = self.focused_element(root);
+	if (index == self.focus_index && generation == self.focus_generation && key == self.focus_key) return;
+	int old_entity = self.focused_entity();
+	if (old_entity >= 0) self.entities.slots[old_entity].dirty = true;
+	if (old && old.on && old.on.blur) self.messages.push(*old.on.blur);
+
 	self.focus_index = index;
 	self.focus_generation = generation;
+	self.focus_key = key;
 	int fresh = self.focused_entity();
 	if (fresh >= 0) self.entities.slots[fresh].dirty = true;
+	Element* now = self.focused_element(root);
+	if (now && now.on && now.on.focus) self.messages.push(*now.on.focus);
 }
 
 <* The slot index of the focused entity, or -1 when none has the focus or it was released. *>
@@ -24,31 +46,46 @@ fn int App.focused_entity(&self) {
 	return slot.live && slot.generation == self.focus_generation ? (int)self.focus_index : -1;
 }
 
-<* Take the focus away; key events go to the window's root view again. *>
-fn void App.blur(&self) => self.set_focus(0, 0);
+<*
+ The focused element in the tree under `root`, or null when nothing has the focus or the focused element is gone.
+ When the focus was given to an entity, its first focusable element takes it here.
+*>
+fn Element* App.focused_element(&self, Element* root) {
+	int index = self.focused_entity();
+	if (index < 0 || !root) return null;
+	if (!self.focus_key) {
+		Element* first = first_focusable_of(root, (uint)index);
+		if (first) self.focus_key = first.key();
+		return first;
+	}
+	return find_focusable(root, self.focus_key);
+}
 
-<* Give the focus to the entity behind `handle`. *>
+<* Take the focus away; key events go to the window's root element again. *>
+fn void App.blur(&self) => move_focus(self, self.root_tree(), 0, 0, 0);
+
+<* Give the focus to the entity behind `handle`: to its first focusable element. *>
 macro void Cx.focus(&self, handle) => self.app.set_focus(handle.index, handle.generation);
 
-<* Take the focus away; key events go to the window's root view again. *>
+<* Take the focus away; key events go to the window's root element again. *>
 fn void Cx.blur(&self) => self.app.blur();
 
-<* Whether the entity being rendered or updated has the focus. *>
+<* Whether an element of the entity being rendered or updated has the focus. *>
 fn bool Cx.has_focus(&self) => self.app.focused_entity() == (int)self.entity;
 
-<* Give the focus to the entity that rendered the nearest focusable element from `e` up, or take it away. *>
+<* Give the focus to the nearest focusable element from `e` up, or take it away. *>
 fn void App.focus_at(&self, Element* e) {
 	for (Element* p = e; p; p = p.parent) {
 		if (!p.style.focusable) continue;
-		self.set_focus(p.entity, self.entities.slots[p.entity].generation);
+		self.focus_element(p);
 		return;
 	}
 	self.blur();
 }
 
 <*
- Move the focus to the entity of the next focusable element in tree order (the previous one with `back`), wrapping
- around. False when the window has no focusable element.
+ Move the focus to the next focusable element in tree order (the previous one with `back`), wrapping around. False
+ when the window has no focusable element.
 *>
 fn bool App.focus_next(&self, bool back) {
 	Element* root = self.root_tree();
@@ -59,33 +96,44 @@ fn bool App.focus_next(&self, bool back) {
 		collect_focusable(root, &order);
 		sz n = order.len();
 		if (!n) return false;
-		int focused = self.focused_entity();
+		Element* focused = self.focused_element(root);
 		sz at = back ? 0 : n - 1; // without a focused one, Tab starts at the first and Shift+Tab at the last
-		foreach (i, e : order) {
-			if ((int)e.entity != focused) continue;
-			at = i;
-			if (back) break; // the first element of the focused entity, so Shift+Tab leaves it
-		}
-		for (sz step = 1; step <= n; step++) {
-			Element* next = order[back ? (at + n - step) % n : (at + step) % n];
-			if ((int)next.entity == focused) continue;
-			self.set_focus(next.entity, self.entities.slots[next.entity].generation);
-			return true;
-		}
-		return true; // only the focused entity is focusable
+		foreach (i, e : order) if (e == focused) at = i;
+		self.focus_element(order[back ? (at + n - 1) % n : (at + 1) % n]);
+		return true;
 	};
 }
 
 <* Whether the window has a focusable element, so Tab moves the focus. *>
 fn bool App.has_focusable(&self) {
 	Element* root = self.root_tree();
-	return root && find_focusable(root);
+	return root && any_focusable(root);
 }
 
-fn bool find_focusable(Element* e) @private {
+fn bool any_focusable(Element* e) @private {
 	if (e.style.focusable) return true;
-	for (Element* c = e.first_child; c; c = c.next) if (find_focusable(c)) return true;
+	for (Element* c = e.first_child; c; c = c.next) if (any_focusable(c)) return true;
 	return false;
+}
+
+// The focusable element with `key` under `e`.
+fn Element* find_focusable(Element* e, ulong key) @private {
+	if (e.style.focusable && e.key() == key) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = find_focusable(c, key);
+		if (found) return found;
+	}
+	return null;
+}
+
+// The first focusable element of `entity` under `e`, depth first.
+fn Element* first_focusable_of(Element* e, uint entity) @private {
+	if (e.style.focusable && e.entity == entity) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = first_focusable_of(c, entity);
+		if (found) return found;
+	}
+	return null;
 }
 
 fn void collect_focusable(Element* e, List{Element*}* out) @private {

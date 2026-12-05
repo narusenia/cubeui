@@ -93,7 +93,6 @@ fn bool App.pointer(&self, Event event) {
 		self.update_cursor();
 	}
 
-	self.pointer_to_entity(event, hit);
 	self.pointer_to_handlers(event, root, hit);
 
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
@@ -167,64 +166,6 @@ fn EventHandler* pointer_handler(Element* e, EventKind kind) @private {
 		case POINTER_UP: return e.on.pointer_up;
 		default: return null;
 	}
-}
-
-<*
- Queue `event` for the `pointer` method of the entity it belongs to: on a press, the nearest entity from `hit` up
- that has one; then every pointer event, to that entity, until that button goes up.
-*>
-fn void App.pointer_to_entity(&self, Event event, Element* hit) {
-	Element* root = self.root_tree();
-	if (self.pointer_generation && !captured(self, root)) self.pointer_generation = 0; // released while pressed
-	if (event.kind == POINTER_DOWN && !self.pointer_generation) {
-		for (Element* e = hit; e; e = e.parent) {
-			entity::Slot* slot = &self.entities.slots[e.entity];
-			if (!slot.live || !slot.pointer) continue;
-			self.pointer_index = e.entity;
-			self.pointer_generation = slot.generation;
-			self.pointer_button = event.button;
-			break;
-		}
-	}
-	if (!self.pointer_generation) return;
-
-	entity::Slot* slot = &self.entities.slots[self.pointer_index];
-	// a placed view is laid out where its mount is, not in its own tree
-	Element* outer = outermost_of(root, self.pointer_index);
-	PointerEvent pointer = {
-		.kind = event.kind,
-		.x = event.x - outer.rect.x,
-		.y = event.y - outer.rect.y,
-		.button = event.button,
-		.clicks = event.clicks,
-		.mods = event.mods,
-	};
-	self.messages.push(
-		{
-			.index = self.pointer_index,
-			.generation = slot.generation,
-			.type = slot.value.type,
-			.deliver = slot.pointer,
-			.msg = alloc::clone(&self.message_arena, pointer),
-		}
-	);
-	if (event.kind == POINTER_UP && event.button == self.pointer_button) self.pointer_generation = 0;
-}
-
-// Whether the entity that has the pointer is still live and shown under `root`.
-fn bool captured(App* self, Element* root) @private {
-	entity::Slot* slot = &self.entities.slots[self.pointer_index];
-	return root && slot.live && slot.generation == self.pointer_generation && outermost_of(root, self.pointer_index);
-}
-
-// The first element of `entity` in the tree under `e`, depth first: its outermost one.
-fn Element* outermost_of(Element* e, uint entity) @private {
-	if (e.entity == entity) return e;
-	for (Element* c = e.first_child; c; c = c.next) {
-		Element* found = outermost_of(c, entity);
-		if (found) return found;
-	}
-	return null;
 }
 
 <*
@@ -455,9 +396,10 @@ fn bool App.scroll(&self, Event event) {
 }
 
 <*
- Queue a KEY_DOWN or KEY_UP event for the `key` method of the focused entity, or of the window's root view when no
- entity with a key method has the focus; it is delivered with the other messages on the next frame. Tab and
- Shift+Tab move the focus instead while the window has focusable elements. True when something changed.
+ Queue a KEY_DOWN or KEY_UP event for the key handlers from the focused element up, or from the window's root element
+ when nothing has the focus: at each element its matching `on_key` chords, then its `on_key_down` or `on_key_up`. The
+ first one gets it, and the next only when it calls `cx.propagate()`; a key that no handler takes scrolls the window.
+ Tab and Shift+Tab move the focus instead while the window has focusable elements. True when something changed.
 *>
 fn bool App.key(&self, Event event) {
 	Modifiers m = event.mods;
@@ -466,21 +408,55 @@ fn bool App.key(&self, Event event) {
 		if (event.kind == KEY_UP && self.has_focusable()) return false; // its press moved the focus
 	}
 
-	int index = self.focused_entity();
-	if (index < 0 || !self.entities.slots[index].key) index = self.root_entity();
-	// keys that no entity takes scroll the window
-	if (index < 0 || !self.entities.slots[index].key) return self.scroll_key(event);
-	entity::Slot* slot = &self.entities.slots[index];
-
+	Element* root = self.root_tree();
+	Element* start = self.focused_element(root);
 	KeyEvent key = { .key = event.key, .mods = event.mods, .down = event.kind == KEY_DOWN, .repeat = event.repeat };
-	self.messages.push(
-		{
-			.index = (uint)index,
-			.generation = slot.generation,
-			.type = slot.value.type,
-			.deliver = slot.key,
-			.msg = alloc::clone(&self.message_arena, key),
-		}
-	);
+	Chain chain = { .arena = &self.message_arena };
+	for (Element* e = start ? start : root; e; e = e.parent) {
+		if (!e.on) continue;
+		for (KeyBinding* b = e.on.keys; b; b = b.next) if (b.chord.matches(key)) chain.add(*b.envelope);
+		EventHandler* handler = key.down ? e.on.key_down : e.on.key_up;
+		if (handler) chain.add(handler.envelope(&self.message_arena, &key));
+	}
+	if (!chain.first) return self.scroll_key(event);
+
+	int index = self.root_entity();
+	if (key.down && index >= 0) {
+		entity::Slot* slot = &self.entities.slots[index];
+		chain.add(
+			{
+				.index = (uint)index,
+				.generation = slot.generation,
+				.type = slot.value.type,
+				.deliver = &scroll_by_key_message,
+				.msg = alloc::clone(&self.message_arena, event),
+			}
+		);
+	}
+	self.messages.push(*chain.first);
 	return true;
+}
+
+// The last link of a key chain: the key scrolls the window, as one that no handler takes.
+fn void scroll_by_key_message(void* entity, Cx* cx, void* event) @private {
+	(void)cx.app.scroll_key(*(Event*)event);
+	cx.skip_render(); // scrolling marks the entity of the region
+}
+
+<* Envelopes linked in the message arena, each delivered when the one before it calls `cx.propagate()`. *>
+struct Chain {
+	Allocator arena;
+	Envelope* first;
+	Envelope* last;
+}
+
+<* Copy `e` into the arena and link it after the last one. *>
+fn void Chain.add(&self, Envelope e) {
+	Envelope* copy = alloc::clone(self.arena, e);
+	if (self.last) {
+		self.last.next = copy;
+	} else {
+		self.first = copy;
+	}
+	self.last = copy;
 }
