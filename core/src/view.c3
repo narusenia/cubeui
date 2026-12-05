@@ -53,6 +53,8 @@ fn void take_view(App* app, Element* e) @private {
 		slot = null;
 	}
 	if (!slot) {
+		e.entity = e.parent ? e.parent.entity : 0; // not the gone view's, whose slot may hold a new entity
+		e.rect = { };
 		e.style = { };
 		e.on = null;
 		e.text = "";
