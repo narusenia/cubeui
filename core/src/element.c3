@@ -75,8 +75,8 @@ macro void Cx.text(&self, String s, Style style = { }, ...) {
 	self.close();
 }
 
-<* Formatted text: `cx.textf({ .color = ... }, "%d left", n);` The text is formatted into this render's arena. *>
-macro void Cx.textf(&self, Style style, String format, ...) {
+<* Formatted text: `cx.textf("%d left", n, style: { .color = ... });` The text is formatted into this render's arena. *>
+macro void Cx.textf(&self, String format, ..., Style style = { }) {
 	self.open(style, $$FILE, $$LINE);
 	self.parent.text = string::format(self.elements, format, ...$vaarg);
 	self.close();

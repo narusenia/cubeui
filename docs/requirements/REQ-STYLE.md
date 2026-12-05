@@ -36,7 +36,7 @@
 ### Description
 
 - Elements are written with trailing-body macro methods on `Cx`, `cx.@div({ ... }) { children };`, so nesting in code matches nesting on screen
-- Leaves without children: `cx.box({ ... });`, `cx.text(s, { ... });`, and formatted text `cx.textf({ ... }, "%d", n);`
+- Leaves without children: `cx.box({ ... });`, `cx.text(s, { ... });`, and formatted text `cx.textf("%d", n, style: { ... });`
 - They are methods on `Cx` because C3 requires a module prefix (`cubeui::@div`) for macros from other modules, but not for methods
 
 ### Acceptance criteria

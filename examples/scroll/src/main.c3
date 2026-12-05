@@ -11,7 +11,7 @@ fn void List.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN }) {
 		cx.@div({ .p = t.space * 3, .bg = t.primary }) {
-			cx.textf({ .color = t.on_primary }, "%d rows; scrolled %.0f px", ROWS, self.scroll.y);
+			cx.textf("%d rows; scrolled %.0f px", ROWS, self.scroll.y, style: { .color = t.on_primary });
 		};
 
 		// rows reach the card's edges; its rounded corners cut them
@@ -32,7 +32,7 @@ fn void List.render(&self, Cx* cx) {
 			for (int i = 1; i <= ROWS; i++) {
 				Color bg = i % 2 ? t.surface : t.background;
 				cx.@div({ .px = t.space * 3, .py = t.space * 1.5f, .bg = bg, .hover = { .bg = t.border } }) {
-					cx.textf({ }, "Row %d", i);
+					cx.textf("Row %d", i);
 				};
 			}
 		};

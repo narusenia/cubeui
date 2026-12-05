@@ -30,7 +30,7 @@ fn void Counter.render(&self, Cx* cx) {
 		cx.@div(BUTTON, cx.on_click(&Counter.dec)) {
 			cx.text("−");
 		};
-		cx.textf({ .font_size = 32 }, "%d", self.count);
+		cx.textf("%d", self.count, style: { .font_size = 32 });
 		cx.@div({ ...BUTTON, .w = 64 }, cx.on_click(&Counter.inc)) { // a constant style, splatted and changed
 			cx.text("+");
 		};

@@ -46,7 +46,7 @@ fn void Counter.inc(&self, Cx* cx) => self.count++;
 fn void Counter.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = 16, .p = 32, .align = START }) {
-		cx.textf({ .font_size = 32, .color = t.text }, "%d", self.count);
+		cx.textf("%d", self.count, style: { .font_size = 32 });
 		cx.@div({ .px = 16, .py = 8, .rounded = t.radius, .bg = t.primary, .cursor = POINTER }, cx.on_click(&Counter.inc)) {
 			cx.text("Add one", { .color = t.on_primary });
 		};

@@ -6,7 +6,7 @@ A view's `render` builds an element tree with macro methods on `Cx`. The nesting
 fn void Card.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .gap = 8, .p = 16, .rounded = 12, .bg = cx.theme().surface }) {
 		cx.text(self.title, { .font_size = 20 });
-		cx.textf({ .color = cx.theme().muted }, "%d items", self.count);
+		cx.textf("%d items", self.count, style: { .color = cx.theme().muted });
 		cx.box({ .h = 1, .bg = cx.theme().border }); // a divider
 		cx.image(self.picture, { .w = 120 });
 	};
@@ -18,7 +18,7 @@ fn void Card.render(&self, Cx* cx) {
 | `cx.@div(style) { ... };` | A box with children. Note the `;` after the body |
 | `cx.box(style)` | A box without children: spacers, dividers, swatches |
 | `cx.text(s, style)` | Text that wraps to the width it gets |
-| `cx.textf(style, format, args...)` | Formatted text, as `string::format` formats it |
+| `cx.textf(format, args..., style: style)` | Formatted text, as `string::format` formats it; the style comes last, named |
 | `cx.image(image, style)` | An image loaded with `app.load_image` |
 | `cx.icon(icon, style)` | An SVG icon in the style's color (see [Icons and canvases](drawing.md)) |
 | `cx.canvas(style, &T.draw[, arg])` | An element a method draws paths, rectangles and text into after layout (see [Icons and canvases](drawing.md#canvases)) |
@@ -43,7 +43,7 @@ cx.box({ .grow = 1 });                                   // a spacer that takes 
 
 ```c3
 cx.text("Hello, cubeui", { .font_size = 24, .color = cx.theme().text });
-cx.textf({ .color = cx.theme().muted }, "%d of %d done", done, total);
+cx.textf("%d of %d done", done, total, style: { .color = cx.theme().muted });
 ```
 
 - Text wraps at spaces to the width its parent gives it, and at any character in scripts without spaces (Japanese, Chinese). Line breaks (`\n`) start a new line.

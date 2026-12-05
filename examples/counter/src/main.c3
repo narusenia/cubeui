@@ -38,7 +38,7 @@ fn void Counter.render(&self, Cx* cx) {
 				cx.text("−", { .font_size = t.font_size * 1.5f });
 			};
 			cx.@div({ .w = t.space * 16, .align = CENTER, .justify = CENTER }) {
-				cx.textf({ .font_size = t.font_size * 2 }, "%d", self.count);
+				cx.textf("%d", self.count, style: { .font_size = t.font_size * 2 });
 			};
 			cx.@div(button(t), cx.on_click(&Counter.inc)) {
 				cx.text("+", { .font_size = t.font_size * 1.5f });

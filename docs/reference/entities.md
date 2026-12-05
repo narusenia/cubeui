@@ -72,7 +72,7 @@ fn void Panel.render(&self, Cx* cx) {
 	};
 	for (int i = 0; i < self.rows; i++) {
 		cx.@div(ROW, cx.on_click(&Panel.select, i)) { // one argument, of the method's third parameter type
-			cx.textf({ }, "Row %d", i);
+			cx.textf("Row %d", i);
 		};
 	}
 }

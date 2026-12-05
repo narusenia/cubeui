@@ -79,10 +79,10 @@ fn void Primes.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .p = t.space * 6 }) {
 		cx.@div({ .gap = t.space * 2 }) {
 			cx.@div(button(t), cx.on_click(&Primes.count)) {
-				cx.textf({ }, "Count primes below %d", LIMIT);
+				cx.textf("Count primes below %d", LIMIT);
 			};
 			cx.@div(button(t), cx.on_click(&Primes.bump)) {
-				cx.textf({ }, "Clicked %d times", self.bumps);
+				cx.textf("Clicked %d times", self.bumps);
 			};
 		};
 		cx.@div({ .w = 400, .h = 8, .rounded = t.radius, .bg = t.border }) {

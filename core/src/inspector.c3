@@ -239,12 +239,12 @@ fn void Inspector.render_entities(&self, Cx* cx, Style text) {
 		};
 		row.bg = open ? INSPECTOR_ROW : { };
 		cx.@div(row, cx.on_click(&Inspector.select, (uint)i)) {
-			cx.textf({ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .w = 32 }, "#%d", i);
+			cx.textf("#%d", i, style: { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .w = 32 });
 			cx.text(slot.name, { .color = INSPECTOR_ACCENT, .font_size = INSPECTOR_FONT_SIZE, .grow = 1 });
 			cx.textf(
-				{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE },
 				slot.renders == 1 ? "%d render" : "%d renders",
-				slot.renders
+				slot.renders,
+				style: { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE }
 			);
 		};
 		if (!open || !slot.describe) continue;
@@ -284,15 +284,15 @@ fn void render_messages(Cx* cx, Style text) @private {
 		if (i % 2 == 0) row.bg = INSPECTOR_ROW;
 		cx.@div(row) {
 			cx.textf(
-				{
+				"#%d %s",
+				e.entity,
+				e.type,
+				style: {
 					.color = INSPECTOR_MUTED,
 					.font_size = INSPECTOR_FONT_SIZE,
 					.w = INSPECTOR_NAME_WIDTH,
 					.ellipsis = true
-				},
-				"#%d %s",
-				e.entity,
-				e.type
+				}
 			);
 			cx.text(e.label, { .color = INSPECTOR_ACCENT, .font_size = INSPECTOR_FONT_SIZE });
 			cx.text(e.value, { .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE, .grow = 1 });

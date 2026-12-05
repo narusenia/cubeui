@@ -62,7 +62,7 @@ struct Leaves {
 fn void Leaves.render(&self, Cx* cx) {
 	cx.@div() {
 		cx.box({ .w = 8, .h = 8 });
-		cx.textf({ }, "%d left", self.left);
+		cx.textf("%d left", self.left);
 	};
 }
 

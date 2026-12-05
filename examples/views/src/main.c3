@@ -60,11 +60,11 @@ fn void Counter.render(&self, Cx* cx) {
 		}
 	) {
 		cx.text(self.name, { .color = t.muted, .ellipsis = true }); // long names end with "…"
-		cx.textf({ .font_size = t.font_size * 2 }, "%d", self.count);
+		cx.textf("%d", self.count, style: { .font_size = t.font_size * 2 });
 		cx.@div(button(t), cx.on_click(&Counter.inc)) {
-			cx.textf({ }, "+%d", cx.global(Step)!!.by);
+			cx.textf("+%d", cx.global(Step)!!.by);
 		};
-		cx.textf({ .color = t.muted, .font_size = t.font_size * 0.85f }, "rendered %d times", self.renders);
+		cx.textf("rendered %d times", self.renders, style: { .color = t.muted, .font_size = t.font_size * 0.85f });
 	};
 }
 
@@ -88,7 +88,7 @@ fn void Board.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = t.space * 3, .p = t.space * 4 }) {
 		cx.@div({ .gap = 16, .align = CENTER }) {
-			cx.textf({ .color = t.muted, .grow = 1 }, "board rendered %d times", self.renders);
+			cx.textf("board rendered %d times", self.renders, style: { .color = t.muted, .grow = 1 });
 			cx.@div(button(t), cx.on_click(&Board.toggle_step)) {
 				cx.text("step 1 / 10");
 			};
@@ -114,7 +114,7 @@ fn void Tally.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = t.space * 2, .p = t.space * 4, .justify = CENTER }) {
 		cx.text("all counters", { .color = t.muted });
-		cx.textf({ .font_size = t.font_size * 3 }, "%d", total);
+		cx.textf("%d", total, style: { .font_size = t.font_size * 3 });
 	};
 }
 

@@ -156,7 +156,7 @@ fn void Demo.render(&self, Cx* cx) {
 						.bg = i % 2 ? t.background : t.surface,
 					}
 				) {
-					cx.textf({ .nowrap = true }, "item %d", item.id);
+					cx.textf("item %d", item.id, style: { .nowrap = true });
 				};
 			}
 		};

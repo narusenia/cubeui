@@ -139,7 +139,7 @@ struct List {
 
 fn void List.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .grow = 1, .scroll = &self.scroll }) {
-		for (int i = 0; i < 100; i++) cx.textf({ .p = 8 }, "Row %d", i);
+		for (int i = 0; i < 100; i++) cx.textf("Row %d", i, style: { .p = 8 });
 	};
 }
 ```
