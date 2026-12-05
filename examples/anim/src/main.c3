@@ -6,27 +6,18 @@ const int MAX_ITEMS = 6;
 const float TRACK = 300;
 const float DOT = 24;
 
-enum AnimMsg {
-	PANEL,
-	LEFT,
-	RIGHT,
-	ADD,
-	REMOVE,
-	SHUFFLE,
-	THEME,
-}
-
-// A row of the list: it grows in when added and shrinks out when removed.
+// A row of the list: it grows in when added and shrinks out when removed, so it keeps its tween as a field.
 struct Item {
 	int id;
 	anim::Tween{float} life;
 	bool leaving;
 }
 
+// Each button runs a method of Demo; render reads the panel and the dot with cx.tween and cx.spring, which need no
+// fields, and the rows' tweens with cx.animate.
 struct Demo {
 	bool open;
-	anim::Tween{float} panel;
-	anim::Spring{float} dot;
+	bool right;
 	Timeline pulse;
 	uint[3] dots; // parts of `pulse`
 	Item[MAX_ITEMS] items;
@@ -35,36 +26,38 @@ struct Demo {
 	bool dark;
 }
 
-fn void Demo.update(&self, Cx* cx, AnimMsg msg) {
-	switch (msg) {
-		case PANEL:
-			self.open = !self.open;
-			self.panel.to(cx, self.open ? 1f : 0f, cubeui::ms(300));
-		case LEFT: self.dot.to(cx, 0f);
-		case RIGHT: self.dot.to(cx, TRACK - DOT);
-		case ADD:
-			self.prune(cx);
-			if (self.count == MAX_ITEMS) break;
-			Item* item = &self.items[self.count++];
-			*item = { .id = ++self.next_id };
-			item.life.to(cx, 1f, cubeui::ms(250));
-		case REMOVE:
-			for (int i = self.count - 1; i >= 0; i--) {
-				if (self.items[i].leaving) continue;
-				self.items[i].leaving = true;
-				self.items[i].life.to(cx, 0f, cubeui::ms(250), ease::IN_CUBIC);
-				break;
-			}
-		case SHUFFLE:
-			// the first row goes last; rows keyed by id slide to their new places
-			if (self.count < 2) break;
-			Item first = self.items[0];
-			for (int i = 1; i < self.count; i++) self.items[i - 1] = self.items[i];
-			self.items[self.count - 1] = first;
-		case THEME:
-			self.dark = !self.dark;
-			cx.app.set_theme(self.dark ? cubeui::DARK : cubeui::LIGHT);
+fn void Demo.toggle_panel(&self, Cx* cx) => self.open = !self.open;
+
+fn void Demo.move_dot(&self, Cx* cx, bool right) => self.right = right;
+
+fn void Demo.add(&self, Cx* cx) {
+	self.prune(cx);
+	if (self.count == MAX_ITEMS) return;
+	Item* item = &self.items[self.count++];
+	*item = { .id = ++self.next_id };
+	item.life.to(cx, 1f, cubeui::ms(250));
+}
+
+fn void Demo.remove(&self, Cx* cx) {
+	for (int i = self.count - 1; i >= 0; i--) {
+		if (self.items[i].leaving) continue;
+		self.items[i].leaving = true;
+		self.items[i].life.to(cx, 0f, cubeui::ms(250), ease::IN_CUBIC);
+		return;
 	}
+}
+
+// The first row goes last; rows keyed by id slide to their new places.
+fn void Demo.shuffle(&self, Cx* cx) {
+	if (self.count < 2) return;
+	Item first = self.items[0];
+	for (int i = 1; i < self.count; i++) self.items[i - 1] = self.items[i];
+	self.items[self.count - 1] = first;
+}
+
+fn void Demo.toggle_theme(&self, Cx* cx) {
+	self.dark = !self.dark;
+	cx.app.set_theme(self.dark ? cubeui::DARK : cubeui::LIGHT);
 }
 
 // Drop the rows whose exit has ended.
@@ -77,7 +70,8 @@ fn void Demo.prune(&self, Cx* cx) {
 	self.count = kept;
 }
 
-fn void button(Cx* cx, String label, AnimMsg msg) {
+// A button that runs a method of Demo, with its argument if it takes one, when clicked.
+macro void button(Cx* cx, String label, ...) {
 	Theme* t = cx.theme();
 	cx.@div(
 		{
@@ -93,7 +87,7 @@ fn void button(Cx* cx, String label, AnimMsg msg) {
 			.cursor = POINTER,
 		}
 	) {
-		cx.on_click(msg); // to the entity rendering: the Demo
+		cx.on_click(...$vaarg);
 		cx.text(label, { .nowrap = true });
 	};
 }
@@ -103,11 +97,11 @@ fn void Demo.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .gap = 16, .p = 24, .align = START, .bg = t.background, .color = t.text }) {
 		cx.@div({ .flex = COLUMN }) {
 			cx.@div({ .gap = 8 }) {
-				button(cx, "open / close", PANEL);
-				button(cx, self.dark ? "light" : "dark", THEME);
+				button(cx, "open / close", &Demo.toggle_panel);
+				button(cx, self.dark ? "light" : "dark", &Demo.toggle_theme);
 			};
 			// a tween: the room for the panel, its gap included, so nothing jumps when it is gone
-			float open = cx.animate(&self.panel);
+			float open = cx.tween(self.open ? 1f : 0f, cubeui::ms(300));
 			cx.@div({ .flex = COLUMN, .justify = END, .h = 80 * open }) {
 				if (open > 0) {
 					cx.@div(
@@ -128,12 +122,13 @@ fn void Demo.render(&self, Cx* cx) {
 		};
 
 		cx.@div({ .gap = 8, .align = CENTER }) {
-			button(cx, "◀", LEFT);
+			button(cx, "◀", &Demo.move_dot, false);
 			cx.@div({ .w = TRACK, .h = DOT, .rounded = DOT / 2, .bg = t.surface, .align = CENTER }) {
 				// a spring: overshoots, then settles
-				cx.box({ .w = DOT, .h = DOT, .rounded = DOT / 2, .bg = t.primary, .x = cx.animate(&self.dot) });
+				float x = cx.spring(self.right ? TRACK - DOT : 0f);
+				cx.box({ .w = DOT, .h = DOT, .rounded = DOT / 2, .bg = t.primary, .x = x });
 			};
-			button(cx, "▶", RIGHT);
+			button(cx, "▶", &Demo.move_dot, true);
 		};
 
 		cx.@div({ .gap = 8, .h = 24, .align = CENTER }) {
@@ -144,9 +139,9 @@ fn void Demo.render(&self, Cx* cx) {
 		};
 
 		cx.@div({ .gap = 8 }) {
-			button(cx, "add", ADD);
-			button(cx, "remove", REMOVE);
-			button(cx, "shuffle", SHUFFLE);
+			button(cx, "add", &Demo.add);
+			button(cx, "remove", &Demo.remove);
+			button(cx, "shuffle", &Demo.shuffle);
 		};
 		cx.@div({ .flex = COLUMN, .w = 320 }) {
 			for (int i = 0; i < self.count; i++) {
