@@ -15,6 +15,12 @@ const Style BUTTON = {
 	.cursor = POINTER,
 };
 
+// How much "+" adds, shared by every counter. A global: counters read it without a handle, and reading it in
+// render renders them again when it changes.
+struct Step {
+	int by;
+}
+
 enum CounterMsg {
 	INC,
 	RESET
@@ -29,7 +35,7 @@ struct Counter {
 
 fn void Counter.update(&self, Cx* cx, CounterMsg msg) {
 	switch (msg) {
-		case INC: self.count++;
+		case INC: self.count += cx.global(Step)!!.by;
 		case RESET: self.count = 0;
 	}
 	cx.notify();
@@ -38,18 +44,19 @@ fn void Counter.update(&self, Cx* cx, CounterMsg msg) {
 fn void Counter.render(&self, Cx* cx) {
 	self.renders++;
 	cx.@div({ .flex = COLUMN, .grow = 1, .gap = 12, .p = 16, .rounded = 12, .bg = cubeui::rgb(0x313244) }) {
-		cx.text(self.name, { .color = MUTED });
+		cx.text(self.name, { .color = MUTED, .ellipsis = true }); // long names end with "…"
 		cx.text(string::tformat("%d", self.count), { .color = LABEL, .font_size = 32 });
 		cx.@div(BUTTON) {
 			cx.on_click(entity::current{Counter}(cx), CounterMsg.INC);
-			cx.text("+1", { .color = LABEL });
+			cx.text(string::tformat("+%d", cx.global(Step)!!.by), { .color = LABEL });
 		};
 		cx.text(string::tformat("rendered %d times", self.renders), { .color = MUTED, .font_size = 12 });
 	};
 }
 
 enum BoardMsg {
-	RESET_ALL
+	RESET_ALL,
+	TOGGLE_STEP,
 }
 
 struct Board {
@@ -60,6 +67,7 @@ struct Board {
 fn void Board.update(&self, Cx* cx, BoardMsg msg) {
 	switch (msg) {
 		case RESET_ALL: foreach (counter : self.counters) counter.send(cx, CounterMsg.RESET);
+		case TOGGLE_STEP: cubeui::set_global(cx, (Step) { cx.global(Step)!!.by == 1 ? 10 : 1 });
 	}
 	cx.notify();
 }
@@ -69,6 +77,10 @@ fn void Board.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .gap = 16, .p = 24, .bg = cubeui::rgb(0x1e1e2e) }) {
 		cx.@div({ .gap = 16, .align = CENTER }) {
 			cx.text(string::tformat("board rendered %d times", self.renders), { .color = MUTED, .grow = 1 });
+			cx.@div(BUTTON) {
+				cx.on_click(entity::current{Board}(cx), BoardMsg.TOGGLE_STEP);
+				cx.text("step 1 / 10", { .color = LABEL });
+			};
 			cx.@div(BUTTON) {
 				cx.on_click(entity::current{Board}(cx), BoardMsg.RESET_ALL);
 				cx.text("reset all", { .color = LABEL });
@@ -93,8 +105,9 @@ fn int main() {
 		return 1;
 	}
 
+	cubeui::set_global(&app, (Step) { 1 });
 	Board board;
-	foreach (i, name : (String[]) { "apples", "pears", "plums" }) {
+	foreach (i, name : (String[]) { "apples", "pears", "plums picked before the rain on Sunday" }) {
 		board.counters[i] = entity::create(&app, { .name = name });
 	}
 	app.set_root(entity::create{Board}(&app, board));
