@@ -2,7 +2,7 @@
   "dependencies": [ "flex", "harfbuzz", "text" ],
   "dependency-search-paths": [ "../.c3ro/deps" ],
   "langrev": "1",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "sources": [ "src/**" ],
   "c-sources": [ "vendor/stb/stb_image.c" ],
   "cflags": "-mmacosx-version-min=12.0",

@@ -2,7 +2,7 @@
   "dependencies": [ "cubeui", "cubeui_core", "cubeui_sdl3", "flex", "harfbuzz", "sdl3", "text" ],
   "dependency-search-paths": [ "../../.c3ro/deps" ],
   "langrev": "1",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "sources": [ "src/**" ],
   "output": "build",
   "targets": {
