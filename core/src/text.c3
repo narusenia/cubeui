@@ -104,8 +104,9 @@ struct TextLeaf @private {
 fn flex::Size measure_text(void* data, float max_width) @private {
 	TextLeaf* leaf = data;
 	// unrounded: a line that never wraps can take its exact width
-	if (leaf.nowrap) return { leaf.font.width(leaf.text, leaf.size), leaf.line_spacing };
-	if (leaf.ellipsis) return { math::min(leaf.font.width(leaf.text, leaf.size), max_width), leaf.line_spacing };
+	float full = leaf.font.width(leaf.text, leaf.size);
+	if (leaf.ellipsis) return { math::min(full, math::max(max_width, 0f)), leaf.line_spacing }; // also with nowrap
+	if (leaf.nowrap) return { full, leaf.line_spacing };
 	float width = 0;
 	sz count;
 
@@ -173,6 +174,7 @@ const String ELLIPSIS = "…";
 fn String cut_to_width(text::Font* font, String s, float size, float width) @private {
 	if (font.width(s, size) <= width + 0.01f) return s;
 	float room = width - font.width(ELLIPSIS, size);
+	if (room < 0) return ""; // not even the ellipsis fits
 	float[] prefix = font.prefix_widths(s, size);
 	sz end = 0;
 	for (sz at = 0; at < s.len; at++) {

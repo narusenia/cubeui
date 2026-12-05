@@ -132,7 +132,7 @@ struct Cut {
 }
 fn void Cut.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .w = 72, .align = START }) {
-		cx.text("日本語の文章です。", { .ellipsis = true });
+		cx.text("日本語の文章です。", { .ellipsis = true, .nowrap = true }); // ellipsis wins
 		cx.text("日本", { .ellipsis = true });
 	};
 }
