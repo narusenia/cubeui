@@ -87,7 +87,7 @@ String name = self.name.get(cx)!!.content(); // also renders the form again when
 
 ## Event handlers
 
-Inside an element's body, these attach a handler to that element (see [Handlers](entities.md#handlers) for the three forms a handler takes):
+Handlers are arguments of an element macro, after its style: `@div`, `box`, `text` and `image` take any number of them (see [Handlers](entities.md#handlers) for the three forms a handler takes). An element without a style of its own passes `{ }`. `textf` takes none; put it in a `@div` that has them.
 
 | Macro | When it runs |
 |---|---|
@@ -98,13 +98,13 @@ Inside an element's body, these attach a handler to that element (see [Handlers]
 | `cx.on_leave(...)` | The pointer left the element and all its children |
 
 ```c3
-cx.@div(ROW) {
-	cx.on_click(&List.select, i);
-	cx.on_double_click(&List.open, i);
-	cx.on_enter(&List.preview, i);
+cx.@div(ROW, cx.on_click(&List.select, i), cx.on_double_click(&List.open, i), cx.on_enter(&List.preview, i)) {
 	cx.text(item.name);
 };
+cx.text("Open", LINK, cx.on_click(&Doc.open));
 ```
+
+- An `on_*` call on a line of its own is a compile error (its result must be kept): handlers no longer go in the body.
 
 - A click goes to the innermost element under the pointer that has a handler for that button.
 - A render between the press and the release keeps the click, as long as the element is made on the same line and in the same place.

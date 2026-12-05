@@ -85,9 +85,9 @@ macro void button(Cx* cx, String label, ...) {
 			.hover = { .bg = t.primary, .border_color = t.primary },
 			.transition = transition::QUICK,
 			.cursor = POINTER,
-		}
+		},
+		cx.on_click(...$vaarg)
 	) {
-		cx.on_click(...$vaarg);
 		cx.text(label, { .nowrap = true });
 	};
 }

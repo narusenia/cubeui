@@ -79,8 +79,9 @@ fn void Images.free(&self, Allocator allocator) {
  An image element: `cx.image(logo, { .w = 64 })`. Without `w` and `h` it is as many logical pixels as the image has
  pixels; with one of them, the other keeps the image's aspect ratio.
 *>
-macro void Cx.image(&self, Image image, Style style = { }) {
+macro void Cx.image(&self, Image image, Style style = { }, ...) {
 	self.open(style, $$FILE, $$LINE);
+	attach_all(self, ...$vaarg);
 	self.parent.image = image;
 	self.close();
 }

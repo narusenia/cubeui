@@ -27,13 +27,11 @@ const Style BUTTON = { .w = 48, .h = 48, .rounded = 12, .align = CENTER, .justif
 
 fn void Counter.render(&self, Cx* cx) {
 	cx.@div({ .gap = 12, .p = 40 }) {
-		cx.@div(BUTTON) {
-			cx.on_click(&Counter.dec);
+		cx.@div(BUTTON, cx.on_click(&Counter.dec)) {
 			cx.text("−");
 		};
 		cx.textf({ .font_size = 32 }, "%d", self.count);
-		cx.@div({ ...BUTTON, .w = 64 }) { // a constant style, splatted and changed
-			cx.on_click(&Counter.inc);
+		cx.@div({ ...BUTTON, .w = 64 }, cx.on_click(&Counter.inc)) { // a constant style, splatted and changed
 			cx.text("+");
 		};
 		// moves to its new width over 200 ms whenever the count changes

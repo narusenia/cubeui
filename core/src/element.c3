@@ -30,29 +30,60 @@ struct Handlers {
 	Envelope* leave; // the pointer left the element and its children
 }
 
+<* Which input a handler answers. *>
+enum HandlerKind {
+	CLICK,
+	RIGHT_CLICK,
+	DOUBLE_CLICK,
+	ENTER,
+	LEAVE,
+}
+
+<* A handler made by an `on_*` macro, passed to an element macro after its style. *>
+struct On {
+	HandlerKind kind;
+	Envelope* envelope; // in the element arena
+}
+
 <*
- Inside an element's body: when the element is clicked with the left button, send `msg` to the entity rendering it,
- or with two arguments `(handle, msg)`, to `handle`. A method of the rendering entity is a handler too, run in place
- of its update: `cx.on_click(&Demo.toggle)`, or with one argument `cx.on_click(&Demo.move, RIGHT)`.
+ A handler for an element's arguments: when the element is clicked with the left button, send `msg` to the entity
+ rendering it, or with two arguments `(handle, msg)`, to `handle`. A method of the rendering entity is a handler too,
+ run in place of its update: `cx.@div(BUTTON, cx.on_click(&Demo.toggle)) { ... };`, or with one argument
+ `cx.on_click(&Demo.move, RIGHT)`.
 *>
-macro void Cx.on_click(&self, ...) => self.handlers().click = new_envelope(self, ...$vaarg);
+macro On Cx.on_click(&self, ...) @nodiscard => { CLICK, new_envelope(self, ...$vaarg) };
 
-<* Inside an element's body: as `on_click`, when the element is clicked with the right button. *>
-macro void Cx.on_right_click(&self, ...) => self.handlers().right_click = new_envelope(self, ...$vaarg);
+<* As `on_click`, when the element is clicked with the right button. *>
+macro On Cx.on_right_click(&self, ...) @nodiscard => { RIGHT_CLICK, new_envelope(self, ...$vaarg) };
 
-<* Inside an element's body: as `on_click`, on the second click of a double click. *>
-macro void Cx.on_double_click(&self, ...) => self.handlers().double_click = new_envelope(self, ...$vaarg);
+<* As `on_click`, on the second click of a double click. *>
+macro On Cx.on_double_click(&self, ...) @nodiscard => { DOUBLE_CLICK, new_envelope(self, ...$vaarg) };
 
-<* Inside an element's body: as `on_click`, when the pointer moves onto the element. *>
-macro void Cx.on_enter(&self, ...) => self.handlers().enter = new_envelope(self, ...$vaarg);
+<* As `on_click`, when the pointer moves onto the element. *>
+macro On Cx.on_enter(&self, ...) @nodiscard => { ENTER, new_envelope(self, ...$vaarg) };
 
-<* Inside an element's body: as `on_click`, when the pointer leaves the element. *>
-macro void Cx.on_leave(&self, ...) => self.handlers().leave = new_envelope(self, ...$vaarg);
+<* As `on_click`, when the pointer leaves the element. *>
+macro On Cx.on_leave(&self, ...) @nodiscard => { LEAVE, new_envelope(self, ...$vaarg) };
 
-<* The handlers of the current element, made on first use. *>
-fn Handlers* Cx.handlers(&self) {
+<* Attach `on` to the current element. *>
+fn void Cx.attach(&self, On on) {
 	if (!self.parent.on) self.parent.on = alloc::new(self.elements, Handlers);
-	return self.parent.on;
+	Handlers* h = self.parent.on;
+	switch (on.kind) {
+		case CLICK: h.click = on.envelope;
+		case RIGHT_CLICK: h.right_click = on.envelope;
+		case DOUBLE_CLICK: h.double_click = on.envelope;
+		case ENTER: h.enter = on.envelope;
+		case LEAVE: h.leave = on.envelope;
+	}
+}
+
+// Attach the handlers an element macro got after its style.
+macro void attach_all(Cx* cx, ...) @private {
+	$for var $i = 0; $i < $vaarg.len; $i++:
+		$assert $Typeof($vaarg[$i])::typeid == On::typeid : "after the style, an element takes only cx.on_* handlers";
+		cx.attach($vaarg[$i]);
+	$endfor
 }
 
 <*
@@ -128,9 +159,10 @@ fn ulong Element.key(&self) {
 	return h;
 }
 
-<* A box with children: `cx.@div({ .p = 4 }) { ... };` *>
-macro void Cx.@div(&self, Style style = { }; @body()) {
+<* A box with children, and handlers after the style: `cx.@div({ .p = 4 }, cx.on_click(&Demo.go)) { ... };` *>
+macro void Cx.@div(&self, Style style = { }, ...; @body()) {
 	self.open(style, $$FILE, $$LINE);
+	attach_all(self, ...$vaarg);
 	@body();
 	self.close();
 }
@@ -146,9 +178,13 @@ macro void Cx.view(&self, handle) {
 	self.close();
 }
 
-<* Text that wraps to the width it gets: `cx.text("Hello", { .color = ..., .font_size = 20 });` *>
-macro void Cx.text(&self, String s, Style style = { }) {
+<*
+ Text that wraps to the width it gets: `cx.text("Hello", { .color = ..., .font_size = 20 });`, with handlers after the
+ style.
+*>
+macro void Cx.text(&self, String s, Style style = { }, ...) {
 	self.open(style, $$FILE, $$LINE);
+	attach_all(self, ...$vaarg);
 	self.parent.text = s.copy(self.elements);
 	self.close();
 }
@@ -160,9 +196,13 @@ macro void Cx.textf(&self, Style style, String format, ...) {
 	self.close();
 }
 
-<* A box without children, such as a spacer or a swatch: `cx.box({ .w = 8, .h = 8, .bg = ... });` *>
-macro void Cx.box(&self, Style style = { }) {
+<*
+ A box without children, such as a spacer or a swatch: `cx.box({ .w = 8, .h = 8, .bg = ... });`, with handlers after
+ the style.
+*>
+macro void Cx.box(&self, Style style = { }, ...) {
 	self.open(style, $$FILE, $$LINE);
+	attach_all(self, ...$vaarg);
 	self.close();
 }
 

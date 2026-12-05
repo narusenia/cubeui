@@ -93,9 +93,7 @@ fn void Clicker.update(&self, Cx* cx, CounterMsg msg) {
 
 fn void Clicker.render(&self, Cx* cx) {
 	self.renders++;
-	cx.@div({ .w = 50, .h = 50 }) {
-		cx.on_click(CounterMsg.INC);
-		cx.on_right_click(CounterMsg.DEC);
+	cx.@div({ .w = 50, .h = 50 }, cx.on_click(CounterMsg.INC), cx.on_right_click(CounterMsg.DEC)) {
 	};
 }
 
@@ -139,9 +137,7 @@ fn void Toggle.move(&self, Cx* cx, Side side) => self.side = side;
 
 fn void Toggle.render(&self, Cx* cx) {
 	self.renders++;
-	cx.@div({ .w = 50, .h = 50 }) {
-		cx.on_click(&Toggle.flip);
-		cx.on_right_click(&Toggle.move, RIGHT);
+	cx.@div({ .w = 50, .h = 50 }, cx.on_click(&Toggle.flip), cx.on_right_click(&Toggle.move, RIGHT)) {
 	};
 }
 

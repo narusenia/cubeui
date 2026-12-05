@@ -21,15 +21,15 @@ fn void Pad.update(&self, Cx* cx, Act act) => self.count[act.ordinal]++;
 fn void Pad.render(&self, Cx* cx) {
 	entity::Handle{Pad} me = entity::current(cx);
 	cx.@div({ .align = START }) {
-		cx.@div({ .w = 50, .h = 50, .p = 10 }) {
-			cx.on_click(me, Act.CLICK);
-			cx.on_right_click(me, Act.RIGHT);
-			cx.on_double_click(me, Act.DOUBLE);
-			cx.on_enter(me, Act.ENTER_OUTER);
-			cx.on_leave(me, Act.LEAVE_OUTER);
-			cx.@div({ .w = 30, .h = 30 }) {
-				cx.on_enter(me, Act.ENTER_INNER);
-				cx.on_leave(me, Act.LEAVE_INNER);
+		cx.@div(
+			{ .w = 50, .h = 50, .p = 10 },
+			cx.on_click(me, Act.CLICK),
+			cx.on_right_click(me, Act.RIGHT),
+			cx.on_double_click(me, Act.DOUBLE),
+			cx.on_enter(me, Act.ENTER_OUTER),
+			cx.on_leave(me, Act.LEAVE_OUTER)
+		) {
+			cx.@div({ .w = 30, .h = 30 }, cx.on_enter(me, Act.ENTER_INNER), cx.on_leave(me, Act.LEAVE_INNER)) {
 			};
 		};
 	};
@@ -186,8 +186,10 @@ fn void Pressable.update(&self, Cx* cx, Act act) => self.clicks++;
 
 fn void Pressable.render(&self, Cx* cx) {
 	cx.@div({ .align = START }) {
-		cx.@div({ .w = 50, .h = 50, .bg = cubeui::rgb(0x000000), .pressed = { .bg = cubeui::rgb(0xff0000) } }) {
-			cx.on_click(Act.CLICK);
+		cx.@div(
+			{ .w = 50, .h = 50, .bg = cubeui::rgb(0x000000), .pressed = { .bg = cubeui::rgb(0xff0000) } },
+			cx.on_click(Act.CLICK)
+		) {
 		};
 	};
 }

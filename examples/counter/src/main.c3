@@ -31,15 +31,13 @@ fn void Counter.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .gap = 24, .px = 40, .align = START, .bg = cubeui::rgb(0x1e1e2e) }) {
 		cx.box({ .h = 40, .drag = true }); // the transparent title bar; the traffic lights are centered in it
 		cx.@div({ .gap = 12 }) {
-			cx.@div(BUTTON) {
-				cx.on_click(&Counter.dec);
+			cx.@div(BUTTON, cx.on_click(&Counter.dec)) {
 				cx.text("−", { .color = LABEL, .font_size = 24 });
 			};
 			cx.@div({ .w = 96, .align = CENTER, .justify = CENTER }) {
 				cx.textf({ .color = LABEL, .font_size = 32 }, "%d", self.count);
 			};
-			cx.@div(BUTTON) {
-				cx.on_click(&Counter.inc);
+			cx.@div(BUTTON, cx.on_click(&Counter.inc)) {
 				cx.text("+", { .color = LABEL, .font_size = 24 });
 			};
 		};

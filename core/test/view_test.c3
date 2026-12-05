@@ -12,8 +12,7 @@ fn void Badge.update(&self, Cx* cx, int msg) {
 
 fn void Badge.render(&self, Cx* cx) {
 	self.renders++;
-	cx.@div({ .h = 20, .grow = 1, .bg = cubeui::rgb(0x336699) }) {
-		cx.on_click(entity::current{Badge}(cx), 1);
+	cx.@div({ .h = 20, .grow = 1, .bg = cubeui::rgb(0x336699) }, cx.on_click(entity::current{Badge}(cx), 1)) {
 	};
 }
 

@@ -48,8 +48,7 @@ fn void Counter.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .grow = 1, .gap = 12, .p = 16, .rounded = 12, .bg = cubeui::rgb(0x313244) }) {
 		cx.text(self.name, { .color = MUTED, .ellipsis = true }); // long names end with "…"
 		cx.textf({ .color = LABEL, .font_size = 32 }, "%d", self.count);
-		cx.@div(BUTTON) {
-			cx.on_click(&Counter.inc);
+		cx.@div(BUTTON, cx.on_click(&Counter.inc)) {
 			cx.textf({ .color = LABEL }, "+%d", cx.global(Step)!!.by);
 		};
 		cx.textf({ .color = MUTED, .font_size = 12 }, "rendered %d times", self.renders);
@@ -76,12 +75,10 @@ fn void Board.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .gap = 16, .p = 24, .bg = cubeui::rgb(0x1e1e2e) }) {
 		cx.@div({ .gap = 16, .align = CENTER }) {
 			cx.textf({ .color = MUTED, .grow = 1 }, "board rendered %d times", self.renders);
-			cx.@div(BUTTON) {
-				cx.on_click(&Board.toggle_step);
+			cx.@div(BUTTON, cx.on_click(&Board.toggle_step)) {
 				cx.text("step 1 / 10", { .color = LABEL });
 			};
-			cx.@div(BUTTON) {
-				cx.on_click(&Board.reset_all);
+			cx.@div(BUTTON, cx.on_click(&Board.reset_all)) {
 				cx.text("reset all", { .color = LABEL });
 			};
 		};

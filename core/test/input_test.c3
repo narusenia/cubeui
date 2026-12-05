@@ -15,15 +15,12 @@ fn void Clicks.render(&self, Cx* cx) {
 
 	cx.@div({ .gap = 10, .align = START }) {
 		// 0..50; the inner box covers 10..40
-		cx.@div({ .w = 50, .h = 50, .p = 10 }) {
-			cx.on_click(me, Target.OUTER);
-			cx.@div({ .w = 30, .h = 30 }) {
-				cx.on_click(me, Target.INNER);
+		cx.@div({ .w = 50, .h = 50, .p = 10 }, cx.on_click(me, Target.OUTER)) {
+			cx.@div({ .w = 30, .h = 30 }, cx.on_click(me, Target.INNER)) {
 			};
 		};
 		// 60..110
-		cx.@div({ .w = 50, .h = 50 }) {
-			cx.on_click(me, Target.OTHER);
+		cx.@div({ .w = 50, .h = 50 }, cx.on_click(me, Target.OTHER)) {
 		};
 	};
 }
@@ -97,8 +94,7 @@ fn void Bar.render(&self, Cx* cx) {
 		cx.@div({ .h = 30, .drag = true }) {
 			cx.@div({ .w = 20, .h = 20 }) {
 			};
-			cx.@div({ .w = 20, .h = 20 }) {
-				cx.on_click(entity::current{Bar}(cx), 1);
+			cx.@div({ .w = 20, .h = 20 }, cx.on_click(entity::current{Bar}(cx), 1)) {
 				cx.@div({ .w = 10, .h = 10 }) {
 				};
 			};

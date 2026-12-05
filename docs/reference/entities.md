@@ -59,7 +59,7 @@ Other views keep their last tree and cost nothing. Temporary strings made in `re
 
 ## Handlers
 
-Elements take handlers in their body with `cx.on_click` and its siblings (see [Elements](elements.md#event-handlers)). A handler is one of three things.
+Elements take handlers as arguments after their style, made with `cx.on_click` and its siblings (see [Elements](elements.md#event-handlers)). A handler is one of three things.
 
 **A method of the entity rendering the element.** This is the usual case: no message type is needed.
 
@@ -68,13 +68,11 @@ fn void Panel.toggle(&self, Cx* cx) => self.open = !self.open;
 fn void Panel.select(&self, Cx* cx, int row) => self.selected = row;
 
 fn void Panel.render(&self, Cx* cx) {
-	cx.@div(BUTTON) {
-		cx.on_click(&Panel.toggle);
+	cx.@div(BUTTON, cx.on_click(&Panel.toggle)) {
 		cx.text("Open");
 	};
 	for (int i = 0; i < self.rows; i++) {
-		cx.@div(ROW) {
-			cx.on_click(&Panel.select, i); // one argument, of the method's third parameter type
+		cx.@div(ROW, cx.on_click(&Panel.select, i)) { // one argument, of the method's third parameter type
 			cx.textf({ }, "Row %d", i);
 		};
 	}

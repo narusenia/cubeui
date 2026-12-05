@@ -76,12 +76,10 @@ const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };
 fn void Primes.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .gap = 20, .p = 32, .bg = cubeui::rgb(0x1e1e2e) }) {
 		cx.@div({ .gap = 12 }) {
-			cx.@div(BUTTON) {
-				cx.on_click(&Primes.count);
+			cx.@div(BUTTON, cx.on_click(&Primes.count)) {
 				cx.textf({ .color = LABEL }, "Count primes below %d", LIMIT);
 			};
-			cx.@div(BUTTON) {
-				cx.on_click(&Primes.bump);
+			cx.@div(BUTTON, cx.on_click(&Primes.bump)) {
 				cx.textf({ .color = LABEL }, "Clicked %d times", self.bumps);
 			};
 		};
