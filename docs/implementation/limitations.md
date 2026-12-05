@@ -138,6 +138,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - One line only; a pasted line break ends the pasted text
 - Words are runs of letters, digits and characters past ASCII, so a Japanese sentence is one word; there is no dictionary-based word breaking
 - A press maps to a character with the field's font size and padding as `render` sets them; the text does not scroll, so text wider than the field cannot be reached with the pointer past its edge
+- Dragging after a double or triple press keeps the selected word or text; it does not extend the selection word by word
 - The undo history keeps the last 100 edits as whole copies of the text
 - The selection and the caret are overlays placed by the widths of the whole shaped text; a selection inside a ligature or a cluster covers the whole cluster
 - The composition is shown with a tint, not an underline, and the input method's own selection inside it is not shown
