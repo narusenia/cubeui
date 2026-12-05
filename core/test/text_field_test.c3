@@ -87,3 +87,98 @@ fn void the_caret_blinks_only_while_the_field_has_the_focus() {
 	test::eq(h.get(&app)!!.blink, (TimerId)0);
 	test::eq(app.wait_ms(), -1);
 }
+
+fn void option_arrows_move_and_delete_by_word() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open(&app, "one two, three");
+
+	press(&app, LEFT, { .alt = true });
+	test::eq(h.get(&app)!!.caret, 9);
+	press(&app, LEFT, { .alt = true });
+	test::eq(h.get(&app)!!.caret, 4);
+	press(&app, RIGHT, { .alt = true, .shift = true });
+	test::eq(h.get(&app)!!.selection()[1], 7);
+	press(&app, END);
+	press(&app, BACKSPACE, { .alt = true });
+	test::eq(h.get(&app)!!.content(), "one two, ");
+}
+
+fn void typing_undoes_as_one_step_and_redoes() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open(&app, "a");
+	Modifiers primary = env::DARWIN ? { .cmd = true } : { .ctrl = true };
+	Modifiers primary_shift = primary;
+	primary_shift.shift = true;
+
+	type(&app, "b");
+	type(&app, "c");
+	press(&app, BACKSPACE);
+	test::eq(h.get(&app)!!.content(), "ab");
+	press(&app, (Key)'z', primary);
+	test::eq(h.get(&app)!!.content(), "abc");
+	press(&app, (Key)'z', primary);
+	test::eq(h.get(&app)!!.content(), "a");
+	press(&app, (Key)'z', primary_shift);
+	test::eq(h.get(&app)!!.content(), "abc");
+	type(&app, "!");
+	test::eq(h.get(&app)!!.content(), "abc!");
+	test::eq(h.get(&app)!!.redo.len(), 0);
+	press(&app, (Key)'z', primary_shift); // a new edit drops what could be redone
+	test::eq(h.get(&app)!!.content(), "abc!");
+}
+
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+
+// A field 300 wide at the top-left of the window, laid out so presses find it.
+macro FieldHandle @open_laid_out(App* app, String text) {
+	FieldHandle h = @open(app, text);
+	app.load_font(NOTO)!!;
+	app.frame();
+	@pool() {
+		cubeui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+	};
+	return h;
+}
+
+// Logical x of the boundary before character `n` of full-width text: border, padding, then one em each.
+macro float before_char(int n) => 1 + 8 + 16.0f * n;
+
+// Send a pointer event, then render and lay out again, as a window's draw would.
+macro void pointer(App* app, EventKind kind, float x, uint clicks = 1, Modifiers mods = { }) {
+	app.pointer({ .kind = kind, .x = x, .y = 10, .button = cubeui::LEFT_BUTTON, .clicks = clicks, .mods = mods });
+	app.frame();
+	@pool() {
+		cubeui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+	};
+}
+
+fn void a_press_places_the_caret_and_a_drag_selects() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open_laid_out(&app, "日本語です");
+
+	pointer(&app, POINTER_DOWN, before_char(2) + 3);
+	test::eq(h.get(&app)!!.caret, 6);
+	pointer(&app, POINTER_MOVE, before_char(4) - 3);
+	pointer(&app, POINTER_UP, before_char(4) - 3);
+	test::eq(h.get(&app)!!.selection()[0], 6);
+	test::eq(h.get(&app)!!.selection()[1], 12);
+	pointer(&app, POINTER_DOWN, before_char(1), mods: { .shift = true });
+	test::eq(h.get(&app)!!.selection()[0], 3);
+	test::eq(h.get(&app)!!.selection()[1], 6);
+}
+
+fn void a_double_press_selects_a_word_and_a_triple_press_everything() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open_laid_out(&app, "日本 語です");
+
+	pointer(&app, POINTER_DOWN, before_char(0) + 4, clicks: 2);
+	test::eq(h.get(&app)!!.selection()[0], 0);
+	test::eq(h.get(&app)!!.selection()[1], 6);
+	pointer(&app, POINTER_UP, before_char(0) + 4, clicks: 2);
+	pointer(&app, POINTER_DOWN, before_char(0) + 4, clicks: 3);
+	test::eq(h.get(&app)!!.selection()[1], h.get(&app)!!.content().len);
+}

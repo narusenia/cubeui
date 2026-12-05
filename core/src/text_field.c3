@@ -1,6 +1,6 @@
 // A one-line text field: an entity that edits its text with the keyboard, the clipboard and input methods.
 module cubeui;
-import cubeui::entity, cubeui::keymap, std::time;
+import cubeui::entity, cubeui::keymap, std::time, std::math, std::collections::list;
 
 <* What a key press does in a text field; its keymap binds chords to these. *>
 enum TextAction {
@@ -13,11 +13,18 @@ enum TextAction {
 	SELECT_HOME,
 	SELECT_END,
 	SELECT_ALL,
+	WORD_LEFT,
+	WORD_RIGHT,
+	SELECT_WORD_LEFT,
+	SELECT_WORD_RIGHT,
 	BACKSPACE,
 	DELETE,
+	DELETE_WORD,
 	COPY,
 	CUT,
 	PASTE,
+	UNDO,
+	REDO,
 }
 
 <* Messages a text field sends itself. *>
@@ -27,6 +34,15 @@ enum TextFieldMsg {
 
 <* How often the caret blinks on or off. *>
 const Duration CARET_BLINK = 530 * time::MS;
+
+<* How many edits a text field can undo. *>
+const sz UNDO_LIMIT = 100;
+
+<* The text and selection before an edit, kept for undo and redo. *>
+struct TextSnapshot {
+	String value;
+	sz caret, anchor;
+}
 
 <*
  A one-line text field. Make one with `text_field`, create it as an entity, place it with `cx.view(handle)` and
@@ -43,6 +59,9 @@ struct TextField {
 	String placeholder; // shown while the field is empty
 	TimerId blink; // 0 while the field has no focus
 	bool caret_hidden; // the off half of a blink
+	List{TextSnapshot} undo; // oldest first
+	List{TextSnapshot} redo;
+	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
 }
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
@@ -53,6 +72,8 @@ fn TextField text_field(Allocator allocator, String text = "", String placeholde
 	f.caret = f.anchor = text.len;
 	f.composition.init(allocator);
 	f.keymap.init(allocator);
+	f.undo.init(allocator);
+	f.redo.init(allocator);
 	foreach (binding : DEFAULT_TEXT_KEYS) f.keymap.bind(binding.chord, binding.action)!!;
 	return f;
 }
@@ -76,19 +97,36 @@ const TextKey[*] DEFAULT_TEXT_KEYS @private = {
 	{ "cmd+shift+left", SELECT_HOME },
 	{ "cmd+shift+right", SELECT_END },
 	{ "primary+a", SELECT_ALL },
+	{ "alt+left", WORD_LEFT }, // macOS
+	{ "alt+right", WORD_RIGHT },
+	{ "ctrl+left", WORD_LEFT }, // Linux and Windows
+	{ "ctrl+right", WORD_RIGHT },
+	{ "alt+shift+left", SELECT_WORD_LEFT },
+	{ "alt+shift+right", SELECT_WORD_RIGHT },
+	{ "ctrl+shift+left", SELECT_WORD_LEFT },
+	{ "ctrl+shift+right", SELECT_WORD_RIGHT },
 	{ "backspace", BACKSPACE },
 	{ "delete", DELETE },
+	{ "alt+backspace", DELETE_WORD },
+	{ "ctrl+backspace", DELETE_WORD },
 	{ "primary+c", COPY },
 	{ "primary+x", CUT },
 	{ "primary+v", PASTE },
+	{ "primary+z", UNDO },
+	{ "primary+shift+z", REDO },
+	{ "ctrl+y", REDO },
 };
 
-<* Free the text, the composition and the keymap. *>
+<* Free the text, the composition, the keymap and the undo history. *>
 fn void TextField.free(&self) {
 	self.value.free();
 	self.composition.free();
 	self.keymap.free();
 	self.placeholder.free(self.allocator);
+	clear_snapshots(self, &self.undo);
+	clear_snapshots(self, &self.redo);
+	self.undo.free();
+	self.redo.free();
 }
 
 <* The text in the field; valid until it changes. *>
@@ -103,6 +141,7 @@ fn void TextField.key(&self, Cx* cx, KeyEvent event) {
 	if (self.composition.len()) return; // the input method has the keys
 	TextAction? action = self.keymap.lookup(event);
 	if (catch action) return;
+	if (action != UNDO && action != REDO) self.typing = self.typing && action == COPY;
 	self.act(cx, action);
 	self.caret_hidden = false;
 	cx.notify();
@@ -113,7 +152,7 @@ fn void TextField.text(&self, Cx* cx, TextEvent event) {
 	if (event.composing) {
 		self.composition.append(event.text);
 	} else {
-		self.replace_selection(event.text);
+		edit(self, event.text, typed: true);
 	}
 	self.caret_hidden = false;
 	cx.notify();
@@ -140,24 +179,27 @@ fn void TextField.act(&self, Cx* cx, TextAction action) {
 		case SELECT_ALL:
 			self.anchor = 0;
 			self.caret = s.len;
-		case BACKSPACE:
-			if (sel[0] == sel[1]) self.anchor = previous_char(s, self.caret);
-			self.replace_selection("");
-		case DELETE:
-			if (sel[0] == sel[1]) self.anchor = next_char(s, self.caret);
-			self.replace_selection("");
+		case WORD_LEFT: self.caret = self.anchor = sel[0] != sel[1] ? sel[0] : previous_word(s, self.caret);
+		case WORD_RIGHT: self.caret = self.anchor = sel[0] != sel[1] ? sel[1] : next_word(s, self.caret);
+		case SELECT_WORD_LEFT: self.caret = previous_word(s, self.caret);
+		case SELECT_WORD_RIGHT: self.caret = next_word(s, self.caret);
+		case BACKSPACE: edit(self, "", from: sel[0] == sel[1] ? previous_char(s, self.caret) : self.anchor);
+		case DELETE: edit(self, "", from: sel[0] == sel[1] ? next_char(s, self.caret) : self.anchor);
+		case DELETE_WORD: edit(self, "", from: sel[0] == sel[1] ? previous_word(s, self.caret) : self.anchor);
 		case COPY: if (sel[0] != sel[1]) cx.copy(s[sel[0]:sel[1] - sel[0]]);
 		case CUT:
 			if (sel[0] == sel[1]) break;
 			cx.copy(s[sel[0]:sel[1] - sel[0]]);
-			self.replace_selection("");
+			edit(self, "");
 		case PASTE:
 			@pool() {
 				// one line: a pasted line break ends the text
 				String pasted = cx.paste(tmem);
 				sz end = pasted.index_of_char('\n') ?? pasted.len;
-				self.replace_selection(pasted[:end].trim_right("\r"));
+				edit(self, pasted[:end].trim_right("\r"));
 			};
+		case UNDO: step(self, &self.undo, &self.redo);
+		case REDO: step(self, &self.redo, &self.undo);
 	}
 }
 
@@ -174,6 +216,43 @@ fn void TextField.replace_selection(&self, String text) {
 	self.caret = self.anchor = sel[0] + text.len;
 }
 
+<*
+ Replace the selection, or the text from `from` to the caret, with `text` as one undo step; typed text joins the
+ step of the text typed just before it.
+*>
+fn void edit(TextField* self, String text, bool typed = false, sz from = -1) @private {
+	if (!typed || !self.typing) {
+		if (self.undo.len() == UNDO_LIMIT) free_snapshot(self, self.undo.pop_first()!!);
+		self.undo.push(snapshot(self));
+	}
+	clear_snapshots(self, &self.redo);
+	self.typing = typed;
+	if (from >= 0) self.anchor = from;
+	self.replace_selection(text);
+}
+
+// Go back to the newest snapshot of `from`, keeping the present one in `to`.
+fn void step(TextField* self, List{TextSnapshot}* from, List{TextSnapshot}* to) @private {
+	if (!from.len()) return;
+	to.push(snapshot(self));
+	TextSnapshot back = from.pop()!!;
+	self.value.clear();
+	self.value.append(back.value);
+	self.caret = back.caret;
+	self.anchor = back.anchor;
+	free_snapshot(self, back);
+	self.typing = false;
+}
+
+fn TextSnapshot snapshot(TextField* self) @private => { self.content().copy(self.allocator), self.caret, self.anchor };
+
+fn void free_snapshot(TextField* self, TextSnapshot s) @private => s.value.free(self.allocator);
+
+fn void clear_snapshots(TextField* self, List{TextSnapshot}* list) @private {
+	foreach (s : *list) free_snapshot(self, s);
+	list.clear();
+}
+
 fn sz previous_char(String s, sz at) @private {
 	if (at == 0) return 0;
 	at--;
@@ -187,6 +266,73 @@ fn sz next_char(String s, sz at) @private {
 	while (at < s.len && (s[at] & 0xC0) == 0x80) at++;
 	return at;
 }
+
+// A letter, a digit or any character past ASCII, such as kana and kanji: what words are made of.
+fn bool is_word_byte(char c) @private => c >= 0x80 || c.is_alnum() || c == '_';
+
+// The start of the word before `at`, past the spaces and punctuation before it.
+fn sz previous_word(String s, sz at) @private {
+	while (at > 0 && !is_word_byte(s[at - 1])) at = previous_char(s, at);
+	while (at > 0 && is_word_byte(s[at - 1])) at = previous_char(s, at);
+	return at;
+}
+
+// The end of the word after `at`, past the spaces and punctuation before it.
+fn sz next_word(String s, sz at) @private {
+	while (at < s.len && !is_word_byte(s[at])) at = next_char(s, at);
+	while (at < s.len && is_word_byte(s[at])) at = next_char(s, at);
+	return at;
+}
+
+<*
+ Press to place the caret, drag or shift-press to select, press twice to select a word and three times to select
+ everything.
+*>
+fn void TextField.pointer(&self, Cx* cx, PointerEvent event) {
+	if (event.button != LEFT_BUTTON && event.kind != POINTER_MOVE) return;
+	if (self.composition.len()) return;
+	String s = self.content();
+	sz at = self.offset_at(cx, event.x);
+	switch {
+		case event.kind == POINTER_MOVE: self.caret = at;
+		case event.kind != POINTER_DOWN: return;
+		case event.clicks >= 3:
+			self.anchor = 0;
+			self.caret = s.len;
+		case event.clicks == 2:
+			// the word the press is in, or the one it ends
+			sz start = at < s.len && is_word_byte(s[at]) ? next_char(s, at) : at;
+			self.anchor = start > 0 && is_word_byte(s[start - 1]) ? previous_word(s, start) : at;
+			self.caret = self.anchor < at || start > at ? next_word(s, self.anchor) : at;
+		case event.mods.shift: self.caret = at;
+		default: self.caret = self.anchor = at;
+	}
+	self.typing = false;
+	self.caret_hidden = false;
+	cx.notify();
+}
+
+<*
+ The byte offset of the character boundary nearest to `x`, in logical pixels from the field's left edge; the text
+ starts after the border and the padding, as `render` lays it out.
+*>
+fn sz TextField.offset_at(&self, Cx* cx, float x) {
+	App* app = cx.app;
+	if (!app.fonts.loaded) return self.caret;
+	String s = self.content();
+	x -= FIELD_BORDER + cx.theme().space;
+	sz best = 0;
+	@pool() {
+		float[] prefix = app.fonts.font.prefix_widths(s, cx.theme().font_size);
+		for (sz at = 0; at <= s.len; at = next_char(s, at)) {
+			if (math::abs(prefix[at] - x) < math::abs(prefix[best] - x)) best = at;
+			if (at == s.len) break;
+		}
+	};
+	return best;
+}
+
+const float FIELD_BORDER @private = 1;
 
 fn void TextField.render(&self, Cx* cx) {
 	Theme* theme = cx.theme();
@@ -209,8 +355,9 @@ fn void TextField.render(&self, Cx* cx) {
 			.h = theme.font_size * 2,
 			.px = theme.space,
 			.bg = theme.surface,
-			.border = focused ? 2 : 1,
+			.border = FIELD_BORDER, // the same either way, so presses map to the same characters
 			.border_color = focused ? theme.primary : theme.border,
+			.font_size = theme.font_size,
 			.rounded = theme.radius / 2,
 			.cursor = TEXT,
 			.focusable = true,
