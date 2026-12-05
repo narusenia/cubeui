@@ -58,7 +58,7 @@ run = '''
 set -eu
 c3ro -q build -p release app_debug
 c3ro -q build -p release app_release
-pattern='cubeui\.(draw_outlines|App\.draw_stats|App\.overlay_key|dump)$'
+pattern='cubeui\.(draw_outlines|App\.draw_stats|App\.overlay_key|App\.toggle_inspector|App\.log_messages|dump)$'
 if ! nm test/release/build/app_debug | grep -qE "$pattern"; then echo "the debug build lost its debugging tools; check the pattern"; exit 1; fi
 if nm test/release/build/app_release | grep -E "$pattern"; then echo "debugging tools in the release build"; exit 1; fi
 echo "release ok"

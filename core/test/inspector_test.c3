@@ -1,5 +1,5 @@
 module cubeui::inspector_test @test;
-import cubeui, cubeui::entity;
+import cubeui, cubeui::entity, cubeui::stub;
 
 struct Spot {
 	float x, y;
@@ -118,4 +118,49 @@ fn void picking_notes_the_element_and_its_ancestors_instead_of_clicking() {
 	click_at(&app, 5); // picked once: the next press clicks
 	app.frame();
 	test::eq(h.get(&app)!!.clicks, 1);
+}
+
+fn void the_inspector_opens_in_a_window_of_its_own_and_lists_the_entities() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	Stub two = { .number = 2 };
+	Stub one = { .number = 1, .opens = &two };
+	app.set_platform(&one);
+	app.add_window(&one, h.index, h.generation);
+
+	test::@check(app.inspector_key({ .kind = KEY_DOWN, .key = cubeui::INSPECTOR_KEY, .mods = cubeui::OVERLAY_MODS }));
+	test::eq(app.windows.len(), 2);
+	test::@check(app.logging);
+	app.frame();
+	entity::Slot* inspector = &app.entities.slots[app.inspector_index];
+	@pool() {
+		test::@check(cubeui::dump(inspector.tree, tmem).contains("\"#0 Clicker\""));
+	};
+
+	h.send(&app, Tick.ONCE);
+	app.frame(); // the clicker renders, so the inspector renders again on the next frame
+	test::@check(inspector.dirty);
+
+	app.toggle_inspector();
+	test::eq(app.windows.len(), 1);
+	test::@check(!app.logging);
+	test::@check(!inspector.live);
+}
+
+fn void closing_the_last_other_window_closes_the_inspector() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	Stub two = { .number = 2 };
+	Stub one = { .number = 1, .opens = &two };
+	app.set_platform(&one);
+	app.add_window(&one, h.index, h.generation);
+	app.toggle_inspector();
+
+	app.close_window(app.windows[0]);
+	test::@check(!app.has_windows());
+	test::eq(app.inspector_generation, (uint)0);
 }

@@ -1,6 +1,6 @@
 // The inspector's data: the message log, picking an element, and the window that shows them, in debug builds only.
 module cubeui @feat(SAFE_MODE); // DEBUG_TOOLS
-import cubeui::entity, cubeui::message;
+import cubeui::entity, cubeui::message, cubeui::logging;
 
 <* How many delivered messages the log keeps; older ones are dropped. *>
 const sz MESSAGE_LOG_SIZE = 200;
@@ -22,6 +22,8 @@ fn sz App.logged_count(&self) => self.log.len();
 
 // Note that `e` goes to the entity in `slot`, before it is delivered, while its message is valid.
 fn void log_message(App* self, Envelope* e, entity::Slot* slot) @private {
+	if (self.inspector_generation && e.index == self.inspector_index) return; // its own tabs and rows
+	self.log_changed = true;
 	LogEntry entry = { .entity = e.index, .type = slot.name, .label = e.label };
 	if (e.describe) {
 		@pool() {
@@ -64,4 +66,229 @@ fn bool pick(App* self, float x, float y) @private {
 	self.picking = false;
 	if (self.inspector_generation) self.entities.slots[self.inspector_index].dirty = true;
 	return true;
+}
+
+<* With Command and Option held (OVERLAY_MODS), the key that opens and closes the inspector, next to the overlay's. *>
+const Key INSPECTOR_KEY = (Key)'j';
+
+<* The inspector window's size, in logical pixels. *>
+const int INSPECTOR_WIDTH = 440;
+const int INSPECTOR_HEIGHT = 560;
+
+const Color INSPECTOR_BG = { 0x1e, 0x1e, 0x2e, 255 };
+const Color INSPECTOR_ROW = { 0x31, 0x32, 0x44, 255 };
+const Color INSPECTOR_HOVER = { 0x45, 0x47, 0x5a, 255 };
+const Color INSPECTOR_TEXT = { 0xcd, 0xd6, 0xf4, 255 };
+const Color INSPECTOR_MUTED = { 0x93, 0x99, 0xb2, 255 };
+const float INSPECTOR_FONT_SIZE = 13;
+
+<* What the inspector shows. *>
+enum InspectorTab {
+	ENTITIES, // the live entities; the fields of the selected one
+	MESSAGES, // the message log, newest first
+	ELEMENTS, // picking an element, and the picked one
+}
+
+<* The inspector: a view in a window of its own, over the App's data. *>
+struct Inspector {
+	InspectorTab tab;
+	uint selected; // slot index of the entity whose fields are shown
+	bool has_selected;
+	Scroll scroll;
+}
+
+<* Open or close the inspector on INSPECTOR_KEY; true when it was that key, which then goes to no entity. *>
+fn bool App.inspector_key(&self, Event event) {
+	Modifiers m = event.mods;
+	Modifiers want = OVERLAY_MODS;
+	if (event.key != INSPECTOR_KEY || m.cmd != want.cmd || m.alt != want.alt || m.ctrl != want.ctrl
+		|| m.shift != want.shift) {
+		return false;
+	}
+	if (event.kind == KEY_DOWN && !event.repeat) self.toggle_inspector();
+	return true;
+}
+
+<* Open the inspector in a window of its own, or close it when it is open. Needs a platform to open windows. *>
+fn void App.toggle_inspector(&self) {
+	if (self.inspector_generation) {
+		Window* w = inspector_window(self);
+		if (w) self.close_window(w); // forgets the inspector
+		return;
+	}
+	if (!self.platform) {
+		logging::warn("the inspector needs an open window");
+		return;
+	}
+
+	Window* current = self.window;
+	entity::Handle{Inspector} h = entity::create(self, (Inspector) { });
+	Surface? surface = self.platform.open_window(
+		{ .title = "inspector", .width = INSPECTOR_WIDTH, .height = INSPECTOR_HEIGHT }
+	);
+	if (catch surface) {
+		(void)h.release(self);
+		return; // the platform logged why
+	}
+	self.add_window(surface, h.index, h.generation);
+	self.window = current;
+	self.inspector_index = h.index;
+	self.inspector_generation = h.generation;
+	self.log_messages(true);
+}
+
+// The window that shows the inspector; null when it is not open.
+fn Window* inspector_window(App* self) @private {
+	foreach (w : self.windows) {
+		if (w.root_index == self.inspector_index && w.root_generation == self.inspector_generation) return w;
+	}
+	return null;
+}
+
+// Called as `w` closes: release the inspector when `w` showed it, and close the inspector when it would be left alone.
+fn void close_inspector_with(App* self, Window* w) @private {
+	if (!self.inspector_generation) return;
+	if (w.root_index == self.inspector_index && w.root_generation == self.inspector_generation) {
+		entity::Handle{Inspector} h = { self.inspector_index, self.inspector_generation };
+		self.inspector_generation = 0;
+		(void)h.release(self);
+		self.picking = false;
+		self.log_messages(false);
+		return;
+	}
+
+	int open;
+	foreach (other : self.windows) if (other != w && other.surface) open++;
+	Window* inspector = inspector_window(self);
+	if (open == 1 && inspector && inspector.surface) self.close_window(inspector);
+}
+
+// Render the inspector again after a frame in which other entities rendered or messages were logged.
+fn void refresh_inspector(App* self, bool others_changed) @private {
+	if (self.inspector_generation && others_changed) self.entities.slots[self.inspector_index].dirty = true;
+}
+
+<* Show `tab`, scrolled to the top. *>
+fn void Inspector.show(&self, Cx* cx, InspectorTab tab) {
+	self.tab = tab;
+	self.scroll = { };
+}
+
+<* Show the fields of the entity at slot `index`, or hide them when they are shown. *>
+fn void Inspector.select(&self, Cx* cx, uint index) {
+	self.has_selected = !self.has_selected || self.selected != index;
+	self.selected = index;
+}
+
+<* Pick the element under the next press in another window. *>
+fn void Inspector.pick(&self, Cx* cx) => cx.app.start_picking();
+
+<* The tabs, and the selected one's list. *>
+fn void Inspector.render(&self, Cx* cx) {
+	Style text = { .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE };
+	cx.@div({ .flex = COLUMN, .gap = 8, .p = 8, .bg = INSPECTOR_BG }) {
+		cx.@div({ .gap = 4 }) {
+			foreach (tab : InspectorTab::values) {
+				Style button = {
+					.px = 10,
+					.py = 4,
+					.rounded = 6,
+					.cursor = POINTER,
+					.hover = { .bg = INSPECTOR_HOVER }
+				};
+				if (tab == self.tab) button.bg = INSPECTOR_ROW;
+				cx.@div(button, cx.on_click(&Inspector.show, tab)) {
+					cx.text(tab_name(tab), text);
+				};
+			}
+		};
+		cx.@div({ .flex = COLUMN, .grow = 1, .gap = 2, .scroll = &self.scroll }) {
+			switch (self.tab) {
+				case ENTITIES: self.render_entities(cx, text);
+				case MESSAGES: render_messages(cx, text);
+				case ELEMENTS: render_picked(cx, text);
+			}
+		};
+	};
+}
+
+fn String tab_name(InspectorTab tab) @private {
+	switch (tab) {
+		case ENTITIES: return "Entities";
+		case MESSAGES: return "Messages";
+		case ELEMENTS: return "Elements";
+	}
+}
+
+<* A row per live entity other than the inspector, with the fields of the selected one under its row. *>
+fn void Inspector.render_entities(&self, Cx* cx, Style text) {
+	App* app = cx.app;
+	Style row = {
+		.px = 8,
+		.py = 4,
+		.rounded = 4,
+		.bg = INSPECTOR_ROW,
+		.cursor = POINTER,
+		.hover = { .bg = INSPECTOR_HOVER }
+	};
+	foreach (i, &slot : app.entities.slots) {
+		if (!slot.live || (i == app.inspector_index && app.inspector_generation)) continue;
+		cx.@div(row, cx.on_click(&Inspector.select, (uint)i)) {
+			cx.textf(text, "#%d %s", i, slot.name);
+			cx.textf(
+				{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .grow = 1 },
+				"  %d renders",
+				slot.renders
+			);
+		};
+		if (!self.has_selected || self.selected != i || !slot.describe) continue;
+		DString fields;
+		fields.tinit();
+		slot.describe(&fields, slot.value.ptr);
+		render_lines(cx, fields.str_view(), { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .px = 16 });
+	}
+}
+
+fn void render_messages(Cx* cx, Style text) @private {
+	App* app = cx.app;
+	if (!app.logged_count()) cx.text("No messages yet", { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE });
+	for (sz i = 0; i < app.logged_count(); i++) {
+		LogEntry* e = app.logged(i);
+		cx.@div({ .gap = 8, .px = 8, .py = 2 }) {
+			cx.textf(text, "#%d %s", e.entity, e.type);
+			cx.textf(
+				{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .ellipsis = true },
+				"%s %s",
+				e.label,
+				e.value
+			);
+		};
+	}
+}
+
+fn void render_picked(Cx* cx, Style text) @private {
+	App* app = cx.app;
+	Style button = {
+		.px = 10,
+		.py = 4,
+		.rounded = 6,
+		.bg = INSPECTOR_ROW,
+		.cursor = POINTER,
+		.hover = { .bg = INSPECTOR_HOVER }
+	};
+	cx.@div({ .gap = 8, .align = CENTER }) {
+		cx.@div(button, cx.on_click(&Inspector.pick)) {
+			cx.text("Pick an element", text);
+		};
+		if (app.picking) cx.text(
+			"click one in another window",
+			{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE }
+		);
+	};
+	render_lines(cx, app.picked.str_view(), { .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE });
+}
+
+// One text element per line of `lines`.
+fn void render_lines(Cx* cx, String lines, Style style) @private {
+	foreach (line : lines.tsplit("\n")) if (line.len) cx.text(line, style);
 }

@@ -80,6 +80,7 @@ struct App {
 	List{LogEntry} log; // messages delivered while logging, a ring of at most MESSAGE_LOG_SIZE
 	sz log_next; // where the next entry goes once the ring is full
 	bool logging; // log delivered messages; set by log_messages
+	bool log_changed; // a message was logged since the last frame
 	bool picking; // the next press in a window picks the element under it for the inspector
 	DString picked; // the picked element and its ancestors, one line each; in `allocator`
 	uint inspector_index; // the inspector's entity; inspector_generation 0 = not open
@@ -223,6 +224,8 @@ fn void App.frame(&self) {
 	self.spread_changes();
 
 	entity::Store* store = &self.entities;
+	bool others_rendered = self.log_changed; // for the inspector
+	self.log_changed = false;
 	foreach (i, &slot : store.slots) {
 		if (!slot.live || !slot.dirty || !slot.render) continue;
 		if (!slot.arena) {
@@ -240,9 +243,13 @@ fn void App.frame(&self) {
 		}; // temp strings in render are freed here; elements copy what they keep
 		self.stats.renders++;
 		slot.tree = cx.root;
+		if (i != self.inspector_index || !self.inspector_generation) others_rendered = true;
 	}
 	foreach (&slot : store.slots) if (!slot.render) slot.dirty = false; // its readers were marked above
 	drop_unread_motions(self);
+	$if DEBUG_TOOLS:
+		refresh_inspector(self, others_rendered);
+	$endif
 	self.link_views();
 }
 
@@ -282,7 +289,7 @@ fn void handle_event(App* self, Event event) @private {
 	if (!w) return; // the window closed meanwhile
 	self.window = w;
 	switch (event.kind) {
-		case CLOSE: self.close_window(w);
+		case CLOSE: self.close_window(w);  // the App's first window stays
 		case RESIZE:
 		case REDRAW: w.redraw = true;
 		case APPEARANCE:
@@ -299,7 +306,7 @@ fn void handle_event(App* self, Event event) @private {
 		case KEY_DOWN:
 		case KEY_UP:
 			$if DEBUG_TOOLS:
-				if (self.overlay_key(event)) {
+				if (self.overlay_key(event) || self.inspector_key(event)) {
 					w.redraw = true;
 					break;
 				}
@@ -425,6 +432,9 @@ fn void App.set_platform(&self, Platform platform) {
 
 <* Close `w`; the App's first window stays, without a surface, when it was the last one. *>
 fn void App.close_window(&self, Window* w) {
+	$if DEBUG_TOOLS:
+		close_inspector_with(self, w);
+	$endif
 	if (self.windows.len() == 1) {
 		w.surface.close();
 		w.surface = null;

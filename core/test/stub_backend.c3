@@ -10,6 +10,7 @@ struct Stub (Platform, Surface) {
 	Cursor[4] shown;
 	int cursors;
 	ulong number; // the window id; 0 = 1
+	Surface opens; // what open_window returns; null = this stub
 }
 
 fn bool Stub.next_event(&self, Event* event, long wait_ms) @dynamic {
@@ -24,7 +25,7 @@ fn bool Stub.next_event(&self, Event* event, long wait_ms) @dynamic {
 	return true;
 }
 
-fn Surface? Stub.open_window(&self, WindowOptions options) @dynamic => self;
+fn Surface? Stub.open_window(&self, WindowOptions options) @dynamic => self.opens ?: (Surface)self;
 
 fn void Stub.set_clipboard(&self, String text) @dynamic {
 }
