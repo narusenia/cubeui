@@ -141,6 +141,7 @@
 ### Description
 
 - Platform layer on Cocoa and renderer on Metal, without SDL3
+- The Cocoa window layer is cubeui's own, not `std::gfx` (ADR-0026)
 
 ### Acceptance criteria
 
