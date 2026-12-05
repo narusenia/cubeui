@@ -88,6 +88,21 @@ fn void Board.render(&self, Cx* cx) {
 	};
 }
 
+// The sum of the counters, in a window of its own. Reading the counters in render renders it again when one changes,
+// whichever window shows that counter.
+struct Tally {
+	entity::Handle{Counter}[3] counters;
+}
+
+fn void Tally.render(&self, Cx* cx) {
+	int total;
+	foreach (counter : self.counters) total += counter.get(cx)!!.count;
+	cx.@div({ .flex = COLUMN, .gap = 8, .p = 24, .justify = CENTER, .bg = cubeui::rgb(0x1e1e2e) }) {
+		cx.text("all counters", { .color = MUTED });
+		cx.textf({ .color = LABEL, .font_size = 40 }, "%d", total);
+	};
+}
+
 fn int main() {
 	App app;
 	app.init(mem);
@@ -104,6 +119,8 @@ fn int main() {
 	}
 	entity::Handle{Board} root = entity::create(&app, board);
 	if (catch app.open_window({ .title = "views", .width = 640, .height = 320 }, root)) return 1;
+	entity::Handle{Tally} tally = entity::create(&app, (Tally) { board.counters });
+	if (catch app.open_window({ .title = "total", .width = 240, .height = 160 }, tally)) return 1;
 	app.run();
 	return 0;
 }
