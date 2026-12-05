@@ -64,6 +64,8 @@ struct App {
 	float drop_x, drop_y; // where the last file was dropped
 	Fonts fonts;
 	Images images;
+	List{IconData*} icons; // every icon read, by id - 1; the List is set up with the first
+	HashMap{ulong, IconData*} icon_sets; // icons of icon enums, by enum and value
 	Platform platform; // set when the first window opens
 	List{Window*} windows; // in `allocator`; the first one stays after its surface closes
 	Window* window; // the window the current event, draw or layout is for
@@ -145,6 +147,7 @@ fn App* App.init(&self, Allocator allocator) {
 	self.task_ready.init()!!;
 	self.started = clock::now();
 	self.theme = LIGHT;
+	self.fonts.atlas.init(allocator); // glyphs and icons
 	self.fonts.size = LIGHT.font_size;
 	self.fonts.color = LIGHT.text;
 	return self;
@@ -171,7 +174,9 @@ fn void App.free(&self) {
 	self.globals.free();
 	self.clipboard.free();
 	self.free_font();
+	self.fonts.atlas.free();
 	self.images.free(self.allocator);
+	self.free_icons();
 	self.moving.free();
 	self.animated.free();
 }
@@ -373,7 +378,7 @@ fn void draw_window(App* self, Window* w) @private {
 		surface.draw(
 			root ? clear_color(root) : { },
 			quads.array_view(),
-			self.fonts.loaded ? &self.fonts.atlas : null,
+			&self.fonts.atlas,
 			self.images.pixels.len ? &self.images : null
 		);
 		self.stats.quads = quads.len();

@@ -304,6 +304,50 @@ fn void filled_and_stroked_paths_through_triangles_match_reference() {
 	};
 }
 
+// Paths through the atlas: one SVG, filled by even-odd and stroked, at three sizes and colors, and enum icons.
+const String RING = `<svg viewBox="0 0 20 10"><path fill-rule="evenodd" d="M5 0a5 5 0 1 1 0 10A5 5 0 1 1 5 0zm0 2a3 3 0 1 0 0 6 3 3 0 1 0 0-6z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M12 5h6"/></svg>`;
+
+enum Marks : (String svg) {
+	DIAMOND { `<svg viewBox="0 0 10 10"><path d="M5 0 10 5 5 10 0 5Z"/></svg>` },
+}
+
+struct Icons {
+	Icon ring;
+}
+
+fn void Icons.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0xffffff), .p = 4, .gap = 6, .align = CENTER }) {
+		cx.icon(self.ring, { .h = 8, .color = cubeui::rgb(0x09090b) });
+		cx.icon(self.ring, { .h = 12, .color = cubeui::rgb(0x1e66f5) });
+		cx.icon(self.ring, { .h = 20, .color = cubeui::rgb(0xe44040) });
+		cx.icon(IconName.CHECK, { .w = 16, .color = cubeui::rgb(0x40a040) });
+		cx.icon(IconName.CHEVRON_RIGHT, { .w = 16, .color = cubeui::rgb(0x09090b) });
+		cx.icon(Marks.DIAMOND, { .w = 16, .color = cubeui::rgb(0x1e66f5) });
+	};
+}
+
+fn void icons_through_the_atlas_match_reference() {
+	Headless target;
+	open_headless(&target, 200, 28, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Icons}(&app, { .ring = app.icon(RING)!! });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 200, 28, tmem, &app.fonts);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas)!!;
+		reference::check("icons", pixels, target.width, target.height);
+	};
+}
+
 module cubeui_sdl3::reference;
 import std::io, std::os::env;
 

@@ -24,7 +24,6 @@ struct Fonts {
 fn void? App.load_font(&self, String path) {
 	if (self.fonts.loaded) self.free_font();
 	self.fonts.font.load(self.allocator, path)!;
-	self.fonts.atlas.init(self.allocator);
 	self.fonts.loaded = true;
 }
 
@@ -35,7 +34,6 @@ fn void? App.load_font(&self, String path) {
 fn void? App.load_system_font(&self, String name) {
 	if (self.fonts.loaded) self.free_font();
 	self.fonts.font.load_system(self.allocator, name)!;
-	self.fonts.atlas.init(self.allocator);
 	self.fonts.loaded = true;
 }
 
@@ -59,11 +57,12 @@ fn void? App.add_system_fallback_font(&self, String name) => (void)self.fonts.fo
 *>
 fn void App.set_system_fallback(&self, bool on) => self.fonts.font.system_fallback = on;
 
-<* Free the loaded font and its atlas; does nothing when no font is loaded. *>
+<* Free the loaded font and empty the atlas of its glyphs and the icons; does nothing when no font is loaded. *>
 fn void App.free_font(&self) {
 	if (!self.fonts.loaded) return;
 	self.fonts.font.free();
 	self.fonts.atlas.free();
+	self.fonts.atlas.init(self.allocator); // the next font numbers its glyphs as this one did
 	self.fonts.loaded = false;
 }
 

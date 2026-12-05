@@ -83,6 +83,7 @@ fn void draw_list(
 	if (root.image.width) push_image(root, out, clip);
 	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale, clip);
 	if (root.canvas) push_canvas(root, out, fonts, scale, clip);
+	if (root.icon && fonts) push_icon(root, out, fonts, scale, clip);
 
 	Clip child_clip = clip;
 	if (s.scroll || s.clip) {
