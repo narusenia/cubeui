@@ -1,10 +1,12 @@
 // Every style property, one section each; the page scrolls.
 module gallery;
-import cubeui, cubeui::entity, std::time;
+import cubeui;
 
 // colors outside the theme, for contrast with its tokens
 const Color GREEN = { 0xa6, 0xe3, 0xa1, 255 };
 const Color PINK = { 0xf3, 0x8b, 0xa8, 255 };
+// the size of most tiles; a style splats it and adds its own fields: { ...TILE, .bg = GREEN }
+const Style TILE = { .w = 64, .h = 64, .rounded = 8 };
 enum GalleryMsg {
 	TOGGLE_THEME
 }
@@ -36,7 +38,7 @@ fn void Gallery.render(&self, Cx* cx) {
 				);
 			};
 			cx.@div({ .px = t.space * 2, .py = t.space, .rounded = t.radius, .bg = t.primary, .cursor = POINTER }) {
-				cx.on_click(entity::current{Gallery}(cx), GalleryMsg.TOGGLE_THEME);
+				cx.on_click(GalleryMsg.TOGGLE_THEME);
 				cx.text(self.dark ? "light theme" : "dark theme", { .color = t.on_primary });
 			};
 		};
@@ -44,6 +46,7 @@ fn void Gallery.render(&self, Cx* cx) {
 			flex_section(cx);
 			size_section(cx);
 			paint_section(cx);
+			clip_section(cx);
 			motion_section(cx);
 			text_section(cx);
 		};
@@ -61,12 +64,10 @@ fn void flex_section(Cx* cx) {
 	@section(cx, "flex, gap") {
 		cx.@div({ .gap = 16, .align = START }) {
 			cx.@div({ .flex = ROW, .gap = 4, .p = 8, .bg = cx.theme().surface }) {
-				for (int i = 0; i < 3; i++) cx.@div(box(cx)) {
-				};
+				for (int i = 0; i < 3; i++) cx.box(box(cx));
 			};
 			cx.@div({ .flex = COLUMN, .gap = 4, .p = 8, .bg = cx.theme().surface }) {
-				for (int i = 0; i < 3; i++) cx.@div(box(cx)) {
-				};
+				for (int i = 0; i < 3; i++) cx.box(box(cx));
 			};
 		};
 	};
@@ -74,8 +75,7 @@ fn void flex_section(Cx* cx) {
 		cx.@div({ .gap = 8 }) {
 			foreach (align : Align::values) {
 				cx.@div({ .w = 96, .h = 64, .p = 8, .align = align, .bg = cx.theme().surface }) {
-					cx.@div({ .w = 32, .bg = GREEN, .h = align == STRETCH ? 0 : 24 }) {
-					};
+					cx.box({ .w = 32, .bg = GREEN, .h = align == STRETCH ? 0 : 24 });
 				};
 			}
 		};
@@ -84,8 +84,7 @@ fn void flex_section(Cx* cx) {
 		cx.@div({ .flex = COLUMN, .gap = 8 }) {
 			foreach (justify : Justify::values) {
 				cx.@div({ .gap = 4, .p = 4, .justify = justify, .bg = cx.theme().surface }) {
-					for (int i = 0; i < 3; i++) cx.@div({ .w = 24, .h = 16, .bg = GREEN }) {
-					};
+					for (int i = 0; i < 3; i++) cx.box({ .w = 24, .h = 16, .bg = GREEN });
 				};
 			}
 		};
@@ -96,45 +95,34 @@ fn void size_section(Cx* cx) {
 	@section(cx, "p, px, py") {
 		cx.@div({ .gap = 8, .align = START }) {
 			cx.@div({ .p = 16, .bg = cx.theme().surface }) {
-				cx.@div(box(cx)) {
-				};
+				cx.box(box(cx));
 			};
 			cx.@div({ .px = 32, .py = 4, .bg = cx.theme().surface }) {
-				cx.@div(box(cx)) {
-				};
+				cx.box(box(cx));
 			};
 			cx.@div({ .p = 16, .py = 0, .bg = cx.theme().surface }) {
-				cx.@div(box(cx)) {
-				};
+				cx.box(box(cx));
 			};
 		};
 	};
 	@section(cx, "w, h, grow") {
 		cx.@div({ .gap = 8 }) {
-			cx.@div({ .w = 80, .h = 32, .bg = PINK }) {
-			};
-			cx.@div({ .grow = 1, .h = 32, .bg = cx.theme().primary }) {
-			};
-			cx.@div({ .grow = 2, .h = 32, .bg = GREEN }) {
-			};
+			cx.box({ .w = 80, .h = 32, .bg = PINK });
+			cx.box({ .grow = 1, .h = 32, .bg = cx.theme().primary });
+			cx.box({ .grow = 2, .h = 32, .bg = GREEN });
 		};
 	};
 	@section(cx, "m, mx, my, min_w, max_w") {
 		cx.@div({ .bg = cx.theme().surface, .align = START }) {
-			cx.@div({ .m = 8, .w = 32, .h = 32, .bg = PINK }) {
-			};
-			cx.@div({ .mx = 24, .my = 4, .w = 32, .h = 32, .bg = PINK }) {
-			};
-			cx.@div({ .grow = 1, .max_w = 120, .h = 32, .bg = cx.theme().primary }) {
-			};
-			cx.@div({ .min_w = 64, .h = 32, .bg = GREEN }) {
-			};
+			cx.box({ .m = 8, .w = 32, .h = 32, .bg = PINK });
+			cx.box({ .mx = 24, .my = 4, .w = 32, .h = 32, .bg = PINK });
+			cx.box({ .grow = 1, .max_w = 120, .h = 32, .bg = cx.theme().primary });
+			cx.box({ .min_w = 64, .h = 32, .bg = GREEN });
 		};
 	};
 	@section(cx, "shrink: text in a row wraps instead of overflowing") {
 		cx.@div({ .gap = 8, .align = START }) {
-			cx.@div({ .w = 48, .h = 48, .rounded = cx.theme().radius, .bg = cx.theme().primary }) {
-			};
+			cx.box({ .w = 48, .h = 48, .rounded = cx.theme().radius, .bg = cx.theme().primary });
 			cx.text(
 				"A long line of text next to a fixed box. When the window is narrower than the text, the row shrinks it and the text wraps.",
 				{ .color = cx.theme().text }
@@ -148,66 +136,59 @@ fn void paint_section(Cx* cx) {
 		cx.@div({ .p = 8 }) {
 			cx.@div({ .w = 120, .h = 64, .rounded = 8, .bg = cx.theme().primary, .align = START }) {
 				// children draw after their parent, so these lie on top of the box; the overlay takes no width
-				cx.@div({ .w = 20, .h = 20, .rounded = 10, .bg = PINK, .overlay = true, .mx = 92 }) {
-				};
+				cx.box({ .w = 20, .h = 20, .rounded = 10, .bg = PINK, .overlay = true, .mx = 92 });
 				cx.text("box", { .color = cx.theme().on_primary, .m = 8 });
 			};
 		};
 	};
-	@section(cx, "bg, rounded, border, shadow, hover") {
+	@section(cx, "bg, rounded, border, shadow, hover, pressed") {
 		cx.@div({ .gap = 24, .p = 8 }) {
-			cx.@div({ .w = 64, .h = 64, .bg = cx.theme().primary }) {
-			};
-			cx.@div({ .w = 64, .h = 64, .bg = cx.theme().primary, .rounded = 16 }) {
-			};
-			cx.@div({ .w = 64, .h = 64, .rounded = 8, .border = 3, .border_color = PINK }) {
-			};
-			cx.@div(
+			cx.box({ ...TILE, .rounded = 0, .bg = cx.theme().primary });
+			cx.box({ ...TILE, .bg = cx.theme().primary, .rounded = 16 });
+			cx.box({ ...TILE, .border = 3, .border_color = PINK });
+			cx.box({ ...TILE, .bg = GREEN, .shadow = { .y = 6, .blur = 12, .color = { 0, 0, 0, 160 } } });
+			cx.box(
 				{
-					.w = 64,
-					.h = 64,
-					.bg = GREEN,
-					.rounded = 8,
-					.shadow = { .y = 6, .blur = 12, .color = { 0, 0, 0, 160 } }
-				}
-			) {
-			};
-			cx.@div(
-				{
-					.w = 64,
-					.h = 64,
-					.rounded = 8,
+					...TILE,
 					.border = 2,
 					.bg = cx.theme().surface,
 					.border_color = cx.theme().muted,
-					.hover = { .bg = cx.theme().primary, .border_color = cx.theme().text }
+					.hover = { .bg = cx.theme().primary, .border_color = cx.theme().text },
+					.pressed = { .bg = PINK }
 				}
-			) {
-			};
+			);
+		};
+	};
+}
+
+fn void clip_section(Cx* cx) {
+	@section(cx, "x, y, clip: a tile moved past its parent's corner, then cut there") {
+		cx.@div({ .gap = 32, .p = 8 }) {
+			foreach (clip : (bool[]) { false, true }) {
+				cx.@div({ ...TILE, .bg = cx.theme().surface, .clip = clip }) {
+					cx.box({ ...TILE, .bg = GREEN, .x = 24, .y = 24 });
+				};
+			}
 		};
 	};
 }
 
 fn void motion_section(Cx* cx) {
-	@section(cx, "fade, transition: the hover color moves in over 200 ms") {
+	@section(cx, "fade, transition: the hover color moves in over 250 ms") {
 		cx.@div({ .gap = 24, .p = 8 }) {
 			foreach (fade : (float[]) { 0, 0.25, 0.5, 0.75 }) {
-				cx.@div({ .w = 64, .h = 64, .rounded = 8, .bg = cx.theme().primary, .fade = fade }) {
-				};
+				cx.box({ ...TILE, .bg = cx.theme().primary, .fade = fade });
 			}
-			cx.@div(
+			cx.box(
 				{
-					.w = 64,
-					.h = 64,
-					.rounded = 8,
+					...TILE,
 					.border = 2,
 					.bg = cx.theme().surface,
 					.border_color = cx.theme().muted,
 					.hover = { .bg = cx.theme().primary, .border_color = cx.theme().text },
-					.transition = { .duration = 200 * time::MS, .ease = ease::OUT_CUBIC }
+					.transition = transition::SMOOTH
 				}
-			) {
-			};
+			);
 		};
 	};
 }
