@@ -232,8 +232,8 @@ fn void Path.flatten(
 	float[<2>] offset = { 0, 0 },
 	float flatness = 0.2f
 ) {
-	float[<2>] pen;
-	float[<2>] start;
+	float[<2>] pen = offset; // a path that starts without move_to starts at its origin
+	float[<2>] start = offset;
 	bool open;
 	foreach (s : self.segments) {
 		float[<2>][3] p;

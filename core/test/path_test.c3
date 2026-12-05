@@ -162,3 +162,15 @@ fn void a_line_on_an_empty_path_starts_it_and_circles_are_contours_of_their_own(
 fn void alpha_keeps_the_channels() {
 	test::@check(cubeui::rgb(0x102030).alpha(48) == (Color) { 0x10, 0x20, 0x30, 48 });
 }
+
+fn void a_curve_without_move_to_starts_at_the_offset() {
+	@pool() {
+		Path p;
+		p.init(tmem);
+		p.quad_to(5, 0, 10, 10);
+		Polyline line;
+		line.init(tmem);
+		p.flatten(&line, offset: { 100, 200 });
+		test::@check(line.points[0] == (float[<2>]) { 100, 200 }, "first point %s", line.points[0]);
+	};
+}
