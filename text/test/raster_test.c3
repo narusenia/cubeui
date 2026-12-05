@@ -76,3 +76,17 @@ fn void even_odd_leaves_a_hole_where_nonzero_fills() {
 		test::eq(even_odd[2 * 8 + 2], 255);
 	};
 }
+
+fn void an_edge_that_rounds_past_the_left_side_stays_in_the_raster() {
+	@pool() {
+		float[] cells = mem::temp_array(float, 4 * 4 + 2); // one cell before the raster to catch a stray write
+		Raster r = { .width = 4, .height = 4, .acc = cells[1..] };
+		r.move_to(1, -2);
+		r.line_to(0, 1);
+		r.line_to(0, 4);
+		r.line_to(1, 4);
+		char[] out = mem::temp_array(char, 16);
+		r.fill(out);
+		test::eq(cells[0], 0);
+	};
+}

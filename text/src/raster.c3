@@ -110,6 +110,10 @@ fn void Raster.line(&self, float x0, float y0, float x1, float y1) {
 
 <* Add to `r` the signed area `d` of the part of an edge that crosses `row` from `x` to `xnext`. *>
 fn void add_row(Raster* r, int row, float x, float xnext, float d) @private {
+	// stepping along the edge can round a hair outside the raster even when its ends are inside
+	float last = (float)r.width - 1;
+	x = math::clamp(x, 0f, last);
+	xnext = math::clamp(xnext, 0f, last);
 	sz start = (sz)row * r.width;
 	float left = math::min(x, xnext);
 	float right = math::max(x, xnext);
