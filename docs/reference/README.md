@@ -53,10 +53,6 @@ fn void Counter.render(&self, Cx* cx) {
 }
 
 fn int main() {
-	Window window;
-	if (catch cubeui::open_window(&window, { .title = "counter", .width = 400, .height = 240 })) return 1;
-	defer window.close();
-
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -65,19 +61,20 @@ fn int main() {
 		return 1;
 	}
 
-	entity::create{Counter}(&app, { });
-	app.run(&window);
+	entity::Handle{Counter} counter = entity::create(&app, (Counter) { });
+	if (catch app.open_window({ .title = "counter", .width = 400, .height = 240 }, counter)) return 1;
+	app.run();
 	return 0;
 }
 ```
 
 What happens here:
 
-1. `open_window` opens a window with the default backend (SDL3 on macOS).
-2. `App` holds everything else: entities, the message queue, fonts, the theme. `init` takes the allocator it uses; `free` releases it all.
-3. Text needs a font: `load_system_font` takes an installed font by name, `load_font` a font file.
-4. `entity::create` stores a `Counter` in the App. Because `Counter` has a `render` method, it is a view, and the first view becomes the window's content.
-5. `app.run` shows the window until it is closed. It draws only when something changed.
+1. `App` holds everything: entities, the message queue, fonts, the theme and the windows. `init` takes the allocator it uses; `free` releases it all.
+2. Text needs a font: `load_system_font` takes an installed font by name, `load_font` a font file.
+3. `entity::create` stores a `Counter` in the App. Because `Counter` has a `render` method, it is a view.
+4. `app.open_window` opens a window with the default backend (SDL3 on macOS) that shows the view.
+5. `app.run` runs the windows until the last one is closed. It draws only when something changed.
 
 ### How an app runs
 

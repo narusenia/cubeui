@@ -92,6 +92,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - The `NSRect` return through `objc_msgSend` assumes arm64; Intel Macs need `objc_msgSend_stret`
 - SIGINT and SIGTERM become a QUIT event through SDL's handlers; an idle app wakes every 250 ms to see it, so it ends up to that late, and a process that ignores SIGINT (started in the background by a script) keeps ignoring it
 
+## Multiple windows (REQ-CORE-013)
+
+- Every open window is laid out and drawn again when anything needs a frame, not only the windows that show what changed; fine for a few windows, to be tracked per window if apps open many
+- The layout overlay (debug builds) is on or off for every window at once
+- A drag stays in the window it started in; dropping a value on another window of the App does nothing
+- SDL's QUIT (Cmd+Q, SIGINT) ends the App with every window; closing a window by its button closes only that one
+
 ## Pointer input (REQ-INPUT-001)
 
 - An element is recognised across renders by its source line and its place in the tree; when the tree above it changes shape between a press and its release, the click is lost

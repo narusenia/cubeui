@@ -9,27 +9,33 @@ App app;
 app.init(mem);       // everything the App allocates comes from this allocator
 defer app.free();    // waits for background tasks, then frees it all
 
-entity::create{Main}(&app, { });
-app.run(&window);    // until the window is closed
+entity::Handle{Main} root = entity::create(&app, (Main) { });
+if (catch app.open_window({ .title = "app" }, root)) return 1;
+app.run();           // until the last window is closed
 ```
 
 | Call | What it does |
 |---|---|
 | `app.init(allocator)` | Sets up an empty App |
 | `app.free()` | Waits for running tasks, releases every entity (calling `free` methods) and frees the App |
-| `app.run(backend)` | Shows the window's root view until the window is closed. Sleeps while nothing needs drawing |
-| `app.set_root(handle)` | Makes this entity the window's root view (else: the first view that no other view places) |
+| `app.open_window(options, handle)` | Opens a window that shows this entity's view (see [Windows](#windows)) |
+| `app.run()` | Runs every open window until the last one is closed. Sleeps while nothing needs drawing |
+| `app.set_root(handle)` | Makes this entity the current window's root view; for tests without a window (else: the first view that no other view places) |
 | `app.time` | The frame time: time since the App started, taken at the start of each frame |
 
 ## Windows
 
 ```c3
-Window window;
-if (catch cubeui::open_window(&window, { .title = "app", .width = 800, .height = 600 })) return 1;
-defer window.close();
+entity::Handle{Main} main = entity::create(&app, (Main) { });
+if (catch app.open_window({ .title = "app", .width = 800, .height = 600 }, main)) return 1;
+entity::Handle{Tools} tools = entity::create(&app, (Tools) { });
+if (catch app.open_window({ .title = "tools", .width = 240, .height = 400 }, tools)) return 1;
+app.run();
 ```
 
-`open_window` opens a window with the platform's default backend (SDL3 for now). It fails, after logging why, when the platform refuses; call `window.close()` either way.
+`app.open_window` opens a window with the platform's default backend (SDL3 for now) that shows the entity's view. It fails, after logging why, when the platform refuses. The first call starts the backend; `app.free` closes it with the windows.
+
+Every window has its own root view, focus, hovering and pointer state; the entities, globals, fonts and images are the App's, so a view may read an entity that another window shows and changes with it. Closing a window releases nothing but the window; `app.run` returns when the last one is closed. All windows run on the main thread.
 
 | `WindowOptions` field | Meaning |
 |---|---|
@@ -48,9 +54,16 @@ A window without a frame, or with a transparent title bar, is moved by elements 
 cx.box({ .h = 36, .drag = true, .bg = t.surface }); // a title bar of your own
 ```
 
-`window.dark()` tells whether the system appearance is dark (see [Themes](themes.md)).
+`app.platform.dark()` tells, once a window is open, whether the system appearance is dark (see [Themes](themes.md)).
 
-To pick the backend by name instead of the default, add `cubeui_sdl3` as the dependency and open `cubeui_sdl3::Window` with `cubeui_sdl3::open(&window, options)`; the rest of the app is the same.
+To pick the backend by name instead of the default, add `cubeui_sdl3` as the dependency, start it and hand its windows to the App; the rest of the app is the same:
+
+```c3
+app.set_platform(cubeui_sdl3::start(mem)!!);
+app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
+```
+
+A backend implements two interfaces of the core: `Platform` for the application (events, opening windows, clipboard, appearance, waking the loop) and `Surface` for each window (size, drawing, cursor, text input). Events name their window with `Event.window`.
 
 ## Fonts
 

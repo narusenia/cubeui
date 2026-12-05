@@ -50,7 +50,7 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 
 | Member | Content |
 |---|---|
-| `cubeui/` | The library applications add: the core and the platform's default backend, with `cubeui::open_window` |
+| `cubeui/` | The library applications add: the core and the platform's default backend, with `app.open_window` |
 | `core/` | The core (`cubeui_core`): App, entities, element tree, styles, input, animation, debugging |
 | `flex/` | The flex layout engine; does not import cubeui, so it can be split out |
 | `text/` | Fonts, shaping and the glyph atlas; does not import cubeui, so it can be split out |
@@ -81,7 +81,7 @@ c3ro add "github:NaruseNia/cubeui@v0.3.0"
 
 c3ro 0.6.0 and later run a dependency's recipe only once it is trusted: in a terminal c3ro asks about the SDL3 and HarfBuzz recipes, and without one (CI) it fails and prints the `"recipes"` entry to add to `c3ro.json`.
 
-Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `Window window;`, `cubeui::open_window(&window, { ... })`) and put a font where it loads one, or load an installed one with `app.load_system_font("Hiragino Sans")`. Characters the font lacks are drawn with fonts installed on the system. The first build needs `cmake`, a C compiler and network access, as above.
+Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `app.open_window({ ... }, root)`, `app.run()`) and put a font where it loads one, or load an installed one with `app.load_system_font("Hiragino Sans")`. Characters the font lacks are drawn with fonts installed on the system. The first build needs `cmake`, a C compiler and network access, as above.
 
 To choose the backend yourself, add it by name instead of `cubeui`; the core comes with it, and the code names the backend:
 
@@ -91,11 +91,11 @@ c3ro add "github:NaruseNia/cubeui@v0.3.0" --name cubeui_sdl3
 
 ```c3
 import cubeui, cubeui_sdl3;
-cubeui_sdl3::Window window;
-if (catch cubeui_sdl3::open(&window, { .title = "app" })) return 1;
+app.set_platform(cubeui_sdl3::start(mem)!!);
+app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
 ```
 
-`App.run` takes any backend, so the rest of the application is the same. SDL3 is the only backend until the native ones arrive (v0.5 to v0.7).
+The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. SDL3 is the only backend until the native ones arrive (v0.5 to v0.7).
 
 Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/cubeui/releases) (from v0.2.0). Its `lib/cubeui.c3l` holds every cubeui library with SDL3 and HarfBuzz built in, so it is the only dependency:
 

@@ -286,14 +286,14 @@
 ### Description
 
 - `app.open_window(options, root)` opens another window with its own root view; one App runs all of them on one thread (ADR-0024)
-- Each window has its own focus, hovering, layout overlay and frame; entities and globals are shared
+- Each window has its own root view, focus, hovering and pointer state; entities, globals, fonts and images are shared
 - The App ends when its last window closes
 - Moved here from REQ-FUT-004 for the inspector (REQ-DBG-007)
 
 ### Acceptance criteria
 
-- [ ] An example opens a second window whose view changes when an entity shown in the first window changes
-- [ ] Closing one of two windows keeps the App running; closing the last ends it (unit test with the headless backend)
+- [x] An example opens a second window whose view changes when an entity shown in the first window changes (`examples/views`)
+- [x] Closing one of two windows keeps the App running; closing the last ends it (unit test with the headless backend)
 
 ### Dependencies
 
