@@ -110,6 +110,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Return a fault with `return A~;` (the `~` is required)
 - Propagate with `f()!` (only inside a function that itself returns an optional). Force with `f()!!`. Default with `f() ?? 0`
 - Unwrap: `if (try v = f())` / `if (catch err = f())`. `if (opt)` is an error
+- `if (catch x = f()) return;` binds the fault, not the value: write `T? x = f(); if (catch x) return;`, then `x` is the value
 - An optional result cannot be ignored: handle it or `(void)f();`
 - `main` cannot return an optional
 
