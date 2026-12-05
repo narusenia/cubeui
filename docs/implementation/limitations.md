@@ -96,10 +96,17 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - An element is recognised across renders by its source line and its place in the tree; when the tree above it changes shape between a press and its release, the click is lost
 - `leave` is not sent when the element left the tree; `enter` and `leave` follow pointer moves only, not elements that move under a still pointer
-- No middle-button handler; drags are raw pointer handlers until drag and drop (REQ-INPUT-006); the double-click interval is the OS's, as SDL reports it
+- No middle-button handler; the double-click interval is the OS's, as SDL reports it
 - The `cursor` style takes the OS's system cursors only; no cursor from an image
 - Method handlers run on the entity rendering the element, with at most one argument; for another entity use a handle and a message
 - Pressed colors show only for the left button
+
+## Drag and drop (REQ-INPUT-006)
+
+- Files dragged over the window show no `.drop_over` colors before they are dropped; only values dragged inside the app do
+- A drag does not scroll a scroll region when it reaches its edge, and Escape does not cancel it
+- The dragged value is copied byte for byte; pointers inside it are not followed
+- Files only: text dragged from other apps is not taken
 
 ## Scrolling (REQ-INPUT-002)
 

@@ -28,9 +28,17 @@ fn Element* App.pressed_element(&self) {
 	return null;
 }
 
-<* The background and border colors of this element with its hover and pressed colors applied where they hold. *>
-fn Hover Element.state_colors(&self, Element* hovered, Element* pressed) {
+<*
+ The background and border colors of this element with its hover and pressed colors applied where they hold, or its
+ drop colors when it is `drop`, the target of a drag.
+*>
+fn Hover Element.state_colors(&self, Element* hovered, Element* pressed, Element* drop = null) {
 	Hover colors = { self.style.bg, self.style.border_color };
+	if (self == drop) {
+		if (self.style.drop_over.bg.a) colors.bg = self.style.drop_over.bg;
+		if (self.style.drop_over.border_color.a) colors.border_color = self.style.drop_over.border_color;
+		return colors;
+	}
 	Hover[2] states = { self.style.hover, self.style.pressed };
 	Element*[2] at = { hovered, pressed };
 	for (int i = 0; i < 2; i++) {
@@ -94,6 +102,7 @@ fn bool App.pointer(&self, Event event) {
 	}
 
 	self.pointer_to_handlers(event, root, hit);
+	if (self.track_drag(event, hit)) return true;
 
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {

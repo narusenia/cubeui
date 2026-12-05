@@ -309,6 +309,8 @@ fn Event translate(SdlEvent* e) @private {
 				.repeat = e.key.repeat
 			};
 		case sdl::EVENT_TEXT_INPUT: return { .kind = TEXT, .text = e.text.text.str_view() };
+		case sdl::EVENT_DROP_FILE: return { .kind = FILE_DROP, .x = e.drop.x, .y = e.drop.y, .text = e.drop.data.str_view() };
+		case sdl::EVENT_DROP_COMPLETE: return { .kind = FILE_DROP_END, .x = e.drop.x, .y = e.drop.y };
 		case sdl::EVENT_TEXT_EDITING:
 			return {
 				.kind = COMPOSE,

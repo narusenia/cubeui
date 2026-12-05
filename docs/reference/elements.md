@@ -101,6 +101,7 @@ Handlers are arguments of an element macro, after its style: `@div`, `box`, `tex
 | `cx.on_scroll(method[, arg])` | The wheel over the element (see [Input](input.md#the-wheel)) |
 | `cx.on_focus(...)`, `cx.on_blur(...)` | The element takes or loses the focus (see [Input](input.md#focus)) |
 | `cx.on_key(chord, ...)`, `on_key_down`, `on_key_up`, `on_text` | Keys and text while the element or one inside it has the focus (see [Input](input.md#keyboard)) |
+| `cx.drag(value)`, `cx.on_drop(method[, arg])` | The element can be dragged carrying `value`; a dragged value or files are dropped on it (see [Input](input.md#drag-and-drop)) |
 
 ```c3
 cx.@div(ROW, cx.on_click(&List.select, i), cx.on_double_click(&List.open, i), cx.on_enter(&List.preview, i)) {

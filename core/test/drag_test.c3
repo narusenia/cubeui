@@ -1,0 +1,132 @@
+module cubeui::drag_test @test;
+import cubeui, cubeui::entity;
+
+struct CardId {
+	int id;
+}
+
+struct Board {
+	int dropped_card;
+	int dropped_column;
+	int drops;
+	int clicks;
+	int numbers; // drops on the column that takes floats
+	int files;
+	String first_file;
+}
+
+fn void Board.drop(&self, Cx* cx, int column, CardId card) {
+	self.dropped_card = card.id;
+	self.dropped_column = column;
+	self.drops++;
+}
+
+fn void Board.click(&self, Cx* cx) => self.clicks++;
+
+fn void Board.take_number(&self, Cx* cx, float value) => self.numbers++;
+
+fn void Board.take_files(&self, Cx* cx, Paths files) {
+	self.files = (int)files.paths.len;
+	self.first_file = files.paths[0].copy(mem);
+}
+
+fn void Board.free(&self) => self.first_file.free(mem);
+
+// a card at 0..20 inside column 0 (0..50), column 1 at 60..110, a column for floats at 120..170, all 100 high
+fn void Board.render(&self, Cx* cx) {
+	cx.@div({ .align = START, .gap = 10 }, cx.on_drop(&Board.take_files)) {
+		cx.@div({ .w = 50, .h = 100, .align = START }, cx.on_drop(&Board.drop, 0)) {
+			cx.box({ .w = 20, .h = 20 }, cx.drag((CardId) { 7 }), cx.on_click(&Board.click));
+		};
+		cx.box({ .w = 50, .h = 100 }, cx.on_drop(&Board.drop, 1));
+		cx.box({ .w = 50, .h = 100 }, cx.on_drop(&Board.take_number));
+	};
+}
+
+macro Board* @open(App* app) {
+	app.init(mem);
+	entity::Handle{Board} h = entity::create(app, { });
+	@step(app);
+	return h.get(app)!!;
+}
+
+macro void @step(App* app) {
+	app.frame();
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 100, tmem);
+	};
+}
+
+macro void drag_to(App* app, float x, float y) {
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = 1 });
+	app.pointer({ .kind = POINTER_MOVE, .x = x, .y = y });
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = 1 });
+}
+
+fn void a_card_dropped_on_a_column_reaches_its_handler_without_a_click() {
+	App app;
+	defer app.free();
+	Board* b = @open(&app);
+
+	drag_to(&app, 80, 50);
+	@step(&app);
+
+	test::eq(b.drops, 1);
+	test::eq(b.dropped_card, 7);
+	test::eq(b.dropped_column, 1);
+	test::eq(b.clicks, 0);
+}
+
+fn void a_press_that_hardly_moves_stays_a_click() {
+	App app;
+	defer app.free();
+	Board* b = @open(&app);
+
+	drag_to(&app, 7, 6);
+	@step(&app);
+
+	test::eq(b.clicks, 1);
+	test::eq(b.drops, 0);
+}
+
+fn void a_target_of_another_type_does_not_take_the_value() {
+	App app;
+	defer app.free();
+	Board* b = @open(&app);
+
+	drag_to(&app, 140, 50);
+	@step(&app);
+
+	test::eq(b.numbers, 0);
+	test::eq(b.drops, 0);
+}
+
+fn void the_target_under_a_moving_drag_is_known_for_its_colors() {
+	App app;
+	defer app.free();
+	@open(&app);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = 1 });
+	app.pointer({ .kind = POINTER_MOVE, .x = 80, .y = 50 });
+	Element* target = app.drop_element(app.root_tree());
+	test::@check(target != null);
+	test::eq(target.rect.x, 60);
+
+	app.pointer({ .kind = POINTER_MOVE, .x = 140, .y = 50 }); // over the column for floats
+	test::@check(app.drop_element(app.root_tree()) == null);
+	app.pointer({ .kind = POINTER_UP, .x = 140, .y = 50, .button = 1 });
+}
+
+fn void dropped_files_reach_the_handler_that_takes_paths() {
+	App app;
+	defer app.free();
+	Board* b = @open(&app);
+
+	app.drop_file({ .kind = FILE_DROP, .x = 190, .y = 50, .text = "/tmp/a.txt" });
+	app.drop_file({ .kind = FILE_DROP, .x = 190, .y = 50, .text = "/tmp/b.txt" });
+	test::@check(app.drop_file({ .kind = FILE_DROP_END, .x = 190, .y = 50 }));
+	@step(&app);
+
+	test::eq(b.files, 2);
+	test::eq(b.first_file, "/tmp/a.txt");
+}

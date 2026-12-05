@@ -71,6 +71,7 @@ struct Style {
 	Shadow shadow;
 	Hover hover;
 	Hover pressed; // while the left button is held down on it or a child, over the hover colors
+	Hover drop_over; // while a dragged value it accepts (`on_drop`) is over it
 	bool drag; // dragging here moves the window
 	Cursor cursor; // the pointer's shape over the element; DEFAULT = the parent's
 	bool focusable; // pressing the element, or Tab, gives the focus to the entity that rendered it

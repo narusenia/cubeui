@@ -38,6 +38,7 @@ Fields you leave out are zero, and zero always means "not set": no padding, no c
 | `fade` | `float` | 0 = opaque, 1 = invisible: how far the element and its children fade, on top of their ancestors' fade |
 | `hover` | `Hover` | Colors while the pointer is over the element: `{ .bg, .border_color }` |
 | `pressed` | `Hover` | Colors while the left button holds the element down to click it |
+| `drop_over` | `Hover` | Colors while a dragged value its `on_drop` takes is over it (see [Input](input.md#drag-and-drop)) |
 | `clip` | `bool` | Cuts the children to the element's rounded rect |
 | `transition` | `Transition` | Moves colors, fade and (with `.layout`) position and size to new values over time (see [Animation](animation.md#style-transitions)) |
 

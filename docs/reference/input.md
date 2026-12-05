@@ -146,6 +146,26 @@ Pointer handlers and `on_click` can be on the same element.
 
 `cx.on_scroll(method[, arg])` gets the wheel over the element as a `ScrollEvent` (`dx`, `dy` in logical pixels, positive toward the end; `x`, `y` from the element's corner). The innermost element under the pointer with a handler takes it, and scroll regions around it do not move.
 
+## Drag and drop
+
+`cx.drag(value)` among an element's handlers makes it draggable, carrying a copy of `value`. `cx.on_drop(method[, arg])` takes dropped values of the type of the method's last parameter:
+
+```c3
+struct CardId { int index; }
+
+cx.@div(CARD, cx.drag((CardId) { i })) { cx.text(card.title); };
+cx.@div(LANE, cx.on_drop(&Board.move, column)) { ... };
+
+fn void Board.move(&self, Cx* cx, int column, CardId card) => self.cards[card.index].column = column;
+```
+
+- A drag starts when the pointer moves 4 px (`DRAG_THRESHOLD`) with the left button down on the element; a press that hardly moves stays a click.
+- While dragging, a translucent copy of the element follows the pointer, and the element under it whose `on_drop` takes the value's type shows its `.drop_over` colors.
+- On the release, the innermost element under the pointer that takes the type gets the value; elsewhere the drag ends with nothing.
+- The value is copied byte for byte when the press starts; pointers inside it must stay valid until the drop. Give a small struct type of its own, so targets take only what they expect.
+
+Files dragged in from Finder drop as `Paths` (`paths`, a `String[]` valid during the handler) on the innermost element under the drop whose method takes `Paths`: `fn void Board.drop_files(&self, Cx* cx, Paths dropped)`.
+
 ## Scrolling
 
 Scroll regions (see [Styles](style.md#scrolling)) scroll with:

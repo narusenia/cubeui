@@ -29,6 +29,8 @@ const uint EVENT_MOUSE_MOTION = 0x400;
 const uint EVENT_MOUSE_BUTTON_DOWN = 0x401;
 const uint EVENT_MOUSE_BUTTON_UP = 0x402;
 const uint EVENT_MOUSE_WHEEL = 0x403;
+const uint EVENT_DROP_FILE = 0x1000;
+const uint EVENT_DROP_COMPLETE = 0x1003;
 const uint EVENT_USER = 0x8000;
 
 struct KeyboardEvent {
@@ -94,6 +96,15 @@ extern fn bool set_clipboard_text(ZString text) @cname("SDL_SetClipboardText");
 extern fn ZString get_clipboard_text() @cname("SDL_GetClipboardText");
 extern fn void free(void* mem) @cname("SDL_free");
 
+struct DropEvent {
+	uint type, reserved;
+	ulong timestamp;
+	uint window_id;
+	float x, y;
+	ZString source;
+	ZString data;
+}
+
 union SdlEvent {
 	uint type;
 	KeyboardEvent key;
@@ -102,6 +113,7 @@ union SdlEvent {
 	MouseWheelEvent wheel;
 	TextEditingEvent edit;
 	TextInputEvent text;
+	DropEvent drop;
 	char[128] padding;
 }
 

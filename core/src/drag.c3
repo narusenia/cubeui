@@ -1,0 +1,117 @@
+// Drag and drop: values carried by dragged elements to the `on_drop` handlers that take their type, and files
+// dropped from the system.
+module cubeui;
+import std::collections::list, std::math;
+
+<*
+ How far the pointer moves with the button down before a press on a draggable element becomes a drag, in logical pixels.
+*>
+const float DRAG_THRESHOLD = 4;
+
+<* How much the copy of a dragged element that follows the pointer fades: 0 = opaque, 1 = invisible. *>
+const float DRAG_FADE = 0.4;
+
+<* A press on a draggable element, and the drag it became once the pointer moved. *>
+struct Drag {
+	ulong source; // key of the dragged element; 0 = none
+	float start_x, start_y; // the pointer at the press
+	bool moving; // the pointer moved past DRAG_THRESHOLD
+	typeid type;
+	char[] value; // a copy in the App's allocator
+	ulong target; // key of the element under the pointer that takes the value; 0 = none
+}
+
+<*
+ Follow a press on a draggable element and the drag it becomes; true when the event belonged to a moving drag, so it
+ is no click. On the release over an element whose `on_drop` takes the value, queue the value for it.
+*>
+fn bool App.track_drag(&self, Event event, Element* hit) {
+	Drag* d = &self.drag;
+	switch (event.kind) {
+		case POINTER_DOWN:
+			if (event.button != LEFT_BUTTON || d.source) return false;
+			for (Element* e = hit; e; e = e.parent) {
+				if (!e.on || !e.on.drag) continue;
+				*d = { .source = e.key(), .start_x = event.x, .start_y = event.y, .type = e.on.drag.type };
+				d.value = alloc::new_array(self.allocator, char, e.on.drag.bytes.len);
+				d.value[..] = e.on.drag.bytes[..];
+				break;
+			}
+			return false;
+		case POINTER_MOVE:
+			if (!d.source) return false;
+			if (!d.moving) {
+				if (math::abs(event.x - d.start_x) + math::abs(event.y - d.start_y) < DRAG_THRESHOLD) return false;
+				d.moving = true;
+				self.pressed_button = 0; // no click on the release
+				self.press_hit = 0;
+			}
+			Element* target = drop_target(hit, d.type);
+			d.target = target ? target.key() : 0;
+			return true;
+		case POINTER_UP:
+			if (!d.source || event.button != LEFT_BUTTON) return false;
+			bool moved = d.moving;
+			Element* target = moved ? drop_target(hit, d.type) : null;
+			if (target) self.messages.push(target.on.drop.envelope(&self.message_arena, d.value.ptr));
+			self.end_drag();
+			return moved;
+		default:
+			return false;
+	}
+}
+
+<* Forget the drag and free its value. *>
+fn void App.end_drag(&self) {
+	if (self.drag.value.ptr) alloc::free(self.allocator, self.drag.value.ptr);
+	self.drag = { };
+}
+
+// The innermost element from `e` up whose `on_drop` takes values of `type`.
+fn Element* drop_target(Element* e, typeid type) @private {
+	for (; e; e = e.parent) if (e.on && e.on.drop && e.on.drop.event_type == type) return e;
+	return null;
+}
+
+<* The element a moving drag would drop on, for its `.drop_over` colors; null when there is none. *>
+fn Element* App.drop_element(&self, Element* root) {
+	return self.drag.target && root ? find_key(root, self.drag.target) : null;
+}
+
+<* Draw a translucent copy of the dragged element where the pointer has moved it, over everything else. *>
+fn void App.draw_drag(&self, Element* root, List{Quad}* out, float scale) {
+	if (!self.drag.moving || !root) return;
+	Element* source = find_key(root, self.drag.source);
+	if (!source) return;
+	float dx = self.pointer_x - self.drag.start_x;
+	float dy = self.pointer_y - self.drag.start_y;
+	move(source, dx, dy);
+	draw_list(source, out, null, &self.fonts, scale, { .fade = DRAG_FADE });
+	move(source, -dx, -dy);
+}
+
+<*
+ Collect a file dropped from the system (FILE_DROP), and on FILE_DROP_END hand the files as `Paths` to the innermost
+ element under the drop whose `on_drop` takes them. True when a message was queued.
+*>
+fn bool App.drop_file(&self, Event event) {
+	if (!self.dropped.allocator) self.dropped.init(self.allocator);
+	if (event.kind == FILE_DROP) {
+		self.dropped.push(event.text.copy(self.allocator));
+		self.drop_x = event.x;
+		self.drop_y = event.y;
+		return false;
+	}
+
+	Element* root = self.root_tree();
+	Element* target = root ? drop_target(hit_test(root, self.drop_x, self.drop_y), Paths::typeid) : null;
+	if (target && self.dropped.len()) {
+		String[] paths = alloc::new_array(&self.message_arena, String, self.dropped.len());
+		foreach (i, p : self.dropped) paths[i] = p.copy(&self.message_arena);
+		Paths files = { paths };
+		self.messages.push(target.on.drop.envelope(&self.message_arena, &files));
+	}
+	foreach (p : self.dropped) p.free(self.allocator);
+	self.dropped.clear();
+	return target != null;
+}

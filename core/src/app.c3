@@ -38,6 +38,9 @@ struct App {
 	ulong pressed; // key of the element a button went down on, so a render before the release keeps the click
 	uint pressed_button; // 0 = none
 	ulong press_hit; // key of the innermost element the left button is held down on, for pressed colors; 0 = none
+	Drag drag; // a press on a draggable element, or a drag
+	List{String} dropped; // paths of files dropped since the last FILE_DROP_END, in `allocator`
+	float drop_x, drop_y; // where the last file was dropped
 	ulong held_key; // key of the element a press with pointer handlers was on, until its button goes up; 0 = none
 	uint held_button;
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
@@ -119,6 +122,9 @@ fn App* App.init(&self, Allocator allocator) {
 
 <* Wait for running background tasks, then free the entities, the message queue and the loaded font. *>
 fn void App.free(&self) {
+	self.end_drag();
+	foreach (p : self.dropped) p.free(self.allocator);
+	self.dropped.free();
 	self.end_tasks();
 	self.entities.free();
 	self.messages.free();
@@ -241,6 +247,8 @@ fn void App.run(&self, Backend backend) {
 				case POINTER_DOWN:
 				case POINTER_UP: if (self.pointer(event)) redraw = true;
 				case SCROLL: if (self.scroll(event)) redraw = true;
+				case FILE_DROP:
+				case FILE_DROP_END: self.drop_file(event);
 				case TEXT:
 				case COMPOSE: self.text(event);
 				case KEY_DOWN:
@@ -278,7 +286,16 @@ fn void App.draw(&self, Backend backend) {
 			self.run_transitions(root); // sets `hovered` where the elements are shown
 			self.update_cursor();
 			self.update_text_input(backend, root);
-			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale(), pressed: self.pressed_element());
+			draw_list(
+				root,
+				&quads,
+				self.hovered,
+				&self.fonts,
+				backend.scale(),
+				pressed: self.pressed_element(),
+				drop: self.drop_element(root)
+			);
+			self.draw_drag(root, &quads, backend.scale());
 			$if DEBUG_TOOLS:
 				if (self.overlay) {
 					draw_outlines(root, &quads);

@@ -20,6 +20,19 @@ struct Handlers {
 	EventHandler* key_down;
 	EventHandler* key_up;
 	EventHandler* text;
+	Payload* drag; // the value a drag of this element carries
+	EventHandler* drop; // takes dropped values of its `event_type`
+}
+
+<* A value carried by a drag, as bytes of its type. *>
+struct Payload {
+	typeid type;
+	char[] bytes;
+}
+
+<* Paths of files dropped on the window, as `on_drop` handlers that take them get them; valid for the frame. *>
+struct Paths {
+	String[] paths;
 }
 
 <* One `on_key` handler: the message for a key chord. *>
@@ -40,6 +53,7 @@ struct EventHandler {
 	DeliverFn deliver;
 	BindFn bind;
 	void* method; // the method and its argument, in the element arena
+	typeid event_type; // the type of the event the method gets
 }
 
 <* The message that runs the handler with `event`, copied into `allocator`. *>
@@ -77,6 +91,8 @@ enum HandlerKind {
 	KEY_DOWN,
 	KEY_UP,
 	TEXT,
+	DRAG,
+	DROP,
 }
 
 <* A handler made by an `on_*` macro, passed to an element macro after its style. *>
@@ -85,6 +101,7 @@ struct On {
 	Envelope* envelope; // in the element arena; null for handlers that get an event
 	EventHandler* event;
 	KeyBinding* binding;
+	Payload* payload;
 }
 
 <*
@@ -192,6 +209,29 @@ macro On Cx.on_text(&self, method, ...) @nodiscard {
 	return { .kind = TEXT, .event = event_handler(self, TextEvent, method, ...$vaarg) };
 }
 
+<*
+ For an element's arguments: the element can be dragged, carrying a copy of `value`. A drag starts when the pointer
+ moves a few pixels with the left button down, so a click is still a click; a translucent copy of the element follows
+ the pointer, and elements whose `on_drop` takes the value's type show their `.drop_over` colors under it.
+*>
+macro On Cx.drag(&self, value) @nodiscard {
+	var $Value = $Typeof(value);
+	$Value* copy = alloc::new(self.elements, $Value, value);
+	Payload* p = alloc::new(self.elements, Payload, { .type = $Value::typeid, .bytes = ((char*)copy)[:$Value::size] });
+	return { .kind = DRAG, .payload = p };
+}
+
+<*
+ A handler for an element's arguments: when a dragged value of the type of the method's last parameter is dropped on
+ the element, run the method with it: `cx.on_drop(&Board.drop, column)` runs
+ `fn void Board.drop(&self, Cx* cx, int column, CardId card)`. A method that takes `Paths` gets files dropped from the
+ system. The innermost element under the pointer that takes the type gets it.
+*>
+macro On Cx.on_drop(&self, method, ...) @nodiscard {
+	var $Value = $Typefrom($Typeof(method)::params[$Typeof(method)::params.len - 1].type);
+	return { .kind = DROP, .event = event_handler(self, $Value, method, ...$vaarg) };
+}
+
 <* Attach `on` to the current element. *>
 fn void Cx.attach(&self, On on) {
 	if (!self.parent.on) self.parent.on = alloc::new(self.elements, Handlers);
@@ -216,6 +256,8 @@ fn void Cx.attach(&self, On on) {
 		case KEY_DOWN: h.key_down = on.event;
 		case KEY_UP: h.key_up = on.event;
 		case TEXT: h.text = on.event;
+		case DRAG: h.drag = on.payload;
+		case DROP: h.drop = on.event;
 	}
 }
 
@@ -283,7 +325,12 @@ macro EventHandler* event_handler(Cx* cx, $Event, method, ...) @private {
 	var $Type = $Typefrom($Typeof(method)::params[0].type.inner); // the method's self
 	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
 	assert(slot.value.type == $Type::typeid, "a method handler of %s in the render of another type", $Type::name);
-	EventHandler h = { .index = cx.entity, .generation = slot.generation, .type = slot.value.type };
+	EventHandler h = {
+		.index = cx.entity,
+		.generation = slot.generation,
+		.type = slot.value.type,
+		.event_type = $Event::typeid,
+	};
 	$assert $vaarg.len <= 1 : "a method handler takes at most one argument before the event";
 	// assigning to the handler's own type makes a method of another shape a compile error
 	$if $vaarg.len == 0:

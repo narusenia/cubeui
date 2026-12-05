@@ -16,6 +16,8 @@ enum EventKind {
 	TEXT, // text was typed: a character, or what an input method committed
 	COMPOSE, // an input method's composition changed; empty text ends it
 	APPEARANCE, // the system switched between light and dark; `Backend.dark` tells which
+	FILE_DROP, // a file was dropped on the window: `text` is its path, `x`, `y` where; more may follow
+	FILE_DROP_END, // the files dropped since the last FILE_DROP_END are complete
 }
 
 <* Platform events in cubeui's own types; backends translate theirs into these. *>

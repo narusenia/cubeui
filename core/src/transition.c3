@@ -48,7 +48,7 @@ fn void App.run_transitions(&self, Element* root) {
 	self.transitions_running = false;
 	layout_tree(self, root, 0, 0, 0, 0);
 	self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
-	look_tree(self, root, self.hovered, self.pressed_element());
+	look_tree(self, root, self.hovered, self.pressed_element(), self.drop_element(root));
 	@pool() {
 		List{ulong} gone;
 		gone.tinit();
@@ -114,14 +114,14 @@ fn void layout_tree(App* self, Element* e, float sx, float sy, float ox, float o
 	e.rect.h = shown.h;
 }
 
-fn void look_tree(App* self, Element* e, Element* hovered, Element* pressed) @private {
-	for (Element* c = e.first_child; c; c = c.next) look_tree(self, c, hovered, pressed);
+fn void look_tree(App* self, Element* e, Element* hovered, Element* pressed, Element* drop) @private {
+	for (Element* c = e.first_child; c; c = c.next) look_tree(self, c, hovered, pressed, drop);
 	Transition t = e.style.transition;
 	e.looked = false; // a retained mount may have shown a transition before
 	if ((long)t.duration <= 0) return;
 
 	Style* s = &e.style;
-	Hover colors = e.state_colors(hovered, pressed);
+	Hover colors = e.state_colors(hovered, pressed, drop);
 	Look target = { colors.bg, colors.border_color, s.color, s.fade };
 	Moving* m = entry(self, e.key(), false);
 	if (!m) return;
