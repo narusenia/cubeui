@@ -1,6 +1,6 @@
 // Text elements: the app's font and glyph atlas, measuring for layout, and glyph quads for drawing.
 module cubeui;
-import text, flex, std::math, std::collections::list;
+import text, flex, cubeui::logging, std::math, std::collections::list;
 
 <* Font size of text whose style sets none, in logical pixels. *>
 const float DEFAULT_FONT_SIZE = 16;
@@ -34,6 +34,16 @@ fn void? App.load_font(&self, String path) {
 fn void? App.load_system_font(&self, String name) {
 	if (self.fonts.loaded) self.free_font();
 	self.fonts.font.load_system(self.allocator, name)!;
+	self.fonts.loaded = true;
+}
+
+// Without a loaded font, `run` sets text in the font the system shows its own interface in.
+fn void load_default_font(App* self) @private {
+	if (self.fonts.loaded) return;
+	if (catch err = self.fonts.font.load_system_ui(self.allocator)) {
+		logging::warn("no font loaded and no system interface font found (%s); text is not drawn", err);
+		return;
+	}
 	self.fonts.loaded = true;
 }
 

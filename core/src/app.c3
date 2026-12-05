@@ -278,6 +278,7 @@ fn bool App.needs_frame(&self) {
 fn void App.run(&self) {
 	Platform platform = self.platform;
 	if (!platform) return;
+	load_default_font(self);
 	apply_system_theme(self, (Duration)0);
 	foreach (w : self.windows) w.redraw = true;
 

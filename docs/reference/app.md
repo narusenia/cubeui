@@ -66,7 +66,7 @@ A backend implements two interfaces of the core: `Platform` for the application 
 
 ## Fonts
 
-Text needs a font. Load one before the first frame:
+Without a font loaded, `run` sets text in the font the system shows its own interface in (San Francisco on macOS). To use another, load it before `run`:
 
 | Call | What it does |
 |---|---|

@@ -33,7 +33,7 @@ The first build clones and builds SDL3 and HarfBuzz, so it needs `cmake`, a C co
 
 ```c3
 module myapp;
-import cubeui, std::io;
+import cubeui;
 
 struct Counter {
 	int count;
@@ -45,7 +45,7 @@ fn void Counter.inc(&self, Cx* cx) => self.count++;
 // Builds what the counter shows. It runs again whenever the counter changed.
 fn void Counter.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = 16, .p = 32, .align = START, .bg = t.background }) {
+	cx.@div({ .flex = COLUMN, .gap = 16, .p = 32, .align = START }) {
 		cx.textf({ .font_size = 32, .color = t.text }, "%d", self.count);
 		cx.@div({ .px = 16, .py = 8, .rounded = t.radius, .bg = t.primary, .cursor = POINTER }, cx.on_click(&Counter.inc)) {
 			cx.text("Add one", { .color = t.on_primary });
@@ -57,13 +57,7 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	if (catch app.load_system_font("Helvetica")) {
-		io::eprintn("cannot find the font");
-		return 1;
-	}
-
-	entity::Handle{Counter} counter = entity::create(&app, (Counter) { });
-	if (catch app.open_window({ .title = "counter", .width = 400, .height = 240 }, counter)) return 1;
+	if (catch app.open_window({ .title = "counter", .width = 400, .height = 240 }, (Counter) { })) return 1;
 	app.run();
 	return 0;
 }
@@ -72,10 +66,9 @@ fn int main() {
 What happens here:
 
 1. `App` holds everything: entities, the message queue, fonts, the theme and the windows. `init` takes the allocator it uses; `free` releases it all.
-2. Text needs a font: `load_system_font` takes an installed font by name, `load_font` a font file.
-3. `entity::create` stores a `Counter` in the App. Because `Counter` has a `render` method, it is a view.
-4. `app.open_window` opens a window with the default backend (SDL3 on macOS) that shows the view.
-5. `app.run` runs the windows until the last one is closed. It draws only when something changed.
+2. `app.open_window` stores the `Counter` in the App as an entity and opens a window with the default backend (SDL3 on macOS) that shows it. Because `Counter` has a `render` method, it is a view. `entity::create` stores an entity without a window, for views that others place.
+3. The theme follows the system's light or dark appearance, and the window is filled with its background. Text is set in the system's interface font until the app loads one (see [Fonts](app.md#fonts)).
+4. `app.run` runs the windows until the last one is closed. It draws only when something changed.
 
 ### How an app runs
 

@@ -82,7 +82,7 @@ c3ro add "github:NaruseNia/cubeui@v0.3.0"
 
 c3ro 0.6.0 and later run a dependency's recipe only once it is trusted: in a terminal c3ro asks about the SDL3 and HarfBuzz recipes, and without one (CI) it fails and prints the `"recipes"` entry to add to `c3ro.json`.
 
-Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `app.open_window({ ... }, root)`, `app.run()`) and put a font where it loads one, or load an installed one with `app.load_system_font("Hiragino Sans")`. Characters the font lacks are drawn with fonts installed on the system. The first build needs `cmake`, a C compiler and network access, as above.
+Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `app.open_window({ ... }, (Hello) { })`, `app.run()`). Text is set in the system's interface font, or load one with `app.load_font(path)` or `app.load_system_font("Hiragino Sans")`. Characters the font lacks are drawn with fonts installed on the system. The first build needs `cmake`, a C compiler and network access, as above.
 
 To choose the backend yourself, add it by name instead of `cubeui`; the core comes with it, and the code names the backend:
 
