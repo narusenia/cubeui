@@ -146,9 +146,15 @@ fn IconData* parse_icon(App* self, String svg) @private {
 
 // The text of the first `<name ...>` tag in `s`, without the brackets.
 fn String? tag(String s, String name) @private {
-	sz start = s.index_of(string::tformat("<%s", name))!;
-	sz end = s[start..].index_of_char('>')!;
-	return s[start + 1 + name.len:end - 1 - name.len];
+	sz at = 0;
+	while (true) {
+		sz start = at + s[at..].index_of(name)!;
+		at = start + name.len;
+		if (!start || s[start - 1] != '<') continue;
+		start--; // at the '<'
+		sz end = s[start..].index_of_char('>')!;
+		return s[start + 1 + name.len:end - 1 - name.len];
+	}
 }
 
 // The value of attribute `name` in the text of a tag.
