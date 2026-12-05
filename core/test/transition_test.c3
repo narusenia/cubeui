@@ -247,3 +247,10 @@ fn void an_element_seen_once_asks_for_no_more_frames() {
 		test::@check(!app.needs_frame());
 	};
 }
+
+fn void presets_splat_into_a_transition() {
+	Transition t = { ...transition::SMOOTH, .layout = true };
+	test::eq((long)t.duration, (long)(250 * time::MS));
+	test::@check(t.layout);
+	test::eq((long)transition::QUICK.duration, 150_000);
+}

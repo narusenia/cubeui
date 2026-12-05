@@ -207,3 +207,11 @@ fn Color mix_color(Color a, Color b, float t) @private {
 		(char)math::clamp(math::round(mix(a.a, b.a, t)), 0f, 255f),
 	};
 }
+
+module cubeui::transition;
+import cubeui, std::time;
+
+<* For small changes such as hover colors: 150 ms, ending slow. *>
+const Transition QUICK = { .duration = 150 * time::MS, .ease = ease::OUT_QUAD };
+<* For larger changes: 250 ms, ending slow. Add `.layout = true` with a splat to move the rect too. *>
+const Transition SMOOTH = { .duration = 250 * time::MS, .ease = ease::OUT_CUBIC };
