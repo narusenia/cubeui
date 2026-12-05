@@ -129,6 +129,20 @@ fn void typing_undoes_as_one_step_and_redoes() {
 	test::eq(h.get(&app)!!.content(), "abc!");
 }
 
+fn void deleting_nothing_is_no_undo_step() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open(&app, "a");
+	Modifiers primary = env::DARWIN ? { .cmd = true } : { .ctrl = true };
+
+	type(&app, "b");
+	press(&app, (Key)'z', primary);
+	press(&app, HOME);
+	press(&app, BACKSPACE);
+	test::eq(h.get(&app)!!.undo.len(), 0);
+	test::eq(h.get(&app)!!.redo.len(), 1);
+}
+
 const String NOTO = "../assets/fonts/NotoSansJP.ttf";
 
 // A field 300 wide at the top-left of the window, laid out so presses find it.

@@ -221,6 +221,7 @@ fn void TextField.replace_selection(&self, String text) {
  step of the text typed just before it.
 *>
 fn void edit(TextField* self, String text, bool typed = false, sz from = -1) @private {
+	if (!text.len && (from >= 0 ? from : self.anchor) == self.caret) return; // nothing to delete, nothing to undo
 	if (!typed || !self.typing) {
 		if (self.undo.len() == UNDO_LIMIT) free_snapshot(self, self.undo.pop_first()!!);
 		self.undo.push(snapshot(self));
