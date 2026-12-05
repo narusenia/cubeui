@@ -62,7 +62,10 @@ fn void transition_tree(App* self, Element* e, Element* hovered, float sx, float
 		child_sy += e.style.scroll.y;
 	}
 	for (Element* c = e.first_child; c; c = c.next) transition_tree(self, c, hovered, child_sx, child_sy);
-	if ((long)e.style.transition.duration <= 0) return;
+	if ((long)e.style.transition.duration <= 0) {
+		e.looked = false; // a retained mount may have shown a transition before
+		return;
+	}
 
 	Style* s = &e.style;
 	Shown target = { // without layout the rect stays out of the motion: always the same, never moved

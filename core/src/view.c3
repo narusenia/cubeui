@@ -55,6 +55,7 @@ fn void take_view(App* app, Element* e) @private {
 		}
 		slot = null;
 	}
+	e.looked = false; // what a transition showed belongs to what the mount showed before
 	if (!slot) {
 		e.entity = e.parent ? e.parent.entity : 0; // not the gone view's, whose slot may hold a new entity
 		e.rect = { };
