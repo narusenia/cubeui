@@ -80,6 +80,7 @@ struct Style {
 	bool nowrap; // text: one line that never wraps, its spaces counted in its width
 	bool overlay; // takes no room along the parent's flex axis: the next sibling starts where it does, under it
 	bool ellipsis; // text: one line, no wider than its parent allows, cut with "…" where it does not fit
+	bool clip; // cuts the children to the element's rounded rect, as a scroll region does, without scrolling
 	Scroll* scroll; // makes the element a scroll region that clips its children
 	ScrollBar scroll_bar;
 	Transition transition; // colors, fade, position and size move to new values over it instead of jumping

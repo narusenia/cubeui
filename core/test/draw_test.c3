@@ -60,6 +60,20 @@ fn void fade_multiplies_down_the_tree() {
 	};
 }
 
+fn void clip_cuts_children_to_the_element() {
+	Element child = { .style = { .bg = cubeui::rgb(0xffffff) }, .rect = { 0, 0, 50, 50 } };
+	Element root = { .style = { .clip = true, .rounded = 4 }, .rect = { 10, 10, 20, 20 }, .first_child = &child };
+
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(&root, &quads);
+		test::eq(quads.len(), 1);
+		test::eq(quads[0].clip[0], 10);
+		test::eq(quads[0].clip[2], 20);
+	};
+}
+
 fn void invisible_elements_draw_nothing() {
 	Element root = { .rect = { 0, 0, 10, 10 } };
 	@pool() {

@@ -24,7 +24,7 @@ struct Clip {
  `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors. Quads fade by
  the `fade` of their element and its ancestors.
  Text is drawn only with `fonts`, at `scale` physical pixels per logical pixel. Quads are cut to `clip`
- (no clip by default), and the children of scroll regions to the region as well, rounded corners included.
+ (no clip by default), and the children of scroll regions and of clipping elements to them, rounded corners included.
 *>
 fn void draw_list(
 	Element* root,
@@ -76,7 +76,7 @@ fn void draw_list(
 	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale, clip);
 
 	Clip child_clip = clip;
-	if (s.scroll) {
+	if (s.scroll || s.clip) {
 		child_clip = intersect(clip, rect, s.rounded);
 		if (child_clip.rect[2] <= 0 || child_clip.rect[3] <= 0) return;
 	}
