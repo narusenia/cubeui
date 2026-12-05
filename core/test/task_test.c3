@@ -37,16 +37,17 @@ fn void results_reach_update_in_the_order_the_tasks_finish() {
 	defer app.free();
 	CollectorHandle h = entity::create(&app, (Collector) { });
 
-	h.spawn(&app, &task_test_support::sleep_for, 120)!!;
+	// wide gaps, so a slow machine starting threads late does not change the order
+	h.spawn(&app, &task_test_support::sleep_for, 600)!!;
 	h.spawn(&app, &task_test_support::sleep_for, 0)!!;
-	h.spawn(&app, &task_test_support::sleep_for, 60)!!;
+	h.spawn(&app, &task_test_support::sleep_for, 300)!!;
 	task_test_support::wait_for(&app, h, 3);
 
 	Collector* c = h.get(&app)!!;
 	test::eq(c.count, 3);
 	test::eq(c.got[0], 0);
-	test::eq(c.got[1], 60);
-	test::eq(c.got[2], 120);
+	test::eq(c.got[1], 300);
+	test::eq(c.got[2], 600);
 	test::@check(app.tasks.len() == 0, "%d tasks left", app.tasks.len());
 }
 
