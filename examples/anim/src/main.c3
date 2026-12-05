@@ -194,7 +194,7 @@ fn int main() {
 	}
 	app.follow_system_theme();
 
-	Demo demo = { .pulse = { .repeat = cubeui::FOREVER, .alternate = true } };
+	Demo demo = { .pulse = { .repeat = cubeui::FOREVER, .alternate = true }, .dark = window.dark() };
 	demo.dots[0] = demo.pulse.then(400 * time::MS, ease::IN_OUT_SINE);
 	for (int i = 1; i < 3; i++) {
 		demo.pulse.wait(150 * time::MS);
