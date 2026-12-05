@@ -186,7 +186,7 @@
 ### Acceptance criteria
 
 - [x] In CI, `examples/hello` builds with c3c alone against the zip's library, listing only `cubeui` and draws a frame
-- [ ] The v0.2.0 release has the zip attached
+- [x] The v0.2.0 release has the zip attached
 
 ### Dependencies
 
