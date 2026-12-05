@@ -3,13 +3,14 @@ import cubeui::message, cubeui::entity, flex, std::math, std::collections::list;
 
 <* The topmost element at (x, y): the deepest one, and the last drawn among overlapping siblings. *>
 fn Element* hit_test(Element* e, float x, float y) {
-	if (!e.rect.contains(x, y)) return null;
+	bool inside = e.rect.contains(x, y);
+	if (!inside && (e.style.clip || e.style.scroll)) return null; // its children are cut to it
 	Element* hit = null;
 	for (Element* c = e.first_child; c; c = c.next) {
 		Element* child_hit = hit_test(c, x, y);
 		if (child_hit) hit = child_hit; // later siblings are drawn on top
 	}
-	return hit ? hit : e;
+	return hit ? hit : inside ? e : null;
 }
 
 <* Whether (x, y) is inside the rect; the right and bottom edges are outside. *>

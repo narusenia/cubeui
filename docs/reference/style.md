@@ -100,9 +100,9 @@ Margins add space outside an element, padding inside. There are no per-side valu
 
 ### Offsets and clipping
 
-`x` and `y` move an element after layout, the way CSS `position: relative` does: it is drawn and hit-tested where it moved, and its siblings stay where they were. A part moved outside its parent cannot be clicked there, because hit testing stops at the parent's rect.
+`x` and `y` move an element after layout, the way CSS `position: relative` does: it is drawn, hovered and clicked where it moved, also outside its parent, and its siblings stay where they were.
 
-`clip` cuts the children to the element's rect, rounded corners included, without making it scroll.
+`clip` cuts the children to the element's rect, rounded corners included, without making it scroll; the parts cut off do not take clicks.
 
 ```c3
 cx.@div({ .w = 64, .h = 64, .rounded = 8, .clip = true }) {

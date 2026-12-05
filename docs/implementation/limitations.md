@@ -42,7 +42,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - No per-side padding or margin beyond `p`, `px`, `py` and `m`, `mx`, `my`
 - Only `div` (with `box` for leaves), `text` and `image`
-- `x` and `y` do not move siblings, and a part moved outside its parent cannot be clicked or hovered there: hit testing stops at the parent's rect
+- `x` and `y` do not move siblings, and the scrolled content of a scroll region does not count them
 - No default values in struct literals beyond zero; presets are constants to splat (ADR-0020)
 
 ## Drawing (REQ-GFX-002, REQ-GFX-004)

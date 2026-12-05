@@ -210,3 +210,29 @@ fn void a_held_press_shows_pressed_colors_while_over_the_element() {
 	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
 	test::eq(app.pressed_element(), null);
 }
+
+// A child moved past its parent's right edge, in a parent that cuts and one that does not.
+struct Spill {
+	bool clip;
+}
+
+fn void Spill.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.@div({ .w = 20, .h = 20, .clip = self.clip }) {
+			cx.box({ .w = 20, .h = 20, .x = 30 });
+		};
+	};
+}
+
+fn void a_child_outside_its_parent_is_hit_unless_the_parent_clips() {
+	foreach (clip : (bool[]) { false, true }) {
+		App app;
+		app.init(mem);
+		defer app.free();
+		entity::create{Spill}(&app, { .clip = clip });
+		@step(&app);
+		Element* hit = cubeui::hit_test(app.root_tree(), 40, 5);
+		Element* spill = app.root_tree().first_child.first_child;
+		test::eq(hit == spill, !clip);
+	}
+}
