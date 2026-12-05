@@ -129,3 +129,29 @@
 ### Dependencies
 
 - REQ-INPUT-001
+
+## REQ-INPUT-007: Element handlers for every kind of input
+
+| Item | Value |
+|------|-------|
+| ID | REQ-INPUT-007 |
+| Priority | Should |
+| Stage | v0.4 |
+| Status | Draft |
+
+### Description
+
+- Every kind of input can be handled on an element with an `on_*` handler, in the same three forms as `on_click` (a method of the rendering entity, a message to it, a message to a handle), so an entity needs no `key` or `pointer` method for ordinary cases
+- Candidates, to be settled in a design decision when the work starts: keys while the element's entity has the focus (`on_key_pressed`, `on_key_released`, or per chord), hovering (`on_hover` with whether the pointer is over the element), focus (`on_focus`, `on_blur`), raw pointer events (`on_pointer_down`, `on_pointer_move`, `on_pointer_up`), wheel scrolling (`on_scroll`), and drags (with REQ-INPUT-006)
+- Handlers that need the event (the key, the pointer position) get it as their argument
+
+### Acceptance criteria
+
+- [ ] Each handler runs for its input on the element it is attached to, in each of the three forms (unit tests)
+- [ ] An example handles keys and hovering with element handlers only
+
+### Dependencies
+
+- REQ-INPUT-001
+- REQ-INPUT-003
+- REQ-CORE-004

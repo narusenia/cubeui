@@ -69,6 +69,7 @@ Planned for later (`REQ-FUT`): mobile, Web, a widget library, multiple windows, 
 | REQ-INPUT-004 | Focus navigation | Should | v0.2 | Draft |
 | REQ-INPUT-005 | Shortcuts | Should | v0.2 | Draft |
 | REQ-INPUT-006 | Drag and drop | Could | v0.4 | Draft |
+| REQ-INPUT-007 | Element handlers for every kind of input | Should | v0.4 | Draft |
 | REQ-GFX-001 | Platform interface | Must | v0.1 | Draft |
 | REQ-GFX-002 | Renderer interface | Must | v0.1 | Draft |
 | REQ-GFX-003 | SDL3 backend | Must | v0.1 | Draft |
