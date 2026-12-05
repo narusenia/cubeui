@@ -29,7 +29,7 @@ const Theme LIGHT = {
 	.on_primary = { 0xff, 0xff, 0xff, 255 },
 	.border = { 0xe4, 0xe4, 0xe7, 255 },
 	.space = 4,
-	.radius = 2,
+	.radius = 4,
 	.font_size = 13,
 };
 
@@ -43,7 +43,7 @@ const Theme DARK = {
 	.on_primary = { 0x09, 0x09, 0x0b, 255 },
 	.border = { 0x27, 0x27, 0x2a, 255 },
 	.space = 4,
-	.radius = 2,
+	.radius = 4,
 	.font_size = 13,
 };
 

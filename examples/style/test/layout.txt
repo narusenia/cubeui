@@ -3,20 +3,20 @@ div 0,0 720x1200 column bg=#fafafaff  @gallery.c3:24
     div 24,24 570x64.816 column gap=4 grow=1  @gallery.c3:26
       text 24,24 570x40.544 "style" color=#09090bff font_size=28  @gallery.c3:27
       text 24,68.544 570x20.272 "Every style property. Cmd+Option+I shows the layout overlay." color=#71717aff font_size=14  @gallery.c3:28
-    div 610,42.996 86x26.824 px=8 py=4 bg=#1e66f5ff rounded=2 cursor=POINTER  @gallery.c3:33
+    div 610,42.996 86x26.824 px=8 py=4 bg=#1e66f5ff rounded=4 cursor=POINTER  @gallery.c3:33
       text 618,46.996 70x18.824 "dark theme" color=#ffffffff  @gallery.c3:37
   div 0,112.816 720x1087.18 column gap=24 px=24 py=8 grow=1 scroll=0,0  @gallery.c3:40
     div 24,120.816 672x151.168 column gap=8  @gallery.c3:59
       text 24,120.816 672x23.168 "flex, gap" color=#09090bff font_size=16  @gallery.c3:59
       div 24,151.984 672x120 align=START gap=16  @gallery.c3:60
         div 24,151.984 120x48 gap=4 p=8 bg=#ffffffff  @gallery.c3:61
-          div 32,159.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=2  @gallery.c3:62
-          div 68,159.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=2  @gallery.c3:62
-          div 104,159.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=2  @gallery.c3:62
+          div 32,159.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=4  @gallery.c3:62
+          div 68,159.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=4  @gallery.c3:62
+          div 104,159.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=4  @gallery.c3:62
         div 160,151.984 48x120 column gap=4 p=8 bg=#ffffffff  @gallery.c3:64
-          div 168,159.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=2  @gallery.c3:65
-          div 168,195.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=2  @gallery.c3:65
-          div 168,231.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=2  @gallery.c3:65
+          div 168,159.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=4  @gallery.c3:65
+          div 168,195.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=4  @gallery.c3:65
+          div 168,231.984 32x32 w=32 h=32 bg=#1e66f5ff rounded=4  @gallery.c3:65
     div 24,295.984 672x95.168 column gap=8  @gallery.c3:69
       text 24,295.984 672x23.168 "align: STRETCH, START, CENTER, END" color=#09090bff font_size=16  @gallery.c3:69
       div 24,327.152 672x64 gap=8  @gallery.c3:70
@@ -51,11 +51,11 @@ div 0,0 720x1200 column bg=#fafafaff  @gallery.c3:24
       text 24,590.32 672x23.168 "p, px, py" color=#09090bff font_size=16  @gallery.c3:90
       div 24,621.488 672x64 align=START gap=8  @gallery.c3:91
         div 24,621.488 64x64 p=16 bg=#ffffffff  @gallery.c3:92
-          div 40,637.488 32x32 w=32 h=32 bg=#1e66f5ff rounded=2  @gallery.c3:93
+          div 40,637.488 32x32 w=32 h=32 bg=#1e66f5ff rounded=4  @gallery.c3:93
         div 96,621.488 96x40 px=32 py=4 bg=#ffffffff  @gallery.c3:95
-          div 128,625.488 32x32 w=32 h=32 bg=#1e66f5ff rounded=2  @gallery.c3:96
+          div 128,625.488 32x32 w=32 h=32 bg=#1e66f5ff rounded=4  @gallery.c3:96
         div 200,621.488 64x64 p=16 bg=#ffffffff  @gallery.c3:98
-          div 216,637.488 32x32 w=32 h=32 bg=#1e66f5ff rounded=2  @gallery.c3:99
+          div 216,637.488 32x32 w=32 h=32 bg=#1e66f5ff rounded=4  @gallery.c3:99
     div 24,709.488 672x63.168 column gap=8  @gallery.c3:103
       text 24,709.488 672x23.168 "w, h, grow" color=#09090bff font_size=16  @gallery.c3:103
       div 24,740.656 672x32 gap=8  @gallery.c3:104
@@ -72,7 +72,7 @@ div 0,0 720x1200 column bg=#fafafaff  @gallery.c3:24
     div 24,899.824 672x79.168 column gap=8  @gallery.c3:118
       text 24,899.824 672x23.168 "shrink: text in a row wraps instead of overflowing" color=#09090bff font_size=16  @gallery.c3:118
       div 24,930.992 672x48 align=START gap=8  @gallery.c3:119
-        div 24,930.992 48x48 w=48 h=48 bg=#1e66f5ff rounded=2  @gallery.c3:120
+        div 24,930.992 48x48 w=48 h=48 bg=#1e66f5ff rounded=4  @gallery.c3:120
         text 80,930.992 592x37.648 "A long line of text next to a fixed box. When the window is narrower than the text, the row shrinks it and the text wraps." color=#09090bff  @gallery.c3:121
     div 24,1002.99 672x111.168 column gap=8  @gallery.c3:130
       text 24,1002.99 672x23.168 "overlay: a badge and a label over one box, taking no room" color=#09090bff font_size=16  @gallery.c3:130
@@ -113,9 +113,9 @@ div 0,0 720x1200 column bg=#fafafaff  @gallery.c3:24
     div 24,1650.96 672x65.992 column gap=8  @gallery.c3:200
       text 24,1650.96 672x23.168 "nowrap, ellipsis: buttons 120 px wide" color=#09090bff font_size=16  @gallery.c3:200
       div 24,1682.13 672x34.824 gap=16  @gallery.c3:201
-        div 24,1682.13 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=2  @gallery.c3:203
+        div 24,1682.13 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=4  @gallery.c3:203
           text 36,1690.13 28.951x18.824 "Save" ellipsis color=#ffffffff  @gallery.c3:204
-        div 160,1682.13 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=2  @gallery.c3:203
+        div 160,1682.13 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=4  @gallery.c3:203
           text 172,1690.13 89.505x18.824 "Save and close" ellipsis color=#ffffffff  @gallery.c3:204
-        div 296,1682.13 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=2  @gallery.c3:203
+        div 296,1682.13 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=4  @gallery.c3:203
           text 308,1690.13 96x18.824 "Save a copy to another folder" ellipsis color=#ffffffff  @gallery.c3:204
