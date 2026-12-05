@@ -12,10 +12,11 @@
 ### Description
 
 - Animations get the frame time, and frames keep being drawn only while an animation runs
+- `cx.animate(&tween)` reads a value at `App.time`, taken once per frame, and renders the entity again while it moves
 
 ### Acceptance criteria
 
-- [ ] After an animation ends the frame counter stops
+- [x] After an animation ends the frame counter stops
 
 ### Dependencies
 
@@ -33,10 +34,11 @@
 ### Description
 
 - Transition color, size, position and opacity
+- `anim::Tween{Value}` for `float`, `float[<2>]` and `Color` in entities; `Style.transition` for colors and `Style.fade`, with `.layout` for position and size
 
 ### Acceptance criteria
 
-- [ ] Interpolated values at fixed times match expected values (unit test)
+- [x] Interpolated values at fixed times match expected values (unit test)
 
 ### Dependencies
 
@@ -55,10 +57,11 @@
 ### Description
 
 - A standard set of easing functions and cubic Bézier curves
+- `ease::OUT_CUBIC` and the other quad, cubic, quart, sine, expo and back curves; `ease::bezier(x1, y1, x2, y2)` and `ease::STANDARD` (CSS `ease`)
 
 ### Acceptance criteria
 
-- [ ] Values at fixed times match expected values (unit test)
+- [x] Values at fixed times match expected values (unit test)
 
 ### Dependencies
 
@@ -76,10 +79,11 @@
 ### Description
 
 - Physics-based spring animation
+- `anim::Spring{Value}` with stiffness and damping; it keeps its speed when the target changes
 
 ### Acceptance criteria
 
-- [ ] Values at fixed times match expected values (unit test)
+- [x] Values at fixed times match expected values (unit test)
 
 ### Dependencies
 
@@ -97,10 +101,11 @@
 ### Description
 
 - Combine animations in sequence and in parallel, with delays and repetition
+- `Timeline` with `then`, `with`, `wait`, `repeat` (`FOREVER`) and `alternate`, read with `cx.timeline(&timeline, part)`
 
 ### Acceptance criteria
 
-- [ ] Values of a combined timeline at each time match expected values (unit test)
+- [x] Values of a combined timeline at each time match expected values (unit test)
 
 ### Dependencies
 
@@ -118,10 +123,11 @@
 ### Description
 
 - Animate elements when they are added and removed
+- A `Tween{float}` from 0 to 1 and back that the view holds; the element shows while it is above 0
 
 ### Acceptance criteria
 
-- [ ] In `examples/anim` adding and removing an element runs an animation
+- [x] In `examples/anim` adding and removing an element runs an animation
 
 ### Dependencies
 
@@ -139,10 +145,11 @@
 ### Description
 
 - Interpolate position and size when the layout changes
+- `Style.transition` with `.layout = true`; `Style.key` keeps an element's identity when it changes place
 
 ### Acceptance criteria
 
-- [ ] Values at fixed times match expected values (unit test)
+- [x] Values at fixed times match expected values (unit test)
 
 ### Dependencies
 
@@ -161,10 +168,11 @@
 ### Description
 
 - Time can be advanced from outside, to reproduce any moment in tests and debugging
+- `App.set_time`
 
 ### Acceptance criteria
 
-- [ ] A headless render at a given time matches a reference image
+- [x] A headless render at a given time matches a reference image
 
 ### Dependencies
 

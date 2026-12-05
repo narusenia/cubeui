@@ -124,6 +124,7 @@
 
 - Switch themes while running (light and dark), and follow the OS appearance setting
 - Colors transition when the theme changes
+- `App.set_theme(theme)` moves the colors over `THEME_TRANSITION`; `app.follow_system_theme()` switches between light and dark with the OS appearance
 
 ### Acceptance criteria
 

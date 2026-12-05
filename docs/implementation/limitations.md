@@ -54,7 +54,20 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Theme tokens (REQ-STYLE-005)
 
 - `Theme` has a fixed set of tokens (colors, one spacing unit, one radius, the body font size); an app that needs more keeps its own values next to it
-- Styles take the token's value when render runs, so `set_theme` renders every entity again; nothing follows the OS appearance yet (REQ-STYLE-006, v0.3)
+- Styles take the token's value when render runs, so `set_theme` renders every entity again, on every frame while the colors move (REQ-STYLE-006)
+- A theme change moves the colors; spacing, radius and font size change at once
+- Following the OS appearance is opt-in (`app.follow_system_theme()`), and a later `set_theme` lasts until the appearance changes again
+
+## Animation (REQ-ANIM-001 to 008)
+
+- An animating view renders on every frame while its animation runs; a Timeline with `repeat = FOREVER` keeps frames coming until `stop`
+- A Timeline holds at most 16 parts (`TIMELINE_PARTS`)
+- Springs step in 1 ms, so a spring read after a long pause catches up in many small steps; they stop once within 0.001 of the target
+- Style transitions move colors and fade, and with `layout` the rect: a size transition does not lay the children out again on each frame, and an element moved by another animation lags behind it, so `layout` is opt-in
+- Elements are matched across frames by their place in the tree unless `Style.key` is set; one that changes place without a key starts over instead of moving
+- With `layout`, a window resize moves the element over the transition too
+- A color moving to or from an unset color (alpha 0) fades the alpha of the other color
+- Elements leave by animating to nothing in a Tween the view holds; there is no exit animation for an element that its view simply stops rendering
 
 ## Nested views (REQ-CORE-010)
 
