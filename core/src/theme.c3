@@ -1,5 +1,6 @@
 // Theme tokens: named colors, spacing and radii that render reads through `cx.theme()`.
 module cubeui;
+import std::time;
 
 <*
  Named values that styles refer to, so replacing the theme changes the look without changing render code:
@@ -49,8 +50,59 @@ const Theme DARK = {
 <* The App's theme. *>
 fn Theme* Cx.theme(&self) => &self.app.theme;
 
-<* Replace the theme and render every entity again, so the same element tree comes back in the new values. *>
-fn void App.set_theme(&self, Theme theme) {
-	self.theme = theme;
+<* How long the colors take to move to a new theme by default. *>
+const Duration THEME_TRANSITION = 200 * time::MS;
+
+<*
+ Move to `theme`: its colors over `duration` (0: at once), its sizes at once. Every entity renders again on each
+ frame until it is done, so the same element tree comes back in the new values.
+*>
+fn void App.set_theme(&self, Theme theme, Duration duration = THEME_TRANSITION) {
+	self.theme_from = self.theme;
+	self.theme_to = theme;
+	self.theme_start = self.time;
+	self.theme_duration = duration;
+	self.theme_moving = true;
+	self.step_theme();
+}
+
+<*
+ Show `light` or `dark` as the system appearance asks, now and whenever it changes while `run` runs. Without a
+ backend yet it takes effect when `run` starts.
+*>
+fn void App.follow_system_theme(&self, Theme light = LIGHT, Theme dark = DARK) {
+	self.system_themes = { light, dark };
+	self.follow_system = true;
+	if (self.backend) self.set_theme(self.backend.dark() ? dark : light, (Duration)0);
+}
+
+// Switch to the theme of the system appearance; at once when `duration` is 0.
+fn void apply_system_theme(App* self, Duration duration) @private {
+	if (!self.follow_system || !self.backend) return;
+	self.set_theme(self.system_themes[self.backend.dark() ? 1 : 0], duration);
+}
+
+<* Set the theme for the frame time while it moves to a new one, and render every entity again; part of `frame`. *>
+fn void App.step_theme(&self) {
+	if (!self.theme_moving) return;
+	float t = (long)self.theme_duration > 0 ? (float)((long)self.time - (long)self.theme_start)
+		/ (float)(long)self.theme_duration
+		: 1;
+	Theme to = self.theme_to;
+	if (t >= 1) {
+		self.theme = to;
+		self.theme_moving = false;
+	} else {
+		Theme from = self.theme_from;
+		float k = ease::STANDARD.at(t);
+		self.theme = to;
+		self.theme.background = mix_color(from.background, to.background, k);
+		self.theme.surface = mix_color(from.surface, to.surface, k);
+		self.theme.text = mix_color(from.text, to.text, k);
+		self.theme.muted = mix_color(from.muted, to.muted, k);
+		self.theme.primary = mix_color(from.primary, to.primary, k);
+		self.theme.on_primary = mix_color(from.on_primary, to.on_primary, k);
+		self.theme.border = mix_color(from.border, to.border, k);
+	}
 	foreach (&slot : self.entities.slots) if (slot.live) slot.dirty = true;
 }

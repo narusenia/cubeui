@@ -50,6 +50,13 @@ struct App {
 	uint root_index; // the root view set with set_root; generation 0 = not set
 	uint root_generation;
 	Theme theme; // LIGHT after init; replace it with set_theme
+	Theme theme_from; // set_theme moves `theme` from this one to theme_to
+	Theme theme_to;
+	Duration theme_start;
+	Duration theme_duration;
+	bool theme_moving;
+	bool follow_system; // follow_system_theme was called
+	Theme[2] system_themes; // light, dark
 	bool overlay; // draw the layout overlay; toggled with OVERLAY_KEY and OVERLAY_MODS
 	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
 	uint link_pass; // counts link_views calls; slots are stamped with it
@@ -149,6 +156,7 @@ fn void App.deliver_messages(&self) {
 <* Render every dirty entity that has a render method; the others keep their last element tree. *>
 fn void App.frame(&self) {
 	self.time = self.now();
+	self.step_theme();
 	self.collect_tasks();
 	self.fire_timers();
 	self.deliver_messages();
@@ -179,6 +187,7 @@ fn void App.frame(&self) {
 <* Whether messages are queued, a timer is due, a task has finished, a transition runs, or a live entity is dirty. *>
 fn bool App.needs_frame(&self) {
 	if (self.messages.len() || self.timer_due() || self.task_done() || self.transitions_running) return true;
+	if (self.theme_moving) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty) return true;
 	return false;
 }
@@ -194,6 +203,7 @@ fn void App.run(&self, Backend backend) {
 	};
 	backend.set_window_area(&app_window_area, self);
 	backend.set_redraw(&app_redraw, self);
+	apply_system_theme(self, (Duration)0);
 
 	bool redraw = true;
 	while (true) {
@@ -204,6 +214,7 @@ fn void App.run(&self, Backend backend) {
 				case QUIT: return;
 				case RESIZE:
 				case REDRAW: redraw = true;
+				case APPEARANCE: apply_system_theme(self, THEME_TRANSITION);
 				case POINTER_MOVE:
 				case POINTER_DOWN:
 				case POINTER_UP: if (self.pointer(event)) redraw = true;
