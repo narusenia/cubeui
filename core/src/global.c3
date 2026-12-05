@@ -14,9 +14,15 @@ struct Global {
 	uint generation;
 }
 
-<* The global of `type`, or NO_GLOBAL. *>
+<* The global of `type`, or NO_GLOBAL; one whose entity was released is forgotten. *>
 fn Global? App.find_global(&self, typeid type) {
-	foreach (g : self.globals) if (g.type == type) return g;
+	foreach (i, g : self.globals) {
+		if (g.type != type) continue;
+		entity::Slot* slot = &self.entities.slots[g.index];
+		if (slot.live && slot.generation == g.generation) return g;
+		self.globals.remove_at(i);
+		break;
+	}
 	return NO_GLOBAL~;
 }
 

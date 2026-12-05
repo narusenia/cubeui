@@ -72,3 +72,15 @@ fn void a_global_never_set_is_missing() {
 	test::eq(@catch(cx.global(Settings)), cubeui::NO_GLOBAL);
 	test::eq(@catch(cubeui::global_handle(&app, Settings)), cubeui::NO_GLOBAL);
 }
+
+fn void a_released_global_is_missing_and_can_be_set_again() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	Cx cx = { .app = &app };
+	cubeui::set_global(&app, (Settings) { }).release(&app)!!;
+
+	test::eq(@catch(cx.global(Settings)), cubeui::NO_GLOBAL);
+	cubeui::set_global(&app, (Settings) { true });
+	test::@check(cx.global(Settings)!!.dark);
+}
