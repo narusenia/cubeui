@@ -57,6 +57,7 @@ fn Handlers* Cx.handlers(&self) {
 
 <*
  `msg` for the update of the entity of this context, copied into its element arena.
+ @require self.elements != null : "call it in render"
  @require self.app.entities.slots[self.entity].message == $Typeof(msg)::typeid : "the entity's update takes another type"
 *>
 macro Envelope Cx.envelope(&self, msg) {
@@ -72,6 +73,7 @@ macro Envelope Cx.envelope(&self, msg) {
 
 // `(msg)` for the entity rendering, `(handle, msg)`, or a method of the entity rendering with its argument if any.
 macro Envelope* new_envelope(Cx* cx, ...) @private {
+	$assert $vaarg.len >= 1 && $vaarg.len <= 2 : "a handler takes one or two arguments";
 	$if $Typeof($vaarg[0])::kind == FUNC:
 		return method_envelope(cx, ...$vaarg);
 	$else
@@ -89,13 +91,17 @@ macro Envelope* method_envelope(Cx* cx, method, ...) @private {
 	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
 	assert(slot.value.type == $Type::typeid, "a method handler of %s in the render of another type", $Type::name);
 	Envelope e = { .index = cx.entity, .generation = slot.generation, .type = slot.value.type };
+	$assert $vaarg.len <= 1 : "a method handler takes at most one argument";
+	// assigning to the handler's own type makes a method of another shape a compile error
 	$if $vaarg.len == 0:
-		e.deliver = &message::call{$Type};
-		e.msg = alloc::clone(cx.elements, method);
+		handler::Method{$Type} m = method;
+		e.deliver = &handler::call{$Type};
+		e.msg = alloc::clone(cx.elements, m);
 	$else
 		var $Arg = $Typefrom($Typeof(method)::params[2].type);
-		e.deliver = &message::call_with{$Type, $Arg};
-		e.msg = alloc::clone(cx.elements, (message::Call{$Type, $Arg}) { method, $vaarg[0] });
+		handler::MethodWith{$Type, $Arg} m = method;
+		e.deliver = &handler::call_with{$Type, $Arg};
+		e.msg = alloc::clone(cx.elements, (handler::Call{$Type, $Arg}) { m, $vaarg[0] });
 	$endif
 	return alloc::new(cx.elements, Envelope, e);
 }

@@ -167,7 +167,9 @@ fn Handle add(Store* store, Type value) @private {
 	$if $defined(Type.pointer):
 		store.slots[index].pointer = &message::deliver_pointer{Type};
 	$endif
-	$if $defined(Type.update):
+	// a method named update that is not `update(&self, Cx* cx, Msg msg)` is not a message handler
+	$if $defined(Type.update) &&& $Typeof(&Type.update)::params.len == 3
+		&&& $Typeof(&Type.update)::params[1].type == Cx*::typeid:
 		// the message type: update's third parameter, after self and the Cx
 		store.slots[index].update = &message::deliver{Type, $Typefrom($Typeof(&Type.update)::params[2].type)};
 		store.slots[index].message = $Typefrom($Typeof(&Type.update)::params[2].type)::typeid;
