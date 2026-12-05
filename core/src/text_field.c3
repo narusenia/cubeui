@@ -345,51 +345,60 @@ fn void TextField.render(&self, Cx* cx) {
 		self.caret_hidden = false;
 	}
 
+	// The text is one element, shaped whole, so kerning and glyph positions never change with the selection; the
+	// selection and the caret lie over it as overlays, placed by the widths of that shaping.
 	String s = self.content();
-	sz[2] sel = self.selection();
-	Style plain = { .nowrap = true };
-	cx.@div(
-		{
-			.flex = ROW,
-			.align = CENTER,
-			.h = theme.font_size * 2,
-			.px = theme.space,
-			.bg = theme.surface,
-			.border = FIELD_BORDER, // the same either way, so presses map to the same characters
-			.border_color = focused ? theme.primary : theme.border,
-			.font_size = theme.font_size,
-			.rounded = theme.radius / 2,
-			.cursor = TEXT,
-			.focusable = true,
+	@pool() {
+		sz[2] sel = self.selection();
+		sz caret = self.caret;
+		bool composing = self.composition.len() > 0;
+		if (composing) {
+			s = s[:self.caret].tconcat(self.composition.str_view()).tconcat(s[self.caret..]);
+			sel = { self.caret, self.caret + self.composition.len() };
+			caret = sel[1];
 		}
-	) {
-		cx.text(s[:sel[0]], plain);
-		if (self.caret == sel[0]) self.render_caret(cx, focused);
-		if (sel[1] > sel[0]) {
-			Color highlight = theme.primary;
-			highlight.a = 64;
-			cx.@div({ .bg = highlight }) {
-				cx.text(s[sel[0]:sel[1] - sel[0]], plain);
-			};
-		}
-		if (self.caret == sel[1] && sel[1] > sel[0]) self.render_caret(cx, focused);
-		cx.text(s[sel[1]..], plain);
-		if (!s.len && !self.composition.len() && self.placeholder.len) cx.text(
-			self.placeholder,
-			{ .nowrap = true, .color = theme.muted }
-		);
-	};
-}
+		float[] x = cx.app.fonts.loaded ? cx.app.fonts.font.prefix_widths(s, theme.font_size)
+			: mem::temp_array(float, s.len + 1);
 
-<* The caret, with the composition before it: the element text input and input method candidates are placed by. *>
-fn void TextField.render_caret(&self, Cx* cx, bool focused) {
-	Theme* theme = cx.theme();
-	if (self.composition.len()) {
-		cx.@div({ .border = 0, .bg = { theme.primary.r, theme.primary.g, theme.primary.b, 32 } }) {
-			cx.text(self.composition.str_view(), { .nowrap = true });
+		cx.@div(
+			{
+				.flex = ROW,
+				.align = CENTER,
+				.h = theme.font_size * 2,
+				.px = theme.space,
+				.bg = theme.surface,
+				.border = FIELD_BORDER, // the same either way, so presses map to the same characters
+				.border_color = focused ? theme.primary : theme.border,
+				.font_size = theme.font_size,
+				.rounded = theme.radius / 2,
+				.cursor = TEXT,
+				.focusable = true,
+			}
+		) {
+			if (sel[1] > sel[0]) {
+				Color highlight = theme.primary;
+				highlight.a = composing ? 32 : 64;
+				Style box = {
+					.w = x[sel[1]] - x[sel[0]],
+					.h = theme.font_size * 1.4f,
+					.bg = highlight,
+					.overlay = true
+				};
+				box.mx = x[sel[0]]; // from the start of the text; an overlay's right margin takes no room
+				cx.@div(box) {
+				};
+			}
+			Color color = focused && !self.caret_hidden ? theme.text : { 0, 0, 0, 0 };
+			// the element text input and input method candidates are placed by
+			Style bar = { .w = 1, .h = theme.font_size * 1.2f, .bg = color, .text_caret = true, .overlay = true };
+			bar.mx = x[caret];
+			cx.@div(bar) {
+			};
+			if (s.len) {
+				cx.text(s, { .nowrap = true });
+			} else if (self.placeholder.len) {
+				cx.text(self.placeholder, { .nowrap = true, .color = theme.muted });
+			}
 		};
-	}
-	Color color = focused && !self.caret_hidden ? theme.text : { 0, 0, 0, 0 };
-	cx.@div({ .w = 1, .h = theme.font_size * 1.2f, .bg = color, .text_caret = true }) {
 	};
 }

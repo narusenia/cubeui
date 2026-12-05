@@ -1,5 +1,5 @@
 module cubeui::text_field_test @test;
-import cubeui, cubeui::entity, std::time;
+import cubeui, cubeui::entity, std::time, std::math, std::collections::list;
 
 alias FieldHandle = entity::Handle{TextField};
 
@@ -181,4 +181,70 @@ fn void a_double_press_selects_a_word_and_a_triple_press_everything() {
 	pointer(&app, POINTER_UP, before_char(0) + 4, clicks: 2);
 	pointer(&app, POINTER_DOWN, before_char(0) + 4, clicks: 3);
 	test::eq(h.get(&app)!!.selection()[1], h.get(&app)!!.content().len);
+}
+
+struct Holder {
+	FieldHandle field;
+}
+
+fn void Holder.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .p = 20 }) {
+		cx.view(self.field);
+	};
+}
+
+fn void a_press_in_a_placed_field_counts_from_the_field() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open_laid_out(&app, "日本語です");
+	entity::Handle{Holder} holder = entity::create(&app, (Holder) { .field = h });
+	app.set_root(holder);
+	app.frame();
+	@pool() {
+		cubeui::layout(app.root_tree(), 300, 80, tmem, &app.fonts);
+	};
+
+	app.pointer(
+		{ .kind = POINTER_DOWN, .x = 20 + before_char(2) + 3, .y = 30, .button = cubeui::LEFT_BUTTON, .clicks = 1 }
+	);
+	app.frame();
+	test::eq(h.get(&app)!!.caret, 6);
+}
+
+// The x of every glyph of the field, in drawing order.
+macro float[] glyph_xs(App* app) {
+	app.frame();
+	List{Quad} quads;
+	quads.tinit();
+	Element* root = app.root_tree();
+	cubeui::layout(root, 300, 40, tmem, &app.fonts);
+	cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+	List{float} xs;
+	xs.tinit();
+	foreach (q : quads) if (q.params[3] == 1 && q.uv[2] > 0) xs.push(q.bounds[0]);
+	return xs.array_view();
+}
+
+fn void moving_the_caret_and_selecting_do_not_move_the_characters() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open_laid_out(&app, "AVAWAYa");
+
+	@pool() {
+		float[] still = glyph_xs(&app);
+		foreach (at : (sz[]) { 1, 2, 5 }) {
+			h.get(&app)!!.caret = at;
+			h.get(&app)!!.anchor = 1;
+			app.entities.slots[h.index].dirty = true;
+			float[] moved = glyph_xs(&app);
+			test::eq(moved.len, still.len);
+			foreach (i, x : still) test::@check(
+				math::abs(moved[i] - x) < 0.01,
+				"glyph %d moved from %f to %f",
+				i,
+				x,
+				moved[i]
+			);
+		}
+	};
 }

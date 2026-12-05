@@ -102,7 +102,8 @@ struct TextLeaf @private {
 
 fn flex::Size measure_text(void* data, float max_width) @private {
 	TextLeaf* leaf = data;
-	if (leaf.nowrap) return { math::ceil(leaf.font.width(leaf.text, leaf.size)), leaf.line_spacing };
+	// unrounded: pieces of one line set side by side, as in a text field, keep their glyphs where they are
+	if (leaf.nowrap) return { leaf.font.width(leaf.text, leaf.size), leaf.line_spacing };
 	float width = 0;
 	sz count;
 
