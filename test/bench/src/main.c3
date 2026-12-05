@@ -7,6 +7,7 @@ const int FRAMES = 100;
 const uint WIDTH = 800;
 const uint HEIGHT = 600;
 const float SCALE = 2;
+const double TARGET_MS = 8; // CPU time of a frame: render, layout and quads
 
 struct Rows {
 	Scroll scroll;
@@ -78,5 +79,10 @@ fn int main() {
 	io::printfn("  layout  %6.2f ms", total[1].to_sec() * 1000 / n);
 	io::printfn("  quads   %6.2f ms", total[2].to_sec() * 1000 / n);
 	io::printfn("  gpu     %6.2f ms (headless, with the read back)", total[3].to_sec() * 1000 / n);
+	double cpu = (total[0] + total[1] + total[2]).to_sec() * 1000 / n;
+	if (cpu > TARGET_MS) {
+		io::eprintfn("MISSED: frame CPU time %.2f ms, target %.0f ms", cpu, TARGET_MS);
+		return 1;
+	}
 	return 0;
 }

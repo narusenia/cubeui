@@ -207,12 +207,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Benchmarks (REQ-OPS-007)
 
-- `mise run bench` measures on the machine it runs on, macOS only (`stat -f`, `/usr/bin/time -l`), and is not run in CI
-- Start-up and memory are one run of `examples/style` in its debug build, so they vary (a run of several seconds was seen once); the frame time is headless, so its GPU part includes reading the pixels back and no waiting for the display
+- `mise run bench` measures on the machine it runs on, macOS only (`stat -f`, `/usr/bin/time -l`); CI runs it, but a missed target only warns there
+- Start-up and memory are measured on `examples/style` in its debug build, which is slower than a release build; the frame time is headless, so its GPU part includes reading the pixels back and no waiting for the display
 
-## No performance targets (REQ-OPS-008)
+## Performance targets (REQ-OPS-008)
 
-- Targets are set from v0.1 measurements in v0.4
+- The start-up target counts the fastest of four launches: the first launch of a newly built binary takes about a second while macOS checks it (850 ms measured against 150 ms for the next ones), and this is where the second seen in earlier measurements went
+- The frame target covers CPU time only (render, layout, quads); GPU time is printed but not checked
 
 ## Images (REQ-GFX-005)
 

@@ -106,19 +106,34 @@ exit $failed
 
 [tasks.bench]
 shell = "bash -c"
-description = "Print the binary size, start-up time and peak memory of an app, and the frame time of a long list of text"
+description = "Check the binary size, start-up time and peak memory of an app, and the frame time of a long list of text, against their targets"
 depends = ["fonts"]
 run = '''
 set -eu
+missed=0
+check() { # name, value, target, unit
+	if [ "$2" -gt "$3" ]; then echo "MISSED: $1 $2 $4, target $3 $4"; missed=1; fi
+}
 c3ro -q build -p release app_release
 c3ro -q build -p style
-size=$(stat -f %z test/release/build/app_release)
-echo "binary size, smallest app (-O2):      $((size / 1024)) KiB"
-# -l prints the peak resident set size; -p the wall time
-out=$( { CUBEUI_QUIT_AFTER_FIRST_FRAME=1 /usr/bin/time -lp examples/style/build/style > /dev/null; } 2>&1 )
-echo "start-up to first frame, style (-O0): $(echo "$out" | awk '/^real/ { printf "%d ms", $2 * 1000 }')"
-echo "peak memory, style (-O0):             $(echo "$out" | awk '/maximum resident set size/ { printf "%d MiB", $1 / 1048576 }')"
-c3ro -q run -p bench
+size=$(( $(stat -f %z test/release/build/app_release) / 1024 ))
+echo "binary size, smallest app (-O2):      $size KiB"
+check "binary size" "$size" 6144 KiB
+# the first launch of a new binary is slow while macOS checks it, so the fastest of four runs counts
+start=100000
+for i in 1 2 3 4; do
+	# -l prints the peak resident set size; -p the wall time
+	out=$( { CUBEUI_QUIT_AFTER_FIRST_FRAME=1 /usr/bin/time -lp examples/style/build/style > /dev/null; } 2>&1 )
+	ms=$(echo "$out" | awk '/^real/ { printf "%d", $2 * 1000 }')
+	[ "$ms" -lt "$start" ] && start=$ms
+done
+memory=$(echo "$out" | awk '/maximum resident set size/ { printf "%d", $1 / 1048576 }')
+echo "start-up to first frame, style (-O0): $start ms"
+echo "peak memory, style (-O0):             $memory MiB"
+check "start-up" "$start" 300 ms
+check "peak memory" "$memory" 100 MiB
+c3ro -q run -p bench || missed=1
+exit $missed
 '''
 
 [tasks.shaders]
