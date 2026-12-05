@@ -34,19 +34,22 @@ macro float GlyphDraw.x(&self, float x) => x * self.k + self.dx;
 
 macro float GlyphDraw.y(&self, float y) => self.dy - y * self.k;
 
-<* One font face opened by an engine. Lengths are in font units. *>
+<*
+ One font face opened by an engine. Lengths are in font units; `size`, in pixels, is what the text is set at, for
+ engines that adjust a face to its size (optical sizes, tracking).
+*>
 interface Face {
 	fn float units_per_em();
 	fn uint glyph_count();
 	<* Weight of a variable font, 100 to 900; faces without a weight axis ignore it. *>
 	fn void set_weight(float weight);
 	<* Ascender, descender (negative) and line gap. *>
-	fn Metrics metrics();
+	fn Metrics metrics(float size);
 	<* Append the glyphs of `s` in visual order; characters the face lacks get glyph 0. *>
-	fn void shape(String s, List{Shaped}* out);
-	fn GlyphBox glyph_box(uint id);
+	fn void shape(String s, float size, List{Shaped}* out);
+	fn GlyphBox glyph_box(uint id, float size);
 	<* Draw the outline of glyph `id` into `d`'s raster. *>
-	fn void draw(uint id, GlyphDraw* d);
+	fn void draw(uint id, float size, GlyphDraw* d);
 	<* Release the face and free it. *>
 	fn void free();
 }
@@ -56,6 +59,8 @@ interface Face {
  from `allocator`. Fails when the file cannot be read or holds no glyphs in that face, after logging why.
 *>
 fn Face? open_face(Allocator allocator, String path, uint index, Engine engine) {
-	// shortcut: CoreText waits for its own change; until then every engine opens with HarfBuzz
+	$if env::DARWIN:
+		if (engine == CORETEXT) return open_coretext(allocator, path, index);
+	$endif
 	return open_harfbuzz(allocator, path, index);
 }

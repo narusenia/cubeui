@@ -1,0 +1,73 @@
+module text::engine_test @test @feat(DARWIN);
+import text, std::math;
+
+// The CoreText face against the HarfBuzz one: the same font gives the same metrics and, for a font without optical
+// sizes, line widths within WIDTH_TOLERANCE.
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+const float WIDTH_TOLERANCE = 0.005; // of the HarfBuzz width
+const String[] SAMPLES = {
+	"The quick brown fox jumps over the lazy dog",
+	"AVA Wave Toffee office",
+	"日本語のテキストを、正しく折り返す。",
+	"Mixed 日本語 and English, 123.45",
+};
+
+fn void coretext_metrics_match_harfbuzz() {
+	Font hb;
+	Font ct;
+	hb.load(mem, NOTO, engine: HARFBUZZ)!!;
+	defer hb.free();
+	ct.load(mem, NOTO, engine: CORETEXT)!!;
+	defer ct.free();
+
+	test::eq(ct.units_per_em, hb.units_per_em);
+	foreach (size : (float[]) { 11, 16, 28 }) {
+		Metrics a = hb.metrics(size);
+		Metrics b = ct.metrics(size);
+		test::eq(b.ascender, a.ascender);
+		test::eq(b.descender, a.descender);
+		test::eq(b.line_gap, a.line_gap);
+	}
+}
+
+fn void coretext_widths_match_harfbuzz_within_the_tolerance() {
+	Font hb;
+	Font ct;
+	hb.load(mem, NOTO, engine: HARFBUZZ)!!;
+	defer hb.free();
+	ct.load(mem, NOTO, engine: CORETEXT)!!;
+	defer ct.free();
+
+	foreach (s : SAMPLES) {
+		float a = hb.width(s, 16);
+		float b = ct.width(s, 16);
+		test::@check(math::abs(b - a) <= a * WIDTH_TOLERANCE, "%s: harfbuzz %f, coretext %f", s, a, b);
+	}
+}
+
+fn void coretext_shapes_missing_characters_with_the_fallback_chain() {
+	Font ct;
+	ct.load(mem, NOTO, engine: CORETEXT)!!;
+	defer ct.free();
+
+	@pool() {
+		Glyph[] glyphs = ct.shape("abc مرحبا", 16, tmem);
+		foreach (g : glyphs) test::@check(g.id != 0, "missing glyph at byte %d", g.cluster);
+		test::@check(glyphs[0].font == &ct);
+		test::@check(glyphs[^1].font != &ct, "Arabic comes from a fallback font");
+		test::eq(ct.fallback.engine, Engine.CORETEXT);
+	};
+}
+
+fn void coretext_rasterizes_glyphs_with_ink() {
+	Font ct;
+	ct.load(mem, NOTO, engine: CORETEXT)!!;
+	defer ct.free();
+
+	@pool() {
+		Bitmap b = ct.rasterize(ct.shape("日", 32, tmem)[0].id, 32, tmem);
+		uint ink;
+		foreach (c : b.pixels) ink += c;
+		test::@check(b.width > 20 && b.height > 20 && ink > 0, "%dx%d ink %d", b.width, b.height, ink);
+	};
+}

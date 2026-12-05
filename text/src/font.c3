@@ -148,7 +148,7 @@ fn void Font.free(&self) {
 
 <* Vertical metrics at `size` pixels. *>
 fn Metrics Font.metrics(&self, float size) {
-	Metrics m = self.face.metrics();
+	Metrics m = self.face.metrics(size);
 	float k = size / self.units_per_em;
 	return { m.ascender * k, m.descender * k, m.line_gap * k };
 }
@@ -169,7 +169,7 @@ fn void shape_into(Font* self, List{Glyph}* out, String s, uint base, float size
 	// not the temp allocator: `out` may grow there, and a pool here would free its growth
 	shaped.init(self.allocator);
 	defer shaped.free();
-	self.face.shape(s, &shaped);
+	self.face.shape(s, size, &shaped);
 	Shaped[] infos = shaped.array_view();
 	uint count = (uint)infos.len;
 	float k = size / self.units_per_em;
@@ -243,7 +243,7 @@ struct Bitmap {
  spaces, give an empty bitmap with no pixels.
 *>
 fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
-	GlyphBox e = self.face.glyph_box(id);
+	GlyphBox e = self.face.glyph_box(id, size);
 	if (e.width == 0 || e.height == 0) return { };
 
 	float k = size / self.units_per_em;
@@ -258,7 +258,7 @@ fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator) {
 	@pool() {
 		GlyphDraw d = { .k = k, .dx = (float)-x0, .dy = (float)top };
 		d.raster.init(tmem, b.width, b.height);
-		self.face.draw(id, &d);
+		self.face.draw(id, size, &d);
 		d.raster.fill(b.pixels);
 	};
 	return b;

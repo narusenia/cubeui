@@ -43,13 +43,13 @@ fn void HbFace.set_weight(&self, float weight) @dynamic {
 	hb::font_set_variations(self.font, &v, 1);
 }
 
-fn Metrics HbFace.metrics(&self) @dynamic {
+fn Metrics HbFace.metrics(&self, float size) @dynamic {
 	FontExtents e;
 	hb::font_get_h_extents(self.font, &e);
 	return { e.ascender, e.descender, e.line_gap };
 }
 
-fn void HbFace.shape(&self, String s, List{Shaped}* out) @dynamic {
+fn void HbFace.shape(&self, String s, float size, List{Shaped}* out) @dynamic {
 	void* buffer = hb::buffer_create();
 	defer hb::buffer_destroy(buffer);
 	hb::buffer_add_utf8(buffer, s.ptr, (CInt)s.len, 0, (CInt)s.len);
@@ -72,13 +72,18 @@ fn void HbFace.shape(&self, String s, List{Shaped}* out) @dynamic {
 	}
 }
 
-fn GlyphBox HbFace.glyph_box(&self, uint id) @dynamic {
+fn GlyphBox HbFace.glyph_box(&self, uint id, float size) @dynamic {
 	GlyphExtents e;
 	hb::font_get_glyph_extents(self.font, id, &e);
 	return { e.x_bearing, e.y_bearing, e.width, e.height };
 }
 
-fn void HbFace.draw(&self, uint id, GlyphDraw* d) @dynamic => hb::font_draw_glyph(self.font, id, self.draw_funcs, d);
+fn void HbFace.draw(
+	&self,
+	uint id,
+	float size,
+	GlyphDraw* d
+) @dynamic => hb::font_draw_glyph(self.font, id, self.draw_funcs, d);
 
 fn void HbFace.free(&self) @dynamic {
 	if (self.draw_funcs) hb::draw_funcs_destroy(self.draw_funcs);
