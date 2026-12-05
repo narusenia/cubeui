@@ -11,6 +11,8 @@ const CInt LOADOP_CLEAR = 1;
 const CInt STOREOP_STORE = 0;
 
 const uint EVENT_QUIT = 0x100;
+const uint EVENT_SYSTEM_THEME_CHANGED = 0x108;
+const int SYSTEM_THEME_DARK = 2;
 const uint EVENT_WINDOW_EXPOSED = 0x204;
 const uint EVENT_WINDOW_PIXEL_SIZE_CHANGED = 0x207;
 const uint EVENT_WINDOW_CLOSE_REQUESTED = 0x210;
@@ -128,6 +130,7 @@ extern fn bool get_window_size(void* window, CInt* w, CInt* h) @cname("SDL_GetWi
 extern fn bool poll_event(SdlEvent* event) @cname("SDL_PollEvent");
 extern fn bool push_event(SdlEvent* event) @cname("SDL_PushEvent");
 extern fn ushort get_mod_state() @cname("SDL_GetModState");
+extern fn int get_system_theme() @cname("SDL_GetSystemTheme");
 extern fn bool wait_event_timeout(SdlEvent* event, int timeout_ms) @cname("SDL_WaitEventTimeout");
 extern fn void* create_gpu_device(uint formats, bool debug_mode, ZString name) @cname("SDL_CreateGPUDevice");
 extern fn ZString get_gpu_device_driver(void* device) @cname("SDL_GetGPUDeviceDriver");

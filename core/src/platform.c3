@@ -15,6 +15,7 @@ enum EventKind {
 	KEY_UP,
 	TEXT, // text was typed: a character, or what an input method committed
 	COMPOSE, // an input method's composition changed; empty text ends it
+	APPEARANCE, // the system switched between light and dark; `Backend.dark` tells which
 }
 
 <* Platform events in cubeui's own types; backends translate theirs into these. *>
@@ -188,4 +189,6 @@ interface Backend {
 	fn String clipboard(Allocator allocator);
 	<* Make a waiting `next_event` return; called from other threads, such as when a background task finishes. *>
 	fn void wake();
+	<* Whether the system shows dark windows (dark mode); false when it cannot tell. *>
+	fn bool dark();
 }

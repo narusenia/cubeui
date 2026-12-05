@@ -149,6 +149,9 @@ fn void Window.wake(&self) @dynamic {
 	if (!sdl::push_event(&e)) logging::warn("cannot wake the event loop: %s", sdl::get_error());
 }
 
+<* Whether the system shows dark windows. *>
+fn bool Window.dark(&self) @dynamic => sdl::get_system_theme() == sdl::SYSTEM_THEME_DARK;
+
 <* Put `text` on the system clipboard. *>
 fn void Window.set_clipboard(&self, String text) @dynamic {
 	@pool() {
@@ -275,6 +278,7 @@ fn Event translate(SdlEvent* e) @private {
 		case sdl::EVENT_WINDOW_CLOSE_REQUESTED: return { .kind = QUIT };
 		case sdl::EVENT_WINDOW_PIXEL_SIZE_CHANGED: return { .kind = RESIZE };
 		case sdl::EVENT_WINDOW_EXPOSED: return { .kind = REDRAW };
+		case sdl::EVENT_SYSTEM_THEME_CHANGED: return { .kind = APPEARANCE };
 		case sdl::EVENT_MOUSE_MOTION: return { .kind = POINTER_MOVE, .x = e.motion.x, .y = e.motion.y };
 		case sdl::EVENT_MOUSE_BUTTON_DOWN:
 		case sdl::EVENT_MOUSE_BUTTON_UP:

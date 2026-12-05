@@ -169,4 +169,6 @@ fn void Cursors.set_clipboard(&self, String text) @dynamic {
 fn void Cursors.wake(&self) @dynamic {
 }
 
+fn bool Cursors.dark(&self) @dynamic => false;
+
 fn String Cursors.clipboard(&self, Allocator allocator) @dynamic => "";

@@ -107,4 +107,6 @@ fn void Script.set_clipboard(&self, String text) @dynamic {
 fn void Script.wake(&self) @dynamic {
 }
 
+fn bool Script.dark(&self) @dynamic => false;
+
 fn String Script.clipboard(&self, Allocator allocator) @dynamic => "";
