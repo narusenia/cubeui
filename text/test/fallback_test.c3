@@ -82,3 +82,25 @@ fn void each_font_of_the_chain_has_its_own_atlas_glyphs() {
 	(void)atlas.get(noto, 36, 16);
 	test::@check(atlas.rasterized == 2, "%s", atlas.rasterized);
 }
+
+fn void fallbacks_follow_the_weight_of_the_first_font() {
+	Font f;
+	f.load_system(mem, "Helvetica")!!;
+	defer f.free();
+	f.system_fallback = false;
+	Font* before = f.add_fallback(NOTO)!!;
+	f.set_weight(900);
+	Font* after = f.add_fallback(NOTO)!!;
+
+	test::@check(before.weight == 900 && after.weight == 900, "%s %s", before.weight, after.weight);
+	@pool() {
+		Bitmap heavy = before.rasterize(before.shape("あ", 32, tmem)[0].id, 32, tmem);
+		after.set_weight(100);
+		Bitmap thin = after.rasterize(after.shape("あ", 32, tmem)[0].id, 32, tmem);
+		int ink_heavy;
+		int ink_thin;
+		foreach (p : heavy.pixels) ink_heavy += p;
+		foreach (p : thin.pixels) ink_thin += p;
+		test::@check(ink_heavy > ink_thin, "%d %d", ink_heavy, ink_thin);
+	};
+}

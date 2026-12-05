@@ -20,6 +20,7 @@ struct Font {
 	void* font;
 	void* draw_funcs;
 	float units_per_em;
+	float weight; // of a variable font; the fallbacks follow the first font's
 	ushort id; // place in the fallback chain, 0 for the first font; part of the atlas key
 	Font* fallback; // the next font in the chain
 	bool system_fallback; // on the first font: when the chain lacks a character, add an installed font that has it
@@ -110,6 +111,7 @@ fn void append(Font* self, Font* f) @private {
 	while (last.fallback) last = last.fallback;
 	f.id = last.id + 1;
 	f.system_fallback = false;
+	f.set_weight(self.weight);
 	last.fallback = f;
 }
 
@@ -132,10 +134,16 @@ fn uint? face_index(SystemFont found) @private {
 	return NOT_FOUND~;
 }
 
-<* Weight of a variable font, 100 (thin) to 900 (black). Fonts without a weight axis ignore it. Loading sets 400. *>
+<*
+ Weight of a variable font, 100 (thin) to 900 (black), for this font and the fallbacks after it, including those
+ added later. Fonts without a weight axis ignore it. Loading sets 400.
+*>
 fn void Font.set_weight(&self, float weight) {
-	Variation v = { hb::TAG_WGHT, weight };
-	hb::font_set_variations(self.font, &v, 1);
+	for (Font* f = self; f; f = f.fallback) {
+		f.weight = weight;
+		Variation v = { hb::TAG_WGHT, weight };
+		hb::font_set_variations(f.font, &v, 1);
+	}
 }
 
 <* Destroy the HarfBuzz objects and free the fallback chain. *>
