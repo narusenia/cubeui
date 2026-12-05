@@ -45,8 +45,10 @@ extern void* url_attribute @cname("kCTFontURLAttribute");
 *>
 fn text::SystemFont? find(Allocator allocator, String name) {
 	void* s = cf_string(name);
+	if (!s) return NOT_FOUND~; // not UTF-8
 	defer cf_release(s);
 	void* font = ct_font_create_with_name(s, 0, null);
+	if (!font) return NOT_FOUND~;
 	defer cf_release(font);
 
 	// CoreText gives a default font for an unknown name, so the name has to match one of its names
@@ -70,8 +72,10 @@ fn text::SystemFont? find(Allocator allocator, String name) {
 *>
 fn text::SystemFont? for_text(Allocator allocator, String chars) {
 	void* base = ct_font_create_ui_font_for_language(UI_FONT_SYSTEM, 0, null);
+	if (!base) return NOT_FOUND~;
 	defer cf_release(base);
 	void* s = cf_string(chars);
+	if (!s) return NOT_FOUND~; // not UTF-8
 	defer cf_release(s);
 	void* font = ct_font_create_for_string(base, s, { 0, cf_string_get_length(s) });
 	if (!font) return NOT_FOUND~;

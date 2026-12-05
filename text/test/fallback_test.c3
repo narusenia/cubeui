@@ -8,6 +8,11 @@ fn void an_unknown_system_font_name_is_not_found() {
 	test::eq(@catch(f.load_system(mem, "No Such Font Anywhere")), NOT_FOUND);
 }
 
+fn void a_system_font_name_that_is_not_utf8_is_not_found() {
+	Font f;
+	test::eq(@catch(f.load_system(mem, "\xff")), NOT_FOUND);
+}
+
 module text::fallback_test_darwin @test @feat(DARWIN);
 import text;
 
