@@ -1,0 +1,281 @@
+// Draws quads into a Metal texture; shared by the windows and headless rendering.
+module cubeui_macos;
+import cubeui, text, std::os::darwin::objc, cubeui_macos::shaders, cubeui_macos::logging;
+
+// c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
+<* A Metal call failed; what and why were logged. *>
+excuse METAL_FAILED;
+// c3fmt on
+
+<* MTLPixelFormatR8Unorm. *>
+const ulong PIXEL_R8 = 10;
+<* MTLPixelFormatRGBA8Unorm. *>
+const ulong PIXEL_RGBA8 = 70;
+<* MTLPixelFormatBGRA8Unorm, the format of the windows' layers. *>
+const ulong PIXEL_BGRA8 = 80;
+
+// Metal's enum values used here, from the Metal headers.
+const ulong BLEND_ONE @private = 1;
+const ulong BLEND_SOURCE_ALPHA @private = 4;
+const ulong BLEND_ONE_MINUS_SOURCE_ALPHA @private = 5;
+const ulong VERTEX_FORMAT_FLOAT4 @private = 31;
+const ulong STEP_PER_INSTANCE @private = 2;
+const ulong FILTER_LINEAR @private = 1;
+const ulong LOAD_CLEAR @private = 2;
+const ulong STORE_STORE @private = 1;
+const ulong PRIMITIVE_TRIANGLE_STRIP @private = 4;
+const ulong STORAGE_SHARED @private = 0;
+// the vertex buffer index of the quads; buffer 0 holds the viewport, as the generated MSL says
+const ulong QUAD_BUFFER @private = 1;
+
+<* Metal's MTLClearColor. *>
+struct MtlClearColor {
+	double r, g, b, a;
+}
+
+<* Metal's MTLRegion. *>
+struct MtlRegion {
+	ulong x, y, z;
+	ulong w, h, d;
+}
+
+<* Draws quads on a Metal device; owns its pipeline, sampler and atlas textures, which `free` releases. *>
+struct Renderer {
+	ObjId device;
+	ObjId queue;
+	ObjId pipeline;
+	ObjId sampler;
+	Sheet glyphs; // coverage, one byte per pixel
+	Sheet images; // RGBA
+}
+
+<* An atlas texture; 2 x 2 until an atlas is drawn with. *>
+struct Sheet {
+	ObjId texture;
+	uint width, height;
+	ulong format;
+	uint pixel_bytes;
+}
+
+<* Uniforms of the quad shader; matches `Viewport` in quad.slang. *>
+struct Viewport {
+	float[2] size;
+	float scale;
+	float unused;
+}
+
+<*
+ Create the system's default Metal device, its command queue, the pipeline for targets of `format`, the sampler and
+ 2 x 2 atlas textures. Returns `self`; when Metal refuses, logs why and fails with METAL_FAILED. Call `free` either way.
+*>
+fn Renderer*? Renderer.init(&self, ulong format) {
+	self.device = mtl_create_system_default_device();
+	if (!self.device) return failed("MTLCreateSystemDefaultDevice", null)~;
+	self.queue = self.device.send(ObjId, "newCommandQueue");
+	if (!self.queue) return failed("newCommandQueue", null)~;
+	self.pipeline = quad_pipeline(self.device, format)!;
+
+	ObjId desc = objc::@class("MTLSamplerDescriptor").send(ObjId, "new");
+	desc.send_void("setMinFilter:", FILTER_LINEAR);
+	desc.send_void("setMagFilter:", FILTER_LINEAR);
+	self.sampler = self.device.send(ObjId, "newSamplerStateWithDescriptor:", desc);
+	desc.release();
+	if (!self.sampler) return failed("newSamplerStateWithDescriptor", null)~;
+
+	// the shader samples both atlases, so both need a texture before any is drawn with
+	self.glyphs = { .format = PIXEL_R8, .pixel_bytes = 1 };
+	self.glyphs.replace(self.device, 2, 2, &&(char[4]) { })!;
+	self.images = { .format = PIXEL_RGBA8, .pixel_bytes = 4 };
+	self.images.replace(self.device, 2, 2, &&(char[16]) { })!;
+	return self;
+}
+
+<* Release what the renderer created, the device included. *>
+fn void Renderer.free(&self) {
+	self.glyphs.free();
+	self.images.free();
+	if (self.sampler) self.sampler.release();
+	if (self.pipeline) self.pipeline.release();
+	if (self.queue) self.queue.release();
+	if (self.device) self.device.release();
+	*self = { };
+}
+
+<* Release the texture. *>
+fn void Sheet.free(&self) {
+	if (self.texture) self.texture.release();
+	self.texture = null;
+	self.width = self.height = 0;
+}
+
+<*
+ Put `pixels` in a new texture of `width` x `height`. A new texture, not an update in place, because a command buffer
+ still in flight may read the old one; it keeps the old one alive until it completes.
+*>
+fn void? Sheet.replace(&self, ObjId device, uint width, uint height, char* pixels) {
+	ObjId desc = objc::@class("MTLTextureDescriptor")
+		.send(
+			ObjId,
+			"texture2DDescriptorWithPixelFormat:width:height:mipmapped:",
+			self.format,
+			(ulong)width,
+			(ulong)height,
+			false
+		);
+	ObjId texture = device.send(ObjId, "newTextureWithDescriptor:", desc);
+	if (!texture) return failed("newTextureWithDescriptor", null)~;
+	texture.send_void(
+		"replaceRegion:mipmapLevel:withBytes:bytesPerRow:",
+		(MtlRegion) { .w = width, .h = height, .d = 1 },
+		(ulong)0,
+		(void*)pixels,
+		(ulong)width * self.pixel_bytes
+	);
+
+	self.free();
+	self.texture = texture;
+	self.width = width;
+	self.height = height;
+}
+
+<*
+ Copy `atlas` (anything with `pixels`, `width`, `height` and `dirty`) to a new texture when its size changed or it is
+ dirty, and clear `dirty`. False when Metal refused.
+*>
+macro bool Sheet.update(&self, ObjId device, atlas) {
+	if (atlas.width == self.width && atlas.height == self.height && !atlas.dirty) return true;
+	if (catch self.replace(device, atlas.width, atlas.height, atlas.pixels.ptr)) return false;
+	atlas.dirty = false;
+	return true;
+}
+
+<*
+ Encode on `cmd` a pass that clears `target` and draws `quads`; `size` is the logical size, `scale` the pixel density.
+ Glyph quads sample `glyphs` and image quads `images`, each uploaded first when it changed. Call inside an autorelease
+ pool.
+*>
+fn void Renderer.encode(
+	&self,
+	ObjId cmd,
+	ObjId target,
+	Color clear,
+	Quad[] quads,
+	float[<2>] size,
+	float scale,
+	text::Atlas* glyphs = null,
+	Images* images = null
+) {
+	if (glyphs && !self.glyphs.update(self.device, glyphs)) {
+		logging::warn("uploading the glyph atlas failed; the frame is drawn empty");
+		quads = { };
+	}
+	if (images && !self.images.update(self.device, images)) {
+		logging::warn("uploading the image atlas failed; the frame is drawn empty");
+		quads = { };
+	}
+	// shortcut: a new buffer each frame (the command buffer keeps it alive), use a ring of buffers if it shows in profiles
+	ObjId buffer;
+	if (quads.len) {
+		buffer = self.device.send(
+			ObjId,
+			"newBufferWithBytes:length:options:",
+			(void*)quads.ptr,
+			(ulong)quads.len * Quad::size,
+			STORAGE_SHARED
+		);
+		if (!buffer) {
+			logging::warn("no buffer for %d quads; the frame is drawn empty", quads.len);
+			quads = { };
+		}
+	}
+
+	ObjId pass = objc::@class("MTLRenderPassDescriptor").send(ObjId, "renderPassDescriptor");
+	ObjId attachment = pass.send(ObjId, "colorAttachments").send(ObjId, "objectAtIndexedSubscript:", (ulong)0);
+	float[4] color = cubeui::to_float(clear);
+	attachment.send_void("setTexture:", target);
+	attachment.send_void("setLoadAction:", LOAD_CLEAR);
+	attachment.send_void("setStoreAction:", STORE_STORE);
+	attachment.send_void("setClearColor:", (MtlClearColor) { color[0], color[1], color[2], color[3] });
+
+	ObjId encoder = cmd.send(ObjId, "renderCommandEncoderWithDescriptor:", pass);
+	if (quads.len) {
+		Viewport viewport = { { size.x, size.y }, scale, 0 };
+		encoder.send_void("setRenderPipelineState:", self.pipeline);
+		encoder.send_void("setVertexBuffer:offset:atIndex:", buffer, (ulong)0, QUAD_BUFFER);
+		encoder.send_void("setVertexBytes:length:atIndex:", (void*)&viewport, (ulong)Viewport::size, (ulong)0);
+		encoder.send_void("setFragmentBytes:length:atIndex:", (void*)&viewport, (ulong)Viewport::size, (ulong)0);
+		encoder.send_void("setFragmentTexture:atIndex:", self.glyphs.texture, (ulong)0);
+		encoder.send_void("setFragmentTexture:atIndex:", self.images.texture, (ulong)1);
+		encoder.send_void("setFragmentSamplerState:atIndex:", self.sampler, (ulong)0);
+		encoder.send_void("setFragmentSamplerState:atIndex:", self.sampler, (ulong)1);
+		encoder.send_void(
+			"drawPrimitives:vertexStart:vertexCount:instanceCount:",
+			PRIMITIVE_TRIANGLE_STRIP,
+			(ulong)0,
+			(ulong)4,
+			(ulong)quads.len
+		);
+	}
+	encoder.send_void("endEncoding");
+	if (buffer) buffer.release();
+}
+
+fn ObjId? quad_pipeline(ObjId device, ulong format) @private {
+	ObjId vertex = shader_function(device, shaders::QUAD_VERT, "vertex_main")!;
+	defer vertex.release();
+	ObjId fragment = shader_function(device, shaders::QUAD_FRAG, "fragment_main")!;
+	defer fragment.release();
+
+	ObjId desc = objc::@class("MTLRenderPipelineDescriptor").send(ObjId, "new");
+	defer desc.release();
+	desc.send_void("setVertexFunction:", vertex);
+	desc.send_void("setFragmentFunction:", fragment);
+	ObjId target = desc.send(ObjId, "colorAttachments").send(ObjId, "objectAtIndexedSubscript:", (ulong)0);
+	target.send_void("setPixelFormat:", format);
+	target.send_void("setBlendingEnabled:", true);
+	target.send_void("setSourceRGBBlendFactor:", BLEND_SOURCE_ALPHA);
+	target.send_void("setDestinationRGBBlendFactor:", BLEND_ONE_MINUS_SOURCE_ALPHA);
+	target.send_void("setSourceAlphaBlendFactor:", BLEND_ONE);
+	target.send_void("setDestinationAlphaBlendFactor:", BLEND_ONE_MINUS_SOURCE_ALPHA);
+
+	ObjId vertices = objc::@class("MTLVertexDescriptor").send(ObjId, "vertexDescriptor");
+	ObjId attributes = vertices.send(ObjId, "attributes");
+	for (ulong i = 0; i < Quad::size / 16; i++) {
+		// one float4 per Quad field
+		ObjId attribute = attributes.send(ObjId, "objectAtIndexedSubscript:", i);
+		attribute.send_void("setFormat:", VERTEX_FORMAT_FLOAT4);
+		attribute.send_void("setOffset:", i * 16);
+		attribute.send_void("setBufferIndex:", QUAD_BUFFER);
+	}
+	ObjId layout = vertices.send(ObjId, "layouts").send(ObjId, "objectAtIndexedSubscript:", QUAD_BUFFER);
+	layout.send_void("setStride:", (ulong)Quad::size);
+	layout.send_void("setStepFunction:", STEP_PER_INSTANCE);
+	desc.send_void("setVertexDescriptor:", vertices);
+
+	ObjId error;
+	ObjId pipeline = device.send(ObjId, "newRenderPipelineStateWithDescriptor:error:", desc, &error);
+	if (!pipeline) return failed("newRenderPipelineStateWithDescriptor", error)~;
+	return pipeline;
+}
+
+// The function `entry` of the MSL `source`, compiled when the device is set up.
+fn ObjId? shader_function(ObjId device, String source, ZString entry) @private {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	ObjId error;
+	ObjId library = device.send(ObjId, "newLibraryWithSource:options:error:", nsstring(source), (ObjId)null, &error);
+	if (!library) return failed("newLibraryWithSource", error)~;
+	defer library.release();
+	ObjId function = library.send(ObjId, "newFunctionWithName:", objc_string(entry));
+	if (!function) return failed("newFunctionWithName", null)~;
+	return function;
+}
+
+extern fn ObjId mtl_create_system_default_device() @cname("MTLCreateSystemDefaultDevice");
+
+// Log what failed, with the NSError's description when there is one, and return the fault to raise.
+fn fault failed(String what, ObjId error) @private {
+	ZString reason = error ? error.send(ObjId, "localizedDescription").send(ZString, "UTF8String") : "no reason given";
+	logging::error("%s failed: %s", what, reason);
+	return METAL_FAILED;
+}
