@@ -33,54 +33,61 @@ fn void Board.free(&self) {
 	self.files.free();
 }
 
-const Color BACKGROUND = { 0x1e, 0x1e, 0x2e, 255 };
-const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };
-const Color MUTED = { 0x93, 0x99, 0xb2, 255 };
+// A column cards are dropped on; it shows the accent while a card is over it.
+fn Style lane(Theme* t) {
+	return {
+		.flex = COLUMN,
+		.gap = t.space * 2,
+		.p = t.space * 2,
+		.w = 180,
+		.h = 300,
+		.rounded = t.radius,
+		.bg = t.surface,
+		.border = 1,
+		.border_color = t.border,
+		.drop_over = { .bg = t.background, .border_color = t.primary },
+		.transition = transition::QUICK,
+	};
+}
 
-const Style LANE = {
-	.flex = COLUMN,
-	.gap = 8,
-	.p = 12,
-	.w = 180,
-	.h = 300,
-	.rounded = 12,
-	.bg = { 0x31, 0x32, 0x44, 255 },
-	.border = 2,
-	.border_color = { 0x31, 0x32, 0x44, 255 },
-	.drop_over = { .bg = { 0x45, 0x47, 0x5a, 255 }, .border_color = { 0x89, 0xb4, 0xfa, 255 } },
-	.transition = transition::QUICK,
-};
-
-const Style CARD = {
-	.px = 12,
-	.py = 10,
-	.rounded = 8,
-	.bg = { 0x58, 0x5b, 0x70, 255 },
-	.hover = { .bg = { 0x6c, 0x70, 0x86, 255 } },
-	.cursor = POINTER,
-};
+fn Style card(Theme* t) {
+	return {
+		.px = t.space * 2,
+		.py = t.space * 1.5f,
+		.rounded = t.radius,
+		.bg = t.background,
+		.border = 1,
+		.border_color = t.border,
+		.hover = { .border_color = t.primary },
+		.cursor = POINTER,
+	};
+}
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 
 fn void Board.render(&self, Cx* cx) {
-	cx.@div({ .flex = COLUMN, .gap = 20, .p = 24, .bg = BACKGROUND, .color = LABEL }, cx.on_drop(&Board.drop_files)) {
-		cx.@div({ .gap = 16, .align = START }) {
+	Theme* t = cx.theme();
+	cx.@div(
+		{ .flex = COLUMN, .gap = t.space * 4, .p = t.space * 4, .bg = t.background },
+		cx.on_drop(&Board.drop_files)
+	) {
+		cx.@div({ .gap = t.space * 3, .align = START }) {
 			foreach (column, name : COLUMNS) {
-				cx.@div(LANE, cx.on_drop(&Board.move, (int)column)) {
-					cx.text(name, { .color = MUTED, .font_size = 14 });
-					foreach (i, card : self.cards) {
-						if (card.column != column) continue;
-						cx.@div({ ...CARD, .key = (ulong)i + 1 }, cx.drag((CardId) { (int)i })) {
-							cx.text(card.title);
+				cx.@div(lane(t), cx.on_drop(&Board.move, (int)column)) {
+					cx.text(name, { .color = t.muted });
+					foreach (i, c : self.cards) {
+						if (c.column != column) continue;
+						cx.@div({ ...card(t), .key = (ulong)i + 1 }, cx.drag((CardId) { (int)i })) {
+							cx.text(c.title);
 						};
 					}
 				};
 			}
 		};
 		if (!self.files.len()) {
-			cx.text("Drop files from Finder here", { .color = MUTED });
+			cx.text("Drop files from Finder here", { .color = t.muted });
 		}
-		foreach (f : self.files) cx.text(f, { .color = MUTED, .ellipsis = true, .font_size = 14 });
+		foreach (f : self.files) cx.text(f, { .color = t.muted, .ellipsis = true });
 	};
 }
 

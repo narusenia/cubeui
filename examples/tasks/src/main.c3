@@ -60,32 +60,35 @@ fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
 	}
 }
 
-const Style BUTTON = {
-	.px = 16,
-	.h = 40,
-	.rounded = 8,
-	.align = CENTER,
-	.bg = { 0x45, 0x47, 0x5a, 255 },
-	.hover = { .bg = { 0x58, 0x5b, 0x70, 255 } },
-	.pressed = { .bg = { 0x31, 0x32, 0x44, 255 } },
-	.cursor = POINTER,
-};
-
-const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };
+fn Style button(Theme* t) {
+	return {
+		.px = t.space * 3,
+		.h = t.space * 7,
+		.rounded = t.radius,
+		.align = CENTER,
+		.bg = t.surface,
+		.border = 1,
+		.border_color = t.border,
+		.hover = { .bg = t.border },
+		.pressed = { .bg = t.background },
+		.cursor = POINTER,
+	};
+}
 
 fn void Primes.render(&self, Cx* cx) {
-	cx.@div({ .flex = COLUMN, .gap = 20, .p = 32, .bg = cubeui::rgb(0x1e1e2e) }) {
-		cx.@div({ .gap = 12 }) {
-			cx.@div(BUTTON, cx.on_click(&Primes.count)) {
-				cx.textf({ .color = LABEL }, "Count primes below %d", LIMIT);
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .p = t.space * 6, .bg = t.background }) {
+		cx.@div({ .gap = t.space * 2 }) {
+			cx.@div(button(t), cx.on_click(&Primes.count)) {
+				cx.textf({ }, "Count primes below %d", LIMIT);
 			};
-			cx.@div(BUTTON, cx.on_click(&Primes.bump)) {
-				cx.textf({ .color = LABEL }, "Clicked %d times", self.bumps);
+			cx.@div(button(t), cx.on_click(&Primes.bump)) {
+				cx.textf({ }, "Clicked %d times", self.bumps);
 			};
 		};
-		cx.@div({ .w = 400, .h = 8, .rounded = 4, .bg = cubeui::rgb(0x313244) }) {
+		cx.@div({ .w = 400, .h = 8, .rounded = t.radius, .bg = t.border }) {
 			if (self.running) {
-				cx.box({ .w = 80, .h = 8, .rounded = 4, .x = self.phase * 8.0f, .bg = cubeui::rgb(0x89b4fa) });
+				cx.box({ .w = 80, .h = 8, .rounded = t.radius, .x = self.phase * 8.0f, .bg = t.primary });
 			}
 		};
 		String status = self.running ? string::tformat(
@@ -99,7 +102,7 @@ fn void Primes.render(&self, Cx* cx) {
 				self.last.ms
 			)
 			: "Press the button; the window keeps answering while the count runs";
-		cx.text(status, { .color = LABEL });
+		cx.text(status, { .color = t.muted });
 	};
 }
 

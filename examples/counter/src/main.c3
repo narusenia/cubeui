@@ -12,38 +12,43 @@ fn void Counter.dec(&self, Cx* cx) {
 	if (self.count > 0) self.count--;
 }
 
-const Style BUTTON = {
-	.w = 48,
-	.h = 48,
-	.rounded = 12,
-	.align = CENTER,
-	.justify = CENTER,
-	.bg = { 0x45, 0x47, 0x5a, 255 },
-	.hover = { .bg = { 0x58, 0x5b, 0x70, 255 } },
-	.pressed = { .bg = { 0x31, 0x32, 0x44, 255 } },
-	.cursor = POINTER,
-};
+// A square button in the theme's colors.
+fn Style button(Theme* t) {
+	return {
+		.w = t.space * 10,
+		.h = t.space * 10,
+		.rounded = t.radius,
+		.align = CENTER,
+		.justify = CENTER,
+		.bg = t.surface,
+		.border = 1,
+		.border_color = t.border,
+		.hover = { .bg = t.border },
+		.pressed = { .bg = t.background },
+		.cursor = POINTER,
+	};
+}
 
-const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 
 fn void Counter.render(&self, Cx* cx) {
-	cx.@div({ .flex = COLUMN, .gap = 24, .px = 40, .align = START, .bg = cubeui::rgb(0x1e1e2e) }) {
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .gap = t.space * 4, .px = t.space * 8, .align = START, .bg = t.background }) {
 		cx.box({ .h = 40, .drag = true }); // the transparent title bar; the traffic lights are centered in it
-		cx.@div({ .gap = 12 }) {
-			cx.@div(BUTTON, cx.on_click(&Counter.dec)) {
-				cx.text("−", { .color = LABEL, .font_size = 24 });
+		cx.@div({ .gap = t.space * 2 }) {
+			cx.@div(button(t), cx.on_click(&Counter.dec)) {
+				cx.text("−", { .font_size = t.font_size * 1.5f });
 			};
-			cx.@div({ .w = 96, .align = CENTER, .justify = CENTER }) {
-				cx.textf({ .color = LABEL, .font_size = 32 }, "%d", self.count);
+			cx.@div({ .w = t.space * 16, .align = CENTER, .justify = CENTER }) {
+				cx.textf({ .font_size = t.font_size * 2 }, "%d", self.count);
 			};
-			cx.@div(BUTTON, cx.on_click(&Counter.inc)) {
-				cx.text("+", { .color = LABEL, .font_size = 24 });
+			cx.@div(button(t), cx.on_click(&Counter.inc)) {
+				cx.text("+", { .font_size = t.font_size * 1.5f });
 			};
 		};
 		// the bar moves to its new width over 200 ms whenever the count changes
-		float w = cx.tween(8 + self.count * 24.0f, cubeui::ms(200));
-		cx.box({ .w = w, .h = 24, .rounded = 6, .bg = cubeui::rgb(0x89b4fa) });
+		float w = cx.tween(t.space * 2 + self.count * t.space * 4, cubeui::ms(200));
+		cx.box({ .w = w, .h = t.space * 4, .rounded = t.radius, .bg = t.primary });
 	};
 }
 

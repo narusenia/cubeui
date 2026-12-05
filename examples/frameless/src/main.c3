@@ -7,10 +7,11 @@ struct Frameless {
 
 // No frame: the top bar moves the window, and the edges resize it.
 fn void Frameless.render(&self, Cx* cx) {
-	cx.@div({ .flex = COLUMN, .bg = cubeui::rgb(0x1e1e2e), .border = 1, .border_color = cubeui::rgb(0x45475a) }) {
-		cx.box({ .h = 36, .bg = cubeui::rgb(0x313244), .drag = true });
-		cx.@div({ .grow = 1, .p = 24 }) {
-			cx.box({ .w = 120, .h = 80, .rounded = 12, .bg = cubeui::rgb(0xcba6f7) });
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .bg = t.background, .border = 1, .border_color = t.border }) {
+		cx.box({ .h = t.space * 8, .bg = t.surface, .border = 1, .border_color = t.border, .drag = true });
+		cx.@div({ .grow = 1, .p = t.space * 4 }) {
+			cx.box({ .w = 120, .h = 80, .rounded = t.radius, .bg = t.primary });
 		};
 	};
 }

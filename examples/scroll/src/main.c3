@@ -9,14 +9,10 @@ struct List {
 }
 
 fn void List.render(&self, Cx* cx) {
-	cx.@div({ .flex = COLUMN, .bg = cubeui::rgb(0xfafafa) }) {
-		cx.@div({ .p = 16, .bg = cubeui::rgb(0x1e66f5) }) {
-			cx.textf(
-				{ .color = cubeui::rgb(0xffffff), .font_size = 18 },
-				"%d rows; scrolled %.0f px",
-				ROWS,
-				self.scroll.y
-			);
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .bg = t.background }) {
+		cx.@div({ .p = t.space * 3, .bg = t.primary }) {
+			cx.textf({ .color = t.on_primary }, "%d rows; scrolled %.0f px", ROWS, self.scroll.y);
 		};
 
 		// rows reach the card's edges; its rounded corners cut them
@@ -24,17 +20,19 @@ fn void List.render(&self, Cx* cx) {
 			{
 				.flex = COLUMN,
 				.grow = 1,
-				.m = 12,
+				.m = t.space * 2,
 				.gap = 1,
-				.rounded = 16,
-				.bg = cubeui::rgb(0xccd0da),
+				.rounded = t.radius,
+				.bg = t.border,
+				.border = 1,
+				.border_color = t.border,
 				.scroll = &self.scroll,
-				.scroll_bar = { .color = cubeui::rgb(0x1e66f5) }
+				.scroll_bar = { .color = t.muted }
 			}
 		) {
 			for (int i = 1; i <= ROWS; i++) {
-				Color bg = i % 2 ? cubeui::rgb(0xffffff) : cubeui::rgb(0xeff1f5);
-				cx.@div({ .px = 20, .py = 8, .bg = bg, .hover = { .bg = cubeui::rgb(0xdce0e8) } }) {
+				Color bg = i % 2 ? t.surface : t.background;
+				cx.@div({ .px = t.space * 3, .py = t.space * 1.5f, .bg = bg, .hover = { .bg = t.border } }) {
 					cx.textf({ }, "Row %d", i);
 				};
 			}

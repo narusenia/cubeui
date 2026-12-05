@@ -9,25 +9,18 @@ struct Hello {
 }
 
 fn void Hello.render(&self, Cx* cx) {
-	cx.@div({ .flex = COLUMN, .bg = cubeui::rgb(0x1e1e2e), .p = 40, .gap = 24, .align = START }) {
-		cx.text("hello, cubeui", { .font_size = 32, .color = cubeui::rgb(0xcdd6f4) });
-		cx.@div({ .gap = 24 }) {
-			cx.box({ ...CARD, .bg = cubeui::rgb(0x89b4fa), .rounded = 16 });
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .bg = t.background, .p = t.space * 8, .gap = t.space * 4, .align = START }) {
+		cx.text("hello, cubeui", { .font_size = t.font_size * 2 });
+		cx.@div({ .gap = t.space * 4 }) {
+			cx.box({ ...CARD, .bg = t.primary, .rounded = t.radius });
+			cx.box({ ...CARD, .bg = t.surface, .rounded = t.radius, .border = 1, .border_color = t.border });
 			cx.box(
 				{
 					...CARD,
-					.bg = cubeui::rgb(0x313244),
-					.rounded = 8,
-					.border = 3,
-					.border_color = cubeui::rgb(0xf38ba8)
-				}
-			);
-			cx.box(
-				{
-					...CARD,
-					.bg = cubeui::rgb(0xa6e3a1),
-					.rounded = 24,
-					.shadow = { .y = 8, .blur = 16, .color = { 0, 0, 0, 160 } }
+					.bg = t.surface,
+					.rounded = t.radius,
+					.shadow = { .y = 4, .blur = 12, .color = { 0, 0, 0, 40 } }
 				}
 			);
 		};

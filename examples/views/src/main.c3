@@ -2,19 +2,22 @@ module views;
 import cubeui, std::io;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
-const Color LABEL = { 0xcd, 0xd6, 0xf4, 255 };
-const Color MUTED = { 0x93, 0x99, 0xb2, 255 };
-const Style BUTTON = {
-	.px = 16,
-	.h = 40,
-	.rounded = 10,
-	.align = CENTER,
-	.justify = CENTER,
-	.bg = { 0x45, 0x47, 0x5a, 255 },
-	.hover = { .bg = { 0x58, 0x5b, 0x70, 255 } },
-	.pressed = { .bg = { 0x31, 0x32, 0x44, 255 } },
-	.cursor = POINTER,
-};
+
+fn Style button(Theme* t) {
+	return {
+		.px = t.space * 3,
+		.h = t.space * 7,
+		.rounded = t.radius,
+		.align = CENTER,
+		.justify = CENTER,
+		.bg = t.surface,
+		.border = 1,
+		.border_color = t.border,
+		.hover = { .bg = t.border },
+		.pressed = { .bg = t.background },
+		.cursor = POINTER,
+	};
+}
 
 // How much "+" adds, shared by every counter. A global: counters read it without a handle, and reading it in
 // render renders them again when it changes.
@@ -45,13 +48,25 @@ fn void Counter.inc(&self, Cx* cx) => self.count += cx.global(Step)!!.by;
 
 fn void Counter.render(&self, Cx* cx) {
 	self.renders++;
-	cx.@div({ .flex = COLUMN, .grow = 1, .gap = 12, .p = 16, .rounded = 12, .bg = cubeui::rgb(0x313244) }) {
-		cx.text(self.name, { .color = MUTED, .ellipsis = true }); // long names end with "…"
-		cx.textf({ .color = LABEL, .font_size = 32 }, "%d", self.count);
-		cx.@div(BUTTON, cx.on_click(&Counter.inc)) {
-			cx.textf({ .color = LABEL }, "+%d", cx.global(Step)!!.by);
+	Theme* t = cx.theme();
+	cx.@div(
+		{
+			.flex = COLUMN,
+			.grow = 1,
+			.gap = t.space * 2,
+			.p = t.space * 3,
+			.rounded = t.radius,
+			.bg = t.surface,
+			.border = 1,
+			.border_color = t.border
+		}
+	) {
+		cx.text(self.name, { .color = t.muted, .ellipsis = true }); // long names end with "…"
+		cx.textf({ .font_size = t.font_size * 2 }, "%d", self.count);
+		cx.@div(button(t), cx.on_click(&Counter.inc)) {
+			cx.textf({ }, "+%d", cx.global(Step)!!.by);
 		};
-		cx.textf({ .color = MUTED, .font_size = 12 }, "rendered %d times", self.renders);
+		cx.textf({ .color = t.muted, .font_size = t.font_size * 0.85f }, "rendered %d times", self.renders);
 	};
 }
 
@@ -72,14 +87,15 @@ fn void Board.toggle_step(&self, Cx* cx) {
 
 fn void Board.render(&self, Cx* cx) {
 	self.renders++;
-	cx.@div({ .flex = COLUMN, .gap = 16, .p = 24, .bg = cubeui::rgb(0x1e1e2e) }) {
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .gap = t.space * 3, .p = t.space * 4, .bg = t.background }) {
 		cx.@div({ .gap = 16, .align = CENTER }) {
-			cx.textf({ .color = MUTED, .grow = 1 }, "board rendered %d times", self.renders);
-			cx.@div(BUTTON, cx.on_click(&Board.toggle_step)) {
-				cx.text("step 1 / 10", { .color = LABEL });
+			cx.textf({ .color = t.muted, .grow = 1 }, "board rendered %d times", self.renders);
+			cx.@div(button(t), cx.on_click(&Board.toggle_step)) {
+				cx.text("step 1 / 10");
 			};
-			cx.@div(BUTTON, cx.on_click(&Board.reset_all)) {
-				cx.text("reset all", { .color = LABEL });
+			cx.@div(button(t), cx.on_click(&Board.reset_all)) {
+				cx.text("reset all");
 			};
 		};
 		cx.@div({ .gap = 16 }) {
@@ -97,9 +113,10 @@ struct Tally {
 fn void Tally.render(&self, Cx* cx) {
 	int total;
 	foreach (counter : self.counters) total += counter.get(cx)!!.count;
-	cx.@div({ .flex = COLUMN, .gap = 8, .p = 24, .justify = CENTER, .bg = cubeui::rgb(0x1e1e2e) }) {
-		cx.text("all counters", { .color = MUTED });
-		cx.textf({ .color = LABEL, .font_size = 40 }, "%d", total);
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .gap = t.space * 2, .p = t.space * 4, .justify = CENTER, .bg = t.background }) {
+		cx.text("all counters", { .color = t.muted });
+		cx.textf({ .font_size = t.font_size * 3 }, "%d", total);
 	};
 }
 
