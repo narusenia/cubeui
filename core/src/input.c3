@@ -127,10 +127,10 @@ fn bool App.pointer(&self, Event event) {
 			if (target && event.button == self.window.pressed_button && target.key() == self.window.pressed) {
 				Handlers* on = target.on;
 				if (event.button == RIGHT_BUTTON) {
-					self.messages.push(*on.right_click);
+					self.queue(*on.right_click);
 				} else {
-					if (on.click) self.messages.push(*on.click);
-					if (on.double_click && event.clicks == 2) self.messages.push(*on.double_click);
+					if (on.click) self.queue(*on.click);
+					if (on.double_click && event.clicks == 2) self.queue(*on.double_click);
 				}
 			}
 			if (event.button == self.window.pressed_button) self.window.pressed_button = 0;
@@ -364,13 +364,13 @@ fn void enter_and_leave(App* self, Element* root, Element* hit) @private {
 			// shortcut: an element that left the tree sends no leave, until handlers outlive the tree
 			Element* gone = root ? find_key(root, key) : null;
 			if (!gone) continue;
-			if (gone.on.leave) self.messages.push(*gone.on.leave);
+			if (gone.on.leave) self.queue(*gone.on.leave);
 			bool over = false;
 			if (gone.on.hover) self.messages.push(gone.on.hover.envelope(&self.message_arena, &over));
 		}
 		for (sz i = entered.len(); i > 0; i--) {
 			Handlers* on = entered[i - 1].on;
-			if (on.enter) self.messages.push(*on.enter);
+			if (on.enter) self.queue(*on.enter);
 			bool over = true;
 			if (on.hover) self.messages.push(on.hover.envelope(&self.message_arena, &over));
 		}
@@ -469,7 +469,7 @@ struct Chain {
 
 <* Copy `e` into the arena and link it after the last one. *>
 fn void Chain.add(&self, Envelope e) {
-	Envelope* copy = alloc::clone(self.arena, e);
+	Envelope* copy = alloc::clone(self.arena, owned(e, self.arena));
 	if (self.last) {
 		self.last.next = copy;
 	} else {

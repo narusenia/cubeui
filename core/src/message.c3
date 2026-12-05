@@ -14,7 +14,8 @@ struct Envelope {
 	uint generation;
 	typeid type;
 	DeliverFn deliver;
-	void* msg; // copy in the App's message arena
+	void* msg; // copy in the App's message arena, or in an element arena until queued
+	sz size; // bytes of `msg`; set for messages of elements, which `App.queue` copies
 	Envelope* next; // delivered after this one when its handler calls cx.propagate(); in the message arena
 	String label; // for the message log: the message's type or the handler as written, such as "&Counter.inc"
 	DescribeFn describe; // writes `msg` for the message log; null when there is nothing to show

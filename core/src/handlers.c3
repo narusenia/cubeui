@@ -284,6 +284,7 @@ macro Envelope Cx.envelope(&self, msg) {
 		.type = slot.value.type,
 		.deliver = slot.update,
 		.msg = alloc::clone(self.elements, msg),
+		.size = $Typeof(msg)::size,
 		.label = $Typeof(msg)::name,
 		.describe = &message::describe{$Typeof(msg), $Typeof(msg)},
 	};
@@ -317,11 +318,13 @@ macro Envelope* method_envelope(Cx* cx, method, ...) @private {
 		handler::Method{$Type} m = method;
 		e.deliver = &handler::call{$Type};
 		e.msg = alloc::clone(cx.elements, m);
+		e.size = $Typeof(m)::size;
 	$else
 		var $Arg = $Typefrom($Typeof(method)::params[2].type);
 		handler::MethodWith{$Type, $Arg} m = method;
 		e.deliver = &handler::call_with{$Type, $Arg};
 		e.msg = alloc::clone(cx.elements, (handler::Call{$Type, $Arg}) { m, $vaarg[0] });
+		e.size = handler::Call{$Type, $Arg}::size;
 		e.describe = &handler::describe_call{$Type, $Arg};
 	$endif
 	return alloc::new(cx.elements, Envelope, e);

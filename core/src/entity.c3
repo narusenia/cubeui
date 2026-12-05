@@ -279,6 +279,7 @@ macro Envelope Handle.envelope(self, Allocator allocator, msg) {
 		.type = Type::typeid,
 		.deliver = &message::deliver{Type, $Typeof(msg)},
 		.msg = alloc::clone(allocator, msg),
+		.size = $Typeof(msg)::size,
 		.label = $Typeof(msg)::name,
 		.describe = &message::describe{Type, $Typeof(msg)},
 	};

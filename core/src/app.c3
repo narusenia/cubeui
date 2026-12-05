@@ -208,6 +208,22 @@ fn void App.deliver_messages(&self) {
 }
 
 <*
+ Queue `e`, copying a message that an element holds into the message arena: the element's arena is reset when its
+ entity renders again and freed when it is released, either of which may happen before the message is delivered.
+*>
+fn void App.queue(&self, Envelope e) => self.messages.push(owned(e, &self.message_arena));
+
+// `e` with its element's message copied into `arena`.
+fn Envelope owned(Envelope e, Allocator arena) @private {
+	if (!e.size) return e;
+	void* copy = alloc::malloc(arena, e.size);
+	mem::copy(copy, e.msg, e.size);
+	e.msg = copy;
+	e.size = 0;
+	return e;
+}
+
+<*
  Hand one message to its entity, which then renders again unless the handler called `cx.skip_render()`. True when
  the handler called `cx.propagate()`, or the entity was released after the send, so the next in a chain gets it.
 *>

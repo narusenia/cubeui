@@ -29,7 +29,7 @@ fn void move_focus(App* self, Element* root, uint index, uint generation, ulong 
 		&& key == self.window.focus_key) return;
 	int old_entity = self.focused_entity();
 	if (old_entity >= 0) self.entities.slots[old_entity].dirty = true;
-	if (old && old.on && old.on.blur) self.messages.push(*old.on.blur);
+	if (old && old.on && old.on.blur) self.queue(*old.on.blur);
 
 	self.window.focus_index = index;
 	self.window.focus_generation = generation;
@@ -37,7 +37,7 @@ fn void move_focus(App* self, Element* root, uint index, uint generation, ulong 
 	int fresh = self.focused_entity();
 	if (fresh >= 0) self.entities.slots[fresh].dirty = true;
 	Element* now = self.focused_element(root);
-	if (now && now.on && now.on.focus) self.messages.push(*now.on.focus);
+	if (now && now.on && now.on.focus) self.queue(*now.on.focus);
 }
 
 <* The slot index of the focused entity, or -1 when none has the focus or it was released. *>

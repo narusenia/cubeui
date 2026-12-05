@@ -1,7 +1,7 @@
 module cubeui::event_handler_test @test;
 import cubeui, cubeui::entity, text;
 
-struct Canvas {
+struct Board {
 	PointerEvent[8] got; // pointer events in arrival order
 	int n;
 	int downs, moves, ups;
@@ -11,50 +11,50 @@ struct Canvas {
 	int wheels;
 }
 
-fn void Canvas.down(&self, Cx* cx, PointerEvent e) {
+fn void Board.down(&self, Cx* cx, PointerEvent e) {
 	self.got[self.n++] = e;
 	self.downs++;
 }
 
-fn void Canvas.move(&self, Cx* cx, PointerEvent e) {
+fn void Board.move(&self, Cx* cx, PointerEvent e) {
 	self.got[self.n++] = e;
 	self.moves++;
 }
 
-fn void Canvas.up(&self, Cx* cx, PointerEvent e) {
+fn void Board.up(&self, Cx* cx, PointerEvent e) {
 	self.got[self.n++] = e;
 	self.ups++;
 }
 
-fn void Canvas.hovered(&self, Cx* cx, int box, bool over) {
+fn void Board.hovered(&self, Cx* cx, int box, bool over) {
 	self.over[box] = over;
 	self.hovers++;
 }
 
-fn void Canvas.wheel_at(&self, Cx* cx, ScrollEvent e) {
+fn void Board.wheel_at(&self, Cx* cx, ScrollEvent e) {
 	self.wheel = e;
 	self.wheels++;
 }
 
 // a drawing box at 0..50, a hover box at 60..90 with a smaller one at 70..80 inside, and a wheel box at 100..150
-fn void Canvas.render(&self, Cx* cx) {
+fn void Board.render(&self, Cx* cx) {
 	cx.@div({ .align = START, .gap = 10 }) {
 		cx.box(
 			{ .w = 50, .h = 50 },
-			cx.on_pointer_down(&Canvas.down),
-			cx.on_pointer_move(&Canvas.move),
-			cx.on_pointer_up(&Canvas.up)
+			cx.on_pointer_down(&Board.down),
+			cx.on_pointer_move(&Board.move),
+			cx.on_pointer_up(&Board.up)
 		);
-		cx.@div({ .w = 30, .h = 30, .p = 10 }, cx.on_hover(&Canvas.hovered, 0)) {
-			cx.box({ .w = 10, .h = 10 }, cx.on_hover(&Canvas.hovered, 1));
+		cx.@div({ .w = 30, .h = 30, .p = 10 }, cx.on_hover(&Board.hovered, 0)) {
+			cx.box({ .w = 10, .h = 10 }, cx.on_hover(&Board.hovered, 1));
 		};
-		cx.box({ .w = 50, .h = 50 }, cx.on_scroll(&Canvas.wheel_at));
+		cx.box({ .w = 50, .h = 50 }, cx.on_scroll(&Board.wheel_at));
 	};
 }
 
-macro Canvas* @open(App* app) {
+macro Board* @open(App* app) {
 	app.init(mem);
-	entity::Handle{Canvas} h = entity::create(app, { });
+	entity::Handle{Board} h = entity::create(app, { });
 	app.frame();
 	@lay_out(app);
 	return h.get(app)!!;
@@ -74,7 +74,7 @@ macro void @step(App* app) {
 fn void a_press_keeps_the_moves_and_the_release_outside_the_element() {
 	App app;
 	defer app.free();
-	Canvas* c = @open(&app);
+	Board* c = @open(&app);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 10, .y = 20, .button = 1 });
 	app.pointer({ .kind = POINTER_MOVE, .x = 120, .y = 30 }); // over the wheel box, which has no move handler
@@ -94,7 +94,7 @@ fn void a_press_keeps_the_moves_and_the_release_outside_the_element() {
 fn void moves_without_a_press_go_to_the_element_under_the_pointer() {
 	App app;
 	defer app.free();
-	Canvas* c = @open(&app);
+	Board* c = @open(&app);
 
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
 	app.pointer({ .kind = POINTER_MOVE, .x = 65, .y = 5 }); // over the hover box, which has no move handler
@@ -106,7 +106,7 @@ fn void moves_without_a_press_go_to_the_element_under_the_pointer() {
 fn void hovering_runs_with_true_on_entering_and_false_on_leaving() {
 	App app;
 	defer app.free();
-	Canvas* c = @open(&app);
+	Board* c = @open(&app);
 
 	app.pointer({ .kind = POINTER_MOVE, .x = 75, .y = 15 }); // into both hover boxes
 	@step(&app);
@@ -128,7 +128,7 @@ fn void hovering_runs_with_true_on_entering_and_false_on_leaving() {
 fn void the_wheel_goes_to_the_handler_from_its_corner() {
 	App app;
 	defer app.free();
-	Canvas* c = @open(&app);
+	Board* c = @open(&app);
 
 	test::eq(app.scroll({ .kind = SCROLL, .x = 110, .y = 20, .dy = 30 }), true);
 	@step(&app);

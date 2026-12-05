@@ -132,3 +132,15 @@ fn void a_view_shown_on_its_own_again_takes_back_its_children() {
 	Element* root = app.root_tree();
 	for (Element* c = root.first_child; c; c = c.next) test::@check(c.parent == root, "a child points elsewhere");
 }
+
+fn void a_click_message_is_copied_out_of_the_element_arena_when_queued() {
+	App app;
+	defer app.free();
+	Page* page = @open(&app);
+
+	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 15 });
+	app.pointer({ .kind = POINTER_UP, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 15 });
+	test::eq(app.messages.len(), 1);
+	test::@check(app.messages[0].msg != mount(&app).on.click.msg);
+	test::eq(*(int*)app.messages[0].msg, 1);
+}
