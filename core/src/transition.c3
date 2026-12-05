@@ -43,34 +43,34 @@ struct Moving {
  layout, before drawing. Elements met for the first time take their values at once.
 *>
 fn void App.run_transitions(&self, Element* root) {
-	if (!self.moving.allocator) self.moving.init(self.allocator);
-	self.transition_pass++;
-	self.transitions_running = false;
+	if (!self.window.moving.allocator) self.window.moving.init(self.allocator);
+	self.window.transition_pass++;
+	self.window.transitions_running = false;
 	layout_tree(self, root, 0, 0, 0, 0);
 	self.window.hovered = hit_test(root, self.window.pointer_x, self.window.pointer_y);
 	look_tree(self, root, self.window.hovered, self.pressed_element(), self.drop_element(root));
 	@pool() {
 		List{ulong} gone;
 		gone.tinit();
-		self.moving.@each(; ulong key, Moving m) {
-			if (m.look_pass != self.transition_pass) gone.push(key);
+		self.window.moving.@each(; ulong key, Moving m) {
+			if (m.look_pass != self.window.transition_pass) gone.push(key);
 		};
-		foreach (key : gone) self.moving.remove(key);
+		foreach (key : gone) self.window.moving.remove(key);
 	};
 }
 
 // The entry of `key` for a rect motion (`layout`) or a look motion; null when another element with the same key
 // already used it for that motion in this pass.
 fn Moving* entry(App* self, ulong key, bool layout) @private {
-	if (catch self.moving.get_ref(key)) self.moving.set(key, { });
-	Moving* m = self.moving.get_ref(key)!!;
+	if (catch self.window.moving.get_ref(key)) self.window.moving.set(key, { });
+	Moving* m = self.window.moving.get_ref(key)!!;
 	uint* seen = layout ? &m.layout_pass : &m.look_pass;
-	if (*seen == self.transition_pass) {
+	if (*seen == self.window.transition_pass) {
 		if (!self.warned_same_key) logging::warn("elements with a transition share key %d; only the first moves", key);
 		self.warned_same_key = true;
 		return null;
 	}
-	*seen = self.transition_pass;
+	*seen = self.window.transition_pass;
 	return m;
 }
 
@@ -107,7 +107,7 @@ fn void layout_tree(App* self, Element* e, float sx, float sy, float ox, float o
 	if (near(shown, m.rect_to)) {
 		m.rect_from = m.rect_to; // done: a later longer duration does not replay it
 	} else {
-		self.transitions_running = true;
+		self.window.transitions_running = true;
 	}
 	move(e, shown.x - target.x, shown.y - target.y); // layout sets the rect again each frame
 	e.rect.w = shown.w;
@@ -141,7 +141,7 @@ fn void look_tree(App* self, Element* e, Element* hovered, Element* pressed, Ele
 	if (same_look(e.look, m.look_to)) {
 		m.look_from = m.look_to;
 	} else {
-		self.transitions_running = true;
+		self.window.transitions_running = true;
 	}
 }
 

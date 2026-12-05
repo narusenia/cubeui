@@ -89,7 +89,7 @@ fn void Nest.render(&self, Cx* cx) {
 }
 
 module cubeui::transition_test @test;
-import cubeui, cubeui::entity, cubeui::transition_test_support, std::time;
+import cubeui, cubeui::entity, cubeui::transition_test_support, cubeui::stub, std::time;
 
 // Render, lay out at 300 x 200 and run transitions at `ms`, as a window's draw does; the root element.
 macro Element* @show(App* app, int ms) {
@@ -184,7 +184,7 @@ fn void keyed_rows_slide_to_their_new_places() {
 		test::eq(second.style.key, (ulong)2);
 		test::eq(second.rect.y, 5);
 		test::eq(first.rect.y, 10);
-		test::eq(app.moving.len(), 2);
+		test::eq(app.window.moving.len(), 2);
 	};
 }
 
@@ -255,4 +255,28 @@ fn void presets_splat_into_a_transition() {
 	test::eq((long)transition::QUICK.duration, 150_000);
 	long n = 30;
 	test::eq((long)cubeui::ms(n), 30_000); // a runtime value too
+}
+
+fn void a_second_window_leaves_the_transitions_of_the_first_running() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Rows} h = entity::create(&app, (Rows) { });
+	Stub one = { .number = 1 };
+	Stub two = { .number = 2 };
+	Window* first = app.add_window(&one, h.index, h.generation);
+	Window* second = app.add_window(&two, h.index, h.generation);
+	app.window = first;
+
+	@pool() {
+		@show(&app, 0);
+		h.get(&app)!!.swapped = true;
+		app.entities.slots[h.index].dirty = true;
+		@show(&app, 0);
+		app.window = second;
+		app.run_transitions(app.root_tree());
+		app.window = first;
+		test::eq(first.moving.len(), 2);
+		test::@check(first.transitions_running);
+	};
 }

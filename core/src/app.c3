@@ -52,6 +52,9 @@ struct Window {
 	float[4] text_caret; // where the backend was told the caret is
 	bool redraw; // the backend asked for a frame, as after a resize
 	bool transparent; // the window shows the desktop where the app draws nothing
+	HashMap{ulong, Moving} moving; // what elements with a transition showed, by key
+	uint transition_pass; // counts run_transitions calls
+	bool transitions_running; // an element was still moving in the last run_transitions
 }
 
 <* The application: its entities, the message queue, its windows, fonts and the platform it runs on. *>
@@ -99,10 +102,7 @@ struct App {
 	bool time_fixed; // set_time was called: timers see fixed_time
 	Duration fixed_time;
 	Duration time; // `now` when the current frame started; every animation reads this one time
-	HashMap{ulong, Moving} moving; // what elements with a transition showed, by key
 	HashMap{ulong, Animated} animated; // the motions of cx.tween and cx.spring calls
-	uint transition_pass; // counts run_transitions calls
-	bool transitions_running; // an element was still moving in the last run_transitions
 	bool warned_same_key; // two elements with a transition shared a key once; warned only the first time
 	Mutex task_lock; // guards tasks and their finished order, which worker threads set
 	List{Task*} tasks;
@@ -180,7 +180,6 @@ fn void App.free(&self) {
 	self.fonts.atlas.free();
 	self.images.free(self.allocator);
 	self.free_icons();
-	self.moving.free();
 	self.animated.free();
 }
 
@@ -281,7 +280,8 @@ fn void App.frame(&self) {
 
 <* Whether messages are queued, a timer is due, a task has finished, a transition runs, or a live entity is dirty. *>
 fn bool App.needs_frame(&self) {
-	if (self.messages.len() || self.timer_due() || self.task_done() || self.transitions_running) return true;
+	if (self.messages.len() || self.timer_due() || self.task_done()) return true;
+	foreach (w : self.windows) if (w.transitions_running) return true;
 	if (self.theme_moving) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty) return true;
 	return false;
@@ -393,8 +393,8 @@ fn void draw_window(App* self, Window* w) @private {
 			$endif
 		} else {
 			// nothing is shown, so nothing moves
-			self.transitions_running = false;
-			if (self.moving.allocator) self.moving.clear();
+			w.transitions_running = false;
+			if (w.moving.allocator) w.moving.clear();
 		}
 		surface.draw(
 			root ? clear_color(root, w.transparent ? (Color) { } : self.theme.background) : { },
@@ -434,6 +434,7 @@ fn Window* new_window(App* app) @private {
 fn void free_window(Window* w) @private {
 	if (w.surface) w.surface.close();
 	w.hover_keys.free();
+	w.moving.free();
 	alloc::free(w.app.allocator, w);
 }
 
