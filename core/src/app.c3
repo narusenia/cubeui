@@ -304,7 +304,9 @@ fn void App.run(&self) {
 		long wait_ms = redraw_asked(self) || self.needs_frame() ? 0 : self.wait_ms();
 		while (platform.next_event(&event, wait_ms)) {
 			if (event.kind == QUIT) return;
-			handle_event(self, event);
+			@pool() {
+				handle_event(self, event);
+			};
 			wait_ms = 0;
 		}
 		if (redraw_asked(self) || self.needs_frame()) self.draw();
