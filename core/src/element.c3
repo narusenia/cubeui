@@ -30,20 +30,23 @@ struct Handlers {
 	Envelope* leave; // the pointer left the element and its children
 }
 
-<* Inside an element's body: send `msg` to `handle` when the element is clicked with the left button. *>
-macro void Cx.on_click(&self, handle, msg) => self.handlers().click = new_envelope(self, handle, msg);
+<*
+ Inside an element's body: when the element is clicked with the left button, send `msg` to the entity rendering it,
+ or with two arguments `(handle, msg)`, to `handle`.
+*>
+macro void Cx.on_click(&self, ...) => self.handlers().click = new_envelope(self, ...$vaarg);
 
-<* Inside an element's body: send `msg` to `handle` when the element is clicked with the right button. *>
-macro void Cx.on_right_click(&self, handle, msg) => self.handlers().right_click = new_envelope(self, handle, msg);
+<* Inside an element's body: send `msg` (or `handle, msg`) when the element is clicked with the right button. *>
+macro void Cx.on_right_click(&self, ...) => self.handlers().right_click = new_envelope(self, ...$vaarg);
 
-<* Inside an element's body: send `msg` to `handle` on the second click of a double click. *>
-macro void Cx.on_double_click(&self, handle, msg) => self.handlers().double_click = new_envelope(self, handle, msg);
+<* Inside an element's body: send `msg` (or `handle, msg`) on the second click of a double click. *>
+macro void Cx.on_double_click(&self, ...) => self.handlers().double_click = new_envelope(self, ...$vaarg);
 
-<* Inside an element's body: send `msg` to `handle` when the pointer moves onto the element. *>
-macro void Cx.on_enter(&self, handle, msg) => self.handlers().enter = new_envelope(self, handle, msg);
+<* Inside an element's body: send `msg` (or `handle, msg`) when the pointer moves onto the element. *>
+macro void Cx.on_enter(&self, ...) => self.handlers().enter = new_envelope(self, ...$vaarg);
 
-<* Inside an element's body: send `msg` to `handle` when the pointer leaves the element. *>
-macro void Cx.on_leave(&self, handle, msg) => self.handlers().leave = new_envelope(self, handle, msg);
+<* Inside an element's body: send `msg` (or `handle, msg`) when the pointer leaves the element. *>
+macro void Cx.on_leave(&self, ...) => self.handlers().leave = new_envelope(self, ...$vaarg);
 
 <* The handlers of the current element, made on first use. *>
 fn Handlers* Cx.handlers(&self) {
@@ -51,8 +54,28 @@ fn Handlers* Cx.handlers(&self) {
 	return self.parent.on;
 }
 
-macro Envelope* new_envelope(Cx* cx, handle, msg) @private {
-	return alloc::new(cx.elements, Envelope, handle.envelope(cx.elements, msg));
+<*
+ `msg` for the update of the entity of this context, copied into its element arena.
+ @require self.app.entities.slots[self.entity].message == $Typeof(msg)::typeid : "the entity's update takes another type"
+*>
+macro Envelope Cx.envelope(&self, msg) {
+	entity::Slot* slot = &self.app.entities.slots[self.entity];
+	return {
+		.index = self.entity,
+		.generation = slot.generation,
+		.type = slot.value.type,
+		.deliver = slot.update,
+		.msg = alloc::clone(self.elements, msg),
+	};
+}
+
+// `(msg)` for the entity rendering, or `(handle, msg)`.
+macro Envelope* new_envelope(Cx* cx, ...) @private {
+	$if $vaarg.len == 1:
+		return alloc::new(cx.elements, Envelope, cx.envelope($vaarg[0]));
+	$else
+		return alloc::new(cx.elements, Envelope, $vaarg[0].envelope(cx.elements, $vaarg[1]));
+	$endif
 }
 
 <*

@@ -74,3 +74,44 @@ fn void messages_to_released_entities_are_dropped() {
 		app.free();
 	};
 }
+
+// Counts its renders; a click on its box sends INC to itself, a right click DEC, which changes nothing shown.
+struct Clicker {
+	int count;
+	int renders;
+}
+
+fn void Clicker.update(&self, Cx* cx, CounterMsg msg) {
+	if (msg == DEC) {
+		cx.skip_render();
+		return;
+	}
+	self.count++;
+}
+
+fn void Clicker.render(&self, Cx* cx) {
+	self.renders++;
+	cx.@div({ .w = 50, .h = 50 }) {
+		cx.on_click(CounterMsg.INC);
+		cx.on_right_click(CounterMsg.DEC);
+	};
+}
+
+fn void a_handler_without_a_handle_goes_to_the_entity_rendering() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Clicker} h = entity::create(&app, { });
+	app.frame();
+	@pool() {
+		cubeui::layout(app.root_tree(), 100, 100, tmem);
+	};
+
+	foreach (button : (uint[]) { cubeui::LEFT_BUTTON, 3 }) {
+		app.pointer({ .kind = POINTER_DOWN, .x = 10, .y = 10, .button = button, .clicks = 1 });
+		app.pointer({ .kind = POINTER_UP, .x = 10, .y = 10, .button = button, .clicks = 1 });
+		app.frame();
+	}
+	test::eq(h.get(&app)!!.count, 1);
+	test::eq(h.get(&app)!!.renders, 2); // the first render and the one after INC; DEC skipped it
+}

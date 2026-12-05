@@ -23,6 +23,8 @@ struct Slot {
 	DeliverFn key; // hands a KeyEvent to the type's key method; null when it has none
 	DeliverFn text; // hands a TextEvent to the type's text method; null when it has none
 	DeliverFn pointer; // hands a PointerEvent to the type's pointer method; null when it has none
+	DeliverFn update; // hands a message to the type's update method; null when it has none
+	typeid message; // the type update takes
 	FreeFn dispose; // the type's free method; null when it has none
 	DynamicArenaAllocator* arena; // the element tree of the last render; reset only when rendering again
 	Element* tree; // root of that tree, in `arena`
@@ -163,6 +165,11 @@ fn Handle add(Store* store, Type value) @private {
 	uint index = store.insert(copy, render, key, text);
 	$if $defined(Type.pointer):
 		store.slots[index].pointer = &message::deliver_pointer{Type};
+	$endif
+	$if $defined(Type.update):
+		// the message type: update's third parameter, after self and the Cx
+		store.slots[index].update = &message::deliver{Type, $Typefrom($Typeof(&Type.update)::params[2].type)};
+		store.slots[index].message = $Typefrom($Typeof(&Type.update)::params[2].type)::typeid;
 	$endif
 	$if $defined(Type.free):
 		store.slots[index].dispose = &free_of;
