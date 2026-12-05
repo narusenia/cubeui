@@ -52,6 +52,7 @@ struct Window {
 	float[4] text_caret; // where the backend was told the caret is
 	bool redraw; // the backend asked for a frame, as after a resize
 	bool transparent; // the window shows the desktop where the app draws nothing
+	bool owns_root; // the root view was made for this window, so closing the window releases it
 	HashMap{ulong, Moving} moving; // what elements with a transition showed, by key
 	uint transition_pass; // counts run_transitions calls
 	bool transitions_running; // an element was still moving in the last run_transitions
@@ -445,6 +446,14 @@ fn void free_window(Window* w) @private {
 *>
 fn Window* App.add_window(&self, Surface surface, uint index, uint generation) {
 	Window* w = self.windows[0].surface ? new_window(self) : self.windows[0];
+	if (w == self.windows[0] && w.root_generation) {
+		// a closed first window: what it held belonged to the window that was shown in it
+		List{ulong} hover_keys = w.hover_keys;
+		HashMap{ulong, Moving} moving = w.moving;
+		hover_keys.clear();
+		if (moving.allocator) moving.clear();
+		*w = { .app = self, .hover_keys = hover_keys, .moving = moving };
+	}
 	w.surface = surface;
 	w.root_index = index;
 	w.root_generation = generation;
@@ -466,8 +475,15 @@ fn void App.close_window(&self, Window* w) {
 	$if DEBUG_TOOLS:
 		close_inspector_with(self, w);
 	$endif
+	if (self.drag.window == w) self.end_drag();
+	if (w.owns_root && w.root_index < self.entities.slots.len()) {
+		// nothing else holds the handle of the view open_window made for it
+		entity::Slot* root = &self.entities.slots[w.root_index];
+		if (root.live && root.generation == w.root_generation) self.entities.remove(w.root_index);
+	}
+	w.owns_root = false;
 	if (self.windows.len() == 1) {
-		w.surface.close();
+		if (w.surface) w.surface.close();
 		w.surface = null;
 		return;
 	}

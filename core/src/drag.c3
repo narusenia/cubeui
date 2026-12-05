@@ -14,6 +14,7 @@ const float DRAG_FADE = 0.4;
 <* A press on a draggable element, and the drag it became once the pointer moved. *>
 struct Drag {
 	ulong source; // key of the dragged element; 0 = none
+	Window* window; // the window the press was in
 	float start_x, start_y; // the pointer at the press
 	bool moving; // the pointer moved past DRAG_THRESHOLD
 	typeid type;
@@ -32,7 +33,13 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 			if (event.button != LEFT_BUTTON || d.source) return false;
 			for (Element* e = hit; e; e = e.parent) {
 				if (!e.on || !e.on.drag) continue;
-				*d = { .source = e.key(), .start_x = event.x, .start_y = event.y, .type = e.on.drag.type };
+				*d = {
+					.source = e.key(),
+					.window = self.window,
+					.start_x = event.x,
+					.start_y = event.y,
+					.type = e.on.drag.type
+				};
 				sz len = e.on.drag.bytes.len;
 				d.value = ((char*)alloc::malloc(
 					self.allocator,

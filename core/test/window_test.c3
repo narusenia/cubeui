@@ -83,3 +83,23 @@ fn void a_view_placed_in_another_window_is_linked_again_after_it_renders() {
 	Element* mount = app.root_tree().first_child;
 	test::@check(mount.first_child == app.entities.slots[leaf.index].tree.first_child);
 }
+
+fn void closing_a_window_releases_the_view_made_for_it_and_a_reopened_first_window_starts_fresh() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Pane} pane = entity::create(&app, (Pane) { });
+	Stub one = { .number = 1 };
+	Window* w = app.add_window(&one, pane.index, pane.generation);
+	w.owns_root = true;
+	w.text_input = true;
+	app.close_window(w);
+	test::@check(@catch(pane.get(&app)) == entity::STALE_HANDLE);
+
+	entity::Handle{Pane} next = entity::create(&app, (Pane) { });
+	Stub two = { .number = 2 };
+	Window* again = app.add_window(&two, next.index, next.generation);
+	test::@check(again == w && !again.text_input && !again.owns_root);
+	app.close_window(again);
+	app.close_window(again); // already closed: nothing left to close
+}
