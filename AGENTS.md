@@ -9,7 +9,7 @@ cubeui is a GPU-accelerated UI library for C3 (c3c 0.8.x), in the spirit of gpui
 - Decisions: `docs/adr/`
 - Session handoffs: `docs/handoff/` as `handoff_YYYY-MM-DD.md` (never at the repository root)
 - Agent skills and rules: `.agents/skills/`, `.agents/rules/` (`.claude/` only holds symlinks into `.agents/`). The `c3` skill and rule are copied from c3ro; keep them in sync by hand until the skill moves to its own repository
-- Source layout (ADR-0001): workspace members `cubeui/` (the library applications add: core plus the default backend, ADR-0015), `core/` (core, library `cubeui_core`), `flex/` (layout engine), `text/` (fonts and shaping), `backend/sdl3/` (later `backend/<os>/`), `examples/*`; `test/` and `recipes/` (c3ro Lua recipes, such as SDL3) at the root
+- Source layout (ADR-0001): workspace members `cubeui/` (the library applications add: core plus the default backend, ADR-0015), `core/` (core, library `cubeui_core`), `flex/` (layout engine), `text/` (fonts and shaping), `backend/macos/` (Cocoa and Metal, the default on macOS), `backend/sdl3/` (the backend up to v0.4; later `backend/<os>/`), `examples/*`; `test/` and `recipes/` (c3ro Lua recipes, such as SDL3) at the root
 
 ## Rules
 
@@ -18,7 +18,7 @@ cubeui is a GPU-accelerated UI library for C3 (c3c 0.8.x), in the spirit of gpui
 - **Feed the c3 skill**: when C3 code fails in a way the `c3` skill does not cover (a syntax or API guess, a confusing error, a stdlib gap), add it to the skill once the fix works: a line in `SKILL.md`'s habits, the detail in the matching `references/*.md`, and an example under `examples/` (`examples/errors/` with the exact `// error:` text when `c3c compile -C` reports it). Run `bash .agents/skills/c3/examples/check.sh` and commit it with a `docs:` prefix.
 - **Boundaries** (ADR-0007, ADR-0008, ADR-0012, ADR-0015): `flex/` and `text/` never import cubeui; dependencies go `examples` → `cubeui` → `backend/*` → `cubeui_core` → `flex`, `text`; examples never name a backend; examples do not import `cubeui::internal::*`; no SDL type in the public API.
 - **Git**: lightweight trunk-based development until the project is stable. Cut short-lived branches with a Conventional prefix and a concrete kebab-case name (`feat/flex-row-layout`), and merge them into `main` fast-forward only. CI runs on every push to branches and to `main` and must pass.
-- **Reference images**: headless render tests compare with `backend/sdl3/test/reference/*.ppm`. After an intended visual change, run `CUBEUI_UPDATE_REFERENCE=1 mise run test`, look at the rewritten images, and commit them.
+- **Reference images**: headless render tests compare with `backend/<backend>/test/reference/*.ppm`; both backends keep the same images. After an intended visual change, run `CUBEUI_UPDATE_REFERENCE=1 mise run test`, look at the rewritten images, and commit them.
 - **Commits**: Conventional Commits prefix, one logical unit per commit, one English line.
 - **No ADR IDs outside `docs/`**: do not write ADR numbers in code comments, README, task descriptions or CI files; link decisions only from `docs/` and this guide.
 - **Edit `.agents/`**, not `.claude/`: `.claude/` only holds symlinks.

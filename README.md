@@ -54,7 +54,8 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `core/` | The core (`cubeui_core`): App, entities, element tree, styles, input, animation, debugging |
 | `flex/` | The flex layout engine; does not import cubeui, so it can be split out |
 | `text/` | Fonts, shaping and the glyph atlas; does not import cubeui, so it can be split out |
-| `backend/sdl3/` | The SDL3 backend (window, events, GPU); native backends will sit next to it |
+| `backend/macos/` | The macOS backend (Cocoa windows and events, Metal); the default on macOS |
+| `backend/sdl3/` | The SDL3 backend (window, events, GPU), the default up to v0.4 |
 | `examples/hello/` | Opens a window with text and rounded, bordered and shadowed boxes: `c3ro run -p hello` |
 | `examples/counter/` | Buttons that send messages to an entity, under a transparent title bar: `c3ro run -p counter` |
 | `examples/frameless/` | A window without a frame, moved by its top bar: `c3ro run -p frameless` |
@@ -96,7 +97,7 @@ app.set_platform(cubeui_sdl3::start(mem)!!);
 app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
 ```
 
-The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. SDL3 is the only backend until the native ones arrive (v0.5 to v0.7).
+The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. From v0.5 the default backend on macOS is the native one, `cubeui_macos` (Cocoa and Metal); Linux and Windows follow in v0.6 and v0.7.
 
 Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/cubeui/releases) (from v0.2.0). Its `lib/cubeui.c3l` holds every cubeui library with SDL3 and HarfBuzz built in, so it is the only dependency:
 

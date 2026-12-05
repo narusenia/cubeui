@@ -233,11 +233,19 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Use from other projects (REQ-OPS-005)
 
-- The `cubeui` library picks SDL3 as the backend on every OS; it chooses per target when native backends exist
+- The `cubeui` library picks the macOS backend (Cocoa and Metal); it chooses per target when the Linux and Windows backends exist
 - Checked with a scaffold that adds `github:NaruseNia/cubeui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
 - `core/project.json` passes `-mmacosx-version-min=12.0` to the C compiler for stb_image, to match SDL3 and HarfBuzz; it is macOS-only and has to move per target when Linux and Windows builds start
-- The `.c3l` files from `c3ro package` do not include SDL3 and HarfBuzz; the release zip, made with `--bundle`, does (REQ-OPS-009)
+- The `.c3l` files from `c3ro package` do not include HarfBuzz; the release zip, made with `--bundle`, does (REQ-OPS-009). Releases up to v0.4 also bundled SDL3
 - The release zip is for macOS on Apple silicon only; Intel Macs need a universal or a second build
+
+## macOS native backend (REQ-GFX-007)
+
+- The wait cursor is the arrow (AppKit has no public one); the diagonal resize and progress cursors use AppKit's private selectors, as SDL does, and fall back to the arrow
+- A double click on a `.drag` area always zooms the window; the system setting for double clicks on title bars is not read
+- Input methods see an empty document with the caret at its start: no reconversion of committed text and no character lookup by point
+- Each frame allocates a new Metal buffer for its quads, and a changed atlas is uploaded to a new texture, so nothing the GPU still reads is overwritten
+- Frameless windows (`titlebar = NONE`) are borderless AppKit windows; resizing them from their edges is left to AppKit
 
 ## Vendored stb_image (REQ-GFX-005)
 

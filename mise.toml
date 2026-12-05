@@ -66,7 +66,7 @@ echo "release ok"
 
 [tasks."package:release"]
 shell = "bash -c"
-description = "Write dist/cubeui-<RELEASE_TAG or dev>-<target>.zip: lib/cubeui.c3l for plain c3c, holding every library with SDL3 and HarfBuzz built in, checked by building examples/hello with c3c alone"
+description = "Write dist/cubeui-<RELEASE_TAG or dev>-<target>.zip: lib/cubeui.c3l for plain c3c, holding every library with HarfBuzz built in, checked by building examples/hello with c3c alone"
 depends = ["fonts"]
 run = '''
 set -eu
