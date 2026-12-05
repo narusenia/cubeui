@@ -25,7 +25,7 @@ struct Event {
 	uint button; // pointer button: 1 left, 2 middle, 3 right
 	uint clicks; // POINTER_DOWN, POINTER_UP: 2 for the second click of a double click
 	Key key;
-	Modifiers mods; // KEY_DOWN, KEY_UP
+	Modifiers mods; // KEY_DOWN, KEY_UP, POINTER_DOWN, POINTER_UP
 	bool repeat; // KEY_DOWN: sent again while the key is held
 	String text; // TEXT, COMPOSE: UTF-8, valid until the next call of next_event
 	int selection_start; // COMPOSE: byte offset of the selected part of the composition; -1 = none
@@ -78,6 +78,18 @@ struct KeyEvent {
 	Modifiers mods;
 	bool down;
 	bool repeat; // sent again while the key is held
+}
+
+<*
+ A press, move or release of the pointer, as the entity's `pointer` method gets it. The entity under a press gets
+ the moves and the release that follow, also outside it, until the button goes up.
+*>
+struct PointerEvent {
+	EventKind kind; // POINTER_DOWN, POINTER_MOVE or POINTER_UP
+	float x, y; // from the top-left corner of the entity's outermost element, in logical pixels
+	uint button;
+	uint clicks; // POINTER_DOWN: 2 for the second click of a double click, 3 for a triple click
+	Modifiers mods;
 }
 
 <* Typed or composed text, as the entity's `text` method gets it. `text` lives until the end of the frame. *>

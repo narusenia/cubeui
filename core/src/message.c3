@@ -30,6 +30,13 @@ fn void deliver_key(
 	void* event
 ) @if($defined(Type.key)) => ((Type*)entity).key(cx, *(KeyEvent*)event);
 
+<* The DeliverFn for pointer events to entities of type `Type`. *>
+fn void deliver_pointer(
+	void* entity,
+	Cx* cx,
+	void* event
+) @if($defined(Type.pointer)) => ((Type*)entity).pointer(cx, *(PointerEvent*)event);
+
 <* The DeliverFn for text events to entities of type `Type`. *>
 fn void deliver_text(
 	void* entity,

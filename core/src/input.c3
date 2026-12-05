@@ -69,6 +69,8 @@ fn bool App.pointer(&self, Event event) {
 		self.update_cursor();
 	}
 
+	self.pointer_to_entity(event, hit);
+
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
@@ -92,6 +94,47 @@ fn bool App.pointer(&self, Event event) {
 			break;
 	}
 	return changed;
+}
+
+<*
+ Queue `event` for the `pointer` method of the entity it belongs to: on a press, the nearest entity from `hit` up
+ that has one; then the moves and the release, to that entity, until the button goes up.
+*>
+fn void App.pointer_to_entity(&self, Event event, Element* hit) {
+	if (event.kind == POINTER_DOWN && !self.pointer_generation) {
+		for (Element* e = hit; e; e = e.parent) {
+			entity::Slot* slot = &self.entities.slots[e.entity];
+			if (!slot.live || !slot.pointer) continue;
+			self.pointer_index = e.entity;
+			self.pointer_generation = slot.generation;
+			break;
+		}
+	}
+	if (!self.pointer_generation) return;
+
+	entity::Slot* slot = &self.entities.slots[self.pointer_index];
+	if (!slot.live || slot.generation != self.pointer_generation || !slot.tree) {
+		self.pointer_generation = 0;
+		return;
+	}
+	PointerEvent pointer = {
+		.kind = event.kind,
+		.x = event.x - slot.tree.rect.x,
+		.y = event.y - slot.tree.rect.y,
+		.button = event.button,
+		.clicks = event.clicks,
+		.mods = event.mods,
+	};
+	self.messages.push(
+		{
+			.index = self.pointer_index,
+			.generation = slot.generation,
+			.type = slot.value.type,
+			.deliver = slot.pointer,
+			.msg = alloc::clone(&self.message_arena, pointer),
+		}
+	);
+	if (event.kind == POINTER_UP) self.pointer_generation = 0;
 }
 
 <*

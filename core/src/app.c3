@@ -37,6 +37,8 @@ struct App {
 	Cursor cursor; // the cursor the backend shows
 	ulong pressed; // key of the element a button went down on, so a render before the release keeps the click
 	uint pressed_button; // 0 = none
+	uint pointer_index; // the entity a press went to, which gets the moves and the release; pointer_generation 0 = none
+	uint pointer_generation;
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
 	float pointer_x, pointer_y;
 	ThumbDrag thumb_drag; // a scroll bar thumb held down by the pointer

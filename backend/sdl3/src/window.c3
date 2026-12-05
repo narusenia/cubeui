@@ -283,7 +283,8 @@ fn Event translate(SdlEvent* e) @private {
 				.x = e.button.x,
 				.y = e.button.y,
 				.button = e.button.button,
-				.clicks = e.button.clicks
+				.clicks = e.button.clicks,
+				.mods = modifiers(sdl::get_mod_state())
 			};
 		case sdl::EVENT_MOUSE_WHEEL:
 			// shortcut: macOS units (SDL gives a tenth of a point for trackpads, lines for wheels); measure on each OS
