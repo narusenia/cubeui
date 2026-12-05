@@ -113,6 +113,7 @@ fn int main() {
 	board.files.init(mem);
 	entity::Handle{Board} root = entity::create(&app, board);
 	if (catch app.open_window({ .title = "dnd", .width = 640, .height = 520 }, root)) return 1;
+	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
 	app.run();
 	return 0;
 }

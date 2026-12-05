@@ -29,6 +29,7 @@ fn int main() {
 
 	entity::Handle{Pictures} root = entity::create(&app, (Pictures) { cube });
 	if (catch app.open_window({ .title = "image", .width = 480, .height = 260 }, root)) return 1;
+	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
 	app.run();
 	return 0;
 }

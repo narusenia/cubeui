@@ -121,6 +121,7 @@ fn int main(String[] args) {
 
 	entity::Handle{Primes} root = entity::create(&app, (Primes) { .pooled = pooled });
 	if (catch app.open_window({ .title = "tasks", .width = 640, .height = 220 }, root)) return 1;
+	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
 	app.run();
 	return 0;
 }

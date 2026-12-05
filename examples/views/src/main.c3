@@ -138,6 +138,7 @@ fn int main() {
 	if (catch app.open_window({ .title = "views", .width = 640, .height = 320 }, root)) return 1;
 	entity::Handle{Tally} tally = entity::create(&app, (Tally) { board.counters });
 	if (catch app.open_window({ .title = "total", .width = 240, .height = 160 }, tally)) return 1;
+	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
 	app.run();
 	return 0;
 }

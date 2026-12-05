@@ -35,6 +35,7 @@ fn int main() {
 	FieldHandle note = entity::create(&app, cubeui::text_field(mem, "こんにちは"));
 	entity::Handle{Form} root = entity::create(&app, (Form) { .name = name, .note = note });
 	if (catch app.open_window({ .title = "input", .width = 480, .height = 240 }, root)) return 1;
+	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
 	app.run();
 	return 0;
 }

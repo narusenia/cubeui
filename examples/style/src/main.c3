@@ -14,6 +14,7 @@ fn int main() {
 
 	entity::Handle{Gallery} root = entity::create(&app, (Gallery) { });
 	if (catch app.open_window({ .title = "style", .width = 720, .height = 640 }, root)) return 1;
+	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
 	app.run();
 	return 0;
 }

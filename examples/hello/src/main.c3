@@ -38,6 +38,7 @@ fn int main() {
 
 	entity::Handle{Hello} root = entity::create(&app, (Hello) { });
 	if (catch app.open_window({ .title = "hello", .width = 640, .height = 400 }, root)) return 1;
+	app.follow_system_theme(); // LIGHT or DARK, as the system appearance asks
 	app.run();
 	return 0;
 }
