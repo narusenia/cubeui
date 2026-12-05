@@ -365,6 +365,7 @@ fn void draw_window(App* self, Window* w) @private {
 	self.window = w;
 	w.redraw = false;
 	Surface surface = w.surface;
+	Color background = w.transparent ? (Color) { } : self.theme.background;
 	@pool() {
 		List{Quad} quads;
 		quads.tinit();
@@ -397,7 +398,7 @@ fn void draw_window(App* self, Window* w) @private {
 			if (w.moving.allocator) w.moving.clear();
 		}
 		surface.draw(
-			root ? clear_color(root, w.transparent ? (Color) { } : self.theme.background) : { },
+			root ? clear_color(root, background) : background,
 			quads.array_view(),
 			&self.fonts.atlas,
 			self.images.pixels.len ? &self.images : null
@@ -409,7 +410,7 @@ fn void draw_window(App* self, Window* w) @private {
 // The window's background: the root's color as drawn, or `background` when it has none, faded with the root.
 fn Color clear_color(Element* root, Color background) @private {
 	Color c = root.looked ? root.look.bg : root.style.bg;
-	if (c == (Color) { }) c = background;
+	if (!c.a) c = background;
 	float fade = math::clamp(root.looked ? root.look.fade : root.style.fade, 0f, 1f);
 	c.a = (char)math::round(c.a * (1 - fade));
 	return c;

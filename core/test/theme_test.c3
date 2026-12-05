@@ -81,3 +81,24 @@ fn void a_new_app_follows_the_system_appearance_until_set_theme_and_fills_the_wi
 	app.run();
 	test::@check(!app.theme.dark); // set_theme stopped following the system
 }
+
+struct Clear {
+	int unused;
+}
+
+fn void Clear.render(&self, Cx* cx) {
+	cx.box({ .w = 10, .h = 10, .bg = cubeui::rgb(0x336699).alpha(0) });
+}
+
+fn void a_root_with_an_invisible_bg_fills_the_window_with_the_theme_background() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Clear} root = entity::create(&app, (Clear) { });
+	Stub s = { .events = { { .kind = POINTER_MOVE, .x = 1, .y = 1 } } };
+	app.set_platform(&s);
+	app.add_window(&s, root.index, root.generation);
+	app.set_theme(cubeui::LIGHT, (Duration)0);
+	app.run();
+	test::@check(s.cleared == cubeui::LIGHT.background);
+}
