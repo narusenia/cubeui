@@ -38,7 +38,10 @@ fn entity::Slot* view_slot(App* app, Element* e) @private {
 
 fn void link(App* app, Element* e) @private {
 	if (e.view_generation) take_view(app, e);
-	for (Element* c = e.first_child; c; c = c.next) link(app, c);
+	for (Element* c = e.first_child; c; c = c.next) {
+		c.parent = e; // a view's tree may have been adopted by a mount that is gone or elsewhere now
+		link(app, c);
+	}
 }
 
 // Make the mount `e` a copy of its view's root element, adopting the root's children; empty when the view is gone,

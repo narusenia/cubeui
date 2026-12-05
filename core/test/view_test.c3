@@ -108,3 +108,28 @@ fn void a_child_placed_twice_shows_once() {
 	test::eq(row.last_child.style.h, 0);
 	test::@check(app.warned_view_twice);
 }
+
+struct Holder {
+	entity::Handle{Page} page;
+}
+
+fn void Holder.render(&self, Cx* cx) {
+	cx.@div({ }) {
+		cx.view(self.page);
+	};
+}
+
+fn void a_view_shown_on_its_own_again_takes_back_its_children() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Badge} badge = entity::create(&app, { });
+	entity::Handle{Page} page = entity::create(&app, { .badge = badge, .mounts = 1 });
+	entity::create{Holder}(&app, { .page = page });
+	app.frame();
+
+	app.set_root(page); // the holder's mount still adopted the page's children
+	app.frame();
+	Element* root = app.root_tree();
+	for (Element* c = root.first_child; c; c = c.next) test::@check(c.parent == root, "a child points elsewhere");
+}
