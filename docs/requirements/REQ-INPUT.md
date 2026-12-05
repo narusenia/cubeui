@@ -154,7 +154,7 @@
 
 ### Acceptance criteria
 
-- [ ] Each handler runs for its input on the element it is attached to, in each form it takes (unit tests)
+- [x] Each handler runs for its input on the element it is attached to, in each form it takes (unit tests)
 - [x] A key goes to the focused element, then to its ancestors, and stops at the first handler that does not call `cx.propagate()` (unit test)
 - [x] Two focusable elements of one entity take the focus in turn with Tab (unit test)
 - [x] The examples and `TextField` handle input with element handlers only
