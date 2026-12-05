@@ -135,3 +135,30 @@ fn void a_stroked_line_rasterizes_as_wide_as_asked() {
 		test::eq(px[5 * 16 + 8], 0); // past its edge
 	};
 }
+
+fn void a_line_on_an_empty_path_starts_it_and_circles_are_contours_of_their_own() {
+	@pool() {
+		Path p;
+		p.init(tmem);
+		p.line_to(0, 0); // no pen yet: the start
+		p.line_to(10, 0);
+		p.line_to(10, 10);
+		p.close();
+		p.circle(50, 50, 5);
+		Polyline line;
+		line.init(tmem);
+		p.flatten(&line);
+		test::eq(line.runs.len(), 2);
+		test::@check(line.runs[0].closed && line.runs[1].closed);
+		List{float[<2>]} t;
+		t.tinit();
+		line.triangles(&t);
+		float expected = 50 + (float)math::PI * 25;
+		// the flattened circle is a polygon inside it, a little smaller
+		test::@check(math::abs(area(t.array_view()) - expected) < 4, "area %f", area(t.array_view()));
+	};
+}
+
+fn void alpha_keeps_the_channels() {
+	test::@check(cubeui::rgb(0x102030).alpha(48) == (Color) { 0x10, 0x20, 0x30, 48 });
+}

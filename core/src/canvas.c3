@@ -4,8 +4,8 @@ import std::collections::list, std::math, cubeui::entity, text;
 
 <*
  What a canvas method draws with, in logical pixels from the element's top-left corner. A path is built with
- `move_to`, `line_to`, `curve_to`, `arc` and `close`, then filled or stroked; `begin_path` starts the next one.
- Everything is cut to the element.
+ `move_to`, `line_to`, `curve_to`, `arc`, `circle` and `close`, then filled or stroked; `begin_path` starts the next
+ one. Everything is cut to the element. `theme` holds the App's theme for its colors.
 *>
 struct Canvas {
 	float width; // the element's size
@@ -16,6 +16,7 @@ struct Canvas {
 	float scale; // physical pixels per logical pixel
 	Clip clip;
 	float[<2>] origin; // the element's top-left corner in the window
+	Theme* theme; // the App's theme
 }
 
 <* Forget the current path, to build another. *>
@@ -24,7 +25,7 @@ fn void Canvas.begin_path(&self) => self.path.clear();
 <* Start a new contour at (x, y). *>
 fn void Canvas.move_to(&self, float x, float y) => self.path.move_to(x, y);
 
-<* A straight line from the pen to (x, y). *>
+<* A straight line from the pen to (x, y); on an empty path, the start of its first contour. *>
 fn void Canvas.line_to(&self, float x, float y) => self.path.line_to(x, y);
 
 <* A quadratic Bezier from the pen to (x, y) with control point (cx, cy). *>
@@ -37,6 +38,9 @@ fn void Canvas.curve_to(&self, float c1x, float c1y, float c2x, float c2y, float
 
 <* A circular arc; see `Path.arc`. Angles are in radians and grow clockwise. *>
 fn void Canvas.arc(&self, float cx, float cy, float r, float start, float end) => self.path.arc(cx, cy, r, start, end);
+
+<* A closed circle around (cx, cy) of radius `r`, as a contour of its own. *>
+fn void Canvas.circle(&self, float cx, float cy, float r) => self.path.circle(cx, cy, r);
 
 <* Close the current contour with a line back to its start. *>
 fn void Canvas.close(&self) => self.path.close();
@@ -173,6 +177,7 @@ struct CanvasDraw {
 	void* entity;
 	CanvasFn call;
 	void* method; // in the element arena
+	Theme* theme;
 }
 
 <*
@@ -191,7 +196,7 @@ macro CanvasDraw* canvas_draw(Cx* cx, method, ...) @private {
 	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
 	assert(slot.value.type == $Type::typeid, "a canvas method of %s in the render of another type", $Type::name);
 	$assert $vaarg.len <= 1 : "a canvas method takes at most one argument after the canvas";
-	CanvasDraw d = { .entity = slot.value.ptr };
+	CanvasDraw d = { .entity = slot.value.ptr, .theme = cx.theme() };
 	$if $vaarg.len == 0:
 		canvas_method::Method{$Type} m = method;
 		d.call = &canvas_method::call{$Type};
@@ -218,6 +223,7 @@ fn void push_canvas(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip
 			.scale = scale,
 			.clip = inner,
 			.origin = { e.rect.x, e.rect.y },
+			.theme = e.canvas.theme,
 		};
 		canvas.path.init(tmem);
 		e.canvas.call(e.canvas.entity, &canvas, e.canvas.method);

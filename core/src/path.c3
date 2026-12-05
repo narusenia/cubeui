@@ -55,8 +55,12 @@ fn void Path.move_to(&self, float x, float y) {
 	self.start = self.pen = { x, y };
 }
 
-<* A straight line from the pen to (x, y). *>
+<* A straight line from the pen to (x, y); on an empty path, the start of its first contour. *>
 fn void Path.line_to(&self, float x, float y) {
+	if (!self.segments.len()) {
+		self.move_to(x, y);
+		return;
+	}
 	self.segments.push({ .kind = LINE, .p = { { x, y }, { }, { } } });
 	self.pen = { x, y };
 }
@@ -92,6 +96,13 @@ fn void Path.arc(&self, float cx, float cy, float r, float start, float end) {
 		self.move_to(from.x, from.y);
 	}
 	ellipse_arc(self, { cx, cy }, { r, r }, 0, start, end - start);
+}
+
+<* A closed circle around (cx, cy) of radius `r`, as a contour of its own. *>
+fn void Path.circle(&self, float cx, float cy, float r) {
+	self.move_to(cx + r, cy);
+	ellipse_arc(self, { cx, cy }, { r, r }, 0, 0, 2 * (float)math::PI);
+	self.close();
 }
 
 <*

@@ -18,6 +18,9 @@ fn bool Color.equals(self, Color other) @operator(==) {
 	return self.r == other.r && self.g == other.g && self.b == other.b && self.a == other.a;
 }
 
+<* The same color with alpha `a` (0 transparent, 255 opaque): `t.primary.alpha(48)`. *>
+fn Color Color.alpha(self, char a) => { self.r, self.g, self.b, a };
+
 <* The opaque color written as 0xRRGGBB in `hex`. *>
 fn Color rgb(uint hex) => { (char)(hex >> 16), (char)(hex >> 8), (char)hex, 255 };
 

@@ -48,32 +48,26 @@ struct Sparkline {
 }
 
 fn void Sparkline.render(&self, Cx* cx) {
-	cx.canvas({ .w = 120, .h = 32 }, &Sparkline.draw, cx.theme().primary);
+	cx.canvas({ .w = 120, .h = 32 }, &Sparkline.draw);
 }
 
-fn void Sparkline.draw(&self, Canvas* c, Color color) {
+fn void Sparkline.draw(&self, Canvas* c) {
 	float step = c.width / (self.values.len - 1);
-	foreach (i, v : self.values) {
-		float x = i * step;
-		float y = c.height * (1 - v);
-		if (i == 0) {
-			c.move_to(x, y);
-		} else {
-			c.line_to(x, y);
-		}
-	}
-	c.stroke(color, 1.5f);
+	foreach (i, v : self.values) c.line_to(i * step, c.height * (1 - v)); // the first one starts the path
+	c.stroke(c.theme.primary, 1.5f);
 }
 ```
 
-The method takes `(&self, Canvas* c)`, or `(&self, Canvas* c, Arg arg)` with the argument given to `cx.canvas`. A canvas has no `Cx`: pass what it needs from render, such as the theme, as the argument.
+The method takes `(&self, Canvas* c)`, or `(&self, Canvas* c, Arg arg)` with the argument given to `cx.canvas`. A canvas has no `Cx`; `c.theme` is the App's theme, and anything else it needs from render comes as the argument.
 
 | Call | What it does |
 |---|---|
 | `c.width`, `c.height` | The element's size |
-| `c.move_to(x, y)`, `c.line_to(x, y)` | Start a contour; a straight line |
+| `c.theme` | The App's theme |
+| `c.move_to(x, y)`, `c.line_to(x, y)` | Start a contour; a straight line, or the start of the path when it is empty |
 | `c.quad_to(cx, cy, x, y)`, `c.curve_to(c1x, c1y, c2x, c2y, x, y)` | Quadratic and cubic Beziers |
-| `c.arc(cx, cy, r, start, end)` | A circular arc; angles in radians grow clockwise. A full circle: `c.arc(x, y, r, 0, 2 * (float)math::PI); c.close();` |
+| `c.arc(cx, cy, r, start, end)` | A circular arc; angles in radians grow clockwise |
+| `c.circle(cx, cy, r)` | A closed circle, as a contour of its own |
 | `c.close()` | A line back to the contour's start |
 | `c.fill(color, rule = NONZERO)` | Fill the path; `EVEN_ODD` leaves holes where contours nest |
 | `c.stroke(color, width = 1)` | Stroke the path, with round joins and ends |
@@ -86,4 +80,4 @@ A canvas draws again every frame the window draws, at no rasterizing cost: fills
 
 ## Paths
 
-`Path` holds the same contours outside a canvas (`init(allocator)`, `move_to`, `line_to`, `quad_to`, `curve_to`, `arc`, `arc_to` for SVG arcs, `close`, `free`). `path.flatten(&polyline, scale, offset, flatness)` turns it into straight lines, which `stroke_outline`, `triangles` and `rasterize` build on.
+`Path` holds the same contours outside a canvas (`init(allocator)`, `move_to`, `line_to`, `quad_to`, `curve_to`, `arc`, `circle`, `arc_to` for SVG arcs, `close`, `free`). `path.flatten(&polyline, scale, offset, flatness)` turns it into straight lines, which `stroke_outline`, `triangles` and `rasterize` build on.

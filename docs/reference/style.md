@@ -74,6 +74,7 @@ These apply to `cx.text` and `cx.textf`. `color`, `font_size` and `line_height` 
 Color a = cubeui::rgb(0x1e66f5);        // opaque, from 0xRRGGBB
 Color b = { 0x1e, 0x66, 0xf5, 128 };    // half transparent
 Color c = cx.theme().primary;           // from the theme (see themes.md)
+Color d = cx.theme().primary.alpha(48); // the same color, mostly transparent
 ```
 
 A color with alpha 0 is "not set": the element draws no background, and a `hover` color with alpha 0 keeps the base color.

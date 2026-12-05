@@ -16,8 +16,7 @@ fn void Chart.render(&self, Cx* cx) {
 		cx.@div(
 			{ .grow = 1, .p = t.space * 2, .bg = t.surface, .border = 1, .border_color = t.border, .rounded = t.radius }
 		) {
-			// the canvas has no theme of its own, so the render passes it along
-			cx.canvas({ .grow = 1 }, &Chart.draw, *t);
+			cx.canvas({ .grow = 1 }, &Chart.draw);
 		};
 	};
 }
@@ -27,7 +26,8 @@ const float BOTTOM = 20; // room for the month labels
 const float TOP = 8;
 const float RIGHT = 8;
 
-fn void Chart.draw(&self, Canvas* c, Theme t) {
+fn void Chart.draw(&self, Canvas* c) {
+	Theme* t = c.theme;
 	float w = c.width - LEFT - RIGHT;
 	float h = c.height - TOP - BOTTOM;
 	if (w <= 0 || h <= 0) return;
@@ -53,33 +53,22 @@ fn void Chart.draw(&self, Canvas* c, Theme t) {
 
 	// the shaded area: the line, then down to the axis and back
 	c.begin_path();
-	foreach (i, v : self.values) point(c, i == 0, LEFT + i * step, TOP + h - h * v / top);
+	foreach (i, v : self.values) c.line_to(LEFT + i * step, TOP + h - h * v / top);
 	c.line_to(LEFT + w, TOP + h);
 	c.line_to(LEFT, TOP + h);
 	c.close();
-	Color area = t.primary;
-	area.a = 48;
-	c.fill(area);
+	c.fill(t.primary.alpha(48));
 
 	c.begin_path();
-	foreach (i, v : self.values) point(c, i == 0, LEFT + i * step, TOP + h - h * v / top);
+	foreach (i, v : self.values) c.line_to(LEFT + i * step, TOP + h - h * v / top);
 	c.stroke(t.primary, 2);
 
 	foreach (i, v : self.values) {
 		float x = LEFT + i * step;
 		float y = TOP + h - h * v / top;
 		c.begin_path();
-		c.arc(x, y, 3.5f, 0, 2 * (float)math::PI);
-		c.close();
+		c.circle(x, y, 3.5f);
 		c.fill(t.surface);
 		c.stroke(t.primary, 2);
-	}
-}
-
-macro void point(Canvas* c, bool first, float x, float y) {
-	if (first) {
-		c.move_to(x, y);
-	} else {
-		c.line_to(x, y);
 	}
 }
