@@ -259,19 +259,23 @@ fn bool App.scroll_region(&self, Element* e, float dx, float dy) {
 
 <*
  Scroll with the keyboard: arrows by SCROLL_LINE, Page Up / Page Down and Space (Shift+Space back) by a page,
- Home / End to the ends. It moves the innermost scroll region under the pointer, else the first in the window's tree.
- True when one moved.
+ Home / End to the ends. It moves the innermost scroll region under the pointer that can move, else the first in the
+ window's tree that can. True when one moved.
 *>
 fn bool App.scroll_key(&self, Event event) {
 	Element* root = self.root_tree();
 	if (!root || event.kind != KEY_DOWN) return false;
 	Modifiers m = event.mods;
 	if (m.ctrl || m.alt || m.cmd) return false;
-	Element* e = hit_test(root, self.pointer_x, self.pointer_y);
-	while (e && !e.style.scroll) e = e.parent;
-	if (!e) e = first_scroll_region(root);
-	if (!e) return false;
 
+	for (Element* e = hit_test(root, self.pointer_x, self.pointer_y); e; e = e.parent) {
+		if (e.style.scroll && scroll_by_key(self, e, event)) return true;
+	}
+	return scroll_first_by_key(self, root, event);
+}
+
+// Move scroll region `e` as the key of `event` asks; true when it moved.
+fn bool scroll_by_key(App* self, Element* e, Event event) @private {
 	float big = 1e9;
 	switch (event.key) {
 		case UP: return self.scroll_region(e, 0, -SCROLL_LINE);
@@ -280,20 +284,20 @@ fn bool App.scroll_key(&self, Event event) {
 		case RIGHT: return self.scroll_region(e, SCROLL_LINE, 0);
 		case PAGE_UP: return self.scroll_region(e, 0, -page(e.rect.h));
 		case PAGE_DOWN: return self.scroll_region(e, 0, page(e.rect.h));
-		case SPACE: return self.scroll_region(e, 0, (m.shift ? -1 : 1) * page(e.rect.h));
+		case SPACE: return self.scroll_region(e, 0, (event.mods.shift ? -1 : 1) * page(e.rect.h));
 		case HOME: return self.scroll_region(e, 0, -big);
 		case END: return self.scroll_region(e, 0, big);
 		default: return false;
 	}
 }
 
-fn Element* first_scroll_region(Element* e) @private {
-	if (e.style.scroll) return e;
+// The first scroll region under `e`, depth first, that the key moves; true when one moved.
+fn bool scroll_first_by_key(App* self, Element* e, Event event) @private {
+	if (e.style.scroll && scroll_by_key(self, e, event)) return true;
 	for (Element* c = e.first_child; c; c = c.next) {
-		Element* found = first_scroll_region(c);
-		if (found) return found;
+		if (scroll_first_by_key(self, c, event)) return true;
 	}
-	return null;
+	return false;
 }
 
 <* The cursor of the hovered element: its own, else the nearest ancestor's, else DEFAULT. *>

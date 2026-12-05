@@ -216,6 +216,43 @@ fn void keys_no_entity_takes_scroll_the_region() {
 	test::eq(feed.scroll.y, 0);
 }
 
+struct Strip {
+	Scroll outer;
+	Scroll strip;
+}
+
+// A 100 px high region; its first row is a strip that only scrolls sideways.
+fn void Strip.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		cx.@div({ .flex = COLUMN, .h = 100, .scroll = &self.outer }) {
+			cx.@div({ .h = 30, .scroll = &self.strip }) {
+				cx.@div({ .w = 400, .h = 30 }) {
+				};
+			};
+			for (int i = 0; i < 5; i++) {
+				cx.@div({ .h = 30 }) {
+				};
+			}
+		};
+	};
+}
+
+fn void a_key_scrolls_the_region_around_one_that_cannot_move_that_way() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Strip} h = entity::create(&app, (Strip) { });
+	app.frame();
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 400, tmem);
+	};
+	app.pointer({ .kind = POINTER_MOVE, .x = 50, .y = 10 }); // over the strip
+
+	test::@check(app.key({ .kind = KEY_DOWN, .key = DOWN }));
+	test::eq(h.get(&app)!!.outer.y, cubeui::SCROLL_LINE);
+	test::eq(h.get(&app)!!.strip.y, 0);
+}
+
 struct Styled {
 	Scroll scroll;
 }
