@@ -126,6 +126,8 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Interfaces: `interface Shape { fn double area(); }`, implement with `struct Circle (Shape) { ... }` and mark each implementing method `@dynamic`. Store `&circle` in a `Shape`; never `Shape*`
 - Operators: `fn Vec Vec.add(self, Vec o) @operator(+)`; define `==` and `<`, not `!=`
 - Every function of a generic module is compiled for every instance, used or not: gate the ones that need more of `Type` with `@if($defined(Type.method))`
+- Generic modules of one name (`gen <Type>` and `gen <Type, Arg>`) share a namespace: the same function name in both `would shadow a previous declaration`
+- A method as a value: `&Foo.bar` is a function pointer (`$Typeof(f)::kind == FUNC`); its self type is `$Typefrom($Typeof(f)::params[0].type.inner)`
 - No static or associated methods (`fn Foo Foo.make()` fails): use a module function `foo_make()` or a constant
 - A method's parameter type by reflection: `$Typefrom($Typeof(&Foo.update)::params[2].type)` (`params` counts `self`)
 - A macro's return type cannot name a `$Type` parameter: leave it out and return a typed local
