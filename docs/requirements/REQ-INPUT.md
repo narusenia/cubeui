@@ -34,6 +34,8 @@
 ### Description
 
 - Mouse wheel and trackpad scrolling; scroll regions clip their content
+- Thumbs can be dragged, and a press on a track beside its thumb scrolls a page toward the press
+- Keys that no entity takes (no focused entity and no root view with a `key` method) scroll the region under the pointer, else the first one: arrows, Page Up / Page Down, Space and Shift+Space, Home and End
 
 ### Acceptance criteria
 
