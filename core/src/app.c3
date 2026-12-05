@@ -333,8 +333,9 @@ fn void handle_event(App* self, Event event) @private {
 		case KEY_DOWN:
 		case KEY_UP:
 			$if DEBUG_TOOLS:
+				// every window: the overlay is the App's, and closing the inspector may have freed `w`
 				if (self.overlay_key(event) || self.inspector_key(event)) {
-					w.redraw = true;
+					foreach (open : self.windows) open.redraw = true;
 					break;
 				}
 			$endif
