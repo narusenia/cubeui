@@ -156,8 +156,8 @@ macro FieldHandle @open_laid_out(App* app, String text) {
 	return h;
 }
 
-// Logical x of the boundary before character `n` of full-width text: border, padding, then one em each.
-macro float before_char(int n) => 1 + 8 + 16.0f * n;
+// Logical x of the boundary before character `n` of full-width text: padding, then one em each.
+macro float before_char(int n) => 8 + 16.0f * n;
 
 // Send a pointer event, then render and lay out again, as a window's draw would.
 macro void pointer(App* app, EventKind kind, float x, uint clicks = 1, Modifiers mods = { }) {

@@ -315,13 +315,13 @@ fn void TextField.pointer(&self, Cx* cx, PointerEvent event) {
 
 <*
  The byte offset of the character boundary nearest to `x`, in logical pixels from the field's left edge; the text
- starts after the border and the padding, as `render` lays it out.
+ starts after the padding, as `render` lays it out.
 *>
 fn sz TextField.offset_at(&self, Cx* cx, float x) {
 	App* app = cx.app;
 	if (!app.fonts.loaded) return self.caret;
 	String s = self.content();
-	x -= FIELD_BORDER + cx.theme().space;
+	x -= cx.theme().space; // the border is drawn over the padding
 	sz best = 0;
 	@pool() {
 		float[] prefix = app.fonts.font.prefix_widths(s, cx.theme().font_size);
@@ -369,7 +369,7 @@ fn void TextField.render(&self, Cx* cx) {
 				.h = theme.font_size * 2,
 				.px = theme.space,
 				.bg = theme.surface,
-				.border = FIELD_BORDER, // the same either way, so presses map to the same characters
+				.border = FIELD_BORDER, // one width whether focused or not
 				.border_color = focused ? theme.primary : theme.border,
 				.font_size = theme.font_size,
 				.rounded = theme.radius / 2,
