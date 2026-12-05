@@ -40,6 +40,7 @@ Parameter kinds:
 | `$n`, `int $n` | compile-time constant; a runtime value fails ("A compile time parameter must always be a compile-time constant value") |
 | `$Type` | a type |
 | `...` | raw vaargs: `$vaarg.len`, `$vaarg[i]`, `$vaarg[^1]`, splat `...$vaarg` (`examples/macros/misc.c3`) |
+| `Style s = { }, ...; @body()` | typed and defaulted parameters, raw vaargs and a trailing body in one macro; an untyped literal `{ .w = 3 }` still binds to the typed parameter, and `$Typeof($vaarg[i])::typeid == T::typeid` in a `$for` tells the vaargs apart (`examples/macros/vaargs_with_body.c3`) |
 | `a = ...` | optional; test with `$defined(a)` |
 
 - Missing `@`: "Expression parameters are not allowed in function-like macros. Prefix the macro name with '@'." / "Names of macros with a trailing body must start with '@'."
