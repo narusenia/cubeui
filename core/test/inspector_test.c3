@@ -136,7 +136,7 @@ fn void the_inspector_opens_in_a_window_of_its_own_and_lists_the_entities() {
 	app.frame();
 	entity::Slot* inspector = &app.entities.slots[app.inspector_index];
 	@pool() {
-		test::@check(cubeui::dump(inspector.tree, tmem).contains("\"#0 Clicker\""));
+		test::@check(cubeui::dump(inspector.tree, tmem).contains("\"Clicker\""));
 	};
 
 	h.send(&app, Tick.ONCE);

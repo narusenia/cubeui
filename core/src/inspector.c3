@@ -80,7 +80,10 @@ const Color INSPECTOR_ROW = { 0x31, 0x32, 0x44, 255 };
 const Color INSPECTOR_HOVER = { 0x45, 0x47, 0x5a, 255 };
 const Color INSPECTOR_TEXT = { 0xcd, 0xd6, 0xf4, 255 };
 const Color INSPECTOR_MUTED = { 0x93, 0x99, 0xb2, 255 };
-const float INSPECTOR_FONT_SIZE = 13;
+const Color INSPECTOR_ACCENT = { 0x89, 0xb4, 0xfa, 255 };
+const float INSPECTOR_FONT_SIZE = 14;
+<* Width of the name column of fields and messages, in logical pixels. *>
+const float INSPECTOR_NAME_WIDTH = 130;
 
 <* What the inspector shows. *>
 enum InspectorTab {
@@ -124,7 +127,7 @@ fn void App.toggle_inspector(&self) {
 	Window* current = self.window;
 	entity::Handle{Inspector} h = entity::create(self, (Inspector) { });
 	Surface? surface = self.platform.open_window(
-		{ .title = "inspector", .width = INSPECTOR_WIDTH, .height = INSPECTOR_HEIGHT }
+		{ .title = "inspector", .width = INSPECTOR_WIDTH, .height = INSPECTOR_HEIGHT, .always_on_top = true }
 	);
 	if (catch surface) {
 		(void)h.release(self);
@@ -223,45 +226,76 @@ fn String tab_name(InspectorTab tab) @private {
 <* A row per live entity other than the inspector, with the fields of the selected one under its row. *>
 fn void Inspector.render_entities(&self, Cx* cx, Style text) {
 	App* app = cx.app;
-	Style row = {
-		.px = 8,
-		.py = 4,
-		.rounded = 4,
-		.bg = INSPECTOR_ROW,
-		.cursor = POINTER,
-		.hover = { .bg = INSPECTOR_HOVER }
-	};
 	foreach (i, &slot : app.entities.slots) {
 		if (!slot.live || (i == app.inspector_index && app.inspector_generation)) continue;
+		bool open = self.has_selected && self.selected == i;
+		Style row = {
+			.px = 10,
+			.py = 6,
+			.gap = 8,
+			.rounded = 6,
+			.cursor = POINTER,
+			.hover = { .bg = INSPECTOR_HOVER }
+		};
+		row.bg = open ? INSPECTOR_ROW : { };
 		cx.@div(row, cx.on_click(&Inspector.select, (uint)i)) {
-			cx.textf(text, "#%d %s", i, slot.name);
+			cx.textf({ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .w = 32 }, "#%d", i);
+			cx.text(slot.name, { .color = INSPECTOR_ACCENT, .font_size = INSPECTOR_FONT_SIZE, .grow = 1 });
 			cx.textf(
-				{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .grow = 1 },
-				"  %d renders",
+				{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE },
+				slot.renders == 1 ? "%d render" : "%d renders",
 				slot.renders
 			);
 		};
-		if (!self.has_selected || self.selected != i || !slot.describe) continue;
+		if (!open || !slot.describe) continue;
 		DString fields;
 		fields.tinit();
 		slot.describe(&fields, slot.value.ptr);
-		render_lines(cx, fields.str_view(), { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .px = 16 });
+		cx.@div({ .flex = COLUMN, .gap = 2, .px = 50, .py = 6 }) {
+			foreach (line : fields.str_view().tsplit("\n")) {
+				if (!line.len) continue;
+				sz eq = line.index_of(" = ") ?? line.len;
+				name_value(cx, line[:eq], eq < line.len ? line[eq + 3..] : "");
+			}
+		};
 	}
+}
+
+// A row of a muted name in a fixed column and its value.
+fn void name_value(Cx* cx, String name, String value) @private {
+	cx.@div({ .gap = 8 }) {
+		cx.text(
+			name,
+			{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .w = INSPECTOR_NAME_WIDTH, .ellipsis = true }
+		);
+		cx.text(value, { .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE, .grow = 1 });
+	};
 }
 
 fn void render_messages(Cx* cx, Style text) @private {
 	App* app = cx.app;
-	if (!app.logged_count()) cx.text("No messages yet", { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE });
+	if (!app.logged_count()) cx.text(
+		"No messages yet",
+		{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .p = 10 }
+	);
 	for (sz i = 0; i < app.logged_count(); i++) {
 		LogEntry* e = app.logged(i);
-		cx.@div({ .gap = 8, .px = 8, .py = 2 }) {
-			cx.textf(text, "#%d %s", e.entity, e.type);
+		Style row = { .px = 10, .py = 5, .gap = 8, .rounded = 6 };
+		if (i % 2 == 0) row.bg = INSPECTOR_ROW;
+		cx.@div(row) {
 			cx.textf(
-				{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .ellipsis = true },
-				"%s %s",
-				e.label,
-				e.value
+				{
+					.color = INSPECTOR_MUTED,
+					.font_size = INSPECTOR_FONT_SIZE,
+					.w = INSPECTOR_NAME_WIDTH,
+					.ellipsis = true
+				},
+				"#%d %s",
+				e.entity,
+				e.type
 			);
+			cx.text(e.label, { .color = INSPECTOR_ACCENT, .font_size = INSPECTOR_FONT_SIZE });
+			cx.text(e.value, { .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE, .grow = 1 });
 		};
 	}
 }
@@ -269,26 +303,36 @@ fn void render_messages(Cx* cx, Style text) @private {
 fn void render_picked(Cx* cx, Style text) @private {
 	App* app = cx.app;
 	Style button = {
-		.px = 10,
-		.py = 4,
+		.px = 12,
+		.py = 6,
 		.rounded = 6,
 		.bg = INSPECTOR_ROW,
 		.cursor = POINTER,
 		.hover = { .bg = INSPECTOR_HOVER }
 	};
-	cx.@div({ .gap = 8, .align = CENTER }) {
+	cx.@div({ .gap = 10, .align = CENTER, .py = 4 }) {
 		cx.@div(button, cx.on_click(&Inspector.pick)) {
-			cx.text("Pick an element", text);
+			cx.text(app.picking ? "Picking..." : "Pick an element", text);
 		};
 		if (app.picking) cx.text(
 			"click one in another window",
 			{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE }
 		);
 	};
-	render_lines(cx, app.picked.str_view(), { .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE });
-}
-
-// One text element per line of `lines`.
-fn void render_lines(Cx* cx, String lines, Style style) @private {
-	foreach (line : lines.tsplit("\n")) if (line.len) cx.text(line, style);
+	// each line: the element with its style, then "  @file:line"; the picked one first, then its ancestors
+	bool first = true;
+	foreach (line : app.picked.str_view().tsplit("\n")) {
+		if (!line.len) continue;
+		sz at = line.rindex_of("  @") ?? line.len;
+		Style row = { .flex = COLUMN, .gap = 2, .px = 10, .py = 6, .rounded = 6 };
+		if (first) row.bg = INSPECTOR_ROW;
+		cx.@div(row) {
+			if (at < line.len) cx.text(
+				line[at + 3..],
+				{ .color = first ? INSPECTOR_ACCENT : INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE }
+			);
+			cx.text(line[:at], { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE - 1 });
+		};
+		first = false;
+	}
 }
