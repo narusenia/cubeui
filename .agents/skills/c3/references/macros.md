@@ -103,7 +103,8 @@ File: `examples/macros/compile_time.c3`
 - `$error "fmt %s", args;` aborts compilation with the message. Typical use: reject bad macro input in a `$default` branch.
 - `$echo expr;` prints during compilation (as `c3c: ...`).
 - `&&&` / `|||`: compile-time and/or that do not type-check the skipped side, e.g. `$defined(Point.y) &&& Point.y::size > 4`.
-- A call of a macro with normal parameters is not a constant expression, so `const long Q = ms(150);` fails with `The expression must be a constant value.`; a `$n` parameter makes it constant (`examples/errors/macro_in_const.c3`).
+- A call of a macro with normal parameters is not a constant expression, so `const long Q = ms(150);` fails with `The expression must be a constant value.`; a `$n` parameter makes it constant (`examples/errors/macro_in_const.c3`). To accept both constants and runtime values, take an expression parameter and mark the macro `@safemacro`, as std's `Duration.mult` does: `macro Duration ms(long #n) @safemacro => #n * time::MS;` is constant for `ms(150)` and works for `ms(n)` (`examples/macros/const_or_runtime.c3`). `$reflect(#x).is_const` tells the two apart inside. Macro methods (`(($Type){}).defaults()`) and std's `time::ms()` (a function with a contract) are not constant.
+- `$eval` resolves the name where the macro is written: a library macro cannot reach the caller's constant by a built name without importing the caller's module (`examples/errors/eval_other_module.c3`).
 - `$`-variables are local to a function/macro and hold only constants ("You can only assign constants to a compile time variable."). `var $x = 0;` at top level fails.
 - `+++` concatenates compile-time strings/arrays. `$switch:`, `+++`, `$assert(cond);` are shown in `examples/macros/misc.c3`.
 
