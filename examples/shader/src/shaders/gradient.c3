@@ -369,19 +369,20 @@ float4 shade_0(const Varyings_0 thread* v_0, KernelContext_0 thread* kernelConte
 
     thread float4 color_0 = _S4;
 
-    color_0.w = color_0.w * saturate(0.5f - rounded_box_0(v_0->local_0, v_0->half_size_1, min(v_0->params_0.x, min(v_0->half_size_1.x, v_0->half_size_1.y))) * kernelContext_0->viewport_0->scale_1);
+
+    color_0.w = color_0.w * (v_0->uv_1.y * saturate(0.5f - rounded_box_0(v_0->local_0, v_0->half_size_1, min(v_0->params_0.x, min(v_0->half_size_1.x, v_0->half_size_1.y))) * kernelContext_0->viewport_0->scale_1));
     return color_0;
 }
 
 
-#line 37
+#line 38
 struct pixelOutput_0
 {
     float4 output_0 [[color(0)]];
 };
 
 
-#line 37
+#line 38
 struct pixelInput_0
 {
     float2 local_1 [[user(LOCAL)]];

@@ -51,9 +51,10 @@ macro void Cx.shader(
 	if (animated) self.notify();
 }
 
-<* The quad of a shader element: kind 5, the shader's place in params.y and the time in uv.x. *>
+<* The quad of a shader element: kind 5, the shader's place in params.y, the time in uv.x and the opacity in uv.y. *>
 fn void push_shader(Element* e, List{Quad}* out, Clip clip) @private {
 	ShaderFill* fill = e.shader;
+	if (!fill.shader.id) return; // a Shader the App never made
 	push_clipped(
 		out,
 		{
@@ -61,7 +62,7 @@ fn void push_shader(Element* e, List{Quad}* out, Clip clip) @private {
 			.background = fill.a,
 			.border_color = fill.b,
 			.params = { e.style.rounded, (float)(fill.shader.id - 1), 0, 5 },
-			.uv = { fill.time, 0, 0, 0 },
+			.uv = { fill.time, 1, 0, 0 },
 		},
 		clip
 	);

@@ -59,3 +59,32 @@ fn void runs_split_where_the_shader_changes() {
 	test::eq(cubeui::shader_run_end(&quads, 3), 4);
 	test::eq(cubeui::quad_shader(&quads[2]), 1);
 }
+
+struct Faded {
+	Shader shader;
+}
+
+fn void Faded.render(&self, Cx* cx) {
+	cx.@div({ .fade = 0.5, .align = START }) {
+		cx.shader(self.shader, { .w = 10, .h = 10 }, a: { 1, 1, 1, 0.8 });
+		cx.shader((Shader) { }, { .w = 10, .h = 10 });
+	};
+}
+
+fn void fading_dims_a_shader_but_keeps_its_parameters_and_unmade_shaders_draw_nothing() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Faded}(&app, { app.shader(FLAT) });
+	app.frame();
+
+	@pool() {
+		cubeui::layout(app.root_tree(), 100, 100, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(app.root_tree(), &quads);
+		test::eq(quads.len(), 1);
+		test::eq(quads[0].background[3], 0.8f);
+		test::eq(quads[0].uv[1], 0.5f);
+	};
+}

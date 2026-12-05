@@ -248,19 +248,16 @@ fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads) {
 
 <*
  The pipeline for quads of custom shader `shader` (-1: cubeui's own), compiled from `shaders` on first use; null, with
- a warning the first time, when there is no such shader or it does not compile.
+ a warning the first time, when it does not compile.
 *>
 fn void* Renderer.pipeline_for(&self, int shader, ShaderSource[] shaders) {
 	if (shader < 0) return self.pipeline;
+	if (shader >= shaders.len) return null; // core never makes such a quad
 	if (!self.custom.allocator) self.custom.init(mem);
 	while (self.custom.len() <= shader) self.custom.push({ });
 	CustomPipeline* c = &self.custom[shader];
 	if (c.tried) return c.pipeline;
 	c.tried = true;
-	if (shader >= shaders.len) {
-		logging::warn("no custom shader %d; its elements are not drawn", shader);
-		return null;
-	}
 	c.pipeline = quad_pipeline(self.device, self.format, shaders[shader].vertex, shaders[shader].fragment) ?? null;
 	if (!c.pipeline) logging::warn("custom shader %d does not compile; its elements are not drawn", shader);
 	return c.pipeline;

@@ -33,6 +33,7 @@ float4 shade(Varyings v)
 
     float4 color = custom(input);
     float radius = min(v.params.x, min(v.half_size.x, v.half_size.y));
-    color.a *= saturate(0.5 - rounded_box(v.local, v.half_size, radius) * viewport.scale);
+    // v.uv.y: the opacity of the element and its fading ancestors
+    color.a *= v.uv.y * saturate(0.5 - rounded_box(v.local, v.half_size, radius) * viewport.scale);
     return color;
 }

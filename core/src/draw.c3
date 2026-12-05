@@ -12,7 +12,7 @@ struct Quad {
 	// glyphs and images: x, y, width, height in their atlas, in pixels, so the atlas may grow
 	// triangles: `bounds` holds the first two points and uv[0..1] the third
 	// segments: `bounds` holds the ends, uv[0] half the width, uv[1] 1 or -1 to draw only left or right of a fill's edge
-	// custom shaders: uv[0] the time in seconds; background and border_color are the shader's parameters
+	// custom shaders: uv[0] the time in seconds, uv[1] the opacity; background and border_color are the shader's parameters
 	float[4] uv;
 	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
 	float[4] clip_radius; // corner radii of `clip`: top-left, top-right, bottom-right, bottom-left
@@ -163,8 +163,12 @@ fn void push_clipped(List{Quad}* out, Quad quad, Clip clip) @private {
 		quad.clip = c;
 		quad.clip_radius = clip.radius;
 	}
-	quad.background[3] *= 1 - clip.fade;
-	quad.border_color[3] *= 1 - clip.fade;
+	if (quad.params[3] == 5) {
+		quad.uv[1] *= 1 - clip.fade; // a custom shader's colors are its parameters, so it fades by itself
+	} else {
+		quad.background[3] *= 1 - clip.fade;
+		quad.border_color[3] *= 1 - clip.fade;
+	}
 	out.push(quad);
 }
 
