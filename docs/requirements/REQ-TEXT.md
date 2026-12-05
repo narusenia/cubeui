@@ -151,10 +151,12 @@
 ### Description
 
 - A CoreText implementation behind the same text interface as the HarfBuzz one (ADR-0008)
+- The interface is `text::Face`; `text::Engine` picks the implementation, CoreText by default on macOS, and the HarfBuzz one stays for every OS
+- Threshold: for a font without optical sizes (Noto Sans JP), vertical metrics are equal and line widths differ by at most 0.5%; checked by `text/test/engine_test.c3`
 
 ### Acceptance criteria
 
-- [ ] `examples/text_demo` is shown with the CoreText implementation, and metrics differ from the HarfBuzz implementation by no more than a threshold (TBD when work starts)
+- [ ] `examples/text_demo` is shown with the CoreText implementation, and metrics differ from the HarfBuzz implementation by no more than the threshold above
 
 ### Dependencies
 

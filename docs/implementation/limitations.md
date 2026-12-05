@@ -247,6 +247,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Each frame allocates a new Metal buffer for its quads, and a changed atlas is uploaded to a new texture, so nothing the GPU still reads is overwritten
 - Frameless windows (`titlebar = NONE`) are borderless AppKit windows; resizing them from their edges is left to AppKit
 
+## CoreText (REQ-TEXT-007)
+
+- CoreText sets a font at the size the text has, with its optical size and tracking; the HarfBuzz implementation uses the font's default instance, so the system interface font (SF) is about 5% wider with CoreText at 16 px
+- When CoreText would take a character from another font, cubeui shapes it with its own fallback chain instead, so fallback fonts are the same with both implementations
+- Each font chain keeps up to 4096 shaped lines, then starts the cache over; a new weight or fallback font empties it
+
 ## Vendored stb_image (REQ-GFX-005)
 
 - PNG decoding uses stb_image; when it is replaced by cubeui's own decoder is TBD (ADR-0011)
