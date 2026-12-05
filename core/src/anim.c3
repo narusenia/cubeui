@@ -20,14 +20,16 @@ macro Cx.animate(&self, anim) {
 
 <*
  `target`, reached over `duration` along `ease` whenever it changes, with no field to declare: the App keeps the
- motion for this call site of this entity (and `key`, for calls in a loop). The first call shows `target` at once.
+ motion for this call site of this entity, and `key`; calls that share a call site (in a loop, a helper called twice)
+ are told apart by their order, so give them a `key` when the order can change. The first call shows `target` at once.
  Target is `float`, `float[<2>]` or `Color`. The entity renders again while it moves.
+ @require self.elements != null : "call it in render"
 *>
 macro Cx.tween(&self, target, Duration duration, Ease ease = ease::OUT_CUBIC, ulong key = 0) {
 	var $Value = $Typeof(target);
 	float[<4>] goal = anim::to_vector{$Value}(target);
 	bool first;
-	Animated* a = animated(self, $$FILE, $$LINE, key, &first);
+	Animated* a = animated(self, $$FILE, $$LINE, key, false, &first);
 	if (first) {
 		a.tween.set(goal);
 	} else if (!same_vector(goal, a.tween.target)) {
@@ -40,12 +42,13 @@ macro Cx.tween(&self, target, Duration duration, Ease ease = ease::OUT_CUBIC, ul
 <*
  `target`, followed like a weight on a spring whenever it changes, with no field to declare, as `tween` does.
  Stiffness and damping of 0 take SPRING_STIFFNESS and SPRING_DAMPING.
+ @require self.elements != null : "call it in render"
 *>
 macro Cx.spring(&self, target, float stiffness = 0, float damping = 0, ulong key = 0) {
 	var $Value = $Typeof(target);
 	float[<4>] goal = anim::to_vector{$Value}(target);
 	bool first;
-	Animated* a = animated(self, $$FILE, $$LINE, key, &first);
+	Animated* a = animated(self, $$FILE, $$LINE, key, true, &first);
 	a.spring.stiffness = stiffness;
 	a.spring.damping = damping;
 	if (first) {
@@ -66,23 +69,35 @@ struct Animated {
 	uint renders; // the entity's render count when it last read it; a render that does not read it drops it
 }
 
-// The motion of this call site, made when `first`.
-fn Animated* animated(Cx* cx, String file, int line, ulong key, bool* first) @private {
+// The motion of this call site, made when `first`. A call site already read in this render (a loop without a key,
+// a helper called twice, two calls in one macro, which all see the caller's line) takes the next free one, in call
+// order.
+fn Animated* animated(Cx* cx, String file, int line, ulong key, bool spring, bool* first) @private {
 	App* app = cx.app;
 	if (!app.animated.allocator) app.animated.init(app.allocator);
 	entity::Slot* slot = &app.entities.slots[cx.entity];
-	ulong id = 14695981039346656037; // FNV-1a
-	foreach (part : (ulong[]) { cx.entity, slot.generation, (ulong)(uptr)file.ptr, (ulong)line, key }) {
-		id = (id ^ part) * 1099511628211;
-	}
 	*first = false;
-	if (catch app.animated.get_ref(id)) {
-		app.animated.set(id, { .index = cx.entity, .generation = slot.generation });
-		*first = true;
+	for (ulong occurrence = 0;; occurrence++) {
+		ulong id = 14695981039346656037; // FNV-1a
+		ulong[*] parts = {
+			cx.entity,
+			slot.generation,
+			(ulong)(uptr)file.ptr,
+			(ulong)line,
+			key,
+			(ulong)spring,
+			occurrence
+		};
+		foreach (part : parts) id = (id ^ part) * 1099511628211;
+		if (catch app.animated.get_ref(id)) {
+			app.animated.set(id, { .index = cx.entity, .generation = slot.generation });
+			*first = true;
+		}
+		Animated* a = app.animated.get_ref(id)!!;
+		if (!*first && a.renders == slot.renders) continue;
+		a.renders = slot.renders;
+		return a;
 	}
-	Animated* a = app.animated.get_ref(id)!!;
-	a.renders = slot.renders;
-	return a;
 }
 
 // Drop the motions whose entity is gone, or rendered without reading them.

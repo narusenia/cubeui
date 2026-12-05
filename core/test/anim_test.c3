@@ -31,6 +31,19 @@ fn void Mover.render(&self, Cx* cx) {
 	cx.box();
 }
 
+// Two tweens from one line in a loop, without keys, toward different targets.
+struct Pair {
+	bool on;
+	float[2] v;
+}
+
+fn void Pair.update(&self, Cx* cx, bool on) => self.on = on;
+
+fn void Pair.render(&self, Cx* cx) {
+	foreach (i, &v : self.v) *v = cx.tween(self.on ? 10f * (float)(i + 1) : 0f, cubeui::ms(100), ease::LINEAR);
+	cx.box();
+}
+
 module cubeui::anim_test @test;
 import cubeui, cubeui::entity, cubeui::anim_test_support, std::time, std::math;
 
@@ -209,4 +222,23 @@ fn void tween_and_spring_calls_move_toward_a_changed_target() {
 	h.release(&app)!!;
 	app.frame();
 	test::eq(app.animated.len(), 0);
+}
+
+fn void tweens_sharing_a_line_move_apart_and_settle() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time((Duration)0);
+	entity::Handle{Pair} h = entity::create(&app, (Pair) { });
+	app.frame();
+	h.send(&app, true);
+	app.frame();
+	app.set_time(cubeui::ms(50));
+	app.frame();
+	@near(h.get(&app)!!.v[0], 5);
+	@near(h.get(&app)!!.v[1], 10);
+	app.set_time(cubeui::ms(100));
+	app.frame();
+	test::@check(!app.needs_frame(), "both settled, so no more frames");
+	@near(h.get(&app)!!.v[1], 20);
 }
