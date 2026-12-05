@@ -78,11 +78,13 @@ fn void messages_to_released_entities_are_dropped() {
 // Counts its renders; a click on its box sends INC to itself, a right click DEC, which changes nothing shown.
 struct Clicker {
 	int count;
+	int skipped;
 	int renders;
 }
 
 fn void Clicker.update(&self, Cx* cx, CounterMsg msg) {
 	if (msg == DEC) {
+		self.skipped++;
 		cx.skip_render();
 		return;
 	}
@@ -111,8 +113,12 @@ fn void a_handler_without_a_handle_goes_to_the_entity_rendering() {
 		app.pointer({ .kind = POINTER_DOWN, .x = 10, .y = 10, .button = button, .clicks = 1 });
 		app.pointer({ .kind = POINTER_UP, .x = 10, .y = 10, .button = button, .clicks = 1 });
 		app.frame();
+		@pool() {
+			cubeui::layout(app.root_tree(), 100, 100, tmem); // the INC rendered a new tree
+		};
 	}
 	test::eq(h.get(&app)!!.count, 1);
+	test::eq(h.get(&app)!!.skipped, 1);
 	test::eq(h.get(&app)!!.renders, 2); // the first render and the one after INC; DEC skipped it
 }
 
