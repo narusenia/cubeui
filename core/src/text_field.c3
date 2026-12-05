@@ -54,7 +54,7 @@ struct TextField {
 	DString value;
 	sz caret; // byte offset in value, on a character boundary
 	sz anchor; // the other end of the selection; equal to caret when nothing is selected
-	DString composition; // an input method's text not yet committed, shown at the caret
+	DString composition; // an input method's text not yet committed, shown in place of the selection
 	keymap::Keymap{TextAction} keymap;
 	String placeholder; // shown while the field is empty
 	TimerId blink; // 0 while the field has no focus
@@ -354,8 +354,9 @@ fn void TextField.render(&self, Cx* cx) {
 		sz caret = self.caret;
 		bool composing = self.composition.len() > 0;
 		if (composing) {
-			s = s[:self.caret].tconcat(self.composition.str_view()).tconcat(s[self.caret..]);
-			sel = { self.caret, self.caret + self.composition.len() };
+			// it replaces the selection once committed
+			s = s[:sel[0]].tconcat(self.composition.str_view()).tconcat(s[sel[1]..]);
+			sel = { sel[0], sel[0] + self.composition.len() };
 			caret = sel[1];
 		}
 		float[] x = cx.app.fonts.loaded ? cx.app.fonts.font.prefix_widths(s, theme.font_size)
