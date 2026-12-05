@@ -48,8 +48,8 @@ These apply to `cx.text` and `cx.textf`. `color`, `font_size` and `line_height` 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `color` | `Color` | Text color; default `DEFAULT_TEXT_COLOR` |
-| `font_size` | `float` | Font size; default `DEFAULT_FONT_SIZE` (16) |
+| `color` | `Color` | Text color; default the theme's `text` |
+| `font_size` | `float` | Font size; default the theme's `font_size` |
 | `line_height` | `float` | Distance between lines, as a multiple of the font size; default: the font's own |
 | `nowrap` | `bool` | One line that never wraps; spaces count in its width |
 | `ellipsis` | `bool` | One line, no wider than the parent allows, cut with "…" |
