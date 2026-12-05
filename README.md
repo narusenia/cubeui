@@ -75,6 +75,8 @@ c3ro new myapp && cd myapp
 c3ro add "github:NaruseNia/cubeui@v0.1.0"
 ```
 
+c3ro 0.6.0 and later run a dependency's recipe only once it is trusted: in a terminal c3ro asks about the SDL3 and HarfBuzz recipes, and without one (CI) it fails and prints the `"recipes"` entry to add to `c3ro.json`.
+
 Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `Window window;`, `cubeui::open_window(&window, { ... })`) and put a font where it loads one. The first build needs `cmake`, a C compiler and network access, as above.
 
 To choose the backend yourself, add it by name instead of `cubeui`; the core comes with it, and the code names the backend:
@@ -105,7 +107,7 @@ Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https:/
 ## Development
 
 ```sh
-mise install          # c3c 0.8.6 and c3ro 0.5.0
+mise install          # c3c 0.8.6 and c3ro 0.6.0
 mise run build        # build every member
 mise run fonts        # download the bundled font (also run by `mise run test`)
 mise run test         # unit tests, then the format, boundary, shader and release checks
