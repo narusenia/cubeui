@@ -141,6 +141,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `mem` is per thread, and tests track it on the test thread only: free on the thread that allocated
 - `Thread.create` keeps a pointer to the `Thread`: create it where it stays, not in a local pushed into a list later
 - In `module x @test;` every function is a test: put helpers with parameters in another module section
+- A file with several `module` sections: code appended at the end belongs to the last one
 - `test::eq(x, 4)` with an unsigned `x` fails when tests build (`values must be equatable`): `test::eq(x, (uint)4)`
 - Calling C: one `@link("A.framework", "B.framework")` per module, not one per library; a C global is `extern void* name @cname("sym");`
 - `s.len` is a field, not `s.len()`

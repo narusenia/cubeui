@@ -176,6 +176,7 @@ io::printfn("zero-prefix %d %d", 0777, 0o777);  // 777 511
 - Visibility:
   - Declarations are public by default.
   - `@private` means visible only inside the same module, from any of its files.
+  - A `module x;` line starts a section that runs to the next `module` line or the end of the file. Code appended at the end of a file goes into its last section, which may be another module (a test file's helper module): its names then need that module's prefix, and macros of the first section are not found (`This argument would exceed the number of parameters` when a same-named one is found elsewhere).
   - Methods are always visible where their type is: `fn void Foo.helper(&self) @private` warns `'@private' modifiers are ignored for method declarations.` Make a private helper a function: `fn void helper(Foo* self) @private`.
   - `@local` means visible only in this file / module section.
   - `module foo @private;` changes the default for that section.
