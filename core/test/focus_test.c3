@@ -1,5 +1,5 @@
 module cubeui::focus_test @test;
-import cubeui, cubeui::entity;
+import cubeui, cubeui::entity, cubeui::stub;
 
 struct Field {
 	int keys;
@@ -246,4 +246,20 @@ fn void a_stale_handle_leaves_the_focus_where_it_is() {
 	@settle(&app);
 	test::@check(f.b.get(&app)!!.focused);
 	test::@check(!f.a.get(&app)!!.focused);
+}
+
+fn void an_entity_keeps_the_focus_while_another_window_is_current() {
+	App app;
+	defer app.free();
+	FormHandle form = @open(&app);
+	Form* f = form.get(&app)!!;
+
+	press(&app, 10);
+	Stub one = { .number = 1 };
+	Stub two = { .number = 2 };
+	app.add_window(&one, form.index, form.generation); // the window the form was already shown in
+	app.window = app.add_window(&two, form.index, form.generation);
+	f.a.notify(&app)!!;
+	app.frame();
+	test::@check(f.a.get(&app)!!.focused);
 }

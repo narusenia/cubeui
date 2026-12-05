@@ -76,8 +76,18 @@ macro void Cx.focus(&self, handle) => self.app.set_focus(handle.index, handle.ge
 <* Take the focus away; key events go to the window's root element again. *>
 fn void Cx.blur(&self) => self.app.blur();
 
-<* Whether an element of the entity being rendered or updated has the focus. *>
-fn bool Cx.has_focus(&self) => self.app.focused_entity() == (int)self.entity;
+<* Whether an element of the entity being rendered or updated has the focus in its window. *>
+fn bool Cx.has_focus(&self) {
+	// any window: a render or a timer runs for the entity, not for the window it is shown in
+	App* app = self.app;
+	Window* current = app.window;
+	defer app.window = current;
+	foreach (w : app.windows) {
+		app.window = w;
+		if (app.focused_entity() == (int)self.entity) return true;
+	}
+	return false;
+}
 
 <* Give the focus to the nearest focusable element from `e` up, or take it away. *>
 fn void App.focus_at(&self, Element* e) {
