@@ -103,7 +103,7 @@ fn Metrics CtFace.metrics(&self, float size) @dynamic {
 }
 
 fn void CtFace.shape(&self, String s, float size, List{Shaped}* out) @dynamic {
-	if (!s.len) return;
+	if (!s.len || size <= 0) return;
 	void* string = cf_string_create_with_bytes_no_copy(null, s.ptr, s.len, UTF8_ENCODING, false, cf_allocator_null);
 	if (!string) return; // not UTF-8
 	SizedFont* entry = sized(self, size);
@@ -128,33 +128,39 @@ fn void CtFace.shape(&self, String s, float size, List{Shaped}* out) @dynamic {
 // chain shapes those characters.
 fn double shape_run(void* font, double units, void* run, uint[] bytes, double pen, List{Shaped}* out) @private {
 	long count = ct_run_get_glyph_count(run);
-	bool foreign = !cf_equal(cf_dictionary_get_value(ct_run_get_attributes(run), font_attribute), font);
+	if (count <= 0) return pen;
+	void* run_font = cf_dictionary_get_value(ct_run_get_attributes(run), font_attribute);
+	bool foreign = !run_font || !cf_equal(run_font, font);
 	// CoreText usually lends its own arrays; when it cannot, copy them out
-	ushort* glyphs = ct_run_get_glyphs_ptr(run);
-	CGPoint* positions = ct_run_get_positions_ptr(run);
-	CGSize* advances = ct_run_get_advances_ptr(run);
-	long* indices = ct_run_get_string_indices_ptr(run);
 	CFRange all = { 0, 0 };
-	if (!glyphs) {
+	ushort* glyphs = ct_run_get_glyphs_ptr(run);
+	bool own_glyphs = !glyphs;
+	if (own_glyphs) {
 		glyphs = malloc(ushort::size * count);
 		ct_run_get_glyphs(run, all, glyphs);
 	}
-	defer if (!ct_run_get_glyphs_ptr(run)) free(glyphs);
-	if (!positions) {
+	defer if (own_glyphs) free(glyphs);
+	CGPoint* positions = ct_run_get_positions_ptr(run);
+	bool own_positions = !positions;
+	if (own_positions) {
 		positions = malloc(CGPoint::size * count);
 		ct_run_get_positions(run, all, positions);
 	}
-	defer if (!ct_run_get_positions_ptr(run)) free(positions);
-	if (!advances) {
+	defer if (own_positions) free(positions);
+	CGSize* advances = ct_run_get_advances_ptr(run);
+	bool own_advances = !advances;
+	if (own_advances) {
 		advances = malloc(CGSize::size * count);
 		ct_run_get_advances(run, all, advances);
 	}
-	defer if (!ct_run_get_advances_ptr(run)) free(advances);
-	if (!indices) {
+	defer if (own_advances) free(advances);
+	long* indices = ct_run_get_string_indices_ptr(run);
+	bool own_indices = !indices;
+	if (own_indices) {
 		indices = malloc(long::size * count);
 		ct_run_get_string_indices(run, all, indices);
 	}
-	defer if (!ct_run_get_string_indices_ptr(run)) free(indices);
+	defer if (own_indices) free(indices);
 
 	for (long i = 0; i < count; i++) {
 		out.push(
@@ -185,6 +191,7 @@ fn void utf16_to_bytes(String s, uint[] offsets) {
 }
 
 fn GlyphBox CtFace.glyph_box(&self, uint id, float size) @dynamic {
+	if (size <= 0) return { };
 	ushort glyph = (ushort)id;
 	CGRect r;
 	ct_font_get_bounding_rects_for_glyphs(at(self, size), 0, &glyph, &r, 1);
@@ -193,6 +200,7 @@ fn GlyphBox CtFace.glyph_box(&self, uint id, float size) @dynamic {
 }
 
 fn void CtFace.draw(&self, uint id, float size, GlyphDraw* d) @dynamic {
+	if (size <= 0) return;
 	void* path = ct_font_create_path_for_glyph(at(self, size), (ushort)id, null);
 	if (!path) return;
 	// the path is in pixels at `size`; GlyphDraw takes font units
