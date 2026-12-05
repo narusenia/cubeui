@@ -33,7 +33,7 @@ enum TextFieldMsg {
 }
 
 <* How often the caret blinks on or off. *>
-const Duration CARET_BLINK = 530 * time::MS;
+const Duration CARET_BLINK = ms(530);
 
 <* How many edits a text field can undo. *>
 const sz UNDO_LIMIT = 100;

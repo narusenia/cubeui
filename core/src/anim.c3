@@ -4,6 +4,12 @@ module cubeui;
 import std::math, std::time;
 
 <*
+ `n` milliseconds as a Duration: `cubeui::ms(250)`. A constant `n` gives a constant, so it also works in `const`
+ declarations, which `time::ms` does not.
+*>
+macro Duration ms(long #n) @safemacro => #n * time::MS;
+
+<*
  The value of `anim`, a `Tween` or a `Spring`, at the frame time. While it moves, the entity renders again on the
  next frame, so frames are drawn only while something animates.
 *>

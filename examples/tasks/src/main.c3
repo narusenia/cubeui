@@ -49,7 +49,7 @@ fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
 	switch (msg.kind) {
 		case COUNT:
 			if (catch me.spawn(cx, &count_primes, LIMIT)) break;
-			if (!self.running++) self.ticker = me.send_every(cx, 30 * time::MS, (PrimesMsg) { .kind = TICK });
+			if (!self.running++) self.ticker = me.send_every(cx, cubeui::ms(30), (PrimesMsg) { .kind = TICK });
 		case BUMP: self.bumps++;
 		case TICK: self.phase = (self.phase + 1) % 40;
 		case COUNTED:

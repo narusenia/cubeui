@@ -51,7 +51,7 @@ const Theme DARK = {
 fn Theme* Cx.theme(&self) => &self.app.theme;
 
 <* How long the colors take to move to a new theme by default. *>
-const Duration THEME_TRANSITION = 200 * time::MS;
+const Duration THEME_TRANSITION = ms(200);
 
 <*
  Move to `theme`: its colors over `duration` (0: at once), its sizes at once. Every entity renders again on each

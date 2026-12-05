@@ -1,5 +1,5 @@
 module anim;
-import cubeui, std::io, std::time;
+import cubeui, std::io;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 const int MAX_ITEMS = 6;
@@ -39,7 +39,7 @@ fn void Demo.update(&self, Cx* cx, AnimMsg msg) {
 	switch (msg) {
 		case PANEL:
 			self.open = !self.open;
-			self.panel.to(cx, self.open ? 1f : 0f, 300 * time::MS);
+			self.panel.to(cx, self.open ? 1f : 0f, cubeui::ms(300));
 		case LEFT: self.dot.to(cx, 0f);
 		case RIGHT: self.dot.to(cx, TRACK - DOT);
 		case ADD:
@@ -47,12 +47,12 @@ fn void Demo.update(&self, Cx* cx, AnimMsg msg) {
 			if (self.count == MAX_ITEMS) break;
 			Item* item = &self.items[self.count++];
 			*item = { .id = ++self.next_id };
-			item.life.to(cx, 1f, 250 * time::MS);
+			item.life.to(cx, 1f, cubeui::ms(250));
 		case REMOVE:
 			for (int i = self.count - 1; i >= 0; i--) {
 				if (self.items[i].leaving) continue;
 				self.items[i].leaving = true;
-				self.items[i].life.to(cx, 0f, 250 * time::MS, ease::IN_CUBIC);
+				self.items[i].life.to(cx, 0f, cubeui::ms(250), ease::IN_CUBIC);
 				break;
 			}
 		case SHUFFLE:
@@ -186,10 +186,10 @@ fn int main() {
 	app.follow_system_theme();
 
 	Demo demo = { .pulse = { .repeat = cubeui::FOREVER, .alternate = true }, .dark = window.dark() };
-	demo.dots[0] = demo.pulse.then(400 * time::MS, ease::IN_OUT_SINE);
+	demo.dots[0] = demo.pulse.then(cubeui::ms(400), ease::IN_OUT_SINE);
 	for (int i = 1; i < 3; i++) {
-		demo.pulse.wait(150 * time::MS);
-		demo.dots[i] = demo.pulse.with(400 * time::MS, ease::IN_OUT_SINE);
+		demo.pulse.wait(cubeui::ms(150));
+		demo.dots[i] = demo.pulse.with(cubeui::ms(400), ease::IN_OUT_SINE);
 	}
 	demo.pulse.play(&app);
 	entity::create{Demo}(&app, demo);
