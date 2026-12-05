@@ -41,6 +41,7 @@ struct Primes {
 	int bumps;
 	int phase; // where the bar is
 	TimerId ticker;
+	bool pooled; // tasks run on a pool of two workers
 }
 
 fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
@@ -91,7 +92,11 @@ fn void Primes.render(&self, Cx* cx) {
 				};
 			}
 		};
-		String status = self.running ? string::tformat("%d task(s) running on worker threads", self.running)
+		String status = self.running ? string::tformat(
+			"%d task(s) %s",
+			self.running,
+			self.pooled ? "on a pool of 2 workers" : "on threads of their own"
+		)
 			: self.last.kind == COUNTED ? string::tformat(
 				"%d primes, counted in %d ms",
 				self.last.primes,
@@ -102,7 +107,7 @@ fn void Primes.render(&self, Cx* cx) {
 	};
 }
 
-fn int main() {
+fn int main(String[] args) {
 	Window window;
 	if (catch cubeui::open_window(&window, { .title = "tasks", .width = 640, .height = 220 })) return 1;
 	defer window.close();
@@ -115,7 +120,11 @@ fn int main() {
 		return 1;
 	}
 
-	entity::create{Primes}(&app, { });
+	// `-- --pool` runs the tasks on two workers, so a third press waits for one; without it each press gets a thread
+	bool pooled = args.len > 1 && args[1] == "--pool";
+	if (pooled && @catch(app.start_task_pool(2))) return 1;
+
+	entity::create{Primes}(&app, { .pooled = pooled });
 	app.run(&window);
 	return 0;
 }
