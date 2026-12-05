@@ -172,7 +172,11 @@ fn bool App.drag_thumb(&self, Event event) {
 	Element* root = self.root_tree();
 	if (event.kind != POINTER_DOWN || event.button != LEFT_BUTTON || !root) return false;
 	ThumbDrag found = thumb_at(root, event.x, event.y);
-	if (!found.scroll) return false;
+	if (!found.scroll) {
+		if (!page_at(self, root, event.x, event.y)) return false;
+		self.pressed_button = 0;
+		return true;
+	}
 	*drag = found;
 	drag.generation = self.entities.slots[drag.entity].generation;
 	self.pressed_button = 0;
@@ -197,6 +201,81 @@ fn ThumbDrag thumb_at(Element* root, float x, float y) @private {
 		}
 	}
 	return { };
+}
+
+<* How far an arrow key scrolls, in logical pixels; a page is the region's size less this. *>
+const float SCROLL_LINE = 40;
+
+// A press on a scroll bar's track, beside its thumb, scrolls one page toward the press. True when it was on a track.
+fn bool page_at(App* self, Element* root, float x, float y) @private {
+	for (Element* e = hit_test(root, x, y); e; e = e.parent) {
+		if (!e.style.scroll) continue;
+		Thumbs thumbs = scroll_thumbs(e);
+		flex::Rect v = thumbs.vertical;
+		flex::Rect h = thumbs.horizontal;
+		if (v.w && x >= v.x && x < v.x + v.w) {
+			(void)self.scroll_region(e, 0, (y < v.y ? -1 : 1) * page(e.rect.h));
+			return true;
+		}
+		if (h.w && y >= h.y && y < h.y + h.h) {
+			(void)self.scroll_region(e, (x < h.x ? -1 : 1) * page(e.rect.w), 0);
+			return true;
+		}
+	}
+	return false;
+}
+
+fn float page(float size) @private => math::max(size - SCROLL_LINE, size / 2);
+
+<* Move scroll region `e` by (dx, dy), clamped to its content, and render its entity again. True when it moved. *>
+fn bool App.scroll_region(&self, Element* e, float dx, float dy) {
+	Scroll* scroll = e.style.scroll;
+	float x = math::clamp(scroll.x + dx, 0f, scroll.max_x);
+	float y = math::clamp(scroll.y + dy, 0f, scroll.max_y);
+	if (x == scroll.x && y == scroll.y) return false;
+	scroll.x = x;
+	scroll.y = y;
+	self.entities.slots[e.entity].dirty = true; // its render may show the position
+	return true;
+}
+
+<*
+ Scroll with the keyboard: arrows by SCROLL_LINE, Page Up / Page Down and Space (Shift+Space back) by a page,
+ Home / End to the ends. It moves the innermost scroll region under the pointer, else the first in the window's tree.
+ True when one moved.
+*>
+fn bool App.scroll_key(&self, Event event) {
+	Element* root = self.root_tree();
+	if (!root || event.kind != KEY_DOWN) return false;
+	Modifiers m = event.mods;
+	if (m.ctrl || m.alt || m.cmd) return false;
+	Element* e = hit_test(root, self.pointer_x, self.pointer_y);
+	while (e && !e.style.scroll) e = e.parent;
+	if (!e) e = first_scroll_region(root);
+	if (!e) return false;
+
+	float big = 1e9;
+	switch (event.key) {
+		case UP: return self.scroll_region(e, 0, -SCROLL_LINE);
+		case DOWN: return self.scroll_region(e, 0, SCROLL_LINE);
+		case LEFT: return self.scroll_region(e, -SCROLL_LINE, 0);
+		case RIGHT: return self.scroll_region(e, SCROLL_LINE, 0);
+		case PAGE_UP: return self.scroll_region(e, 0, -page(e.rect.h));
+		case PAGE_DOWN: return self.scroll_region(e, 0, page(e.rect.h));
+		case SPACE: return self.scroll_region(e, 0, (m.shift ? -1 : 1) * page(e.rect.h));
+		case HOME: return self.scroll_region(e, 0, -big);
+		case END: return self.scroll_region(e, 0, big);
+		default: return false;
+	}
+}
+
+fn Element* first_scroll_region(Element* e) @private {
+	if (e.style.scroll) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = first_scroll_region(c);
+		if (found) return found;
+	}
+	return null;
 }
 
 <* The cursor of the hovered element: its own, else the nearest ancestor's, else DEFAULT. *>
@@ -258,15 +337,7 @@ fn bool App.scroll(&self, Event event) {
 	if (!root) return false;
 
 	for (Element* e = hit_test(root, event.x, event.y); e; e = e.parent) {
-		Scroll* scroll = e.style.scroll;
-		if (!scroll) continue;
-		float x = math::clamp(scroll.x + event.dx, 0f, scroll.max_x);
-		float y = math::clamp(scroll.y + event.dy, 0f, scroll.max_y);
-		if (x == scroll.x && y == scroll.y) continue;
-		scroll.x = x;
-		scroll.y = y;
-		self.entities.slots[e.entity].dirty = true; // its render may show the position
-		return true;
+		if (e.style.scroll && self.scroll_region(e, event.dx, event.dy)) return true;
 	}
 	return false;
 }
@@ -285,9 +356,9 @@ fn bool App.key(&self, Event event) {
 
 	int index = self.focused_entity();
 	if (index < 0 || !self.entities.slots[index].key) index = self.root_entity();
-	if (index < 0) return false;
+	// keys that no entity takes scroll the window
+	if (index < 0 || !self.entities.slots[index].key) return self.scroll_key(event);
 	entity::Slot* slot = &self.entities.slots[index];
-	if (!slot.key) return false;
 
 	KeyEvent key = { .key = event.key, .mods = event.mods, .down = event.kind == KEY_DOWN, .repeat = event.repeat };
 	self.messages.push(

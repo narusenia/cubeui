@@ -173,6 +173,49 @@ fn void a_press_beside_the_thumb_does_not_drag() {
 	test::eq(feed.scroll.y, 0);
 }
 
+fn void a_press_on_the_track_scrolls_a_page_toward_it() {
+	App app;
+	defer app.free();
+	Feed* feed = @open(&app, 0);
+
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 400, tmem);
+	};
+
+	// a page of the 100 px region is 60 px; the thumb starts at the top, so presses below it page down
+	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 195, .y = 90 });
+	app.pointer({ .kind = POINTER_UP, .button = cubeui::LEFT_BUTTON, .x = 195, .y = 90 });
+	test::eq(feed.scroll.y, 60);
+	app.pointer({ .kind = POINTER_MOVE, .x = 195, .y = 60 }); // no drag after the release
+	test::eq(feed.scroll.y, 60);
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 400, tmem);
+	};
+	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 195, .y = 4 });
+	test::eq(feed.scroll.y, 0);
+}
+
+fn void keys_no_entity_takes_scroll_the_region() {
+	App app;
+	defer app.free();
+	Feed* feed = @open(&app, 0);
+
+	@pool() {
+		cubeui::layout(app.root_tree(), 200, 400, tmem);
+	};
+
+	test::@check(app.key({ .kind = KEY_DOWN, .key = DOWN }));
+	test::eq(feed.scroll.y, cubeui::SCROLL_LINE);
+	app.key({ .kind = KEY_DOWN, .key = END });
+	test::eq(feed.scroll.y, 200);
+	app.key({ .kind = KEY_DOWN, .key = SPACE, .mods = { .shift = true } });
+	test::eq(feed.scroll.y, 140);
+	app.key({ .kind = KEY_DOWN, .key = HOME });
+	test::eq(feed.scroll.y, 0);
+	test::@check(!app.key({ .kind = KEY_DOWN, .key = DOWN, .mods = { .cmd = true } }));
+	test::eq(feed.scroll.y, 0);
+}
+
 struct Styled {
 	Scroll scroll;
 }
