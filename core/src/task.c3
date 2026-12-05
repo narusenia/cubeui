@@ -85,7 +85,10 @@ fn void App.collect_tasks(&self) {
 				self.tasks.remove_at(i);
 			}
 		};
-		sort::quicksort(&done, fn int (Task* a, Task* b) => a.finished < b.finished ? -1 : 1);
+		sort::quicksort(
+			&done,
+			fn int (Task* a, Task* b) => a.finished < b.finished ? -1 : (a.finished > b.finished ? 1 : 0)
+		);
 
 		foreach (task : done) {
 			if (!task.pooled) (void)task.thread.join();
