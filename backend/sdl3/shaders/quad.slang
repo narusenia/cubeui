@@ -109,7 +109,7 @@ float4 shade(Varyings v)
         float2 size;
         images.GetDimensions(size.x, size.y);
         float4 texel = images.Sample(image_sampler, v.uv / size);
-        return float4(texel.rgb, texel.a * saturate(0.5 - d * viewport.scale));
+        return float4(texel.rgb, texel.a * v.background.a * saturate(0.5 - d * viewport.scale));
     }
 
     if (blur > 0)

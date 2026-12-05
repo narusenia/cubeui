@@ -232,7 +232,7 @@ float4 shade_0(const Varyings_0 thread* v_0, KernelContext_0 thread* kernelConte
 #line 110
         size_2.x = _S6;
         float4 texel_0 = ((kernelContext_0->images_0).sample((kernelContext_0->image_sampler_0), (v_0->uv_0 / size_2)));
-        return float4(texel_0.xyz, texel_0.w * saturate(0.5f - d_0 * kernelContext_0->viewport_0->scale_0));
+        return float4(texel_0.xyz, texel_0.w * v_0->background_0.w * saturate(0.5f - d_0 * kernelContext_0->viewport_0->scale_0));
     }
 
     if(blur_0 > 0.0f)

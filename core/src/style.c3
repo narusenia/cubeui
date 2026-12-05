@@ -63,6 +63,7 @@ struct Style {
 	float min_w, max_w, min_h, max_h; // 0 = no limit
 	float grow;
 	Color bg;
+	float fade; // 0 = opaque, 1 = invisible: how far the element and its children fade, on top of the parent's fade
 	float rounded; // corner radius
 	float border; // border width
 	Color border_color;

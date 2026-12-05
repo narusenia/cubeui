@@ -16,11 +16,13 @@ struct Quad {
 struct Clip {
 	float[4] rect; // x, y, width, height in logical pixels
 	float[4] radius; // top-left, top-right, bottom-right, bottom-left
+	float fade; // 0 = opaque, 1 = invisible: how far quads inside fade out
 }
 
 <*
  Quads for the laid-out tree under `root`, back to front: each element's shadow, the element, its image, then its text.
- `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors.
+ `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors. Quads fade by
+ the `fade` of their element and its ancestors.
  Text is drawn only with `fonts`, at `scale` physical pixels per logical pixel. Quads are cut to `clip`
  (no clip by default), and the children of scroll regions to the region as well, rounded corners included.
 *>
@@ -40,6 +42,8 @@ fn void draw_list(
 
 	Style* s = &style;
 	flex::Rect rect = root.rect;
+	if (s.fade > 0) clip.fade = 1 - (1 - clip.fade) * (1 - math::min(s.fade, 1f));
+	if (clip.fade >= 1) return;
 	if (s.shadow.color.a) {
 		push_clipped(
 			out,
@@ -140,20 +144,22 @@ fn void push_clipped(List{Quad}* out, Quad quad, Clip clip) @private {
 		quad.clip = c;
 		quad.clip_radius = clip.radius;
 	}
+	quad.background[3] *= 1 - clip.fade;
+	quad.border_color[3] *= 1 - clip.fade;
 	out.push(quad);
 }
 
 // The overlap of `a` and `rect` with corner radius `radius`; an `a` of width 0 means no clip, so `rect` is returned.
 // A corner of the overlap keeps the radius of the clip it comes from; when both have it, the larger one.
 fn Clip intersect(Clip a, flex::Rect rect, float radius) @private {
-	Clip b = { { rect.x, rect.y, rect.w, rect.h }, { radius, radius, radius, radius } };
+	Clip b = { { rect.x, rect.y, rect.w, rect.h }, { radius, radius, radius, radius }, a.fade };
 	if (a.rect[2] <= 0) return b;
 	float x = math::max(a.rect[0], b.rect[0]);
 	float y = math::max(a.rect[1], b.rect[1]);
 	float right = math::min(a.rect[0] + a.rect[2], b.rect[0] + b.rect[2]);
 	float bottom = math::min(a.rect[1] + a.rect[3], b.rect[1] + b.rect[3]);
 
-	Clip out = { { x, y, math::max(0f, right - x), math::max(0f, bottom - y) }, { } };
+	Clip out = { { x, y, math::max(0f, right - x), math::max(0f, bottom - y) }, { }, a.fade };
 	float[2][4] corners = { { x, y }, { right, y }, { right, bottom }, { x, bottom } };
 	foreach (i, corner : corners) {
 		foreach (clip : (Clip[]) { a, b }) {

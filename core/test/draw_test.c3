@@ -31,6 +31,35 @@ fn void shadows_come_before_their_element() {
 	};
 }
 
+fn void fade_multiplies_down_the_tree() {
+	Element grandchild = { .style = { .bg = cubeui::rgb(0x00ff00) }, .rect = { 0, 0, 5, 5 } };
+	Element child = {
+		.style = { .bg = cubeui::rgb(0xffffff), .fade = 0.5 },
+		.rect = { 0, 0, 10, 10 },
+		.first_child = &grandchild
+	};
+	grandchild.parent = &child;
+	Element gone = { .style = { .bg = cubeui::rgb(0xffffff), .fade = 1 }, .rect = { 0, 0, 10, 10 } };
+	child.next = &gone;
+	Element root = {
+		.style = { .bg = cubeui::rgb(0x000000), .border = 2, .border_color = cubeui::rgb(0xff0000), .fade = 0.5 },
+		.rect = { 0, 0, 100, 100 },
+		.first_child = &child
+	};
+
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(&root, &quads);
+
+		test::eq(quads.len(), 3); // a fully faded element draws nothing
+		test::eq(quads[0].background[3], 0.5);
+		test::eq(quads[0].border_color[3], 0.5);
+		test::eq(quads[1].background[3], 0.25);
+		test::eq(quads[2].background[3], 0.25); // children fade with their parent
+	};
+}
+
 fn void invisible_elements_draw_nothing() {
 	Element root = { .rect = { 0, 0, 10, 10 } };
 	@pool() {
