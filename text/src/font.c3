@@ -89,6 +89,12 @@ fn Font*? Font.load_system(&self, Allocator allocator, String name) => @pool() {
 	return self.load(allocator, found.path, face_index(found)!);
 }
 
+<* Load the font the system shows its own interface in, with system fallback on; NOT_FOUND as in `load_system`. *>
+fn Font*? Font.load_system_ui(&self, Allocator allocator) => @pool() {
+	SystemFont found = system::ui(tmem)!;
+	return self.load(allocator, found.path, face_index(found)!);
+}
+
 <* Load the font file at `path` as the last fallback of this chain; this font frees it. *>
 fn Font*? Font.add_fallback(&self, String path, uint index = 0) {
 	Font* f = alloc::new(self.allocator, Font);

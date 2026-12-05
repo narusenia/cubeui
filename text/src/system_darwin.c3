@@ -83,6 +83,14 @@ fn text::SystemFont? for_text(Allocator allocator, String chars) {
 	return describe(allocator, font);
 }
 
+<* The font macOS shows its own interface in, or NOT_FOUND. The strings come from `allocator`. *>
+fn text::SystemFont? ui(Allocator allocator) {
+	void* font = ct_font_create_ui_font_for_language(UI_FONT_SYSTEM, 0, null);
+	if (!font) return NOT_FOUND~;
+	defer cf_release(font);
+	return describe(allocator, font);
+}
+
 alias CopyName @private = fn void*(void* font);
 
 fn text::SystemFont? describe(Allocator allocator, void* font) @private {

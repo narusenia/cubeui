@@ -28,6 +28,17 @@ fn void a_system_font_loads_by_family_name() {
 	test::@check(f.width("a", 16) > 0);
 }
 
+fn void the_system_interface_font_loads() {
+	Font f;
+	f.load_system_ui(mem)!!;
+	defer f.free();
+
+	test::@check(f.width("a", 16) > 0, "path %s", f.path);
+	@pool() {
+		test::@check(f.shape("a", 16, tmem)[0].id != 0, "path %s", f.path);
+	};
+}
+
 fn void without_fallback_a_missing_character_keeps_the_missing_glyph() {
 	Font f;
 	f.load_system(mem, "Helvetica")!!;
