@@ -32,7 +32,7 @@ fn void replacing_the_theme_changes_the_colors_of_the_same_tree() {
 	test::@check(card.style.bg == cubeui::DARK.surface);
 	test::@check(card.style.border_color == cubeui::DARK.border);
 	test::eq(card.next, null); // the same tree
-	test::eq(root.style.p, 12);
+	test::eq(root.style.p, 8);
 }
 
 fn void theme_colors_move_to_the_new_theme() {
