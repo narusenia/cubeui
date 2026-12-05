@@ -1,5 +1,5 @@
 module cubeui_sdl3 @test;
-import cubeui, cubeui::entity, cubeui_sdl3::reference, std::collections::list;
+import cubeui, cubeui::entity, cubeui_sdl3::reference, std::collections::list, std::time;
 
 struct Boxes {
 	int unused;
@@ -52,6 +52,52 @@ fn void rounded_bordered_and_shadowed_boxes_match_reference() {
 		cubeui::draw_list(root, &quads);
 		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
 		reference::check("boxes", pixels, target.width, target.height);
+	};
+}
+
+// A box sliding right while its color moves, beside a half faded one.
+struct Sliding {
+	anim::Tween{float} slide;
+	anim::Tween{Color} tint;
+}
+
+fn void Sliding.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0x1e1e2e), .p = 8, .gap = 8, .align = START }) {
+		Style box = { .w = 24, .h = 24, .rounded = 6, .bg = cx.animate(&self.tint) };
+		box.mx = cx.animate(&self.slide);
+		cx.@div(box) {
+		};
+		cx.@div({ .w = 24, .h = 24, .rounded = 6, .bg = cubeui::rgb(0xa6e3a1), .fade = 0.5 }) {
+		};
+	};
+}
+
+fn void an_animation_halfway_matches_reference() {
+	Headless target;
+	open_headless(&target, 136, 44, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time((Duration)0);
+	app.frame();
+
+	Sliding sliding;
+	sliding.tint.set(cubeui::rgb(0x89b4fa));
+	sliding.slide.to(&app, 40f, 200 * time::MS, ease::LINEAR);
+	sliding.tint.to(&app, cubeui::rgb(0xf38ba8), 200 * time::MS, ease::LINEAR);
+	entity::create{Sliding}(&app, sliding);
+	app.set_time(100 * time::MS);
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 136, 44, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		reference::check("anim_halfway", pixels, target.width, target.height);
 	};
 }
 
