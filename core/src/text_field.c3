@@ -62,6 +62,7 @@ struct TextField {
 	List{TextSnapshot} undo; // oldest first
 	List{TextSnapshot} redo;
 	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
+	bool dragging; // the left button went down in the field with one click and is still down
 }
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
@@ -290,12 +291,16 @@ fn sz next_word(String s, sz at) @private {
  everything.
 *>
 fn void TextField.pointer(&self, Cx* cx, PointerEvent event) {
-	if (event.button != LEFT_BUTTON && event.kind != POINTER_MOVE) return;
+	if (event.kind != POINTER_MOVE && event.button != LEFT_BUTTON) return;
+	// shortcut: a drag after a double or triple press keeps the word or the whole text, it does not extend by words
+	if (event.kind != POINTER_MOVE) self.dragging = event.kind == POINTER_DOWN && event.clicks < 2;
 	if (self.composition.len()) return;
 	String s = self.content();
 	sz at = self.offset_at(cx, event.x);
 	switch {
-		case event.kind == POINTER_MOVE: self.caret = at;
+		case event.kind == POINTER_MOVE:
+			if (!self.dragging) return;
+			self.caret = at;
 		case event.kind != POINTER_DOWN: return;
 		case event.clicks >= 3:
 			self.anchor = 0;

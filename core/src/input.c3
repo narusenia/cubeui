@@ -98,28 +98,26 @@ fn bool App.pointer(&self, Event event) {
 
 <*
  Queue `event` for the `pointer` method of the entity it belongs to: on a press, the nearest entity from `hit` up
- that has one; then the moves and the release, to that entity, until the button goes up.
+ that has one; then every pointer event, to that entity, until that button goes up.
 *>
 fn void App.pointer_to_entity(&self, Event event, Element* hit) {
+	Element* root = self.root_tree();
+	if (self.pointer_generation && !captured(self, root)) self.pointer_generation = 0; // released while pressed
 	if (event.kind == POINTER_DOWN && !self.pointer_generation) {
 		for (Element* e = hit; e; e = e.parent) {
 			entity::Slot* slot = &self.entities.slots[e.entity];
 			if (!slot.live || !slot.pointer) continue;
 			self.pointer_index = e.entity;
 			self.pointer_generation = slot.generation;
+			self.pointer_button = event.button;
 			break;
 		}
 	}
 	if (!self.pointer_generation) return;
 
 	entity::Slot* slot = &self.entities.slots[self.pointer_index];
-	Element* root = self.root_tree();
 	// a placed view is laid out where its mount is, not in its own tree
-	Element* outer = root ? outermost_of(root, self.pointer_index) : null;
-	if (!slot.live || slot.generation != self.pointer_generation || !outer) {
-		self.pointer_generation = 0;
-		return;
-	}
+	Element* outer = outermost_of(root, self.pointer_index);
 	PointerEvent pointer = {
 		.kind = event.kind,
 		.x = event.x - outer.rect.x,
@@ -137,7 +135,13 @@ fn void App.pointer_to_entity(&self, Event event, Element* hit) {
 			.msg = alloc::clone(&self.message_arena, pointer),
 		}
 	);
-	if (event.kind == POINTER_UP) self.pointer_generation = 0;
+	if (event.kind == POINTER_UP && event.button == self.pointer_button) self.pointer_generation = 0;
+}
+
+// Whether the entity that has the pointer is still live and shown under `root`.
+fn bool captured(App* self, Element* root) @private {
+	entity::Slot* slot = &self.entities.slots[self.pointer_index];
+	return root && slot.live && slot.generation == self.pointer_generation && outermost_of(root, self.pointer_index);
 }
 
 // The first element of `entity` in the tree under `e`, depth first: its outermost one.
@@ -178,7 +182,7 @@ fn bool App.drag_thumb(&self, Event event) {
 		float max = drag.vertical ? drag.scroll.max_y : drag.scroll.max_x;
 		*position = math::clamp(drag.start_scroll + (along - drag.start_pointer) * drag.per_pixel, 0f, max);
 		slot.dirty = true; // its render may show the position
-		if (event.kind == POINTER_UP) drag.scroll = null;
+		if (event.kind == POINTER_UP && event.button == LEFT_BUTTON) drag.scroll = null;
 		return true;
 	}
 

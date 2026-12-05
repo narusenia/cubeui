@@ -160,8 +160,15 @@ macro FieldHandle @open_laid_out(App* app, String text) {
 macro float before_char(int n) => 8 + 16.0f * n;
 
 // Send a pointer event, then render and lay out again, as a window's draw would.
-macro void pointer(App* app, EventKind kind, float x, uint clicks = 1, Modifiers mods = { }) {
-	app.pointer({ .kind = kind, .x = x, .y = 10, .button = cubeui::LEFT_BUTTON, .clicks = clicks, .mods = mods });
+macro void pointer(
+	App* app,
+	EventKind kind,
+	float x,
+	uint clicks = 1,
+	Modifiers mods = { },
+	uint button = cubeui::LEFT_BUTTON
+) {
+	app.pointer({ .kind = kind, .x = x, .y = 10, .button = button, .clicks = clicks, .mods = mods });
 	app.frame();
 	@pool() {
 		cubeui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
@@ -195,6 +202,27 @@ fn void a_double_press_selects_a_word_and_a_triple_press_everything() {
 	pointer(&app, POINTER_UP, before_char(0) + 4, clicks: 2);
 	pointer(&app, POINTER_DOWN, before_char(0) + 4, clicks: 3);
 	test::eq(h.get(&app)!!.selection()[1], h.get(&app)!!.content().len);
+	pointer(&app, POINTER_MOVE, before_char(0) + 5); // a jitter keeps what the presses selected
+	test::eq(h.get(&app)!!.selection()[0], 0);
+	test::eq(h.get(&app)!!.selection()[1], h.get(&app)!!.content().len);
+}
+
+fn void a_right_button_drag_selects_nothing_and_ends_no_left_drag() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open_laid_out(&app, "日本語です");
+
+	pointer(&app, POINTER_DOWN, before_char(4), button: 3);
+	pointer(&app, POINTER_MOVE, before_char(1));
+	pointer(&app, POINTER_UP, before_char(1), button: 3);
+	test::eq(h.get(&app)!!.selection()[1] - h.get(&app)!!.selection()[0], 0);
+
+	pointer(&app, POINTER_DOWN, before_char(1));
+	pointer(&app, POINTER_DOWN, before_char(2), button: 3);
+	pointer(&app, POINTER_UP, before_char(2), button: 3);
+	pointer(&app, POINTER_MOVE, before_char(3)); // the left button is still down
+	test::eq(h.get(&app)!!.selection()[0], 3);
+	test::eq(h.get(&app)!!.selection()[1], 9);
 }
 
 struct Holder {

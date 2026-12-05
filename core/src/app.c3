@@ -39,6 +39,7 @@ struct App {
 	uint pressed_button; // 0 = none
 	uint pointer_index; // the entity a press went to, which gets the moves and the release; pointer_generation 0 = none
 	uint pointer_generation;
+	uint pointer_button; // the button whose release ends the capture
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
 	float pointer_x, pointer_y;
 	ThumbDrag thumb_drag; // a scroll bar thumb held down by the pointer
