@@ -66,7 +66,10 @@ fn void Board.reset_all(&self, Cx* cx) {
 	cx.skip_render(); // the counters change, not the board
 }
 
-fn void Board.toggle_step(&self, Cx* cx) => cubeui::set_global(cx, (Step) { cx.global(Step)!!.by == 1 ? 10 : 1 });
+fn void Board.toggle_step(&self, Cx* cx) {
+	cubeui::set_global(cx, (Step) { cx.global(Step)!!.by == 1 ? 10 : 1 });
+	cx.skip_render(); // the counters read the step, not the board
+}
 
 fn void Board.render(&self, Cx* cx) {
 	self.renders++;
