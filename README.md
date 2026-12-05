@@ -57,13 +57,13 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `examples/hello/` | Opens a window with text and rounded, bordered and shadowed boxes: `c3ro run -p hello` |
 | `examples/counter/` | Buttons that send messages to an entity, under a transparent title bar: `c3ro run -p counter` |
 | `examples/frameless/` | A window without a frame, moved by its top bar: `c3ro run -p frameless` |
-| `examples/text_demo/` | English and Japanese paragraphs that wrap to the window: `c3ro run -p text_demo` |
-| `examples/scroll/` | A long list in a scroll region that clips its rows: `c3ro run -p scroll` |
-| `examples/style/` | Every style property, light and dark themes, and the layout overlay on Cmd+Option+I: `c3ro run -p style` |
+| `examples/text_demo/` | English and Japanese paragraphs that wrap to the window, scripts drawn with installed fonts, and an ellipsis: `c3ro run -p text_demo` |
+| `examples/scroll/` | A long list in a scroll region that clips its rows, with the wheel, the scroll bar and the keyboard: `c3ro run -p scroll` |
+| `examples/style/` | Every style property (overlays and ellipsis included), light and dark themes, and the layout overlay on Cmd+Option+I: `c3ro run -p style` |
 | `examples/image/` | A PNG drawn at its own size and scaled: `c3ro run -p image` |
-| `examples/views/` | A board that places three counter views, each rendering on its own: `c3ro run -p views` |
-| `examples/input/` | Text fields with focus, Tab, selection, the clipboard and Japanese input: `c3ro run -p input` |
-| `examples/tasks/` | Heavy work on worker threads while the window keeps answering: `c3ro run -p tasks` |
+| `examples/views/` | A board that places three counter views, each rendering on its own, and a global they all read: `c3ro run -p views` |
+| `examples/input/` | Text fields with focus, Tab, pointer and word selection, undo, the clipboard and Japanese input: `c3ro run -p input` |
+| `examples/tasks/` | Heavy work on worker threads or a pool, with a timer, while the window keeps answering: `c3ro run -p tasks` |
 
 The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler and network access.
 
