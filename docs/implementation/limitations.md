@@ -9,9 +9,17 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Glyph atlas (REQ-TEXT-002)
 
-- One atlas serves one font: its key is glyph and size only; a font id is added with fallback fonts (REQ-TEXT-004, v0.2)
+- One atlas serves one fallback chain: its key is the font's place in the chain, the glyph and the size
 - The atlas starts at 1024 x 1024 and doubles its height when full, up to 8192; it never evicts, so past that a glyph returns `ATLAS_FULL`
 - Variable fonts load at weight 400; `Font.set_weight` changes it, and the atlas key does not include the weight, so change it before drawing
+
+## Fallback and installed fonts (REQ-TEXT-004)
+
+- Only macOS finds installed fonts (CoreText); elsewhere `load_system_font` and the system fallback find nothing until the Linux and Windows backends add fontconfig and DirectWrite (v0.5, v0.6)
+- Color emoji fonts (Apple Color Emoji) have no outlines, so emoji take their width but draw nothing; color glyphs need an RGBA atlas
+- Line height and the baseline come from the first font; a taller fallback glyph can reach past the line
+- Fallback fonts are used at weight 400 whatever the first font's weight
+- There is no bidirectional reordering: a right-to-left run is in the right order only when a fallback font shapes it alone, as in mixed Latin and Hebrew text with a Latin font
 
 ## Text layout (REQ-TEXT-003)
 

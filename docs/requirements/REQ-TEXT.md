@@ -77,10 +77,14 @@
 ### Description
 
 - Characters missing from the chosen font are drawn with a fallback font (Japanese, emoji)
+- The font and its fallbacks form one chain (`text::Font`): characters a font lacks are shaped with the next font that has them, and each glyph names the font it came from
+- Fallbacks an app adds come first (`app.add_fallback_font(path)`, `app.add_system_fallback_font(name)`); when none has a character, an installed font the OS picks for it is added to the chain (`app.set_system_fallback(false)` turns this off)
+- Installed fonts load by name: `app.load_system_font("Hiragino Sans")` takes a family, full or PostScript name
 
 ### Acceptance criteria
 
-- [ ] A character missing from the chosen font is shown through a fallback font
+- [x] A character missing from the chosen font is shown through a fallback font (`text/test/fallback_test.c3`; Korean, Thai and Hebrew in `examples/text_demo`)
+- [x] An installed font loads by its family name on macOS
 
 ### Dependencies
 
