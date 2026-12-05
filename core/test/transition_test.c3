@@ -65,16 +65,40 @@ fn void Tinted.render(&self, Cx* cx) {
 	};
 }
 
+// A box with a layout transition inside another, after a spacer; with `twins`, two rows sharing one key.
+struct Nest {
+	float before;
+	bool twins;
+}
+
+fn void Nest.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .align = START }) {
+		cx.@div({ .h = self.before }) {
+		};
+		cx.@div({ .flex = COLUMN, .py = 10, .w = 50, .transition = LINEAR_100 }) {
+			cx.@div({ .w = 10, .h = 10, .transition = LINEAR_100 }) {
+			};
+		};
+		if (self.twins) {
+			foreach (h : (float[]) { 10, 20 }) {
+				cx.@div({ .w = 10, .h = h, .key = 7, .bg = cubeui::rgb(0xffffff), .transition = LINEAR_100 }) {
+				};
+			}
+		}
+	};
+}
+
 module cubeui::transition_test @test;
 import cubeui, cubeui::entity, cubeui::transition_test_support, std::time;
 
 // Render, lay out at 300 x 200 and run transitions at `ms`, as a window's draw does; the root element.
-macro Element* @show(App* app, int ms, Element* hovered = null) {
+macro Element* @show(App* app, int ms) {
+	if (!app.pointer_x) app.pointer_x = 1000; // away from everything unless a test puts it somewhere
 	app.set_time(ms * time::MS);
 	app.frame();
 	Element* root = app.root_tree();
 	cubeui::layout(root, 300, 200, tmem);
-	app.run_transitions(root, hovered);
+	app.run_transitions(root);
 	return root;
 }
 
@@ -133,9 +157,11 @@ fn void hover_colors_move_too() {
 	entity::create{Box}(&app, { });
 
 	@pool() {
-		Element* box = @show(&app, 0).first_child.next;
-		box = @show(&app, 0, box).first_child.next;
-		box = @show(&app, 50, box).first_child.next;
+		@show(&app, 0);
+		app.pointer_x = 10; // over the box
+		app.pointer_y = 10;
+		@show(&app, 0);
+		Element* box = @show(&app, 50).first_child.next;
 		test::eq(box.look.bg.r, 128);
 		test::eq(box.style.bg.r, 0); // the style stays as rendered
 	};
@@ -176,5 +202,48 @@ fn void without_layout_only_colors_move() {
 		Element* box = @show(&app, 50).first_child;
 		test::eq(box.rect.w, 200); // at once
 		test::eq(box.look.bg.r, 128);
+	};
+}
+
+fn void a_nested_layout_transition_moves_with_its_parent_once() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Nest} h = entity::create(&app, (Nest) { });
+
+	@pool() {
+		@show(&app, 0);
+		h.get(&app)!!.before = 100;
+		app.entities.slots[h.index].dirty = true;
+		@show(&app, 0);
+		Element* parent = @show(&app, 50).first_child.next;
+		test::eq(parent.rect.y, 50);
+		test::eq(parent.first_child.rect.y, 60); // 10 below its parent, as laid out
+	};
+}
+
+fn void elements_sharing_a_key_do_not_keep_frames_coming() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Nest}(&app, { .twins = true });
+
+	@pool() {
+		@show(&app, 0);
+		@show(&app, 10);
+		test::@check(!app.needs_frame());
+	};
+}
+
+fn void an_element_seen_once_asks_for_no_more_frames() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Nest}(&app, { });
+
+	@pool() {
+		@show(&app, 0);
+		@show(&app, 50);
+		test::@check(!app.needs_frame());
 	};
 }

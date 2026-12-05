@@ -76,6 +76,7 @@ struct App {
 	HashMap{ulong, Moving} moving; // what elements with a transition showed, by key
 	uint transition_pass; // counts run_transitions calls
 	bool transitions_running; // an element was still moving in the last run_transitions
+	bool warned_same_key; // two elements with a transition shared a key once; warned only the first time
 	Mutex task_lock; // guards tasks and their finished order, which worker threads set
 	List{Task*} tasks;
 	ulong tasks_finished;
@@ -255,8 +256,7 @@ fn void App.draw(&self, Backend backend) {
 		if (root) {
 			float[<2>] size = backend.size();
 			layout(root, size.x, size.y, tmem, &self.fonts);
-			self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
-			self.run_transitions(root, self.hovered);
+			self.run_transitions(root); // sets `hovered` where the elements are shown
 			self.update_cursor();
 			self.update_text_input(backend, root);
 			draw_list(root, &quads, self.hovered, &self.fonts, backend.scale());

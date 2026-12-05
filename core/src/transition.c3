@@ -1,7 +1,7 @@
 // Style transitions: an element with `Style.transition` moves its colors, fade and laid-out rect toward new values
 // over the transition instead of jumping. The App remembers what each such element showed by its key.
 module cubeui;
-import flex, std::math, std::time, std::collections::map, std::collections::list;
+import flex, cubeui::logging, std::math, std::time, std::collections::map, std::collections::list;
 
 <*
  How an element moves to new colors and fade: over `duration` along `ease`; with `layout`, its position and size
@@ -14,135 +14,185 @@ struct Transition {
 	bool layout;
 }
 
-<* What a transitioning element showed and is moving to; kept by its key from frame to frame. *>
-struct Moving {
-	Shown from;
-	Shown to;
-	Duration start; // frame time the motion started
-	uint pass; // the transition pass that last saw the element; older ones are dropped
-}
-
-<* The values a transition moves. The rect leaves out the scrolling of the regions around it. *>
-struct Shown {
-	flex::Rect rect;
+<* The colors and fade an element shows; a transition moves them, and drawing takes them from `Element.look`. *>
+struct Look {
 	Color bg;
 	Color border_color;
 	Color color;
 	float fade;
 }
 
+<* What a transitioning element showed and is moving to, kept by its key: its rect and its look, each on its own. *>
+struct Moving {
+	flex::Rect rect_from; // relative to the nearest ancestor with a layout transition, scrolling left out
+	flex::Rect rect_to;
+	Duration rect_start; // frame time the rect started moving
+	Look look_from;
+	Look look_to;
+	Duration look_start;
+	uint layout_pass; // the passes that last saw the element; an element not seen in the last one is dropped
+	uint look_pass;
+	bool has_rect; // the rect or the look was seen before, so a change moves it
+	bool has_look;
+}
+
 <*
  Move every element under `root` with a transition from what it showed toward its new values at the frame time:
- its colors (hover colors included) and fade, which drawing takes from `Element.look`, and its rect with its
- children. Call it after layout, before drawing, with `hovered` from the same layout. Elements met for the first
- time take their values at once.
+ first rects (with their children), then, with `hovered` set to what is under the pointer where the elements now
+ are, colors (hover colors included) and fade, which drawing takes from `Element.look`. Call it after layout,
+ before drawing. Elements met for the first time take their values at once.
 *>
-fn void App.run_transitions(&self, Element* root, Element* hovered) {
+fn void App.run_transitions(&self, Element* root) {
 	if (!self.moving.allocator) self.moving.init(self.allocator);
 	self.transition_pass++;
 	self.transitions_running = false;
-	transition_tree(self, root, hovered, 0, 0);
+	layout_tree(self, root, 0, 0, 0, 0);
+	self.hovered = hit_test(root, self.pointer_x, self.pointer_y);
+	look_tree(self, root, self.hovered);
 	@pool() {
 		List{ulong} gone;
 		gone.tinit();
 		self.moving.@each(; ulong key, Moving m) {
-			if (m.pass != self.transition_pass) gone.push(key);
+			if (m.look_pass != self.transition_pass) gone.push(key);
 		};
 		foreach (key : gone) self.moving.remove(key);
 	};
 }
 
+// The entry of `key` for a rect motion (`layout`) or a look motion; null when another element with the same key
+// already used it for that motion in this pass.
+fn Moving* entry(App* self, ulong key, bool layout) @private {
+	if (catch self.moving.get_ref(key)) self.moving.set(key, { });
+	Moving* m = self.moving.get_ref(key)!!;
+	uint* seen = layout ? &m.layout_pass : &m.look_pass;
+	if (*seen == self.transition_pass) {
+		if (!self.warned_same_key) logging::warn("elements with a transition share key %d; only the first moves", key);
+		self.warned_same_key = true;
+		return null;
+	}
+	*seen = self.transition_pass;
+	return m;
+}
+
 // Post-order, so a parent's motion carries children that move on their own. (sx, sy) is the scrolling of the
-// regions around `e`, kept out of the compared rects so scrolling is not animated.
-fn void transition_tree(App* self, Element* e, Element* hovered, float sx, float sy) @private {
+// regions around `e`, kept out of the compared rects so scrolling is not animated; (ox, oy) is where the nearest
+// ancestor with a layout transition is laid out, so a child's rect leaves out that ancestor's motion.
+fn void layout_tree(App* self, Element* e, float sx, float sy, float ox, float oy) @private {
+	Transition t = e.style.transition;
+	bool moves = (long)t.duration > 0 && t.layout;
+	float child_ox = moves ? e.rect.x + sx : ox;
+	float child_oy = moves ? e.rect.y + sy : oy;
 	float child_sx = sx;
 	float child_sy = sy;
 	if (e.style.scroll) {
 		child_sx += e.style.scroll.x;
 		child_sy += e.style.scroll.y;
 	}
-	for (Element* c = e.first_child; c; c = c.next) transition_tree(self, c, hovered, child_sx, child_sy);
-	if ((long)e.style.transition.duration <= 0) {
-		e.looked = false; // a retained mount may have shown a transition before
-		return;
+	for (Element* c = e.first_child; c; c = c.next) layout_tree(self, c, child_sx, child_sy, child_ox, child_oy);
+	if (!moves) return;
+
+	flex::Rect target = { e.rect.x + sx - ox, e.rect.y + sy - oy, e.rect.w, e.rect.h };
+	Moving* m = entry(self, e.key(), true);
+	if (!m) return;
+	if (!m.has_rect) {
+		m.rect_from = target; // first seen: shown where it is
+		m.rect_to = target;
+		m.has_rect = true;
+	} else if (!near(m.rect_to, target)) {
+		m.rect_from = rect_at(m, t, self.time);
+		m.rect_to = target;
+		m.rect_start = self.time;
 	}
+	flex::Rect shown = rect_at(m, t, self.time);
+	if (near(shown, m.rect_to)) {
+		m.rect_from = m.rect_to; // done: a later longer duration does not replay it
+	} else {
+		self.transitions_running = true;
+	}
+	move(e, shown.x - target.x, shown.y - target.y); // layout sets the rect again each frame
+	e.rect.w = shown.w;
+	e.rect.h = shown.h;
+}
+
+fn void look_tree(App* self, Element* e, Element* hovered) @private {
+	for (Element* c = e.first_child; c; c = c.next) look_tree(self, c, hovered);
+	Transition t = e.style.transition;
+	e.looked = false; // a retained mount may have shown a transition before
+	if ((long)t.duration <= 0) return;
 
 	Style* s = &e.style;
-	Shown target = { // without layout the rect stays out of the motion: always the same, never moved
-		.rect = s.transition.layout ? { e.rect.x + sx, e.rect.y + sy, e.rect.w, e.rect.h } : { },
-		.bg = s.bg,
-		.border_color = s.border_color,
-		.color = s.color,
-		.fade = s.fade,
-	};
+	Look target = { s.bg, s.border_color, s.color, s.fade };
 	if (hovered && e.contains(hovered)) {
 		if (s.hover.bg.a) target.bg = s.hover.bg;
 		if (s.hover.border_color.a) target.border_color = s.hover.border_color;
 	}
-
+	Moving* m = entry(self, e.key(), false);
+	if (!m) return;
+	if (!m.has_look || self.theme_moving) {
+		// first seen, or the theme already moves the colors, and following it again would lag behind it
+		m.has_look = true;
+		m.look_from = target;
+		m.look_to = target;
+	} else if (!same_look(m.look_to, target)) {
+		m.look_from = look_at(m, t, self.time);
+		m.look_to = target;
+		m.look_start = self.time;
+	}
 	// the style stays as rendered, since a view that does not render again keeps its tree; drawing takes `look`
-	Shown shown = move_toward(self, e.key(), target, s.transition);
-	e.look = shown;
+	e.look = look_at(m, t, self.time);
 	e.looked = true;
-	if (!s.transition.layout) return;
-	move(e, shown.rect.x - target.rect.x, shown.rect.y - target.rect.y); // layout sets the rect again each frame
-	e.rect.w = shown.rect.w;
-	e.rect.h = shown.rect.h;
+	if (same_look(e.look, m.look_to)) {
+		m.look_from = m.look_to;
+	} else {
+		self.transitions_running = true;
+	}
 }
 
-// What the element of `key` shows at the frame time on its way to `target`; a new target starts a new motion from
-// what it shows now.
-fn Shown move_toward(App* self, ulong key, Shown target, Transition transition) @private {
-	Moving*? found = self.moving.get_ref(key);
-	if (catch found) {
-		self.moving.set(key, { .from = target, .to = target, .start = self.time, .pass = self.transition_pass });
-		return target;
-	}
-
-	Moving* m = found;
-	m.pass = self.transition_pass;
-	Shown now = shown_at(m, transition, self.time);
-	if (!same(m.to, target)) {
-		m.from = now;
-		m.to = target;
-		m.start = self.time;
-	}
-	if ((long)self.time - (long)m.start < (long)transition.duration) self.transitions_running = true;
-	return shown_at(m, transition, self.time);
+// The eased progress of a motion that started at `start`.
+fn float progress(Transition t, Duration start, Duration now) @private {
+	return t.ease.at((float)((long)now - (long)start) / (float)(long)t.duration);
 }
 
-fn Shown shown_at(Moving* m, Transition transition, Duration now) @private {
-	float t = (float)((long)now - (long)m.start) / (float)(long)transition.duration;
-	if (t >= 1) return m.to;
-	float k = transition.ease.at(t);
-	Shown a = m.from;
-	Shown b = m.to;
+fn flex::Rect rect_at(Moving* m, Transition t, Duration now) @private {
+	if ((long)now - (long)m.rect_start >= (long)t.duration) return m.rect_to;
+	float k = progress(t, m.rect_start, now);
+	flex::Rect a = m.rect_from;
+	flex::Rect b = m.rect_to;
+	return { mix(a.x, b.x, k), mix(a.y, b.y, k), mix(a.w, b.w, k), mix(a.h, b.h, k) };
+}
+
+fn Look look_at(Moving* m, Transition t, Duration now) @private {
+	if ((long)now - (long)m.look_start >= (long)t.duration) return m.look_to;
+	float k = progress(t, m.look_start, now);
+	Look a = m.look_from;
+	Look b = m.look_to;
 	return {
-		.rect = {
-			mix(a.rect.x, b.rect.x, k),
-			mix(a.rect.y, b.rect.y, k),
-			mix(a.rect.w, b.rect.w, k),
-			mix(a.rect.h, b.rect.h, k)
-		},
-		.bg = mix_color(a.bg, b.bg, k),
-		.border_color = mix_color(a.border_color, b.border_color, k),
-		.color = mix_color(a.color, b.color, k),
-		.fade = mix(a.fade, b.fade, k),
+		mix_color(a.bg, b.bg, k),
+		mix_color(a.border_color, b.border_color, k),
+		mix_color(a.color, b.color, k),
+		mix(a.fade, b.fade, k),
 	};
 }
 
-fn bool same(Shown a, Shown b) @private {
-	return a.rect.x == b.rect.x && a.rect.y == b.rect.y && a.rect.w == b.rect.w && a.rect.h == b.rect.h && bitcast(
-		a.bg,
-		uint
-	) == bitcast(
-		b.bg,
-		uint
-	) && bitcast(
-		a.border_color,
-		uint
-	) == bitcast(b.border_color, uint) && bitcast(a.color, uint) == bitcast(b.color, uint) && a.fade == b.fade;
+const float NEAR @private = 0.001f; // rects this close are the same: scrolling adds and takes away rounding
+
+fn bool near(flex::Rect a, flex::Rect b) @private {
+	return math::abs(
+		a.x - b.x
+	) < NEAR && math::abs(a.y - b.y) < NEAR && math::abs(a.w - b.w) < NEAR && math::abs(a.h - b.h) < NEAR;
 }
+
+fn bool same_look(Look a, Look b) @private {
+	return same_color(
+		a.bg,
+		b.bg
+	) && same_color(
+		a.border_color,
+		b.border_color
+	) && same_color(a.color, b.color) && math::abs(a.fade - b.fade) < NEAR;
+}
+
+fn bool same_color(Color a, Color b) @private => bitcast(a, uint) == bitcast(b, uint);
 
 fn float mix(float a, float b, float t) @private => a + (b - a) * t;
 
