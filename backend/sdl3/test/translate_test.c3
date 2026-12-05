@@ -36,7 +36,8 @@ fn void frameless_edges_resize() {
 	test::@check(edge_area(50, 98, 100, 100) == RESIZE_BOTTOM);
 	test::@check(edge_area(99, 50, 100, 100) == RESIZE_RIGHT);
 	test::@check(edge_area(50, 50, 100, 100) == NORMAL);
-	test::eq(WindowArea.RESIZE_LEFT.ordinal, 9); // SDL_HITTEST_RESIZE_LEFT
+	test::eq(SDL_HIT_TESTS[WindowArea.RESIZE_LEFT.ordinal], 9); // SDL_HITTEST_RESIZE_LEFT
+	test::eq(SDL_CURSORS[Cursor.POINTER.ordinal], 11); // SDL_SYSTEM_CURSOR_POINTER
 }
 
 fn void wheel_scrolls_at_the_pointer_in_logical_pixels() {

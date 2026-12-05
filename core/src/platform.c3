@@ -105,7 +105,7 @@ struct TextEvent {
 	int selection_length;
 }
 
-<* The pointer's shape over an element; the order is SDL's system cursors. *>
+<* The pointer's shape over an element. *>
 enum Cursor {
 	DEFAULT, // the arrow; in a style: the parent's cursor
 	TEXT, // an I-beam
@@ -142,7 +142,7 @@ struct WindowOptions {
 	float[<2>] traffic_lights;
 }
 
-<* What a point of the window does for the window manager; the resize values follow SDL's order. *>
+<* What a point of the window does for the window manager. *>
 enum WindowArea {
 	NORMAL,
 	DRAG,

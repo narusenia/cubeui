@@ -8,6 +8,36 @@ const float SCROLL_UNIT = 10;
 <* Width of the band at the edge of a frameless window that resizes it, in logical pixels. *>
 const float RESIZE_EDGE = 6;
 
+<* SDL's system cursor for each `Cursor`. *>
+const CInt[Cursor::len] SDL_CURSORS = {
+	[Cursor.DEFAULT.ordinal] = sdl::SYSTEM_CURSOR_DEFAULT,
+	[Cursor.TEXT.ordinal] = sdl::SYSTEM_CURSOR_TEXT,
+	[Cursor.WAIT.ordinal] = sdl::SYSTEM_CURSOR_WAIT,
+	[Cursor.CROSSHAIR.ordinal] = sdl::SYSTEM_CURSOR_CROSSHAIR,
+	[Cursor.PROGRESS.ordinal] = sdl::SYSTEM_CURSOR_PROGRESS,
+	[Cursor.NWSE_RESIZE.ordinal] = sdl::SYSTEM_CURSOR_NWSE_RESIZE,
+	[Cursor.NESW_RESIZE.ordinal] = sdl::SYSTEM_CURSOR_NESW_RESIZE,
+	[Cursor.EW_RESIZE.ordinal] = sdl::SYSTEM_CURSOR_EW_RESIZE,
+	[Cursor.NS_RESIZE.ordinal] = sdl::SYSTEM_CURSOR_NS_RESIZE,
+	[Cursor.MOVE.ordinal] = sdl::SYSTEM_CURSOR_MOVE,
+	[Cursor.NOT_ALLOWED.ordinal] = sdl::SYSTEM_CURSOR_NOT_ALLOWED,
+	[Cursor.POINTER.ordinal] = sdl::SYSTEM_CURSOR_POINTER,
+};
+
+<* SDL's hit test result for each `WindowArea`. *>
+const CInt[WindowArea::len] SDL_HIT_TESTS = {
+	[WindowArea.NORMAL.ordinal] = sdl::HITTEST_NORMAL,
+	[WindowArea.DRAG.ordinal] = sdl::HITTEST_DRAGGABLE,
+	[WindowArea.RESIZE_TOP_LEFT.ordinal] = sdl::HITTEST_RESIZE_TOPLEFT,
+	[WindowArea.RESIZE_TOP.ordinal] = sdl::HITTEST_RESIZE_TOP,
+	[WindowArea.RESIZE_TOP_RIGHT.ordinal] = sdl::HITTEST_RESIZE_TOPRIGHT,
+	[WindowArea.RESIZE_RIGHT.ordinal] = sdl::HITTEST_RESIZE_RIGHT,
+	[WindowArea.RESIZE_BOTTOM_RIGHT.ordinal] = sdl::HITTEST_RESIZE_BOTTOMRIGHT,
+	[WindowArea.RESIZE_BOTTOM.ordinal] = sdl::HITTEST_RESIZE_BOTTOM,
+	[WindowArea.RESIZE_BOTTOM_LEFT.ordinal] = sdl::HITTEST_RESIZE_BOTTOMLEFT,
+	[WindowArea.RESIZE_LEFT.ordinal] = sdl::HITTEST_RESIZE_LEFT,
+};
+
 <* The SDL3 Platform: SDL itself, the GPU device every window shares, and the Renderer that draws into them. *>
 struct Sdl (Platform) {
 	Allocator allocator;
@@ -162,7 +192,7 @@ fn bool Sdl.next_event(&self, Event* event, long wait_ms) @dynamic {
 <* Show `cursor`, one of SDL's system cursors, made the first time it is asked for. *>
 fn void SdlWindow.set_cursor(&self, Cursor cursor) @dynamic {
 	void** made = &self.sdl.cursors[cursor.ordinal];
-	if (!*made) *made = sdl::create_system_cursor((CInt)cursor.ordinal);
+	if (!*made) *made = sdl::create_system_cursor(SDL_CURSORS[cursor.ordinal]);
 	if (!*made || !sdl::set_cursor(*made)) logging::warn("cannot show the %s cursor: %s", cursor, sdl::get_error());
 }
 
@@ -263,11 +293,11 @@ fn CInt hit_test(void* sdl_window, Point* area, void* data) @private {
 	if (self.options.titlebar == NONE && !self.options.fixed_size) {
 		float[<2>] size = self.size();
 		WindowArea edge = edge_area(x, y, size.x, size.y);
-		if (edge != NORMAL) return (CInt)edge.ordinal;
+		if (edge != NORMAL) return SDL_HIT_TESTS[edge.ordinal];
 	}
 
-	if (!self.area) return 0;
-	return (CInt)self.area(self.area_data, x, y).ordinal; // WindowArea follows SDL_HitTestResult's order
+	if (!self.area) return sdl::HITTEST_NORMAL;
+	return SDL_HIT_TESTS[self.area(self.area_data, x, y).ordinal];
 }
 
 <* The window's size in logical pixels. *>
