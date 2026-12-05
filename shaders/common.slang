@@ -1,5 +1,5 @@
-// Rounded rectangles with borders and soft shadows, glyphs and images from their atlases, triangles and round-ended
-// line segments, one instance per quad, drawn as a 4-vertex strip.
+// What every cubeui fragment shader shares: the quad each instance is, the vertex shader that places it as a 4-vertex
+// strip, and the fragment shader that cuts `shade`'s color to the clip. A shader defines `shade` after including this.
 
 struct Viewport
 {
@@ -112,60 +112,4 @@ float4 fragment_main(Varyings v) : SV_Target
         color.a *= saturate(0.5 - rounded_box(p, half_clip, radius) * viewport.scale);
     }
     return color;
-}
-
-float4 shade(Varyings v)
-{
-    if (v.params.w == 3)
-    {
-        return v.background;
-    }
-    if (v.params.w == 4)
-    {
-        // coverage from the distance to the segment, so the ends come out round
-        float2 pa = v.pixel - v.segment.xy;
-        float2 ba = v.segment.zw - v.segment.xy;
-        float h = saturate(dot(pa, ba) / max(dot(ba, ba), 1e-6));
-        float d = length(pa - ba * h);
-        // the soft edge of a fill: only the side away from the fill, which covers the other
-        if (v.half_size.y != 0 && (ba.x * pa.y - ba.y * pa.x) * v.half_size.y < 0)
-        {
-            return float4(0, 0, 0, 0);
-        }
-        return float4(v.background.rgb, v.background.a * saturate((v.half_size.x - d) * viewport.scale + 0.5));
-    }
-    if (v.params.w == 1)
-    {
-        float2 size;
-        atlas.GetDimensions(size.x, size.y);
-        return float4(v.background.rgb, v.background.a * atlas.Sample(atlas_sampler, v.uv / size));
-    }
-
-    float radius = min(v.params.x, min(v.half_size.x, v.half_size.y));
-    float border = v.params.y;
-    float blur = v.params.z;
-    float d = rounded_box(v.local, v.half_size, radius);
-
-    if (v.params.w == 2)
-    {
-        float2 size;
-        images.GetDimensions(size.x, size.y);
-        float4 texel = images.Sample(image_sampler, v.uv / size);
-        return float4(texel.rgb, texel.a * v.background.a * saturate(0.5 - d * viewport.scale));
-    }
-
-    if (blur > 0)
-    {
-        float shadow = 1 - smoothstep(-blur, blur, d);
-        return float4(v.background.rgb, v.background.a * shadow);
-    }
-
-    float coverage = saturate(0.5 - d * viewport.scale);
-    float4 color = v.background;
-    if (border > 0)
-    {
-        float inside_border = saturate(0.5 - (d + border) * viewport.scale);
-        color = lerp(v.border_color, v.background, inside_border);
-    }
-    return float4(color.rgb, color.a * coverage);
 }
