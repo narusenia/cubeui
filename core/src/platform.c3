@@ -174,4 +174,6 @@ interface Backend {
 	fn void set_clipboard(String text);
 	<* The text on the system clipboard, copied into `allocator`; empty when there is none. *>
 	fn String clipboard(Allocator allocator);
+	<* Make a waiting `next_event` return; called from other threads, such as when a background task finishes. *>
+	fn void wake();
 }

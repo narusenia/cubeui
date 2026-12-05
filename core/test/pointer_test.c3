@@ -166,4 +166,7 @@ fn void Cursors.set_text_input(&self, bool on, float[4] caret) @dynamic {
 fn void Cursors.set_clipboard(&self, String text) @dynamic {
 }
 
+fn void Cursors.wake(&self) @dynamic {
+}
+
 fn String Cursors.clipboard(&self, Allocator allocator) @dynamic => "";

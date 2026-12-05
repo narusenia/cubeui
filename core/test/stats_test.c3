@@ -104,4 +104,7 @@ fn void Script.set_text_input(&self, bool on, float[4] caret) @dynamic {
 fn void Script.set_clipboard(&self, String text) @dynamic {
 }
 
+fn void Script.wake(&self) @dynamic {
+}
+
 fn String Script.clipboard(&self, Allocator allocator) @dynamic => "";

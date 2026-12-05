@@ -27,6 +27,7 @@ const uint EVENT_MOUSE_MOTION = 0x400;
 const uint EVENT_MOUSE_BUTTON_DOWN = 0x401;
 const uint EVENT_MOUSE_BUTTON_UP = 0x402;
 const uint EVENT_MOUSE_WHEEL = 0x403;
+const uint EVENT_USER = 0x8000;
 
 struct KeyboardEvent {
 	uint type, reserved;
@@ -125,6 +126,7 @@ extern fn void* create_window(ZString title, CInt w, CInt h, ulong flags) @cname
 extern fn void destroy_window(void* window) @cname("SDL_DestroyWindow");
 extern fn bool get_window_size(void* window, CInt* w, CInt* h) @cname("SDL_GetWindowSize");
 extern fn bool poll_event(SdlEvent* event) @cname("SDL_PollEvent");
+extern fn bool push_event(SdlEvent* event) @cname("SDL_PushEvent");
 extern fn bool wait_event_timeout(SdlEvent* event, int timeout_ms) @cname("SDL_WaitEventTimeout");
 extern fn void* create_gpu_device(uint formats, bool debug_mode, ZString name) @cname("SDL_CreateGPUDevice");
 extern fn ZString get_gpu_device_driver(void* device) @cname("SDL_GetGPUDeviceDriver");

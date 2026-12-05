@@ -143,6 +143,12 @@ fn void Window.set_text_input(&self, bool on, float[4] caret) @dynamic {
 	if (!sdl::start_text_input(self.window)) logging::warn("cannot start text input: %s", sdl::get_error());
 }
 
+<* Push an SDL user event, which a waiting `next_event` returns as NONE; SDL allows it from any thread. *>
+fn void Window.wake(&self) @dynamic {
+	SdlEvent e = { .type = sdl::EVENT_USER };
+	if (!sdl::push_event(&e)) logging::warn("cannot wake the event loop: %s", sdl::get_error());
+}
+
 <* Put `text` on the system clipboard. *>
 fn void Window.set_clipboard(&self, String text) @dynamic {
 	@pool() {
