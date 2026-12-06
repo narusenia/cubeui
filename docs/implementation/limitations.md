@@ -253,7 +253,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Linux native backend (REQ-GFX-008)
 
-- One pixel density for the whole screen, read from `Xft.dpi` when the backend starts; a change while the app runs is not followed (ADR-0027)
+- One pixel density for the whole screen, from `Xft.dpi` in the root window's resources (ADR-0027). When it changes while the app runs, windows keep their size in pixels, so their size in logical pixels changes; the minimum size given to the window manager stays in the old pixels
 - Light or dark comes only from the desktop portal's `color-scheme` (org.freedesktop.appearance) over the session bus, through libdbus-1 loaded at run time: without a session bus, libdbus or a portal, `Platform.dark` is false and no APPEARANCE event comes. The portal's "no preference" counts as light; GTK and other toolkit theme names are not read
 - File drops (XDND) take only `file://` URIs from `text/uri-list`; other URIs are skipped, and a drop with no file is refused after the window has shown that it accepts it
 - Only UTF-8 and Latin-1 text is read from the clipboard
