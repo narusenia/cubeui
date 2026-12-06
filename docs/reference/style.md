@@ -39,6 +39,7 @@ Fields you leave out are zero, and zero always means "not set": no padding, no c
 | `hover` | `Hover` | Colors while the pointer is over the element: `{ .bg, .border_color }` |
 | `pressed` | `Hover` | Colors while the left button holds the element down to click it |
 | `drop_over` | `Hover` | Colors while a dragged value its `on_drop` takes is over it (see [Input](input.md#drag-and-drop)) |
+| `focused` | `Hover` | Colors while the element has the keyboard focus, over the hover and pressed ones; with a `border`, a focus ring |
 | `clip` | `bool` | Cuts the children to the element's rounded rect |
 | `transition` | `Transition` | Moves colors, fade and (with `.layout`) position and size to new values over time (see [Animation](animation.md#style-transitions)) |
 

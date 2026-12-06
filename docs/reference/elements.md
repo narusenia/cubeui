@@ -111,7 +111,7 @@ cx.@div(BUTTON, cx.on_click(&Demo.toggle_menu)) {
 };
 ```
 
-- A popup takes the size of its content and no room in the layout. `side` is `BELOW` (flipped above when there is no room below) or `RIGHT` (flipped to the left); it stays inside the window.
+- A popup takes the size of its content and no room in the layout. `side` is `BELOW` (flipped above when there is no room below), `RIGHT` (flipped to the left), or `COVER` (the whole window, for dialogs and the scrim behind them); it stays inside the window.
 - Its anchor is the element it is made in, or a box in it: `{ .x = caret.x, .y = caret.y, .w = 1, .h = caret.h }` places a completion list at a caret.
 - It is drawn after the tree and hit first, and scroll regions around it do not cut it.
 - `cx.on_dismiss` is sent when a press lands outside the popup, or on Escape for the top one. The press still reaches the element under it.

@@ -107,6 +107,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Quitting with guarded windows closes the other windows at once, so cancelling in one leaves only the guarded windows open
 - There is no message box of the system: an app asks in its own elements, as `examples/editor` does in a bar
 
+## Components (REQ-EDIT-015)
+
+- A dialog does not keep the focus inside it: Tab can reach elements behind the scrim, though presses cannot
+- A slider's width is set when it is made, not taken from the layout, since a component learns its size only after render
+- A tooltip shows below its element only, and only after the pointer rests on it; the keyboard focus does not show it
+- A select's list is as wide as the select and does not scroll, so very long lists of options go past the window's edge
+
 ## Code editor (REQ-EDIT-006)
 
 - `kit::Editor` measures wrapped lines as they come into view; an edit that adds or removes lines, and a new width, start every height over at one row

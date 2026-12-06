@@ -20,6 +20,7 @@ fn void Editor.press(&self, Cx* cx, KeyEvent event) {
 | Macro | When it runs |
 |---|---|
 | `cx.on_key(chord, ...)` | The chord is pressed (and repeated while held). Takes the three forms of `on_click`; an element takes any number |
+| `cx.key_sends(chord, on)` | As `on_key`, sending the message of `on`, a handler from `on_click` or the like: a component given one handler answers both the pointer and the keyboard |
 | `cx.on_key_down(method[, arg])` | A key goes down; the method gets the `KeyEvent` |
 | `cx.on_key_up(method[, arg])` | A key goes up |
 

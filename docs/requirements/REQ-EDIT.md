@@ -330,7 +330,9 @@
 
 ### Acceptance criteria
 
-- [ ] Written when work starts: the components and their states, keyboard use and a gallery example
+- [x] Buttons (default, primary, danger, ghost; disabled), checkbox, radio group, switch, slider, select, list box, tabs, tooltip and dialog, each focusable with the theme's focus color
+- [x] Keys: Enter and Space press a button; Space toggles a checkbox or a switch; Up and Down choose in a radio group, a select and a list box (Home and End too); Left and Right change tabs and move a slider; Escape closes a select's list and a dialog
+- [x] Unit tests drive each component with these keys, and `examples/components` shows them all in light and dark themes
 
 ### Dependencies
 

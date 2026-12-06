@@ -1,0 +1,96 @@
+# Components
+
+The kit (`import qbui::kit;`) holds components built from qbui's own elements and the theme, so they follow light and dark themes and theme transitions. `examples/components` shows each of them.
+
+Two kinds:
+
+- **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
+- **Components with state** (`Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `MenuBar`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change.
+
+Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
+
+## Buttons
+
+```c3
+kit::button(cx, "Save", cx.on_click(&Form.save), PRIMARY);
+kit::button(cx, "Delete", cx.on_click(&Form.delete), DANGER, disabled: !self.selected);
+```
+
+- Kinds: `DEFAULT`, `PRIMARY` (the main action), `DANGER` (an action that destroys something), `GHOST` (no background until hovered, for toolbars).
+- A click, or Enter or Space while it has the focus, sends the message. A disabled button is faded and sends nothing.
+
+## Checkboxes, radio groups and switches
+
+```c3
+kit::checkbox(cx, "Wrap lines", self.wrap, cx.on_click(&Form.toggle_wrap));
+kit::toggle_switch(cx, "Notifications", self.notify, cx.on_click(&Form.toggle_notify));
+kit::@radio_group(cx, { "Small", "Medium", "Large" }, self.size, &Form.choose_size);
+```
+
+- A checkbox and a switch send their message on a click or Space; the app flips its value.
+- A radio group runs a method of the rendering entity with the chosen index (`fn void Form.choose_size(&self, Cx* cx, usz index)`) on a click, Space, or Up and Down, which wrap around.
+
+## Tabs
+
+```c3
+kit::@tabs(cx, { "General", "Editor", "Keys" }, self.tab, &Form.show);
+```
+
+The selected tab is underlined in the theme's `primary`. A click, or Left and Right while a tab has the focus, runs the method with the tab's index; the app shows the page.
+
+## Sliders
+
+```c3
+entity::Handle{kit::Slider} volume = entity::create(&app, kit::slider(40, 0, 100, step: 1, width: 200));
+// in render
+cx.view(self.volume);
+cx.textf("volume %.0f", self.volume.get(cx)!!.value);
+```
+
+- Dragging the thumb or pressing the track sets the value; Left and Down, Right and Up move it by `step` (a hundredth of the range when 0), Home and End to its ends.
+- `slider.set(value)` sets it from code, kept within the bounds and on a step.
+
+## Selects
+
+```c3
+entity::Handle{kit::Select} color = entity::create(&app, kit::select(mem, { "Red", "Green", "Blue" }));
+```
+
+- A click, Enter or Space opens the list under it; Up and Down move through it, Enter or a click chooses, Escape or a press outside closes it. While it is closed, Up and Down change the choice at once.
+- `select.selected` is the index of the chosen option. The select keeps copies of the options.
+
+## List boxes
+
+```c3
+entity::Handle{kit::ListBox} files = entity::create(&app, kit::list_box(mem, names, width: 200, height: 240));
+```
+
+- A click, or Up, Down, Home and End while it has the focus, selects an item and scrolls it into view. Only the rows in view render, so long lists stay fast.
+- `list.selected` is the index of the selected item. The list box keeps copies of the items.
+
+## Tooltips
+
+```c3
+kit::@tooltip(cx, "Save the file (Cmd+S)") {
+	kit::button(cx, "Save", cx.on_click(&Form.save));
+};
+```
+
+The text shows in a popup under the element after the pointer rests on it for `TOOLTIP_DELAY` (500 ms), until it leaves. The first tooltip keeps a global `kit::Tips` in the App.
+
+## Dialogs
+
+```c3
+if (self.confirming) {
+	kit::@dialog(cx, "Delete the file?", cx.on_click(&Form.cancel)) {
+		cx.text("It cannot be brought back.");
+		kit::button(cx, "Delete", cx.on_click(&Form.delete), DANGER);
+	};
+}
+```
+
+A dialog shows its title and body in a panel in the middle of the window. The rest of the window is dimmed and takes no presses while it shows; Escape sends the message given to it. The app shows it while its own state says so.
+
+## Text fields, the code editor and menus
+
+See [Elements](elements.md#text-fields) for `TextField`, [Code editor](elements.md#code-editor) for `Editor`, and [Menus](elements.md#menus) for `MenuBar`.

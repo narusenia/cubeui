@@ -52,7 +52,7 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 |---|---|
 | `qbui/` | The library applications add: the core, the kit and the platform's default backend, with `app.open_window` |
 | `core/` | The core (`qbui_core`): App, entities, element tree, styles, input, animation, debugging |
-| `kit/` | Components (`qbui_kit`, module `qbui::kit`), such as the text field, built on the core's public API |
+| `kit/` | Components (`qbui_kit`, module `qbui::kit`): buttons, choices, sliders, selects, lists, tabs, tooltips, dialogs, the text field, the code editor and the menu bar, built on the core's public API |
 | `flex/` | The flex layout engine; does not import qbui, so it can be split out |
 | `text/` | Fonts, shaping and the glyph atlas; does not import qbui, so it can be split out |
 | `rope/` | The text buffer of the editor: a rope with undo and redo; does not import qbui, so it can be split out |
@@ -72,8 +72,10 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `examples/input/` | Text fields with focus, Tab, pointer and word selection, undo, the clipboard and Japanese input: `c3ro run -p input` |
 | `examples/tasks/` | Heavy work on worker threads or a pool, with a timer, while the window keeps answering: `c3ro run -p tasks` |
 | `examples/anim/` | Tweens, a spring, a timeline, rows that grow in, shrink out and slide when shuffled, hover transitions and theme colors that move: `c3ro run -p anim` |
-| `examples/dnd/` | Cards dragged between columns that light up when they can take them, and files dropped from the file manager (macOS and Linux): `c3ro run -p dnd` |
+| `examples/dnd/` | Cards dragged between columns that light up when they can take them, and files dropped from the file manager: `c3ro run -p dnd` |
 | `examples/chart/` | A line chart drawn by a canvas element, with a reference image test: `c3ro run -p chart` |
+| `examples/editor/` | A code editor with several carets, menus, a context menu, file dialogs and a question before closing with unsaved changes: `c3ro run -p editor` |
+| `examples/components/` | Every component of the kit, in light and dark themes: `c3ro run -p components` |
 
 The first build clones HarfBuzz and builds it with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler (MSVC on Windows) and network access. On Linux the backend opens libX11, the Vulkan loader, fontconfig and FreeType at run time; on Windows it needs the Vulkan runtime (`vulkan-1.dll`), which GPU drivers install.
 
