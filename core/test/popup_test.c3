@@ -126,3 +126,20 @@ fn void a_press_outside_or_escape_dismisses_the_popup() {
 	@step(&app);
 	test::eq(menu.closed, 2);
 }
+
+fn void a_press_that_dismisses_a_popup_does_not_click() {
+	App app;
+	defer app.free();
+	Menu* menu = @open(&app, 10);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 150, .y = 80, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 150, .y = 80, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(menu.closed, 1);
+	test::eq(menu.clicked, 0);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 150, .y = 80, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 150, .y = 80, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(menu.clicked, 1); // with no popup open, the press clicks
+}

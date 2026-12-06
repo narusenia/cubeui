@@ -131,13 +131,15 @@ fn bool App.pointer(&self, Event event) {
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
-			if (root) dismiss_outside(self, root, hit);
+			// a press that closes a popup only closes it, as with the OS's menus: pressing the button that opened one
+			// closes it instead of opening it again
+			bool dismissed = root && dismiss_outside(self, root, hit);
 			if (event.button == LEFT_BUTTON) {
 				self.focus_at(hit);
 				self.window.press_hit = hit ? hit.key() : 0;
 			}
 			if (self.window.pressed_button) break; // another button is held for a click; that one decides
-			Element* target = clickable(hit, event.button);
+			Element* target = dismissed ? null : clickable(hit, event.button);
 			self.window.pressed = target ? target.key() : 0;
 			self.window.pressed_button = target ? event.button : 0;
 		case POINTER_UP:

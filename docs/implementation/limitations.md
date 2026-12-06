@@ -100,7 +100,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Popups (REQ-EDIT-005)
 
 - A popup does not fade with its ancestors, and is not cut by their clip or scroll region
-- A press outside a popup sends `on_dismiss` and still reaches the element it lands on, so a press on the button that opened a menu closes it and then runs the button's click
 - Popups are laid out against the window's size; a popup larger than the window is pinned to its top-left corner
 
 ## Menus (REQ-EDIT-008)

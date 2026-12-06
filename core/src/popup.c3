@@ -115,12 +115,18 @@ fn Element* top_dismissible(Element* e) @private {
 	return top;
 }
 
-// Sends `on_dismiss` of every popup under `e` that `hit`, the element a press landed on, is not inside.
-fn void dismiss_outside(App* app, Element* e, Element* hit) @private {
+// Sends `on_dismiss` of every popup under `e` that `hit`, the element a press landed on, is not inside; whether it
+// sent any.
+fn bool dismiss_outside(App* app, Element* e, Element* hit) @private {
+	bool sent = false;
 	for (Element* c = e.first_child; c; c = c.next) {
-		if (c.popup && c.on && c.on.dismiss && !is_inside(hit, c)) app.queue(*c.on.dismiss);
-		dismiss_outside(app, c, hit);
+		if (c.popup && c.on && c.on.dismiss && !is_inside(hit, c)) {
+			app.queue(*c.on.dismiss);
+			sent = true;
+		}
+		if (dismiss_outside(app, c, hit)) sent = true;
 	}
+	return sent;
 }
 
 fn bool is_inside(Element* e, Element* ancestor) @private {
