@@ -74,7 +74,7 @@
 
 ### Description
 
-- GitHub Actions on macOS, on pushes to branches and to main; Linux and Windows are added with their backends
+- GitHub Actions on macOS, Linux and Windows, on pushes to branches and to main; Windows runs the members below `cubeui` until its backend exists
 
 ### Acceptance criteria
 
