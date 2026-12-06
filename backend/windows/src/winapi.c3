@@ -109,3 +109,58 @@ extern fn Win32_BOOL release_capture() @cname("ReleaseCapture");
 extern fn Win32_LONG get_message_time() @cname("GetMessageTime");
 extern fn Win32_UINT get_double_click_time() @cname("GetDoubleClickTime");
 extern fn Win32_BOOL validate_rect(Win32_HWND window, Win32_RECT* rect) @cname("ValidateRect");
+
+// imm.h: the input method manager.
+module qbui_windows::imm @link("imm32") @feat(WIN32);
+import std::os::win32;
+
+const Win32_UINT WM_IME_STARTCOMPOSITION = 0x010D;
+const Win32_UINT WM_IME_ENDCOMPOSITION = 0x010E;
+const Win32_UINT WM_IME_COMPOSITION = 0x010F;
+const Win32_UINT WM_IME_SETCONTEXT = 0x0281;
+const Win32_LPARAM ISC_SHOWUICOMPOSITIONWINDOW = 0x80000000;
+const Win32_DWORD GCS_COMPSTR = 0x0008;
+const Win32_DWORD GCS_COMPATTR = 0x0010;
+const Win32_DWORD GCS_RESULTSTR = 0x0800;
+const char ATTR_TARGET_CONVERTED = 1;
+const char ATTR_TARGET_NOTCONVERTED = 3;
+const Win32_DWORD CFS_FORCE_POSITION = 0x0020;
+const Win32_DWORD CFS_EXCLUDE = 0x0080;
+const Win32_DWORD IACE_DEFAULT = 0x0010;
+const Win32_DWORD NI_COMPOSITIONSTR = 0x0015;
+const Win32_DWORD CPS_CANCEL = 0x0004;
+
+struct CompositionForm {
+	Win32_DWORD style;
+	Win32_POINT current_pos;
+	Win32_RECT area;
+}
+
+struct CandidateForm {
+	Win32_DWORD index;
+	Win32_DWORD style;
+	Win32_POINT current_pos;
+	Win32_RECT area;
+}
+
+extern fn void* get_context(Win32_HWND window) @cname("ImmGetContext");
+extern fn Win32_BOOL release_context(Win32_HWND window, void* context) @cname("ImmReleaseContext");
+extern fn Win32_LONG get_composition_string(
+	void* context,
+	Win32_DWORD index,
+	void* buffer,
+	Win32_DWORD length
+) @cname("ImmGetCompositionStringW");
+extern fn Win32_BOOL set_composition_window(void* context, CompositionForm* form) @cname("ImmSetCompositionWindow");
+extern fn Win32_BOOL set_candidate_window(void* context, CandidateForm* form) @cname("ImmSetCandidateWindow");
+extern fn Win32_BOOL associate_context_ex(
+	Win32_HWND window,
+	void* context,
+	Win32_DWORD flags
+) @cname("ImmAssociateContextEx");
+extern fn Win32_BOOL notify_ime(
+	void* context,
+	Win32_DWORD action,
+	Win32_DWORD index,
+	Win32_DWORD value
+) @cname("ImmNotifyIME");

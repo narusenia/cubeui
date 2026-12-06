@@ -1,6 +1,6 @@
 // qbui's Surface on Win32: a top-level window drawn through a Vulkan swapchain, whose messages become qbui's events.
 module qbui_windows @feat(WIN32);
-import qbui, text, std::math, std::os::win32, qbui_vulkan, qbui_vulkan::vk, qbui_windows::winapi, qbui_windows::logging;
+import qbui, text, std::math, std::os::win32, qbui_windows::imm, qbui_vulkan, qbui_vulkan::vk, qbui_windows::winapi, qbui_windows::logging;
 
 <* Logical pixels per notch of a mouse wheel. *>
 const float SCROLL_UNIT = 10;
@@ -24,6 +24,7 @@ struct Win32Window (Surface) {
 	bool text_input;
 	float[4] caret; // logical pixels: x, y, w, h
 	Char16 high_surrogate; // of a character typed in two WM_CHAR messages
+	bool composing; // the input method holds a composition the app shows
 	bool sizing; // inside the modal loop of a move or resize
 	Win32_LONG last_press_time; // to count clicks
 	uint last_press_button;
@@ -112,6 +113,7 @@ fn void? create(Win32Window* self) @private {
 		"vkCreateWin32SurfaceKHR"
 	)!;
 	self.swapchain.init(&p.renderer, surface, options.transparent)!;
+	enable_input_method(self, false); // until the app asks for text input
 	win32::showWindow(self.hwnd, win32::SW_SHOWNORMAL);
 }
 
@@ -202,11 +204,16 @@ fn Win32_HCURSOR cursor_handle(Cursor cursor) @private {
 	return win32::loadCursorW(null, (Win32_LPCWSTR)(iptr)id);
 }
 
-<* Receive typed text while `on`; `caret` (logical pixels: x, y, w, h) is kept for the input method. *>
+<* Receive TEXT and COMPOSE events while `on`, with the input method's candidates placed by `caret`. *>
 fn void Win32Window.set_text_input(&self, bool on, float[4] caret) @dynamic {
-	self.text_input = on;
+	bool moved = caret != self.caret;
 	self.caret = caret;
-	if (!on) self.high_surrogate = 0;
+	if (on != self.text_input) {
+		self.text_input = on;
+		if (!on) self.high_surrogate = 0;
+		enable_input_method(self, on);
+	}
+	if (on && moved) place_candidates(self);
 }
 
 <*
@@ -354,6 +361,19 @@ fn bool handle(
 			typed(self, (Char16)wparam);
 		case win32::WM_SYSCHAR:
 			return true; // without Win32's answer, which beeps for Alt+letter
+		case imm::WM_IME_SETCONTEXT:
+			// qbui draws the composition, so the input method shows only its candidates
+			*result = win32::defWindowProcW(self.hwnd, msg, wparam, lparam & ~imm::ISC_SHOWUICOMPOSITIONWINDOW);
+			return true;
+		case imm::WM_IME_STARTCOMPOSITION:
+			place_candidates(self);
+			return true; // without the input method's own composition window
+		case imm::WM_IME_COMPOSITION:
+			composition_changed(self, lparam);
+			return true; // the committed text came as TEXT, so no WM_CHAR follows
+		case imm::WM_IME_ENDCOMPOSITION:
+			end_composition(self);
+			return false;
 		default:
 			return false;
 	}
