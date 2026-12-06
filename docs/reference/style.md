@@ -19,7 +19,8 @@ Fields you leave out are zero, and zero always means "not set": no padding, no c
 | `justify` | `Justify` | Where children sit along the main axis: `START` (default), `CENTER`, `END`, `SPACE_BETWEEN`. Ignored while a child grows |
 | `gap` | `float` | Space between children |
 | `p`, `px`, `py` | `float` | Padding on all sides; `px` (left and right) and `py` (top and bottom) override `p` |
-| `m`, `mx`, `my` | `float` | Margin, the same way |
+| `pt`, `pr`, `pb`, `pl` | `float` | Padding of one side (top, right, bottom, left); overrides `px`, `py` and `p` |
+| `m`, `mx`, `my`, `mt`, `mr`, `mb`, `ml` | `float` | Margin, the same way |
 | `w`, `h` | `float` | Width and height. A set width never shrinks |
 | `min_w`, `max_w`, `min_h`, `max_h` | `float` | Limits on the size from content, growing, shrinking and stretching; 0 = no limit |
 | `grow` | `float` | Share of the room left along the parent's main axis; `.grow = 1` fills it |
@@ -102,7 +103,7 @@ cx.@div({ .align = CENTER, .gap = 8, .px = 16, .h = 48 }) {
 };
 ```
 
-Margins add space outside an element, padding inside. There are no per-side values beyond `px`, `py`, `mx` and `my`.
+Margins add space outside an element, padding inside. One side (`pl`) wins over its axis (`px`), which wins over all sides (`p`).
 
 ### Offsets and clipping
 

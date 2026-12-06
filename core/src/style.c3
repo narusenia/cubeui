@@ -134,7 +134,9 @@ struct Style {
 	flex::Justify justify;
 	float gap;
 	float p, px, py; // padding: all sides, then horizontal / vertical override it
+	float pt, pr, pb, pl; // padding of one side (top, right, bottom, left), over `px` / `py` and `p`
 	float m, mx, my; // margin, the same way
+	float mt, mr, mb, ml; // margin of one side, over `mx` / `my` and `m`
 	float w, h; // a set width never shrinks
 	float min_w, max_w, min_h, max_h; // 0 = no limit
 	float grow;
@@ -170,20 +172,25 @@ struct Style {
 	ulong key; // names the element across renders wherever it is among its siblings (a row of a list); 0 = by its place
 }
 
-<* The layout part of the style for the flex engine, with `px` / `py` applied over `p`, and `mx` / `my` over `m`. *>
+<*
+ The layout part of the style for the flex engine, with one side (`pt`) over `px` / `py` over `p`, and the same for
+ the margin.
+*>
 fn flex::Style Style.layout(&self) {
 	float x = self.px > 0 ? self.px : self.p;
 	float y = self.py > 0 ? self.py : self.p;
 	float mx = self.mx > 0 ? self.mx : self.m;
 	float my = self.my > 0 ? self.my : self.m;
+	flex::Edges padding = { self.pt ?: y, self.pr ?: x, self.pb ?: y, self.pl ?: x };
+	flex::Edges margin = { self.mt ?: my, self.mr ?: mx, self.mb ?: my, self.ml ?: mx };
 
 	return {
 		.direction = self.flex,
 		.align = self.align,
 		.justify = self.justify,
 		.gap = self.gap,
-		.padding = { y, x, y, x },
-		.margin = { my, mx, my, mx },
+		.padding = padding,
+		.margin = margin,
 		.width = self.w,
 		.height = self.h,
 		.min_width = self.min_w,

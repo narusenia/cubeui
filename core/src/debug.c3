@@ -32,9 +32,17 @@ fn void describe_element(DString* out, Element* e) {
 	if (s.p) out.appendf(" p=%g", s.p);
 	if (s.px) out.appendf(" px=%g", s.px);
 	if (s.py) out.appendf(" py=%g", s.py);
+	if (s.pt) out.appendf(" pt=%g", s.pt);
+	if (s.pr) out.appendf(" pr=%g", s.pr);
+	if (s.pb) out.appendf(" pb=%g", s.pb);
+	if (s.pl) out.appendf(" pl=%g", s.pl);
 	if (s.m) out.appendf(" m=%g", s.m);
 	if (s.mx) out.appendf(" mx=%g", s.mx);
 	if (s.my) out.appendf(" my=%g", s.my);
+	if (s.mt) out.appendf(" mt=%g", s.mt);
+	if (s.mr) out.appendf(" mr=%g", s.mr);
+	if (s.mb) out.appendf(" mb=%g", s.mb);
+	if (s.ml) out.appendf(" ml=%g", s.ml);
 	if (s.w) out.appendf(" w=%g", s.w);
 	if (s.h) out.appendf(" h=%g", s.h);
 	if (s.min_w) out.appendf(" min_w=%g", s.min_w);

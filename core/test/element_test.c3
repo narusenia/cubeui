@@ -110,3 +110,10 @@ fn void an_offset_moves_the_element_and_its_children_only() {
 	test::eq(nudged.first_child.rect.x, 8);
 	test::eq(nudged.next.rect.x, 20); // laid out as if the offset were not there
 }
+
+fn void one_side_of_padding_and_margin_overrides_the_axis_and_all_sides() {
+	qbui::Style s = { .p = 4, .px = 6, .pl = 10, .m = 1, .mt = 3 };
+	flex::Style l = s.layout();
+	test::@check(l.padding.top == 4 && l.padding.right == 6 && l.padding.bottom == 4 && l.padding.left == 10);
+	test::@check(l.margin.top == 3 && l.margin.right == 1 && l.margin.bottom == 1 && l.margin.left == 1);
+}

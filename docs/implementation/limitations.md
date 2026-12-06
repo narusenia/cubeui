@@ -54,7 +54,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Styles and elements (REQ-STYLE-001, REQ-STYLE-002)
 
-- No per-side padding or margin beyond `p`, `px`, `py` and `m`, `mx`, `my`
 - `x` and `y` do not move siblings, and the scrolled content of a scroll region does not count them
 - No default values in struct literals beyond zero; presets are constants to splat (ADR-0020)
 
