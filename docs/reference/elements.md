@@ -149,7 +149,7 @@ fn void Main.render(&self, Cx* cx) {
 - `set_menu_bar` may run every frame: the App copies the menus only when they changed.
 - On macOS and Windows the menus are the OS's own; on Linux the kit's `MenuBar` draws them, and draws nothing where the OS shows them.
 - An item's `keys` is a chord in the keymap's form; the App runs the item when the chord is pressed and no element took the key.
-- An item with neither label nor submenu is a separator; `disabled` greys it out.
+- An item with neither label nor submenu is a separator; `disabled` greys it out, and `checked` puts a check mark before it.
 
 ## Event handlers
 

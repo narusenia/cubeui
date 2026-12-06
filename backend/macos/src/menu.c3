@@ -89,6 +89,7 @@ fn ObjId build_item(MenuItem* item) @private {
 		made.send_void("setTag:", (long)item.id);
 	}
 	made.send_void("setEnabled:", !item.disabled);
+	if (item.checked) made.send_void("setState:", (long)1); // NSControlStateValueOn
 	if (item.items.len) made.send_void("setSubmenu:", build_menu(item.label, item.items));
 	return made;
 }

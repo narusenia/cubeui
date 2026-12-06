@@ -12,6 +12,7 @@ struct MenuItem {
 	On on; // the message the item sends, from `cx.on_click`
 	MenuItem[] items; // a submenu; a menu of the menu bar holds its items here
 	bool disabled;
+	bool checked; // shows a check mark before the label, for settings that are on
 	ulong id; // set by the App on its copy: what MENU events carry when the item is chosen; 0 = sends nothing
 }
 

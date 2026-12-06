@@ -56,6 +56,7 @@ fn void append_items(Win32_HMENU menu, MenuItem[] items, ulong base) @private {
 			continue;
 		}
 		Win32_UINT flags = item.disabled ? winapi::MF_GRAYED : winapi::MF_STRING;
+		if (item.checked) flags |= winapi::MF_CHECKED;
 		uptr id = item.id ? (uptr)(item.id - base) : 0;
 		if (item.items.len) {
 			Win32_HMENU sub = winapi::create_popup_menu();

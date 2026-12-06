@@ -117,6 +117,7 @@ extern fn Win32_BOOL validate_rect(Win32_HWND window, Win32_RECT* rect) @cname("
 const Win32_UINT WM_COMMAND = 0x0111;
 const Win32_UINT MF_STRING = 0x0000;
 const Win32_UINT MF_GRAYED = 0x0001;
+const Win32_UINT MF_CHECKED = 0x0008;
 const Win32_UINT MF_POPUP = 0x0010;
 const Win32_UINT MF_SEPARATOR = 0x0800;
 const Win32_UINT TPM_RIGHTBUTTON = 0x0002;

@@ -76,6 +76,8 @@ fn void draw_items(Cx* cx, Menus* m, MenuItem[] items) @private {
 			.shadow = t.shadow,
 		}
 	) {
+		bool marks = false; // room for check marks when any item has one, so the labels line up
+		foreach (&item : items) if (item.checked) marks = true;
 		foreach (&item : items) {
 			if (!item.label.len && !item.items.len) {
 				cx.box({ .h = 1, .my = t.space / 2, .bg = t.border });
@@ -86,6 +88,11 @@ fn void draw_items(Cx* cx, Menus* m, MenuItem[] items) @private {
 			if (!item.disabled) row.hover = { .bg = t.hover };
 			// shortcut: a submenu shows as an item that does nothing, until an app needs submenus where the OS has none
 			cx.@div(row, cx.on_click(&MenuBar.choose, m.id_of(item))) {
+				if (item.checked) {
+					cx.icon(IconName.CHECK, { .w = 12, .color = color });
+				} else if (marks) {
+					cx.box({ .w = 12 });
+				}
 				cx.textf(
 					"%s%s",
 					item.label,

@@ -226,10 +226,23 @@ fn void Main.render(&self, Cx* cx) {
 		{ .label = "Paste", .keys = "primary+v", .on = cx.on_click(&Main.edit, kit::EditorAction.PASTE) },
 		{ .label = "Select All", .keys = "primary+a", .on = cx.on_click(&Main.edit, kit::EditorAction.SELECT_ALL) },
 	};
+	bool wraps = self.editor.get(cx)!!.wrap;
+	bool sidebar = !self.sidebar.get(cx)!!.collapsed;
+	bool panel = !self.panel.get(cx)!!.collapsed;
 	MenuItem[] view = {
-		{ .label = "Wrap Lines", .on = cx.on_click(&Main.toggle_wrap) },
-		{ .label = "Sidebar", .keys = "primary+b", .on = cx.on_click(self.sidebar, kit::SplitToggle.TOGGLE) },
-		{ .label = "Panel", .keys = "primary+j", .on = cx.on_click(self.panel, kit::SplitToggle.TOGGLE) },
+		{ .label = "Wrap Lines", .on = cx.on_click(&Main.toggle_wrap), .checked = wraps },
+		{
+			.label = "Sidebar",
+			.keys = "primary+b",
+			.on = cx.on_click(self.sidebar, kit::SplitToggle.TOGGLE),
+			.checked = sidebar
+		},
+		{
+			.label = "Panel",
+			.keys = "primary+j",
+			.on = cx.on_click(self.panel, kit::SplitToggle.TOGGLE),
+			.checked = panel
+		},
 	};
 	cx.set_menu_bar(
 		{ { .label = "File", .items = file }, { .label = "Edit", .items = edit }, { .label = "View", .items = view } }
