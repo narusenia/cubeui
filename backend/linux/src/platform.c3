@@ -32,6 +32,8 @@ struct Atoms {
 	Atom wm_protocols, wm_delete_window, net_wm_name, net_wm_state, net_wm_state_above, net_wm_moveresize;
 	Atom net_wm_state_maximized_horz, net_wm_state_maximized_vert, motif_wm_hints, utf8_string;
 	Atom clipboard, targets, text, incr, cubeui_selection;
+	Atom xdnd_aware, xdnd_enter, xdnd_position, xdnd_status, xdnd_leave, xdnd_drop, xdnd_finished;
+	Atom xdnd_selection, xdnd_type_list, xdnd_action_copy, uri_list;
 }
 
 <* The Xlib Platform: the display, the shared renderer, the windows and the events not yet taken. *>
@@ -125,7 +127,18 @@ fn void intern_atoms(Xlib* self) @private {
 		.targets = x11::intern_atom(d, "TARGETS", 0),
 		.text = x11::intern_atom(d, "TEXT", 0),
 		.incr = x11::intern_atom(d, "INCR", 0),
-		.cubeui_selection = x11::intern_atom(d, "CUBEUI_SELECTION", 0)
+		.cubeui_selection = x11::intern_atom(d, "CUBEUI_SELECTION", 0),
+		.xdnd_aware = x11::intern_atom(d, "XdndAware", 0),
+		.xdnd_enter = x11::intern_atom(d, "XdndEnter", 0),
+		.xdnd_position = x11::intern_atom(d, "XdndPosition", 0),
+		.xdnd_status = x11::intern_atom(d, "XdndStatus", 0),
+		.xdnd_leave = x11::intern_atom(d, "XdndLeave", 0),
+		.xdnd_drop = x11::intern_atom(d, "XdndDrop", 0),
+		.xdnd_finished = x11::intern_atom(d, "XdndFinished", 0),
+		.xdnd_selection = x11::intern_atom(d, "XdndSelection", 0),
+		.xdnd_type_list = x11::intern_atom(d, "XdndTypeList", 0),
+		.xdnd_action_copy = x11::intern_atom(d, "XdndActionCopy", 0),
+		.uri_list = x11::intern_atom(d, "text/uri-list", 0)
 	};
 }
 
@@ -371,7 +384,7 @@ fn char[] take_property(Xlib* self, Atom property, Atom* type, int* format) @pri
 }
 
 fn bool is_text(Xlib* self, Atom type, int format) @private {
-	return format == 8 && (type == self.atoms.utf8_string || type == x11::XA_STRING);
+	return format == 8 && (type == self.atoms.utf8_string || type == x11::XA_STRING || type == self.atoms.uri_list);
 }
 
 // Answer another client's request for the clipboard this app owns: its text as UTF-8, or the targets it offers.

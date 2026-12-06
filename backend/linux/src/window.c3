@@ -38,6 +38,9 @@ struct XlibWindow (Surface) {
 	uint last_press_button;
 	int last_press_x, last_press_y;
 	uint clicks;
+	XWindow drag_source; // the client dragging over the window, 0 when none
+	bool drag_files; // whether it offers files
+	int drag_x, drag_y; // physical pixels: where it was last
 }
 
 <*
@@ -107,6 +110,7 @@ fn void? create(XlibWindow* self) @private {
 		return X11_FAILED~;
 	}
 	set_properties(self);
+	announce_drops(self);
 	create_input_context(self);
 
 	VkXlibSurfaceCreateInfoKHR surface_info = {
@@ -299,6 +303,7 @@ fn void XlibWindow.handle(&self, XEvent* e) {
 			self.focused = false;
 			if (self.ic) x11::unset_ic_focus(self.ic);
 		case x11::CLIENT_MESSAGE:
+			if (handle_xdnd(self, &e.xclient)) return;
 			if (e.xclient.message_type == p.atoms.wm_protocols && (Atom)e.xclient.data[0] == p.atoms.wm_delete_window) {
 				p.push({ .kind = CLOSE, .window = self.window_id });
 			}
