@@ -118,7 +118,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Components (REQ-EDIT-015)
 
-- A tooltip shows below its element only, and only after the pointer rests on it; the keyboard focus does not show it
+- A tooltip shows below its element only, and also when the focus comes into it by a press, not only by Tab
 - A select's list is as wide as the select, and its options are one line each
 
 ## Completion and syntax colors in the code editor

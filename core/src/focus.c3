@@ -22,7 +22,10 @@ fn void App.set_focus(&self, uint index, uint generation) {
 	move_focus(self, root, index, generation, 0);
 }
 
-<* Give the focus to element `e` of the window's tree, sending `on_blur` and `on_focus` to the elements concerned. *>
+<*
+ Give the focus to element `e` of the window's tree, sending `on_blur` to the element that had it and its ancestors,
+ and `on_focus` to `e` and its ancestors.
+*>
 fn void App.focus_element(&self, Element* e) {
 	move_focus(self, self.root_tree(), e.entity, self.entities.slots[e.entity].generation, e.key());
 }
@@ -34,7 +37,7 @@ fn void move_focus(App* self, Element* root, uint index, uint generation, ulong 
 		&& key == self.window.focus_key) return;
 	int old_entity = self.focused_entity();
 	if (old_entity >= 0) self.entities.slots[old_entity].dirty = true;
-	if (old && old.on && old.on.blur) self.queue(*old.on.blur);
+	for (Element* e = old; e; e = e.parent) if (e.on && e.on.blur) self.queue(*e.on.blur);
 
 	self.window.focus_index = index;
 	self.window.focus_generation = generation;
@@ -42,7 +45,7 @@ fn void move_focus(App* self, Element* root, uint index, uint generation, ulong 
 	int fresh = self.focused_entity();
 	if (fresh >= 0) self.entities.slots[fresh].dirty = true;
 	Element* now = self.focused_element(root);
-	if (now && now.on && now.on.focus) self.queue(*now.on.focus);
+	for (Element* e = now; e; e = e.parent) if (e.on && e.on.focus) self.queue(*e.on.focus);
 }
 
 <* The slot index of the focused entity, or -1 when none has the focus or it was released. *>

@@ -159,6 +159,40 @@ fn void a_tooltip_shows_once_the_pointer_rests_and_hides_when_it_leaves() {
 	test::eq(tips.shown, (usz)0);
 }
 
+struct TipBar {
+	int pressed;
+}
+
+fn void TipBar.press(&self, Cx* cx) => self.pressed++;
+
+fn void TipBar.render(&self, Cx* cx) {
+	cx.@div({ .gap = 4 }) {
+		kit::button(cx, "Before", cx.on_click(&TipBar.press));
+		kit::@tooltip(cx, "saves") {
+			kit::button(cx, "Save", cx.on_click(&TipBar.press));
+		};
+	};
+}
+
+fn void a_tooltip_shows_while_the_focus_is_inside_it() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time((Duration)0);
+	entity::Handle{TipBar} h = entity::create(&app, (TipBar) { });
+	app.set_focus(h.index, h.generation);
+	@step(&app);
+	@step(&app);
+	kit::Tips* tips = qbui::global_handle(&app, kit::Tips)!!.get(&app)!!;
+
+	press(&app, TAB); // to "Save"
+	app.set_time(kit::TOOLTIP_DELAY + qbui::ms(10));
+	@step(&app);
+	test::ne(tips.shown, (usz)0);
+	press(&app, TAB); // back to "Before"
+	test::eq(tips.shown, (usz)0);
+}
+
 fn void a_slider_moves_by_steps_and_to_its_ends_and_follows_the_pointer() {
 	App app;
 	app.init(mem);

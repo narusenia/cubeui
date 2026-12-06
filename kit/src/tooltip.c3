@@ -1,4 +1,4 @@
-// Tooltips: a short text in a popup under an element, after the pointer rests on it for a moment.
+// Tooltips: a short text in a popup under an element, after the pointer rests on it or the focus is in it a moment.
 module qbui::kit;
 import qbui, qbui::entity, std::time;
 
@@ -25,7 +25,7 @@ enum TipEvent {
 	DUE, // TOOLTIP_DELAY passed after ENTER
 }
 
-<* Follow the pointer over the elements of tooltips, and show one once it rested long enough. *>
+<* Follow the pointer and the focus over the elements of tooltips, and show one once it rested long enough. *>
 fn void Tips.update(&self, Cx* cx, TipMsg msg) {
 	switch (msg.event) {
 		case ENTER:
@@ -47,14 +47,21 @@ fn void Tips.update(&self, Cx* cx, TipMsg msg) {
 }
 
 <*
- An element with the style and the body, whose `text` shows in a popup under it after the pointer rests on it for
- TOOLTIP_DELAY, until the pointer leaves it: `kit::@tooltip(cx, "Save the file") { kit::button(...); };`.
+ An element with the style and the body, whose `text` shows in a popup under it after the pointer rests on it, or the
+ focus is inside it, for TOOLTIP_DELAY, until the pointer leaves it or the focus moves away:
+ `kit::@tooltip(cx, "Save the file") { kit::button(...); };`.
 *>
 macro void @tooltip(Cx* cx, String text, Style style = { }; @body()) {
 	entity::Handle{Tips} tips = tips_handle(cx);
 	ulong key = tip_key(text, $$LINE);
 	bool shown = cx.global(Tips)!!.shown == key; // read, so that the view renders again when it shows
-	cx.@div(style, cx.on_enter(tips, (TipMsg) { key, ENTER }), cx.on_leave(tips, (TipMsg) { key, LEAVE })) {
+	cx.@div(
+		style,
+		cx.on_enter(tips, (TipMsg) { key, ENTER }),
+		cx.on_leave(tips, (TipMsg) { key, LEAVE }),
+		cx.on_focus(tips, (TipMsg) { key, ENTER }),
+		cx.on_blur(tips, (TipMsg) { key, LEAVE })
+	) {
 		@body();
 		if (shown) tip_popup(cx, text);
 	};
