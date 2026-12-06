@@ -76,7 +76,8 @@ const Win32_UINT MAPVK_VK_TO_CHAR = 2;
 
 const Win32_DWORD DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
 const Win32_DWORD RRF_RT_REG_DWORD = 0x00000010;
-const Win32_HKEY HKEY_CURRENT_USER = (Win32_HKEY)(iptr)0x80000001;
+// (HKEY)(LONG)0x80000001, sign-extended to the pointer
+const Win32_HKEY HKEY_CURRENT_USER = (Win32_HKEY)(uptr::max - 0x7FFFFFFE);
 
 struct CreateStruct {
 	void* create_params;
