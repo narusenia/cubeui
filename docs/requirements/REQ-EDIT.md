@@ -260,7 +260,7 @@
 
 ### Acceptance criteria
 
-- [ ] The benchmark of REQ-EDIT-003 shapes only changed lines (counted in a test)
+- [x] The benchmark of REQ-EDIT-003 shapes only changed lines (counted in a test: `Font.shapes`)
 
 ### Dependencies
 
