@@ -175,7 +175,7 @@
 ### Acceptance criteria
 
 - [x] `examples/editor` has an Edit and a View menu and a context menu
-- [ ] `examples/editor` has a File menu (with REQ-EDIT-009)
+- [x] `examples/editor` has a File menu (with REQ-EDIT-009)
 
 ### Dependencies
 
@@ -197,7 +197,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/editor` asks before closing with unsaved changes
+- [x] `examples/editor` asks before closing with unsaved changes
 
 ### Dependencies
 

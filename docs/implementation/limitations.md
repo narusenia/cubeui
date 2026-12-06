@@ -98,6 +98,15 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Menu items have no check marks or icons
 - On Windows a menu item's id must fit 16 bits, so a menu bar holds fewer than 65536 items
 
+## File dialogs and closing windows (REQ-EDIT-009)
+
+- A file dialog is modal and blocking: nothing draws, and no timer, task or message is handled, until it closes
+- On Linux it needs the desktop portal (xdg-desktop-portal with a GTK or KDE backend) on the session bus; without one `choose_files` logs a warning and returns no paths. Not yet tried by hand on a Linux desktop
+- On macOS the offered files are set with `allowedFileTypes`, deprecated since macOS 12 but still honored
+- On Windows the dialogs are the common dialogs of comdlg32, not the newer IFileDialog; they look the same on Windows 10 and 11. Not yet tried by hand
+- Quitting with guarded windows closes the other windows at once, so cancelling in one leaves only the guarded windows open
+- There is no message box of the system: an app asks in its own elements, as `examples/editor` does in a bar
+
 ## Code editor (REQ-EDIT-006)
 
 - `kit::Editor` measures wrapped lines as they come into view; an edit that adds or removes lines, and a new width, start every height over at one row

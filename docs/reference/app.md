@@ -53,6 +53,49 @@ A window without a frame, or with a transparent title bar, is moved by elements 
 cx.box({ .h = 36, .drag = true, .bg = t.surface }); // a title bar of your own
 ```
 
+### Title, unsaved changes and closing
+
+The root view of a window sets its title and its mark for unsaved changes, and may refuse to close while there are some:
+
+```c3
+fn void Main.render(&self, Cx* cx) {
+	bool modified = self.editor.get(cx)!!.modified();
+	cx.set_title(self.name);
+	cx.set_edited(modified); // a dot in the close button on macOS, `*` before the title elsewhere
+	cx.guard_close(modified ? cx.on_click(&Main.ask_close) : (On) { });
+	...
+}
+
+fn void Main.close_anyway(&self, Cx* cx) => cx.close_window();
+```
+
+- While a guard is set, the close button and quitting the app (Cmd+Q, the Dock) send its message instead of closing. The handler asks the user, then calls `cx.close_window()` or leaves the window open.
+- Quitting closes the windows without a guard at once, and asks the others.
+- `cx.window()` is the window of the view: the one it is the root of, or the window of the event being handled.
+
+### File dialogs
+
+`cx.choose_files` shows the system's dialog over the window and waits until it closes. It returns the chosen paths, empty when cancelled:
+
+```c3
+@pool() {
+	String[] paths = cx.choose_files({ .title = "Open", .extensions = { "txt", "md" } }, tmem);
+	if (paths.len) open_file(paths[0]);
+	String[] target = cx.choose_files({ .kind = SAVE, .name = "untitled.txt" }, tmem);
+};
+```
+
+| `FileDialog` field | Meaning |
+|---|---|
+| `kind` | `OPEN` (files to open, the default) or `SAVE` (a path to save to; the dialog asks before replacing a file) |
+| `title` | The dialog's title; empty = the system's |
+| `directory` | Where it starts; empty = where the system chooses |
+| `name` | With `SAVE`: the file name it suggests |
+| `extensions` | The files it offers, without dots; empty = any |
+| `multiple` | With `OPEN`: more than one file |
+
+The dialogs are NSOpenPanel and NSSavePanel on macOS, the common dialogs on Windows, and the desktop portal's FileChooser on Linux (GNOME's or KDE's own dialog).
+
 `app.platform.dark()` tells, once a window is open, whether the system appearance is dark; the theme follows it by default (see [Themes](themes.md)).
 
 To pick the backend by name instead of the default (`qbui_macos`, `qbui_linux` or `qbui_windows`, or one of your own), add it as the dependency, start it and hand its windows to the App; the rest of the app is the same:
@@ -62,7 +105,7 @@ app.set_platform(qbui_macos::start(mem)!!);
 app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
 ```
 
-A backend implements two interfaces of the core: `Platform` for the application (events, opening windows, clipboard, appearance, waking the loop) and `Surface` for each window (size, drawing, cursor, text input). Events name their window with `Event.window`.
+A backend implements two interfaces of the core: `Platform` for the application (events, opening windows, clipboard, appearance, waking the loop) and `Surface` for each window (size, drawing, cursor, text input, title, file dialogs). Events name their window with `Event.window`.
 
 ## Fonts
 
