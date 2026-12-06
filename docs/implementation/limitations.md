@@ -110,9 +110,14 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Components (REQ-EDIT-015)
 
 - A dialog does not keep the focus inside it: Tab can reach elements behind the scrim, though presses cannot
-- A slider's width is set when it is made, not taken from the layout, since a component learns its size only after render
 - A tooltip shows below its element only, and only after the pointer rests on it; the keyboard focus does not show it
 - A select's list is as wide as the select and does not scroll, so very long lists of options go past the window's edge
+
+## Split panes and docked panels (REQ-EDIT-017)
+
+- Tabs move only by code: dragging a tab to another panel and detaching a panel into a window come later (REQ-FUT-010)
+- A split's size is not kept between runs; the app saves and restores `size` and `collapsed` if it wants them back
+- A window narrower than both minimums together lets the second pane go below its minimum, since the sized pane never shrinks under its own
 
 ## Code editor (REQ-EDIT-006)
 

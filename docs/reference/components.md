@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `MenuBar`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change.
+- **Components with state** (`Slider`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change.
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -41,7 +41,7 @@ The selected tab is underlined in the theme's `primary`. A click, or Left and Ri
 ## Sliders
 
 ```c3
-entity::Handle{kit::Slider} volume = entity::create(&app, kit::slider(40, 0, 100, step: 1, width: 200));
+entity::Handle{kit::Slider} volume = entity::create(&app, kit::slider(40, 0, 100, step: 1, width: 200)); // width 0: grows
 // in render
 cx.view(self.volume);
 cx.textf("volume %.0f", self.volume.get(cx)!!.value);
@@ -90,6 +90,29 @@ if (self.confirming) {
 ```
 
 A dialog shows its title and body in a panel in the middle of the window. The rest of the window is dimmed and takes no presses while it shows; Escape sends the message given to it. The app shows it while its own state says so.
+
+## Split panes and docked panels
+
+```c3
+// in main
+Main main = {
+	.sidebar = entity::create(&app, kit::split(200, min: 120, min_other: 240)),
+	.panel = entity::create(&app, kit::split(140, sized: SECOND, vertical: true)),
+};
+// in render
+kit::@split(cx, self.sidebar; int side) {
+	if (side == 0) {
+		kit::@panel(cx, self.sidebar, { "Explorer" }, 0, &Main.show_tab) { ... };
+	} else {
+		cx.view(self.editor);
+	}
+};
+```
+
+- A `Split` holds two panes in a row, or a column with `vertical`. Its `sized` pane (`FIRST` or `SECOND`) is `size` logical pixels along the axis and the other takes the rest. Dragging the splitter between them resizes them, never below `min` and `min_other`, also when the window shrinks.
+- `kit::@split` lays it out: its body renders pane 0 (left or top), then pane 1. Splits nest.
+- A collapsed split shows only the other pane. `cx.on_click(split, kit::SplitToggle.TOGGLE)` collapses or opens it, from a menu item or a button.
+- `kit::@panel` is a docked panel for the sized pane: tabs and a Hide button that collapses its split, over the page of the selected tab.
 
 ## Text fields, the code editor and menus
 

@@ -380,8 +380,8 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/editor` has a sidebar, the editor and a bottom panel, resized by dragging the splitters, with the sidebar collapsed and opened again
-- [ ] Unit test: dragging a splitter keeps both panes at or above their minimum sizes
+- [x] `examples/editor` has a sidebar, the editor and a bottom panel, resized by dragging the splitters, with the sidebar collapsed and opened again
+- [x] Unit test: dragging a splitter keeps both panes at or above their minimum sizes
 
 ### Dependencies
 
