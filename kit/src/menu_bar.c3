@@ -41,7 +41,7 @@ fn void MenuBar.render(&self, Cx* cx) {
 		if (bar) {
 			foreach (i, &menu : m.bar) {
 				cx.@div(
-					{ .px = t.space, .py = t.space / 2, .rounded = t.radius, .hover = { .bg = t.border } },
+					{ .px = t.space, .py = t.space / 2, .rounded = t.radius, .hover = { .bg = t.hover } },
 					cx.on_click(&MenuBar.toggle, (int)i)
 				) {
 					cx.text(menu.label, { .nowrap = true });
@@ -68,12 +68,12 @@ fn void draw_items(Cx* cx, Menus* m, MenuItem[] items) @private {
 	cx.@div(
 		{
 			.flex = COLUMN,
-			.bg = t.surface,
+			.bg = t.popover,
 			.border = 1,
 			.border_color = t.border,
 			.rounded = t.radius,
 			.py = t.space / 2,
-			.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 48 } },
+			.shadow = t.shadow,
 		}
 	) {
 		foreach (&item : items) {
@@ -83,7 +83,7 @@ fn void draw_items(Cx* cx, Menus* m, MenuItem[] items) @private {
 			}
 			Color color = item.disabled ? t.muted : t.text;
 			Style row = { .flex = ROW, .gap = t.space * 3, .px = t.space * 1.5f, .py = t.space / 2 };
-			if (!item.disabled) row.hover = { .bg = t.border };
+			if (!item.disabled) row.hover = { .bg = t.hover };
 			// shortcut: a submenu shows as an item that does nothing, until an app needs submenus where the OS has none
 			cx.@div(row, cx.on_click(&MenuBar.choose, m.id_of(item))) {
 				cx.textf(

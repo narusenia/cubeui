@@ -489,8 +489,8 @@ fn void Editor.render(&self, Cx* cx) {
 		float width = self.wrap && self.scroll.view_w > 0 ? self.scroll.view_w - self.text_left - WRAP_MARGIN
 			: float::inf;
 		measure_rows(self, cx, math::max(width, 1f));
-		Color highlight = theme.primary;
-		highlight.a = focused ? 64 : 32;
+		Color highlight = theme.selection;
+		if (!focused) highlight.a /= 2;
 		Color caret_color = focused && !self.caret_hidden ? theme.text : { 0, 0, 0, 0 };
 
 		cx.@list(

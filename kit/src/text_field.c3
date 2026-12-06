@@ -384,8 +384,8 @@ fn void TextField.render(&self, Cx* cx) {
 			cx.on_pointer_up(&TextField.use_pointer)
 		) {
 			if (sel[1] > sel[0]) {
-				Color highlight = theme.primary;
-				highlight.a = composing ? 32 : 64;
+				Color highlight = theme.selection;
+				if (composing) highlight.a /= 2;
 				Style box = {
 					.w = x[sel[1]] - x[sel[0]],
 					.h = theme.font_size * 1.4f,
