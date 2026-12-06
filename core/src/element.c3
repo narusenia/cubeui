@@ -237,7 +237,7 @@ fn uint to_nodes(
 		nodes[index].data = alloc::new(
 			scratch,
 			TextLeaf,
-			{ font, e.text, size, e.line_spacing(font, size), e.style.nowrap, e.style.ellipsis }
+			{ font, e.text, size, e.line_spacing(font, size), e.style.nowrap, e.style.ellipsis, e.style.max_lines }
 		);
 	}
 	return index;

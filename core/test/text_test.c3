@@ -169,6 +169,42 @@ fn void text_that_does_not_fit_ends_with_an_ellipsis() {
 	};
 }
 
+struct Clamped {
+	int unused;
+}
+
+fn void Clamped.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .w = 72, .align = START }) {
+		// eleven 16 px characters: 72 px holds four a line, so three lines; two are kept
+		cx.text("日本語の文章をここに書く", { .max_lines = 2 });
+		cx.text("日本語", { .max_lines = 2 });
+	};
+}
+
+fn void wrapped_text_stops_at_max_lines_with_an_ellipsis() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	app.fonts.size = 16;
+	entity::create{Clamped}(&app, { });
+	app.frame();
+
+	Element* root = app.root_tree();
+	@pool() {
+		qbui::layout(root, 200, 200, tmem, &app.fonts);
+		Element* clamped = root.first_child;
+		Element* brief = clamped.next;
+		test::eq(clamped.rect.h, brief.rect.h * 2);
+
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(clamped, &quads, null, &app.fonts, 2);
+		// four characters on the first line; three and the ellipsis on the second
+		test::eq(quads.len(), 4 + 3 + 1);
+	};
+}
+
 struct TwoFonts {
 	FontId bold;
 }

@@ -239,6 +239,7 @@ struct TextLeaf @private {
 	float line_spacing;
 	bool nowrap;
 	bool ellipsis;
+	ushort max_lines;
 }
 
 fn flex::Size measure_text(void* data, float max_width) @private {
@@ -253,7 +254,11 @@ fn flex::Size measure_text(void* data, float max_width) @private {
 	@pool() {
 		text::Line[] lines = leaf.font.wrap(leaf.text, leaf.size, max_width, tmem);
 		foreach (line : lines) width = math::max(width, line.width);
-		count = lines.len;
+		count = leaf.max_lines ? math::min(lines.len, (sz)leaf.max_lines) : lines.len;
+		if (count < lines.len && max_width < float::inf) width = math::max(
+			width,
+			max_width
+		); // the last line is cut to it
 	};
 	return { math::ceil(width), count * leaf.line_spacing };
 }
@@ -276,12 +281,19 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 		String s = e.style.ellipsis ? cut_to_width(font, e.text, size, e.rect.w) : e.text;
 		text::Line[] lines = e.style.nowrap || e.style.ellipsis ? { { 0, s.len, 0 } }
 			: font.wrap(s, size, e.rect.w, tmem);
+		String last_cut; // the last line of text cut at `max_lines`, with "…"
+		if (e.style.max_lines && lines.len > e.style.max_lines) {
+			lines = lines[:e.style.max_lines];
+			String rest = s[lines[^1].start..];
+			if (try newline = rest.index_of_char('\n')) rest = rest[:newline];
+			last_cut = cut_to_width(font, rest, size, e.rect.w, cut: true);
+		}
 		foreach (i, line : lines) {
 			float top = e.rect.y + i * line_spacing;
 			if (clip.rect[2] > 0
 				&& (top >= clip.rect[1] + clip.rect[3] || top + line_spacing <= clip.rect[1])) continue;
 			float baseline = top + half_leading + metrics.ascender;
-			String part = s[line.start:line.end - line.start];
+			String part = last_cut.ptr && i + 1 == lines.len ? last_cut : s[line.start:line.end - line.start];
 			if (e.runs.len) push_run_backgrounds(
 				out,
 				font,
@@ -471,11 +483,11 @@ fn void push_underlines(
 const String ELLIPSIS = "…";
 
 <*
- `s` as it fits in `width` at `size`: whole when it fits, else its longest start that leaves room for "…", with "…"
- after it. A cut string comes from the temp allocator.
+ `s` as it fits in `width` at `size`: whole when it fits (unless `cut`, when more text follows it), else its longest
+ start that leaves room for "…", with "…" after it. A cut string comes from the temp allocator.
 *>
-fn String cut_to_width(text::Font* font, String s, float size, float width) @private {
-	if (font.width(s, size) <= width + 0.01f) return s;
+fn String cut_to_width(text::Font* font, String s, float size, float width, bool cut = false) @private {
+	if (!cut && font.width(s, size) <= width + 0.01f) return s;
 	float room = width - font.width(ELLIPSIS, size);
 	if (room < 0) return ""; // not even the ellipsis fits
 	float[] prefix = font.prefix_widths(s, size);
@@ -490,5 +502,6 @@ fn String cut_to_width(text::Font* font, String s, float size, float width) @pri
 		prev = c;
 		at += n;
 	}
+	if (prefix[s.len] <= room) end = s.len; // all of it fits before the "…"
 	return s[:end].trim_right(" ").tconcat(ELLIPSIS);
 }

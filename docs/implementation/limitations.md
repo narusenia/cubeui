@@ -22,7 +22,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - A word longer than the line breaks between characters, keeping combining marks, variation selectors, skin tones and zero width joiner sequences with their letter; other grapheme cluster rules (Hangul jamo, Indic conjuncts) are not followed
 - When the atlas is at its largest, the rest of the line is not drawn
-- `.ellipsis` cuts one line at its end only; there is no `max_lines` for wrapped text and no cut in the middle, and the cut keeps marks with their letter as line breaks do
+- `.ellipsis` and `max_lines` cut at the end only, not in the middle; the cut keeps marks with their letter as line breaks do
 - Tab stops are counted from the start of the text or its last newline, not from the start of a wrapped line
 - OpenType features apply to a whole font id, up to eight, not to runs of a text
 - The example is `examples/text_demo`, since a member named `text` would clash with the `text` library

@@ -165,6 +165,7 @@ struct Style {
 	bool nowrap; // text: one line that never wraps, its spaces counted in its width
 	bool overlay; // takes no room along the parent's flex axis: the next sibling starts where it does, under it
 	bool ellipsis; // text: one line, no wider than its parent allows, cut with "…" where it does not fit
+	ushort max_lines; // wrapped text: at most this many lines, the last cut with "…" when there is more; 0 = all
 	bool clip; // cuts the children to the element's rounded rect, as a scroll region does, without scrolling
 	Scroll* scroll; // makes the element a scroll region that clips its children
 	Measure* measure; // where layout writes the element's size

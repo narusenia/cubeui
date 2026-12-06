@@ -58,6 +58,7 @@ These apply to `cx.text` and `cx.textf`. `color`, `font`, `font_size` and `line_
 | `line_height` | `float` | Distance between lines, as a multiple of the font size; default: the font's own |
 | `nowrap` | `bool` | One line that never wraps; spaces count in its width |
 | `ellipsis` | `bool` | One line, no wider than the parent allows, cut with "…" |
+| `max_lines` | `ushort` | Wrapped text: at most this many lines, the last cut with "…" when more text follows; 0 = all |
 
 ### Behavior
 

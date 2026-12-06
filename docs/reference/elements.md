@@ -50,7 +50,7 @@ cx.textf("%d of %d done", done, total, style: { .color = cx.theme().muted });
 
 - Text wraps at spaces to the width its parent gives it, and at any character in scripts without spaces (Japanese, Chinese). Line breaks (`\n`) start a new line. A tab (`\t`) moves to the next stop, every four spaces of the font, or as many as `app.set_tab_stop(font_id, spaces)` sets. Right-to-left scripts (Hebrew, Arabic) are reordered as the Unicode bidirectional algorithm says. Emoji come in color from the system's emoji font, through the font fallback.
 - `font_size`, `color` and `line_height` that a text does not set come from the nearest ancestor that sets them, then from the theme (`font_size`, `text`) and the font's own line height. So a container can set the color of all the text in it.
-- `.nowrap = true` keeps it on one line, as wide as the text. `.ellipsis = true` keeps it on one line, no wider than its parent allows, and ends it with "…" where it does not fit.
+- `.nowrap = true` keeps it on one line, as wide as the text. `.ellipsis = true` keeps it on one line, no wider than its parent allows, and ends it with "…" where it does not fit. `.max_lines = 3` lets it wrap into three lines at most, the last ending with "…".
 - `text` copies the string into the render's arena, so a temporary string is fine. `textf` formats into the same arena.
 - Characters that the loaded font lacks are drawn with fallback fonts (see [Fonts](app.md#fonts)).
 
