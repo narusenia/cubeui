@@ -187,7 +187,7 @@
 ### Description
 
 - Platform layer on Win32 with IMM for input methods, renderer on the Vulkan renderer shared with Linux, without SDL3 (ADR-0027)
-- `backend/windows/` is the default on Windows: windows with per-monitor pixel density (dark title bars as the apps theme is), pointer, wheel and keys, typed text, the clipboard, cursors, window areas for frameless windows, and the apps theme from the registry, followed while running
+- `backend/windows/` is the default on Windows: windows with per-monitor pixel density (dark title bars as the apps theme is), pointer, wheel and keys, typed text and input methods (IMM), the clipboard, cursors, window areas for frameless windows, and the apps theme from the registry, followed while running
 
 ### Acceptance criteria
 

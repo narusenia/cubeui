@@ -254,7 +254,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Windows native backend (REQ-GFX-009)
 
-- Typed text comes from WM_CHAR only: no input method (IMM) yet, so Japanese input does not work
+- Input methods go through IMM, not the Text Services Framework: qbui draws the composition from WM_IME_COMPOSITION, with the first target run as its selection, and places the candidates below the caret; the input method is off while no element takes text. Checked only by unit tests in CI, not with a real input method
 - No file drops, no installed-font lookup (text without a loaded font is not drawn), and `transparent` windows are opaque
 - The examples are not yet run on Windows in CI; only the unit and image tests are
 - Frameless windows have no frame from Windows: a band of `RESIZE_BORDER` (6 logical pixels) inside their edges resizes them, over the app's elements there
