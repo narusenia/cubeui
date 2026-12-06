@@ -241,7 +241,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Dragging after a double or triple press keeps the selected word or text; it does not extend the selection word by word
 - The undo history keeps the last 100 edits as whole copies of the text
 - The selection and the caret are overlays placed by the widths of the whole shaped text; a selection inside a ligature or a cluster covers the whole cluster
-- The composition is shown with a tint, not an underline, and the input method's own selection inside it is not shown
 
 ## Element tree not kept between frames (REQ-CORE-003)
 

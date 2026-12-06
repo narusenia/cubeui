@@ -55,6 +55,7 @@ struct TextField {
 	sz caret; // byte offset in value, on a character boundary
 	sz anchor; // the other end of the selection; equal to caret when nothing is selected
 	DString composition; // an input method's text not yet committed, shown in place of the selection
+	sz[2] composition_target; // the part of the composition the input method converts now, as byte offsets in it
 	keymap::Keymap{TextAction} keymap;
 	String placeholder; // shown while the field is empty
 	TimerId blink; // 0 while the field has no focus
@@ -157,6 +158,10 @@ fn void TextField.type_text(&self, Cx* cx, TextEvent event) {
 	self.composition.clear();
 	if (event.composing) {
 		self.composition.append(event.text);
+		self.composition_target = { 0, 0 };
+		sz start = event.selection_start;
+		sz end = start + (sz)event.selection_length;
+		if (start >= 0 && end <= event.text.len) self.composition_target = { start, end };
 	} else {
 		edit(self, event.text, typed: true);
 	}
@@ -383,13 +388,16 @@ fn void TextField.render(&self, Cx* cx) {
 			cx.on_pointer_move(&TextField.use_pointer),
 			cx.on_pointer_up(&TextField.use_pointer)
 		) {
-			if (sel[1] > sel[0]) {
-				Color highlight = theme.selection;
-				if (composing) highlight.a /= 2;
+			if (composing) {
+				// underlined as input methods show it: thin under all of it, thick under the part being converted
+				underline(cx, x, sel[0], sel[1], 1, theme.text);
+				sz[2] t = self.composition_target;
+				if (t[1] > t[0]) underline(cx, x, sel[0] + t[0], sel[0] + t[1], 2, theme.text);
+			} else if (sel[1] > sel[0]) {
 				Style box = {
 					.w = x[sel[1]] - x[sel[0]],
 					.h = theme.font_size.md * 1.4f,
-					.bg = highlight,
+					.bg = theme.selection,
 					.overlay = true
 				};
 				box.mx = x[sel[0]]; // from the start of the text; an overlay's right margin takes no room
@@ -407,6 +415,17 @@ fn void TextField.render(&self, Cx* cx) {
 			} else if (self.placeholder.len) {
 				cx.text(self.placeholder, { .nowrap = true, .color = theme.muted });
 			}
+		};
+	};
+}
+
+// A line `thickness` high under bytes [from, to) of the field's text, at the bottom of a selection's box.
+fn void underline(Cx* cx, float[] x, sz from, sz to, float thickness, Color color) @private {
+	float size = cx.theme().font_size.md;
+	Style box = { .w = x[to] - x[from], .h = size * 1.4f, .flex = COLUMN, .justify = END, .overlay = true };
+	box.mx = x[from];
+	cx.@div(box) {
+		cx.@div({ .h = thickness, .bg = color }) {
 		};
 	};
 }

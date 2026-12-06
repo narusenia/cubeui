@@ -74,6 +74,18 @@ fn void a_composition_holds_the_keys_until_it_is_committed() {
 	test::eq(h.get(&app)!!.composition.len(), 0);
 }
 
+fn void a_composition_keeps_the_part_the_input_method_converts() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open(&app);
+
+	app.text({ .kind = COMPOSE, .text = "かんじ", .selection_start = 3, .selection_length = 3 });
+	app.frame();
+	test::@check(h.get(&app)!!.composition_target == (sz[2]) { 3, 6 });
+	compose(&app, "かんじ");
+	test::@check(h.get(&app)!!.composition_target == (sz[2]) { 0, 0 });
+}
+
 fn void the_caret_blinks_only_while_the_field_has_the_focus() {
 	App app;
 	defer app.free();
