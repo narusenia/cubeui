@@ -279,7 +279,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/shader` shows a gradient that changes over time, and its headless render at a fixed time (REQ-ANIM-008) matches a reference image
+- [x] `examples/shader` shows a gradient that changes over time, and its headless render at a fixed time (REQ-ANIM-008) matches a reference image
 - [x] It works with the SDL3 backend and the macOS native backend (the same reference image in both backends' tests)
 
 ### Dependencies
