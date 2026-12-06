@@ -31,6 +31,7 @@ const int FOCUS_IN = 9;
 const int FOCUS_OUT = 10;
 const int EXPOSE = 12;
 const int CONFIGURE_NOTIFY = 22;
+const int PROPERTY_NOTIFY = 28;
 const int SELECTION_CLEAR = 29;
 const int SELECTION_REQUEST = 30;
 const int SELECTION_NOTIFY = 31;
@@ -47,6 +48,7 @@ const CLong STRUCTURE_NOTIFY_MASK = 1 << 17;
 const CLong SUBSTRUCTURE_NOTIFY_MASK = 1 << 19;
 const CLong SUBSTRUCTURE_REDIRECT_MASK = 1 << 20;
 const CLong FOCUS_CHANGE_MASK = 1 << 21;
+const CLong PROPERTY_CHANGE_MASK = 1 << 22;
 
 // key and button masks of `state`
 const uint SHIFT_MASK = 1 << 0;
@@ -65,6 +67,7 @@ const uint INPUT_ONLY = 2;
 const int TRUE_COLOR = 4;
 const int ALLOC_NONE = 0;
 const int PROP_MODE_REPLACE = 0;
+const int PROPERTY_NEW_VALUE = 0;
 const Atom XA_ATOM = 4;
 const Atom XA_CARDINAL = 6;
 const Atom XA_STRING = 31;
@@ -212,6 +215,17 @@ struct XSelectionEvent {
 	Time time;
 }
 
+struct XPropertyEvent {
+	int type;
+	CULong serial;
+	int send_event;
+	Display* display;
+	XWindow window;
+	Atom atom;
+	Time time;
+	int state;
+}
+
 struct XErrorEvent {
 	int type;
 	Display* display;
@@ -232,6 +246,7 @@ union XEvent {
 	XClientMessageEvent xclient;
 	XSelectionRequestEvent xselectionrequest;
 	XSelectionEvent xselection;
+	XPropertyEvent xproperty;
 	CLong[24] pad;
 }
 
@@ -355,6 +370,7 @@ alias PfnSetWMProtocols = fn int(Display*, XWindow, Atom*, int);
 alias PfnSetWMNormalHints = fn void(Display*, XWindow, XSizeHints*);
 alias PfnSetClassHint = fn int(Display*, XWindow, XClassHint*);
 alias PfnFlush = fn int(Display*);
+alias PfnSelectInput = fn int(Display*, XWindow, CLong);
 alias PfnPending = fn int(Display*);
 alias PfnNextEvent = fn int(Display*, XEvent*);
 alias PfnConnectionNumber = fn int(Display*);
@@ -408,6 +424,7 @@ PfnSetWMProtocols set_wm_protocols;
 PfnSetWMNormalHints set_wm_normal_hints;
 PfnSetClassHint set_class_hint;
 PfnFlush flush;
+PfnSelectInput select_input;
 PfnPending pending;
 PfnNextEvent next_event;
 PfnConnectionNumber connection_number;
@@ -469,6 +486,7 @@ fn void? load() {
 	@load(set_wm_normal_hints, "XSetWMNormalHints")!;
 	@load(set_class_hint, "XSetClassHint")!;
 	@load(flush, "XFlush")!;
+	@load(select_input, "XSelectInput")!;
 	@load(pending, "XPending")!;
 	@load(next_event, "XNextEvent")!;
 	@load(connection_number, "XConnectionNumber")!;

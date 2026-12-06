@@ -31,7 +31,7 @@ extern fn CInt pipe(CInt* fds) @cname("pipe") @private;
 struct Atoms {
 	Atom wm_protocols, wm_delete_window, net_wm_name, net_wm_state, net_wm_state_above, net_wm_moveresize;
 	Atom net_wm_state_maximized_horz, net_wm_state_maximized_vert, motif_wm_hints, utf8_string;
-	Atom clipboard, targets, text, cubeui_selection;
+	Atom clipboard, targets, text, incr, cubeui_selection;
 }
 
 <* The Xlib Platform: the display, the shared renderer, the windows and the events not yet taken. *>
@@ -88,6 +88,8 @@ fn Xlib*? start(Allocator allocator) {
 	x11::set_error_handler(&on_x_error);
 	intern_atoms(self);
 	self.helper = x11::create_window(display, self.root, 0, 0, 1, 1, 0, 0, x11::INPUT_ONLY, null, 0, null);
+	// a large clipboard comes in chunks, each announced by a change of the helper's property
+	x11::select_input(display, self.helper, x11::PROPERTY_CHANGE_MASK);
 	x11::xkb_set_detectable_auto_repeat(display, 1, null);
 	open_input_method(self);
 
@@ -122,6 +124,7 @@ fn void intern_atoms(Xlib* self) @private {
 		.clipboard = x11::intern_atom(d, "CLIPBOARD", 0),
 		.targets = x11::intern_atom(d, "TARGETS", 0),
 		.text = x11::intern_atom(d, "TEXT", 0),
+		.incr = x11::intern_atom(d, "INCR", 0),
 		.cubeui_selection = x11::intern_atom(d, "CUBEUI_SELECTION", 0)
 	};
 }
@@ -283,23 +286,63 @@ fn String Xlib.clipboard(&self, Allocator allocator) @dynamic {
 	x11::convert_selection(self.display, self.atoms.clipboard, self.atoms.utf8_string, property, self.helper, 0);
 	x11::flush(self.display);
 	XEvent e;
-	for (int waited = 0; !x11::check_typed_window_event(self.display, self.helper, x11::SELECTION_NOTIFY, &e);) {
-		if (waited >= CLIPBOARD_TIMEOUT_MS) {
-			logging::warn("the clipboard owner did not answer within %d ms", CLIPBOARD_TIMEOUT_MS);
-			return "";
-		}
-		PollFd fd = { .fd = x11::connection_number(self.display), .events = POLL_IN };
-		poll(&fd, 1, 20);
-		waited += 20;
-	}
+	if (!wait_for(self, x11::SELECTION_NOTIFY, &e)) return "";
 	if (!e.xselection.property) return "";
+	// changes of the property so far came before the answer; a chunked transfer waits for the ones after it
+	while (x11::check_typed_window_event(self.display, self.helper, x11::PROPERTY_NOTIFY, &e)) {
+	}
 	return read_property(self, property, allocator);
 }
 
-// The helper window's `property` as bytes copied into `allocator`, deleted after reading.
+// Take the next `type` event of the helper window into `e`; false after CLIPBOARD_TIMEOUT_MS without one.
+fn bool wait_for(Xlib* self, int type, XEvent* e) @private {
+	for (int waited = 0; !x11::check_typed_window_event(self.display, self.helper, type, e); waited += 20) {
+		if (waited >= CLIPBOARD_TIMEOUT_MS) {
+			logging::warn("the clipboard owner did not answer within %d ms", CLIPBOARD_TIMEOUT_MS);
+			return false;
+		}
+		PollFd fd = { .fd = x11::connection_number(self.display), .events = POLL_IN };
+		poll(&fd, 1, 20);
+	}
+	return true;
+}
+
+// The helper window's `property` as text copied into `allocator`, or empty when it holds no text.
 fn String read_property(Xlib* self, Atom property, Allocator allocator) @private {
 	Atom type;
 	int format;
+	char[] data = take_property(self, property, &type, &format);
+	defer if (data.ptr) x11::free(data.ptr);
+	if (type == self.atoms.incr) return read_chunks(self, property, allocator);
+	if (!is_text(self, type, format)) return "";
+	return ((String)data).copy(allocator);
+}
+
+<*
+ The text an owner sends in chunks (the INCR protocol), copied into `allocator`: each new value of `property` is the
+ next chunk and an empty one ends it. Deleting the property, which reading does, asks for the next chunk.
+*>
+fn String read_chunks(Xlib* self, Atom property, Allocator allocator) @private {
+	@pool() {
+		DString text;
+		text.tinit();
+		while (true) {
+			XEvent e;
+			if (!wait_for(self, x11::PROPERTY_NOTIFY, &e)) return "";
+			if (e.xproperty.atom != property || e.xproperty.state != x11::PROPERTY_NEW_VALUE) continue;
+			Atom type;
+			int format;
+			char[] chunk = take_property(self, property, &type, &format);
+			defer if (chunk.ptr) x11::free(chunk.ptr);
+			if (!chunk.len) return text.copy_str(allocator);
+			if (!is_text(self, type, format)) return "";
+			text.append_bytes(chunk);
+		}
+	};
+}
+
+// The helper window's `property`, deleted as it is read, with its type and format; the bytes are freed with x11::free.
+fn char[] take_property(Xlib* self, Atom property, Atom* type, int* format) @private {
 	CULong count;
 	CULong after;
 	char* data;
@@ -311,17 +354,17 @@ fn String read_property(Xlib* self, Atom property, Allocator allocator) @private
 		CLong::max / 4,
 		1,
 		x11::ANY_PROPERTY_TYPE,
-		&type,
-		&format,
+		type,
+		format,
 		&count,
 		&after,
 		&data
 	);
-	if (!data) return "";
-	defer x11::free(data);
-	// shortcut: INCR transfers (selections over about 256 KiB) come back empty, implement them when someone pastes more
-	if (format != 8 || (type != self.atoms.utf8_string && type != x11::XA_STRING)) return "";
-	return ((String)data[:count]).copy(allocator);
+	return data ? data[:count] : (char[]) { };
+}
+
+fn bool is_text(Xlib* self, Atom type, int format) @private {
+	return format == 8 && (type == self.atoms.utf8_string || type == x11::XA_STRING);
 }
 
 // Answer another client's request for the clipboard this app owns: its text as UTF-8, or the targets it offers.
