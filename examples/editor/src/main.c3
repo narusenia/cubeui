@@ -1,5 +1,5 @@
 module editor;
-import qbui, qbui::kit, qbui::entity, std::io, std::io::file;
+import qbui, qbui::kit, qbui::entity, std::io, std::io::file, std::math, std::collections::list;
 
 const String SAMPLE = `// Click to place the caret; Alt-click adds one.
 // Cmd+Alt+Up and Down add carets above and below (Ctrl+Alt elsewhere); Escape keeps one.
@@ -13,6 +13,82 @@ fn int main() {
 const String[*] MONOSPACE = { "Menlo", "DejaVu Sans Mono", "Consolas" };
 
 const String[*] PANEL_TABS = { "Output", "Problems" };
+
+const String[*] KEYWORDS = {
+	"fn",
+	"macro",
+	"struct",
+	"enum",
+	"union",
+	"module",
+	"import",
+	"const",
+	"return",
+	"if",
+	"else",
+	"for",
+	"foreach",
+	"while",
+	"do",
+	"switch",
+	"case",
+	"default",
+	"break",
+	"continue",
+	"defer",
+	"alias",
+	"true",
+	"false",
+	"null",
+	"void",
+	"bool",
+	"int",
+	"uint",
+	"long",
+	"ulong",
+	"float",
+	"double",
+	"char",
+	"String",
+	"sz",
+	"usz",
+};
+
+// Syntax colors, the same in light and dark themes.
+const Color KEYWORD = { 0xc6, 0x78, 0xdd, 255 };
+const Color STRING = { 0x50, 0xa1, 0x4f, 255 };
+const Color NUMBER = { 0xd1, 0x9a, 0x66, 255 };
+const Color COMMENT = { 0x8a, 0x8f, 0x98, 255 };
+
+// Colors a line of C3: line comments, strings and characters, numbers and keywords.
+fn void highlight(String line, List{TextRun}* runs) {
+	sz i = 0;
+	while (i < line.len) {
+		char c = line[i];
+		sz start = i;
+		switch {
+			case c == '/' && i + 1 < line.len && line[i + 1] == '/':
+				runs.push({ .start = i, .end = line.len, .color = COMMENT });
+				return;
+			case c == '"' || c == '\'' || c == '`':
+				i++;
+				while (i < line.len && line[i] != c) i += line[i] == '\\' ? 2 : 1;
+				i = math::min(i + 1, line.len);
+				runs.push({ .start = start, .end = i, .color = STRING });
+			case c.is_digit():
+				while (i < line.len && (line[i].is_alnum() || line[i] == '.' || line[i] == '_')) i++;
+				runs.push({ .start = start, .end = i, .color = NUMBER });
+			case c.is_alpha() || c == '_':
+				while (i < line.len && (line[i].is_alnum() || line[i] == '_')) i++;
+				foreach (word : KEYWORDS) {
+					if ((String)line[start:i - start] != word) continue;
+					runs.push({ .start = start, .end = i, .color = KEYWORD });
+					break;
+				}
+			default: i++;
+		}
+	}
+}
 
 // The window: the menus, drawn by the kit where the OS has no menu bar, over a sidebar, the editor and a bottom panel.
 struct Main {
@@ -232,7 +308,10 @@ fn int main(String[] args) {
 		text = (String)data;
 	}
 
-	entity::Handle{kit::Editor} editor = entity::create(&app, kit::editor(mem, text, mono, 13));
+	kit::Editor code = kit::editor(mem, text, mono, 13);
+	code.highlight = &highlight;
+	code.complete_words = true;
+	entity::Handle{kit::Editor} editor = entity::create(&app, code);
 	if (args.len > 1) free(text);
 	Main main = {
 		.editor = editor,
