@@ -133,3 +133,46 @@ fn void turning_system_fallback_on_shapes_cached_text_again() {
 		test::@check(f.shape("ש", 16, tmem)[0].id != 0, "a system font has Hebrew");
 	};
 }
+
+module text::fallback_test_linux @test @feat(LINUX);
+import text;
+
+// DejaVu ships with Ubuntu (and its CI runners); it has Latin and Hebrew, no Japanese.
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+
+fn void a_system_font_loads_by_family_name() {
+	Font f;
+	f.load_system(mem, "dejavu sans")!!;
+	defer f.free();
+
+	test::@check(f.path.ends_with("DejaVuSans.ttf"), "path %s", f.path);
+	test::@check(f.width("a", 16) > 0);
+}
+
+fn void a_system_font_loads_by_postscript_name() {
+	Font f;
+	f.load_system(mem, "DejaVuSans-Bold")!!;
+	defer f.free();
+
+	test::@check(f.path.ends_with("DejaVuSans-Bold.ttf"), "path %s", f.path);
+}
+
+fn void the_system_interface_font_loads() {
+	Font f;
+	f.load_system_ui(mem)!!;
+	defer f.free();
+
+	@pool() {
+		test::@check(f.shape("a", 16, tmem)[0].id != 0, "path %s", f.path);
+	};
+}
+
+fn void a_missing_character_comes_from_an_installed_font() {
+	Font f;
+	f.load(mem, NOTO)!!;
+	defer f.free();
+
+	@pool() {
+		test::@check(f.shape("ש", 16, tmem)[0].id != 0, "an installed font has Hebrew");
+	};
+}

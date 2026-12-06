@@ -1,9 +1,9 @@
 // Fonts installed on the system, on platforms where cubeui does not look them up yet.
-module text::system @feat(!DARWIN);
+module text::system @feat(!DARWIN & !LINUX);
 
 <*
  The installed font named `name`; NOT_FOUND here.
- shortcut: only macOS finds installed fonts, add fontconfig and DirectWrite with the Linux and Windows backends
+ shortcut: macOS and Linux find installed fonts, add DirectWrite with the Windows backend
 *>
 fn text::SystemFont? find(Allocator allocator, String name) => NOT_FOUND~;
 
