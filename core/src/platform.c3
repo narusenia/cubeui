@@ -156,6 +156,21 @@ enum WindowArea {
 	RESIZE_LEFT,
 }
 
+<* Logical pixels along the edges of a resizable frameless window that resize it where the backend draws no frame. *>
+const float RESIZE_BORDER = 6;
+
+<*
+ The resize area at (x, y) in a window of `size` logical pixels: within RESIZE_BORDER of an edge, corners first;
+ NORMAL elsewhere. For backends whose frameless windows have no edges from the OS (X11, Win32).
+*>
+fn WindowArea edge_area(float[<2>] size, float x, float y) {
+	bool left = x < RESIZE_BORDER;
+	bool right = x >= size.x - RESIZE_BORDER;
+	if (y < RESIZE_BORDER) return left ? RESIZE_TOP_LEFT : right ? RESIZE_TOP_RIGHT : RESIZE_TOP;
+	if (y >= size.y - RESIZE_BORDER) return left ? RESIZE_BOTTOM_LEFT : right ? RESIZE_BOTTOM_RIGHT : RESIZE_BOTTOM;
+	return left ? RESIZE_LEFT : right ? RESIZE_RIGHT : NORMAL;
+}
+
 <* Answers what the window point (x, y), in logical pixels, does. *>
 alias WindowAreaFn = fn WindowArea(void* data, float x, float y);
 <* Renders and draws a frame at once. *>
