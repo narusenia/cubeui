@@ -28,6 +28,7 @@ struct Win32 (Platform) {
 	ulong last_window_id;
 	bool quit_after_frame; // QBUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
 	bool drawn;
+	MenuItem[] menus; // the App's menu bar, which each window shows; owned by the App
 }
 
 <*
@@ -258,5 +259,3 @@ fn Win32Window* Win32.window_of(&self, Win32_HWND hwnd) {
 	foreach (w : self.windows) if (w.hwnd == hwnd) return w;
 	return null;
 }
-
-fn MenuSupport Win32.set_menu_bar(&self, MenuItem[] menus) @dynamic => NONE;

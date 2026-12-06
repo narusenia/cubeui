@@ -113,6 +113,37 @@ extern fn Win32_UINT get_double_click_time() @cname("GetDoubleClickTime");
 extern fn Win32_BOOL validate_rect(Win32_HWND window, Win32_RECT* rect) @cname("ValidateRect");
 
 // imm.h: the input method manager.
+
+const Win32_UINT WM_COMMAND = 0x0111;
+const Win32_UINT MF_STRING = 0x0000;
+const Win32_UINT MF_GRAYED = 0x0001;
+const Win32_UINT MF_POPUP = 0x0010;
+const Win32_UINT MF_SEPARATOR = 0x0800;
+const Win32_UINT TPM_RIGHTBUTTON = 0x0002;
+const Win32_UINT TPM_RETURNCMD = 0x0100;
+
+extern fn Win32_HMENU create_menu() @cname("CreateMenu");
+extern fn Win32_HMENU create_popup_menu() @cname("CreatePopupMenu");
+extern fn Win32_BOOL append_menu_w(
+	Win32_HMENU menu,
+	Win32_UINT flags,
+	uptr id,
+	Win32_LPCWSTR text
+) @cname("AppendMenuW");
+extern fn Win32_BOOL set_menu(Win32_HWND window, Win32_HMENU menu) @cname("SetMenu");
+extern fn Win32_HMENU get_menu(Win32_HWND window) @cname("GetMenu");
+extern fn Win32_BOOL destroy_menu(Win32_HMENU menu) @cname("DestroyMenu");
+extern fn Win32_BOOL draw_menu_bar(Win32_HWND window) @cname("DrawMenuBar");
+extern fn Win32_BOOL track_popup_menu(
+	Win32_HMENU menu,
+	Win32_UINT flags,
+	CInt x,
+	CInt y,
+	CInt reserved,
+	Win32_HWND window,
+	void* rect
+) @cname("TrackPopupMenu");
+
 module qbui_windows::imm @link("imm32") @feat(WIN32);
 import std::os::win32;
 

@@ -85,6 +85,7 @@ fn void? create(Win32Window* self) @private {
 		return WIN32_FAILED~;
 	}
 	win32::setWindowLongPtrW(self.hwnd, win32::GWLP_USERDATA, (iptr)self);
+	attach_menu_bar(self);
 
 	// sized once the monitor's pixel density is known; the frame grows around the client area
 	self.pixel_scale = (float)winapi::get_dpi_for_window(self.hwnd) / winapi::USER_DEFAULT_SCREEN_DPI;
@@ -252,6 +253,11 @@ fn bool handle(
 ) @private {
 	Win32* p = self.platform;
 	switch (msg) {
+		case winapi::WM_COMMAND:
+			// a menu sends 0 in the high word and no control
+			if ((wparam >> 16) & 0xFFFF || lparam) return false;
+			p.push({ .kind = MENU, .window = self.window_id, .menu = (ulong)(wparam & 0xFFFF) });
+			return true;
 		case win32::WM_CLOSE:
 			p.push({ .kind = CLOSE, .window = self.window_id });
 			return true;
@@ -540,5 +546,3 @@ fn Key key_of(CInt vk) {
 	uint c = win32::mapVirtualKeyW((Win32_UINT)vk, winapi::MAPVK_VK_TO_CHAR) & 0x7FFFFFFF;
 	return c >= 0x20 && c < 0x7F ? (Key)c : (Key)0;
 }
-
-fn bool Win32Window.show_menu(&self, MenuItem[] items, float x, float y) @dynamic => false;
