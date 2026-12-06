@@ -259,6 +259,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Clipboard text that another client hands over in INCR chunks (about 256 KiB and more) comes back empty, and only UTF-8 and Latin-1 text is read
 - The composition is drawn by cubeui only when the input method offers on-the-spot (preedit callbacks); otherwise the input method draws it in its own window. Its candidates are placed through the spot location, which some input methods ignore with on-the-spot
 - When the input method server stops, text input stays off until the app is started again
+- The reference images and the layout snapshot of the examples (chart, shader, style) hold text from CoreText, so those tests run only on macOS; Linux needs its own references
 - Frameless windows (`titlebar = NONE`) ask the window manager for no decorations through `_MOTIF_WM_HINTS`; resizing them from their edges needs `.drag`-style resize areas
 
 ## CoreText (REQ-TEXT-007)
