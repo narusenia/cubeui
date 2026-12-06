@@ -12,6 +12,7 @@ struct MenuItem {
 	On on; // the message the item sends, from `cx.on_click`
 	MenuItem[] items; // a submenu; a menu of the menu bar holds its items here
 	bool disabled;
+	ulong id; // set by the App on its copy: what MENU events carry when the item is chosen; 0 = sends nothing
 }
 
 <* How a platform shows menus. *>
@@ -61,7 +62,7 @@ fn void Cx.set_menu_bar(&self, MenuItem[] menus) {
 	init_menus(app);
 	m.bar_arena.reset();
 	m.bar_entries.clear();
-	m.bar = copy_items(&m.bar_arena, menus, &m.bar_entries);
+	m.bar = copy_items(&m.bar_arena, menus, &m.bar_entries, 0);
 	m.hash = hash;
 	m.open = -1;
 	m.support = app.platform ? app.platform.set_menu_bar(m.bar) : NONE;
@@ -92,7 +93,7 @@ fn void Cx.show_menu(&self, MenuItem[] items, float x, float y) {
 	init_menus(app);
 	m.context_arena.reset();
 	m.context_entries.clear();
-	m.context = copy_items(&m.context_arena, items, &m.context_entries);
+	m.context = copy_items(&m.context_arena, items, &m.context_entries, CONTEXT_MENU_IDS);
 	m.context_x = x;
 	m.context_y = y;
 	Surface surface = app.window.surface;
@@ -114,12 +115,8 @@ fn void App.choose_menu(&self, ulong id) {
 	menus_changed(self);
 }
 
-<* The id `choose_menu` takes for `item`, which must be one of the App's menus; 0 when it sends no message. *>
-fn ulong Menus.id_of(&self, MenuItem* item) {
-	foreach (i, e : self.bar_entries) if (e.item == item) return (ulong)i + 1;
-	foreach (i, e : self.context_entries) if (e.item == item) return CONTEXT_MENU_IDS + (ulong)i + 1;
-	return 0;
-}
+<* The id `choose_menu` takes for `item`, one of the App's copies of its menus; 0 when it sends no message. *>
+fn ulong Menus.id_of(&self, MenuItem* item) => item.id;
 
 // In App.key: the menu bar item whose chord was pressed, when the OS does not take the keys of its menus.
 fn bool menu_key(App* self, Event event) @private {
@@ -155,7 +152,7 @@ fn void free_menus(App* self) @private {
 }
 
 // A deep copy of `items` and their messages in `arena`, each item that sends a message listed in `entries`.
-fn MenuItem[] copy_items(Allocator arena, MenuItem[] items, List{MenuEntry}* entries) @private {
+fn MenuItem[] copy_items(Allocator arena, MenuItem[] items, List{MenuEntry}* entries, ulong base) @private {
 	MenuItem[] out = alloc::new_array(arena, MenuItem, items.len);
 	foreach (i, item : items) {
 		MenuItem* c = &out[i];
@@ -169,7 +166,7 @@ fn MenuItem[] copy_items(Allocator arena, MenuItem[] items, List{MenuEntry}* ent
 			}
 			c.on = { .kind = item.on.kind, .envelope = alloc::new(arena, Envelope, e) };
 		}
-		c.items = copy_items(arena, item.items, entries);
+		c.items = copy_items(arena, item.items, entries, base);
 		if (c.on.envelope) {
 			MenuEntry entry = { .item = c };
 			if (c.keys.len) {
@@ -179,6 +176,7 @@ fn MenuItem[] copy_items(Allocator arena, MenuItem[] items, List{MenuEntry}* ent
 				}
 			}
 			entries.push(entry);
+			c.id = base + (ulong)entries.len();
 		}
 	}
 	return out;
