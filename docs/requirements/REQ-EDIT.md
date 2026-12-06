@@ -16,7 +16,7 @@
 
 ### Acceptance criteria
 
-- [ ] Headless render of a line with several colored runs matches a reference image
+- [x] Headless render of a line with several colored runs matches a reference image (`cx.styled_text`)
 
 ### Dependencies
 

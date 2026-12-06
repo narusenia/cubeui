@@ -75,6 +75,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - `cx.tween` and `cx.spring` are told apart by entity, source line and `key`, then by call order: calls in a loop without a `key` swap motions when the items change order. Inside a macro they see the caller's line. The first call shows its target at once, so an element that should grow in needs a field Tween
 - Elements leave by animating to nothing in a Tween the view holds; there is no exit animation for an element that its view simply stops rendering
 
+## Styled text runs (REQ-EDIT-001)
+
+- Runs set the color, a background and an underline; weight and italic per run come later in v0.7, since a second weight needs its own font chain and the atlas keys glyphs by their place in one chain
+- The underline sits at a tenth of the font size below the baseline, size / 16 thick, not where the font's own metrics put it
+
 ## Nested views (REQ-CORE-010)
 
 - A view whose root element is itself a `cx.view` mount is not linked, and draws nothing there
