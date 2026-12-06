@@ -32,7 +32,7 @@ if (catch app.open_window({ .title = "tools", .width = 240, .height = 400 }, too
 app.run();
 ```
 
-`app.open_window` opens a window with the platform's default backend (SDL3 for now) that shows the entity's view. It fails, after logging why, when the platform refuses. The first call starts the backend; `app.free` closes it with the windows.
+`app.open_window` opens a window with the platform's default backend (Cocoa and Metal on macOS) that shows the entity's view. It fails, after logging why, when the platform refuses. The first call starts the backend; `app.free` closes it with the windows.
 
 Every window has its own root view, focus, hovering and pointer state; the entities, globals, fonts and images are the App's, so a view may read an entity that another window shows and changes with it. Closing a window releases nothing but the window; `app.run` returns when the last one is closed. All windows run on the main thread.
 
