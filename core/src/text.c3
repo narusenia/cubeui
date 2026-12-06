@@ -23,12 +23,19 @@ fn TextLayout App.layout_text(&self, String s, float width, Style style = { }, A
 	Element e = { .style = style };
 	float size = e.text_size(default_size(&self.fonts));
 	float max_width = style.nowrap || style.ellipsis ? float::inf : width;
-	return self.fonts.font.layout(s, size, max_width, e.line_spacing(&self.fonts.font, size), allocator);
+	text::Font* font = self.fonts.get(style.font);
+	return font.layout(s, size, max_width, e.line_spacing(font, size), allocator);
 }
 
-<* The font text is set in, and the atlas its glyphs are drawn from. *>
+<*
+ One of the app's fonts: 0 is the one `load_font` sets, the others come from `add_font` in the order they were added.
+*>
+alias FontId = ushort;
+
+<* The fonts text is set in, and the atlas their glyphs are drawn from. *>
 struct Fonts {
 	text::Font font;
+	List{text::Font*} more; // the fonts `add_font` added: FontId 1 and on
 	text::Atlas atlas;
 	bool loaded;
 	float size; // of text whose style and ancestors set none: the theme's font_size
@@ -85,9 +92,53 @@ fn void? App.add_system_fallback_font(&self, String name) => (void)self.fonts.fo
 *>
 fn void App.set_system_fallback(&self, bool on) => self.fonts.font.set_system_fallback(on);
 
+<* The font chain of `id`; the loaded font for 0 and for an id the app does not have. *>
+fn text::Font* Fonts.get(&self, FontId id) => id > 0 && id <= self.more.len() ? self.more[(sz)id - 1] : &self.font;
+
+<*
+ Add the font file at `path` at `weight` (100 to 900, for variable fonts), for text whose style sets the returned id
+ as its `font`, such as a monospace font for code or the bold weight of the loaded font. It falls back to installed
+ fonts like the loaded font. Freed with the loaded font.
+ @require self.fonts.loaded : "load a font first"
+*>
+fn FontId? App.add_font(&self, String path, float weight = 400) {
+	text::Font* f = alloc::new(self.allocator, text::Font);
+	if (catch err = f.load(self.allocator, path)) {
+		alloc::free(self.allocator, f);
+		return err~;
+	}
+	return keep_font(self, f, weight);
+}
+
+<*
+ As `add_font`, with the installed font named `name` (as in `load_system_font`).
+ @require self.fonts.loaded : "load a font first"
+*>
+fn FontId? App.add_system_font(&self, String name, float weight = 400) {
+	text::Font* f = alloc::new(self.allocator, text::Font);
+	if (catch err = f.load_system(self.allocator, name)) {
+		alloc::free(self.allocator, f);
+		return err~;
+	}
+	return keep_font(self, f, weight);
+}
+
+fn FontId keep_font(App* self, text::Font* f, float weight) @private {
+	if (!self.fonts.more.allocator) self.fonts.more.init(self.allocator);
+	f.set_weight(weight);
+	f.set_chain((ushort)self.fonts.more.len() + 1);
+	self.fonts.more.push(f);
+	return (FontId)self.fonts.more.len();
+}
+
 <* Free the loaded font and empty the atlas of its glyphs and the icons; does nothing when no font is loaded. *>
 fn void App.free_font(&self) {
 	if (!self.fonts.loaded) return;
+	foreach (f : self.fonts.more) {
+		f.free();
+		alloc::free(self.allocator, f);
+	}
+	self.fonts.more.free();
 	self.fonts.font.free();
 	self.fonts.atlas.free();
 	self.fonts.atlas.init(self.allocator); // the next font numbers its glyphs as this one did
@@ -98,6 +149,12 @@ fn void App.free_font(&self) {
 fn float Element.text_size(&self, float fallback = DEFAULT_FONT_SIZE) {
 	for (Element* e = self; e; e = e.parent) if (e.style.font_size > 0) return e.style.font_size;
 	return fallback;
+}
+
+<* The font of this text: its own, else the nearest ancestor's, else the loaded font (0). *>
+fn FontId Element.text_font(&self) {
+	for (Element* e = self; e; e = e.parent) if (e.style.font) return e.style.font;
+	return 0;
 }
 
 <* The color of this text: its own, else the nearest ancestor's, else `fallback`. *>
@@ -177,7 +234,7 @@ fn flex::Size measure_text(void* data, float max_width) @private {
  Lines outside `clip` are skipped.
 *>
 fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip clip) @private {
-	text::Font* font = &fonts.font;
+	text::Font* font = fonts.get(e.text_font());
 	float size = e.text_size(default_size(fonts));
 	float[4] color = to_float(e.text_color(default_color(fonts)));
 	text::Metrics metrics = font.metrics(size);
@@ -197,7 +254,7 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 			String part = s[line.start:line.end - line.start];
 			if (e.runs.len) push_run_backgrounds(
 				out,
-				fonts,
+				font,
 				part,
 				e.runs,
 				line.start,
@@ -207,19 +264,8 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 				size,
 				clip
 			);
-			push_line(out, fonts, part, e.rect.x, baseline, size, color, scale, clip, e.runs, line.start);
-			if (e.runs.len) push_underlines(
-				out,
-				fonts,
-				part,
-				e.runs,
-				line.start,
-				e.rect.x,
-				baseline,
-				size,
-				color,
-				clip
-			);
+			push_line(out, fonts, font, part, e.rect.x, baseline, size, color, scale, clip, e.runs, line.start);
+			if (e.runs.len) push_underlines(out, font, part, e.runs, line.start, e.rect.x, baseline, size, color, clip);
 		}
 	};
 }
@@ -231,6 +277,7 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 fn void push_line(
 	List{Quad}* out,
 	Fonts* fonts,
+	text::Font* font,
 	String s,
 	float x,
 	float baseline,
@@ -243,7 +290,7 @@ fn void push_line(
 ) @private {
 	float base = math::round(baseline * scale);
 	float pen = x * scale;
-	foreach (shaped : fonts.font.shape(s, size, tmem)) {
+	foreach (shaped : font.shape(s, size, tmem)) {
 		float[4] paint = color;
 		if (runs.len) {
 			sz run = run_at(runs, offset + shaped.cluster);
@@ -286,14 +333,14 @@ fn sz run_at(TextRun[] runs, sz at) @private {
 
 <* Calls the body with the left and right x, in logical pixels, of each run's part of the line `s` at `offset`. *>
 macro @each_run_span(
-	Fonts* fonts,
+	text::Font* font,
 	String s,
 	TextRun[] runs,
 	sz offset,
 	float x,
 	float size; @body(TextRun run, float left, float right)
 ) {
-	float[] prefix = fonts.font.prefix_widths(s, size);
+	float[] prefix = font.prefix_widths(s, size);
 	foreach (run : runs) {
 		sz a = math::max(run.start - offset, (sz)0);
 		sz b = math::min(run.end - offset, s.len);
@@ -304,7 +351,7 @@ macro @each_run_span(
 <* Backgrounds of the runs on one line, as high as the line. Shapes in the temp allocator. *>
 fn void push_run_backgrounds(
 	List{Quad}* out,
-	Fonts* fonts,
+	text::Font* font,
 	String s,
 	TextRun[] runs,
 	sz offset,
@@ -314,7 +361,7 @@ fn void push_run_backgrounds(
 	float size,
 	Clip clip
 ) @private {
-	@each_run_span(fonts, s, runs, offset, x, size ; TextRun run, float left, float right) {
+	@each_run_span(font, s, runs, offset, x, size ; TextRun run, float left, float right) {
 		if (run.background.a) {
 			push_clipped(
 				out,
@@ -328,7 +375,7 @@ fn void push_run_backgrounds(
 <* Underlines of the runs on one line, in each run's color. Shapes in the temp allocator. *>
 fn void push_underlines(
 	List{Quad}* out,
-	Fonts* fonts,
+	text::Font* font,
 	String s,
 	TextRun[] runs,
 	sz offset,
@@ -341,7 +388,7 @@ fn void push_underlines(
 	// shortcut: a fixed place and thickness instead of the font's underline metrics, until a font needs its own
 	float thickness = math::max(1f, size / 16);
 	float y = baseline + size / 10;
-	@each_run_span(fonts, s, runs, offset, x, size ; TextRun run, float left, float right) {
+	@each_run_span(font, s, runs, offset, x, size ; TextRun run, float left, float right) {
 		if (run.underline) {
 			float[4] paint = run.color.a ? to_float(run.color) : color;
 			push_clipped(out, { .bounds = { left, y, right - left, thickness }, .background = paint }, clip);

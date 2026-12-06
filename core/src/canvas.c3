@@ -153,6 +153,7 @@ fn void Canvas.text(&self, String s, float x, float y, Color color, float size =
 		push_line(
 			self.out,
 			self.fonts,
+			&self.fonts.font,
 			s,
 			self.origin.x + x,
 			self.origin.y + y + metrics.ascender,

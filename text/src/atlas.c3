@@ -60,13 +60,13 @@ fn void Atlas.free(&self) {
 
 <*
  The glyph `id` of `font` at `size` pixels with the outline of `optical` pixels (0: `size`; see `Font.rasterize`),
- rasterized on first use. One atlas serves the fonts of one fallback chain, told apart by their place in it.
+ rasterized on first use. One atlas serves several fallback chains, told apart by their number and the place in them.
 *>
 fn AtlasGlyph? Atlas.get(&self, Font* font, uint id, float size, float optical = 0) {
 	if (optical <= 0 || optical == size) optical = 0;
 	// glyph ids fit 16 bits in OpenType; sizes differ from 1/64 px up to 16383 px, optical sizes from 1/8 px up to 511 px
 	ulong low = ((ulong)(size * 64) & 0xFFFFF) | ((ulong)(optical * 8) & 0xFFF) << 20;
-	ulong key = (ulong)font.id << 48 | (ulong)id << 32 | low;
+	ulong key = ((ulong)font.chain << 8 | font.id) << 48 | (ulong)id << 32 | low;
 	if (try g = self.glyphs.get(key)) return g;
 
 	@pool() {

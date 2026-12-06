@@ -168,3 +168,40 @@ fn void text_that_does_not_fit_ends_with_an_ellipsis() {
 		);
 	};
 }
+
+struct TwoFonts {
+	FontId bold;
+}
+
+fn void TwoFonts.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .align = START }) {
+		cx.text("Same", { .nowrap = true });
+		cx.@div({ .font = self.bold }) {
+			cx.text("Same", { .nowrap = true }); // the font is inherited
+		};
+	};
+}
+
+fn void an_added_font_sets_text_apart_and_keeps_its_own_glyphs() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	FontId bold = app.add_font(NOTO, 700)!!;
+	test::eq(bold, (FontId)1);
+	entity::create{TwoFonts}(&app, { .bold = bold });
+	app.frame();
+
+	@pool() {
+		qbui::layout(app.root_tree(), 400, 200, tmem, &app.fonts);
+		Element* regular = app.root_tree().first_child;
+		Element* heavy = regular.next.first_child;
+		test::gt(heavy.rect.w, regular.rect.w);
+
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(app.root_tree(), &quads, null, &app.fonts, 1);
+		// "S" of each line: the same glyph id, rasterized apart into different places of one atlas
+		test::ne(quads[0].uv[0] + quads[0].uv[1] * 10000, quads[4].uv[0] + quads[4].uv[1] * 10000);
+	};
+}

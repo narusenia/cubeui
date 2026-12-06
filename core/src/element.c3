@@ -1,5 +1,5 @@
 module qbui;
-import flex, qbui::message, std::math;
+import flex, text, qbui::message, std::math;
 
 <* One node of a view's element tree: its style, laid-out rect, links to its relatives and its source line. *>
 struct Element {
@@ -225,11 +225,12 @@ fn uint to_nodes(
 	}
 	if (e.text.len && fonts && fonts.loaded) {
 		nodes[index].measure = &measure_text;
+		text::Font* font = fonts.get(e.text_font());
 		float size = e.text_size(default_size(fonts));
 		nodes[index].data = alloc::new(
 			scratch,
 			TextLeaf,
-			{ &fonts.font, e.text, size, e.line_spacing(&fonts.font, size), e.style.nowrap, e.style.ellipsis }
+			{ font, e.text, size, e.line_spacing(font, size), e.style.nowrap, e.style.ellipsis }
 		);
 	}
 	return index;

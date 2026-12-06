@@ -360,8 +360,8 @@ fn void TextField.render(&self, Cx* cx) {
 			sel = { sel[0], sel[0] + self.composition.len() };
 			caret = sel[1];
 		}
-		float[] x = cx.app.fonts.loaded ? cx.app.fonts.font.prefix_widths(s, theme.font_size)
-			: mem::temp_array(float, s.len + 1);
+		float[] x = cx.app.fonts.loaded ? cx.app.fonts.get(0)
+			.prefix_widths(s, theme.font_size) : mem::temp_array(float, s.len + 1);
 
 		cx.@div(
 			{

@@ -20,6 +20,7 @@ struct Font {
 	float units_per_em;
 	float weight; // of a variable font; the fallbacks follow the first font's
 	ushort id; // place in the fallback chain, 0 for the first font; part of the atlas key
+	ushort chain; // which chain this is among those sharing an atlas, below 128; part of the atlas key
 	Font* fallback; // the next font in the chain
 	bool system_fallback; // on the first font: when the chain lacks a character, add an installed font that has it
 	HashMap{String, Glyph[]} shaped; // on the first font: what `shape` gave, by size and text
@@ -105,6 +106,7 @@ fn void append(Font* self, Font* f) @private {
 	Font* last = self;
 	while (last.fallback) last = last.fallback;
 	f.id = last.id + 1;
+	f.chain = self.chain;
 	f.system_fallback = false;
 	f.set_weight(self.weight);
 	last.fallback = f;
@@ -146,6 +148,15 @@ fn void Font.set_weight(&self, float weight) {
 		f.face.set_weight(weight);
 		forget_shapes(f);
 	}
+}
+
+<*
+ Number this chain `chain` among the chains that share one atlas, for it and its fallbacks, including those added
+ later. Loading sets 0.
+ @require chain < 128 : "the atlas keeps the top bit of its keys for other users"
+*>
+fn void Font.set_chain(&self, ushort chain) {
+	for (Font* f = self; f; f = f.fallback) f.chain = chain;
 }
 
 <* Release the face and free the fallback chain. *>

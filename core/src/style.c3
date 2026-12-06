@@ -99,6 +99,7 @@ struct Style {
 	// text: unset values come from the nearest ancestor that sets them, then the defaults
 	Color color; // zero = inherited, else DEFAULT_TEXT_COLOR
 	float font_size; // zero = inherited, else DEFAULT_FONT_SIZE
+	FontId font; // zero = inherited, else the font `load_font` sets
 	float line_height; // multiple of the font size; zero = inherited, else the font's own
 	bool nowrap; // text: one line that never wraps, its spaces counted in its width
 	bool overlay; // takes no room along the parent's flex axis: the next sibling starts where it does, under it
