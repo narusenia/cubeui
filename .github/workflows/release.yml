@@ -9,7 +9,11 @@ on:
 
 jobs:
   libraries:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: write
     env:
@@ -17,12 +21,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
-      - run: mise run package:release
+      # the check runs hello for a frame: Xvfb and lavapipe on Linux, lavapipe on Windows, as in CI
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libvulkan1 libx11-6 fontconfig dbus
+      - if: runner.os == 'Linux'
+        run: echo "RUN=xvfb-run -a" >> "$GITHUB_ENV"
+      - if: runner.os == 'Windows'
+        uses: jakoch/install-vulkan-sdk-action@v1.8.1
+        with:
+          install_runtime_only: true
+          install_lavapipe: true
+      - shell: bash
+        run: mise run package:release
       - uses: actions/upload-artifact@v4
         with:
-          name: qbui-libraries
+          name: qbui-libraries-${{ runner.os }}
           path: dist/qbui-*.zip
       - if: github.event_name == 'release'
+        shell: bash
         run: gh release upload "$RELEASE_TAG" dist/qbui-*.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}

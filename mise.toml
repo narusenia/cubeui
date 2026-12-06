@@ -77,7 +77,13 @@ description = "Write dist/qbui-<RELEASE_TAG or dev>-<target>.zip: lib/qbui.c3l f
 depends = ["fonts"]
 run = '''
 set -eu
-target="macos-$(uname -m | sed 's/arm64/aarch64/')"
+case "$(uname -s)" in
+	Darwin) os=macos ;;
+	Linux) os=linux ;;
+	MINGW* | MSYS*) os=windows ;;
+	*) echo "no release for $(uname -s)"; exit 1 ;;
+esac
+target="$os-$(uname -m | sed 's/arm64/aarch64/')"
 name="qbui-${RELEASE_TAG:-dev}-$target"
 rm -rf dist
 c3ro -q package --bundle -p qbui
@@ -89,10 +95,11 @@ mkdir -p "$check/src"
 cp examples/hello/src/*.c3 "$check/src/"
 printf '{ "langrev": "1", "dependency-search-paths": [ "../%s/lib" ], "dependencies": [ "qbui" ], "sources": [ "src/**" ], "output": "build", "targets": { "app": { "type": "executable" } } }\n' "$name" > "$check/project.json"
 if ! (cd "$check" && c3c build > build.log 2>&1); then cat "$check/build.log"; echo "c3c alone cannot build hello with the library"; exit 1; fi
-QBUI_QUIT_AFTER_FIRST_FRAME=1 "$check/build/app" > /dev/null
+QBUI_QUIT_AFTER_FIRST_FRAME=1 ${RUN:-} "$check/build/app" > /dev/null
 rm -rf "$check"
 
-(cd dist && zip -qr "$name.zip" "$name")
+# Git Bash on Windows has no zip; the runners have 7-Zip
+if command -v zip > /dev/null; then (cd dist && zip -qr "$name.zip" "$name"); else (cd dist && 7z a -tzip -bso0 "$name.zip" "$name"); fi
 echo "dist/$name.zip"
 '''
 
