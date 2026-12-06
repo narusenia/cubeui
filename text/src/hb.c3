@@ -124,3 +124,5 @@ struct Variation {
 }
 const uint TAG_WGHT = 0x77676874; // 'wght'
 extern fn void font_set_variations(void* font, Variation* variations, uint count) @cname("hb_font_set_variations");
+<* The variation coordinates of `font` in fvar axis order, normalized to 2.14 fixed point; none for a static font. *>
+extern fn int* font_get_var_coords_normalized(void* font, uint* length) @cname("hb_font_get_var_coords_normalized");

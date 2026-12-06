@@ -7,10 +7,11 @@ import std::collections::list;
 enum Engine {
 	HARFBUZZ, // everywhere; the reference for tests
 	CORETEXT, // macOS
+	FREETYPE, // Linux: HarfBuzz shapes, FreeType rasterizes with hinting
 }
 
 <* The engine fonts load with unless told: the platform's own where cubeui has one. *>
-const Engine DEFAULT_ENGINE = env::DARWIN ??? CORETEXT : HARFBUZZ;
+const Engine DEFAULT_ENGINE = env::DARWIN ??? CORETEXT : env::LINUX ??? FREETYPE : HARFBUZZ;
 
 <* One shaped glyph in font units. *>
 struct Shaped {
@@ -50,6 +51,8 @@ interface Face {
 	fn GlyphBox glyph_box(uint id, float size);
 	<* Draw the outline of glyph `id` into `d`'s raster. *>
 	fn void draw(uint id, float size, GlyphDraw* d);
+	<* Rasterize glyph `id` at `size` pixels itself, for engines with their own rasterizer; see `Font.rasterize`. *>
+	fn Bitmap render(uint id, float size, Allocator allocator) @optional;
 	<* Release the face and free it. *>
 	fn void free();
 }
@@ -61,6 +64,9 @@ interface Face {
 fn Face? open_face(Allocator allocator, String path, uint index, Engine engine) {
 	$if env::DARWIN:
 		if (engine == CORETEXT) return open_coretext(allocator, path, index);
+	$endif
+	$if env::LINUX:
+		if (engine == FREETYPE) return open_freetype(allocator, path, index);
 	$endif
 	return open_harfbuzz(allocator, path, index);
 }

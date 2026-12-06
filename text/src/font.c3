@@ -278,10 +278,11 @@ struct Bitmap {
 <*
  Rasterize glyph `id` at `size` pixels into pixels allocated from `allocator`, with the outline the face has at
  `optical` pixels (0: `size`): on a dense display text is set at its logical size and drawn at more pixels, and faces
- with optical sizes must keep the shapes of the logical size. Glyphs without an outline, such as spaces, give an empty
- bitmap with no pixels.
+ with optical sizes must keep the shapes of the logical size. Faces that rasterize themselves (FreeType) ignore
+ `optical`. Glyphs without an outline, such as spaces, give an empty bitmap with no pixels.
 *>
 fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator, float optical = 0) {
+	if (&self.face.render) return self.face.render(id, size, allocator);
 	if (optical <= 0) optical = size;
 	GlyphBox e = self.face.glyph_box(id, optical);
 	if (e.width == 0 || e.height == 0) return { };
