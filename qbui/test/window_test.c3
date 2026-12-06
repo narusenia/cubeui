@@ -48,8 +48,6 @@ fn void Label.render(&self, Cx* cx) {
 }
 
 fn void without_a_loaded_font_text_is_set_in_the_system_interface_font() {
-	// shortcut: Windows finds no installed fonts yet, check it there with the DirectWrite font lookup
-	if (env::WIN32) return;
 	App app;
 	app.init(mem);
 	defer app.free();

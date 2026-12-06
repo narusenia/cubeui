@@ -176,3 +176,38 @@ fn void a_missing_character_comes_from_an_installed_font() {
 		test::@check(f.shape("ש", 16, tmem)[0].id != 0, "an installed font has Hebrew");
 	};
 }
+
+module text::fallback_test_windows @test @feat(WIN32);
+import text;
+
+// Arial and Segoe UI ship with Windows (and its CI runners); Noto Sans JP has no Hebrew.
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+
+fn void a_system_font_loads_by_family_name() {
+	Font f;
+	f.load_system(mem, "arial")!!;
+	defer f.free();
+
+	test::@check(f.path.to_lower_tcopy().ends_with("arial.ttf"), "path %s", f.path);
+	test::@check(f.width("a", 16) > 0);
+}
+
+fn void the_system_interface_font_loads() {
+	Font f;
+	f.load_system_ui(mem)!!;
+	defer f.free();
+
+	@pool() {
+		test::@check(f.shape("a", 16, tmem)[0].id != 0, "path %s", f.path);
+	};
+}
+
+fn void a_missing_character_comes_from_an_installed_font() {
+	Font f;
+	f.load(mem, NOTO)!!;
+	defer f.free();
+
+	@pool() {
+		test::@check(f.shape("ש", 16, tmem)[0].id != 0, "an installed font has Hebrew");
+	};
+}
