@@ -6,7 +6,8 @@ import qbui, qbui::entity, std::math, std::time;
 const float SLIDER_THUMB = 16;
 
 <*
- A number from `min` to `max`, dragged along a track `width` logical pixels wide, or moved by `step` with the arrow
+ A number from `min` to `max`, dragged along a track `width` logical pixels wide (0: as wide as its parent lets it
+ grow), or moved by `step` with the arrow
  keys (a hundredth of the range when 0) and to its ends with Home and End. Make one with `slider`, create it as an
  entity, place it with `cx.view(handle)` and read `value` in render, which renders the view again when it changes.
 *>
@@ -16,6 +17,7 @@ struct Slider {
 	float step;
 	float width;
 	bool dragging;
+	Measure track; // the slider's size from the last layout
 }
 
 <* A slider at `value`, from `min` to `max`. *>
@@ -31,6 +33,9 @@ fn void Slider.set(&self, float value) {
 	if (self.step > 0) value = self.min + math::round((value - self.min) / self.step) * self.step;
 	self.value = math::clamp(value, self.min, self.max);
 }
+
+// The width of the track: the set one, or the one layout gave it.
+fn float track_width(Slider* self) @private => self.width ?: math::max(self.track.w, SLIDER_THUMB + 1);
 
 // How far the value is from min to max, 0 to 1.
 fn float fraction(Slider* self) @private => self.max > self.min ? (self.value - self.min) / (self.max - self.min) : 0;
@@ -48,18 +53,20 @@ fn void Slider.use_pointer(&self, Cx* cx, PointerEvent event) {
 	if (event.kind == POINTER_DOWN && event.button == qbui::LEFT_BUTTON) self.dragging = true;
 	if (event.kind == POINTER_UP) self.dragging = false;
 	if (!self.dragging && event.kind != POINTER_UP) return cx.skip_render();
-	float usable = math::max(self.width - SLIDER_THUMB, 1f);
+	float usable = math::max(track_width(self) - SLIDER_THUMB, 1f);
 	float t = math::clamp((event.x - SLIDER_THUMB / 2) / usable, 0f, 1f);
 	self.set(self.min + t * (self.max - self.min)); // the press gave it the focus
 }
 
 fn void Slider.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	float usable = self.width - SLIDER_THUMB;
-	float at = fraction(self) * usable;
+	float width = track_width(self);
+	float at = fraction(self) * (width - SLIDER_THUMB);
 	cx.@div(
 		{
 			.w = self.width,
+			.grow = self.width ? 0 : 1,
+			.measure = &self.track,
 			.h = SLIDER_THUMB + 4,
 			.align = CENTER,
 			.border = 1,
@@ -80,7 +87,7 @@ fn void Slider.render(&self, Cx* cx) {
 		cx.on_key("end", &Slider.to_bound, true)
 	) {
 		// the track, filled up to the thumb, under it
-		cx.@div({ .w = self.width, .h = 4, .mx = 0, .rounded = 2, .bg = t.border, .overlay = true }) {
+		cx.@div({ .w = width, .h = 4, .rounded = 2, .bg = t.border, .overlay = true }) {
 			cx.box({ .w = at + SLIDER_THUMB / 2, .h = 4, .rounded = 2, .bg = t.primary });
 		};
 		cx.box(
