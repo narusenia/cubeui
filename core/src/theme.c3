@@ -9,14 +9,24 @@ import std::time;
 struct Theme {
 	Color background; // the window
 	Color surface; // panels and cards on the background
+	Color popover; // menus, popups and tooltips above the rest
 	Color text;
 	Color muted; // secondary text
 	Color primary; // accents and primary buttons
 	Color on_primary; // text on `primary`
 	Color border;
+	Color hover; // the background of a row or button under the pointer
+	Color selection; // selected text, translucent over it
+	Color focus; // the ring around the focused control
+	Color danger; // errors and destructive actions
+	Color on_danger; // text on `danger`
+	Color warning;
+	Color success;
+	Shadow shadow; // under menus, popups and tooltips
 	float space; // spacing unit in logical pixels; multiply it for larger gaps
 	float radius; // corner radius of controls
 	float font_size; // body text
+	float font_size_small; // captions, tooltips and line numbers
 	bool dark; // light text on dark colors
 }
 
@@ -29,9 +39,19 @@ const Theme LIGHT = {
 	.primary = { 0x1e, 0x66, 0xf5, 255 },
 	.on_primary = { 0xff, 0xff, 0xff, 255 },
 	.border = { 0xe4, 0xe4, 0xe7, 255 },
+	.popover = { 0xff, 0xff, 0xff, 255 },
+	.hover = { 0xf4, 0xf4, 0xf5, 255 },
+	.selection = { 0x1e, 0x66, 0xf5, 64 },
+	.focus = { 0x1e, 0x66, 0xf5, 255 },
+	.danger = { 0xdc, 0x26, 0x26, 255 },
+	.on_danger = { 0xff, 0xff, 0xff, 255 },
+	.warning = { 0xd9, 0x77, 0x06, 255 },
+	.success = { 0x16, 0xa3, 0x4a, 255 },
+	.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 48 } },
 	.space = 4,
 	.radius = 4,
 	.font_size = 13,
+	.font_size_small = 11,
 };
 
 <* The same neutral grays with light text. *>
@@ -43,9 +63,19 @@ const Theme DARK = {
 	.primary = { 0x89, 0xb4, 0xfa, 255 },
 	.on_primary = { 0x09, 0x09, 0x0b, 255 },
 	.border = { 0x27, 0x27, 0x2a, 255 },
+	.popover = { 0x1f, 0x1f, 0x23, 255 },
+	.hover = { 0x27, 0x27, 0x2a, 255 },
+	.selection = { 0x89, 0xb4, 0xfa, 64 },
+	.focus = { 0x89, 0xb4, 0xfa, 255 },
+	.danger = { 0xf8, 0x71, 0x71, 255 },
+	.on_danger = { 0x09, 0x09, 0x0b, 255 },
+	.warning = { 0xfb, 0xbf, 0x24, 255 },
+	.success = { 0x4a, 0xde, 0x80, 255 },
+	.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 128 } },
 	.space = 4,
 	.radius = 4,
 	.font_size = 13,
+	.font_size_small = 11,
 	.dark = true,
 };
 
@@ -91,12 +121,23 @@ fn void apply_system_theme(App* self, Duration duration) @private {
 	move_theme(self, self.system_themes[self.platform.dark() ? 1 : 0], duration);
 }
 
+// Every color of the theme, the shadow's too, is compared and mixed; a new Color field needs nothing here.
 fn bool same_colors(Theme a, Theme b) @private {
-	foreach (i, c : (Color[]) { a.background, a.surface, a.text, a.muted, a.primary, a.on_primary, a.border }) {
-		Color d = ((Color[]) { b.background, b.surface, b.text, b.muted, b.primary, b.on_primary, b.border })[i];
-		if (!same_color(c, d)) return false;
-	}
-	return true;
+	$foreach $m : Theme::members:
+		$if $Typeof(a.$m)::typeid == Color::typeid:
+			if (!same_color(a.$m, b.$m)) return false;
+		$endif
+	$endforeach
+	return same_color(a.shadow.color, b.shadow.color);
+}
+
+fn void mix_colors(Theme* out, Theme from, Theme to, float k) @private {
+	$foreach $m : Theme::members:
+		$if $Typeof(from.$m)::typeid == Color::typeid:
+			out.$m = mix_color(from.$m, to.$m, k);
+		$endif
+	$endforeach
+	out.shadow.color = mix_color(from.shadow.color, to.shadow.color, k);
 }
 
 <* Set the theme for the frame time while it moves to a new one, and render every entity again; part of `frame`. *>
@@ -113,13 +154,7 @@ fn void App.step_theme(&self) {
 		Theme from = self.theme_from;
 		float k = ease::STANDARD.at(t);
 		self.theme = to;
-		self.theme.background = mix_color(from.background, to.background, k);
-		self.theme.surface = mix_color(from.surface, to.surface, k);
-		self.theme.text = mix_color(from.text, to.text, k);
-		self.theme.muted = mix_color(from.muted, to.muted, k);
-		self.theme.primary = mix_color(from.primary, to.primary, k);
-		self.theme.on_primary = mix_color(from.on_primary, to.on_primary, k);
-		self.theme.border = mix_color(from.border, to.border, k);
+		mix_colors(&self.theme, from, to, k);
 	}
 	self.fonts.size = self.theme.font_size;
 	self.fonts.color = self.theme.text;

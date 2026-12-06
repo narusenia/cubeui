@@ -48,6 +48,12 @@ fn void theme_colors_move_to_the_new_theme() {
 	app.frame();
 	Color mid = app.root_tree().style.bg;
 	test::@check(mid.r < qbui::LIGHT.background.r && mid.r > qbui::DARK.background.r, "between: %d", mid.r);
+	Color shadow = app.theme.shadow.color;
+	test::@check(
+		shadow.a > qbui::LIGHT.shadow.color.a && shadow.a < qbui::DARK.shadow.color.a,
+		"between: %d",
+		shadow.a
+	);
 	test::@check(app.needs_frame());
 
 	app.set_time(qbui::THEME_TRANSITION);
