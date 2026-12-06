@@ -2,7 +2,7 @@
 
 [tools]
 "github:c3lang/c3c" = "0.8.6"
-"github:NaruseNia/c3ro" = "0.7.0"
+"github:NaruseNia/c3ro" = "0.7.1"
 "github:shader-slang/slang" = "2026.23.1"
 
 [env]
@@ -16,7 +16,7 @@ run = "c3ro -q build"
 [tasks.test]
 description = "Run the unit tests of every member, then the format, boundary, shader and release checks"
 depends = ["fonts"]
-# shortcut: c3ro 0.7.0 leaves a member's project.json for another platform when it builds members in parallel; fetch rewrites them all first, drop it once c3ro fixes this
+# shortcut: on a fresh checkout c3ro 0.7.1 packs cubeui.c3l before it rewrites cubeui/project.json for the platform; fetch rewrites it first, drop it once c3ro fixes this
 run = ["c3ro -q fetch", "c3ro -q test", "mise run check:fmt", "mise run check:deps", "mise run check:shaders", "mise run check:release"]
 
 [tasks.fmt]
