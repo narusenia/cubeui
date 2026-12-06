@@ -473,10 +473,15 @@ fn String cut_to_width(text::Font* font, String s, float size, float width) @pri
 	if (room < 0) return ""; // not even the ellipsis fits
 	float[] prefix = font.prefix_widths(s, size);
 	sz end = 0;
-	for (sz at = 0; at < s.len; at++) {
-		if ((s[at] & 0xC0) == 0x80) continue; // inside a character
+	Char32 prev = 0;
+	for (sz at = 0; at < s.len;) {
+		sz n = s.len - at;
+		Char32 c = conv::utf8_to_char32(&s[at], &n) ?? 0xFFFD;
+		if (n < 1) n = 1;
 		if (prefix[at] > room) break;
-		end = at;
+		if (!text::joins_previous(prev, c)) end = at;
+		prev = c;
+		at += n;
 	}
 	return s[:end].trim_right(" ").tconcat(ELLIPSIS);
 }

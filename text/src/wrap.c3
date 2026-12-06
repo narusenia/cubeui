@@ -21,6 +21,7 @@ fn Line[] Font.wrap(&self, String s, float size, float max_width, Allocator allo
 		float[] prefix = self.prefix_widths(s, size);
 		sz start = 0;
 		sz brk = -1; // latest place a line may break, as a byte offset
+		sz char_brk = -1; // latest place between two characters that does not split a mark from its letter
 		Char32 prev = 0;
 
 		for (sz p = 0; p < s.len;) {
@@ -38,11 +39,15 @@ fn Line[] Font.wrap(&self, String s, float size, float max_width, Allocator allo
 			}
 
 			if (p > start && can_break(prev, c)) brk = p;
+			if (p > start && !joins_previous(prev, c)) char_brk = p;
 			if (!is_space(c) && prefix[p + n] - prefix[start] > max_width && p > start) {
-				sz at = brk > start ? brk : p; // a word longer than the line breaks between characters
-				lines.push(line(s, prefix, start, at));
-				start = at;
-				brk = -1;
+				// a word longer than the line breaks between characters, keeping marks with their letter
+				sz at = brk > start ? brk : char_brk > start ? char_brk : p;
+				if (at != p || !joins_previous(prev, c)) {
+					lines.push(line(s, prefix, start, at));
+					start = at;
+					brk = -1;
+				}
 			}
 
 			prev = c;
@@ -75,6 +80,24 @@ fn bool can_break(Char32 before, Char32 after) @private {
 	if (is_space(before)) return true;
 	if (!is_cjk(before) && !is_cjk(after)) return false;
 	return !no_break_before(after) && !no_break_after(before);
+}
+
+<*
+ Whether `c` belongs to the same character as `before` on screen, so no line or cut may fall between them: a combining
+ mark, a variation selector, a skin tone, or either side of a zero width joiner. A shortcut for grapheme clusters:
+ Hangul jamo and other cluster rules of UAX #29 are not followed.
+*>
+fn bool joins_previous(Char32 before, Char32 c) {
+	if (before == 0x200D || c == 0x200D) return true;
+	return (c >= 0x0300 && c <= 0x036F) || (c >= 0x1AB0 && c <= 0x1AFF) || (c >= 0x1DC0 && c <= 0x1DFF)
+		|| (c >= 0x20D0 && c <= 0x20FF)
+		|| (c >= 0xFE00 && c <= 0xFE0F)
+		|| (c >= 0xFE20 && c <= 0xFE2F)
+		|| c == 0x3099
+		|| c == 0x309A
+		|| (c >= 0x1F3FB && c <= 0x1F3FF)
+		|| (c >= 0xE0020 && c <= 0xE007F)
+		|| (c >= 0xE0100 && c <= 0xE01EF);
 }
 
 fn bool is_space(Char32 c) @private => c == ' ' || c == '\t' || c == 0x3000;

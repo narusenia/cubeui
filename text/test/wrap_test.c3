@@ -45,6 +45,19 @@ fn void every_line_keeps_at_least_one_character() {
 	};
 }
 
+fn void a_break_between_characters_keeps_marks_with_their_letter() {
+	@with_font(; Font* f) {
+		String[] l = wrap(f, "e\u0301e\u0301", 0);
+		test::@check(l.len == 2 && l[0] == "e\u0301" && l[1] == "e\u0301", "%s", l);
+		test::@check(
+			text::joins_previous(
+				'a',
+				0x200D
+			) && text::joins_previous(0x200D, 0x1F466) && !text::joins_previous('a', 'b')
+		);
+	};
+}
+
 fn void japanese_breaks_between_any_characters() {
 	@with_font(; Font* f) {
 		String[] l = wrap(f, "日本語の文章です", 16 * 3 + 1); // three characters per line
