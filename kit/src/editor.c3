@@ -230,27 +230,27 @@ fn void Editor.update(&self, Cx* cx, EditorMsg msg) {
 <* Do `action` at every caret. *>
 fn void Editor.act(&self, Cx* cx, EditorAction action) {
 	switch (action) {
-		case LEFT: self.move_carets(LEFT, false);
-		case RIGHT: self.move_carets(RIGHT, false);
-		case UP: self.move_carets(UP, false);
-		case DOWN: self.move_carets(DOWN, false);
-		case HOME: self.move_carets(HOME, false);
-		case END: self.move_carets(END, false);
-		case SELECT_LEFT: self.move_carets(LEFT, true);
-		case SELECT_RIGHT: self.move_carets(RIGHT, true);
-		case SELECT_UP: self.move_carets(UP, true);
-		case SELECT_DOWN: self.move_carets(DOWN, true);
-		case SELECT_HOME: self.move_carets(HOME, true);
-		case SELECT_END: self.move_carets(END, true);
-		case WORD_LEFT: self.move_carets(WORD_LEFT, false);
-		case WORD_RIGHT: self.move_carets(WORD_RIGHT, false);
-		case SELECT_WORD_LEFT: self.move_carets(WORD_LEFT, true);
-		case SELECT_WORD_RIGHT: self.move_carets(WORD_RIGHT, true);
+		case LEFT: self.move_carets(cx, LEFT, false);
+		case RIGHT: self.move_carets(cx, RIGHT, false);
+		case UP: self.move_carets(cx, UP, false);
+		case DOWN: self.move_carets(cx, DOWN, false);
+		case HOME: self.move_carets(cx, HOME, false);
+		case END: self.move_carets(cx, END, false);
+		case SELECT_LEFT: self.move_carets(cx, LEFT, true);
+		case SELECT_RIGHT: self.move_carets(cx, RIGHT, true);
+		case SELECT_UP: self.move_carets(cx, UP, true);
+		case SELECT_DOWN: self.move_carets(cx, DOWN, true);
+		case SELECT_HOME: self.move_carets(cx, HOME, true);
+		case SELECT_END: self.move_carets(cx, END, true);
+		case WORD_LEFT: self.move_carets(cx, WORD_LEFT, false);
+		case WORD_RIGHT: self.move_carets(cx, WORD_RIGHT, false);
+		case SELECT_WORD_LEFT: self.move_carets(cx, WORD_LEFT, true);
+		case SELECT_WORD_RIGHT: self.move_carets(cx, WORD_RIGHT, true);
 		case DELETE_WORD_LEFT: self.delete(WORD_LEFT);
 		case DELETE_WORD_RIGHT: self.delete(WORD_RIGHT);
 		case SELECT_ALL: self.set_caret(self.buffer.text.len(), 0);
-		case ADD_CARET_ABOVE: self.add_caret_by_line(-1);
-		case ADD_CARET_BELOW: self.add_caret_by_line(1);
+		case ADD_CARET_ABOVE: self.add_caret_by_line(cx, -1);
+		case ADD_CARET_BELOW: self.add_caret_by_line(cx, 1);
 		case SINGLE_CARET: self.set_caret(self.selections[self.primary].caret);
 		case NEWLINE: self.edit("\n");
 		case TAB:
@@ -360,7 +360,7 @@ fn void paste(Editor* self, String text) @private {
  Moves every caret by `how` (LEFT, RIGHT, UP, DOWN, HOME, END); with `select` the anchors stay, else a selection
  collapses to its side.
 *>
-fn void Editor.move_carets(&self, EditorAction how, bool select) {
+fn void Editor.move_carets(&self, Cx* cx, EditorAction how, bool select) {
 	foreach (&s : self.selections) {
 		sz from = math::min(s.anchor, s.caret);
 		sz to = math::max(s.anchor, s.caret);
@@ -368,8 +368,8 @@ fn void Editor.move_carets(&self, EditorAction how, bool select) {
 		switch (how) {
 			case LEFT: at = !select && from != to ? from : char_before(self, s.caret);
 			case RIGHT: at = !select && from != to ? to : char_after(self, s.caret);
-			case UP: at = by_lines(self, s.caret, -1);
-			case DOWN: at = by_lines(self, s.caret, 1);
+			case UP: at = by_rows(self, cx, s.caret, -1);
+			case DOWN: at = by_rows(self, cx, s.caret, 1);
 			case WORD_LEFT: at = word_before(self, s.caret);
 			case WORD_RIGHT: at = word_after(self, s.caret);
 			case HOME: at = self.buffer.text.line_start(self.buffer.text.line_of(s.caret));
@@ -382,11 +382,11 @@ fn void Editor.move_carets(&self, EditorAction how, bool select) {
 	normalize(self);
 }
 
-fn void Editor.add_caret_by_line(&self, int lines) {
+fn void Editor.add_caret_by_line(&self, Cx* cx, int lines) {
 	Selection p = self.selections[self.primary];
 	sz line = self.buffer.text.line_of(p.caret) + lines;
 	if (line < 0 || line >= self.buffer.text.line_count()) return;
-	self.add_caret(by_lines(self, p.caret, lines));
+	self.add_caret(by_rows(self, cx, p.caret, lines));
 }
 
 // The end of line `line`, before its '\n'.
@@ -426,22 +426,28 @@ fn sz char_after(Editor* self, sz at) @private {
 }
 
 <*
- The place `lines` lines up or down from `at`, as many characters into its line as `at` is into its own, or the line's
- end; the first or last line's start or end when there is no such line.
+ The place `rows` rows up or down from `at`, as the editor wraps its lines, at the same x as `at` or the row's end; the
+ first or last line's start or end when there is no such row.
 *>
-fn sz by_lines(Editor* self, sz at, sz lines) @private {
-	// shortcut: the column counts characters, which keeps it in monospace text without wide characters
+fn sz by_rows(Editor* self, Cx* cx, sz at, sz rows) @private => @pool() {
 	rope::Rope* r = &self.buffer.text;
 	sz line = r.line_of(at);
-	sz target = line + lines;
-	if (target < 0) return 0;
-	if (target >= r.line_count()) return r.len();
-	sz column = 0;
-	for (sz i = r.line_start(line); i < at; i = char_after(self, i)) column++;
-	sz end = line_end(self, target);
-	sz to = r.line_start(target);
-	for (sz i = 0; i < column && to < end; i++) to = char_after(self, to);
-	return to;
+	TextLayout layout = line_layout(self, cx, line);
+	float x = layout.position_of(at - r.line_start(line)).x;
+	sz row = layout.line_of(at - r.line_start(line)) + rows;
+	while (row < 0) {
+		if (line == 0) return 0;
+		line--;
+		layout = line_layout(self, cx, line);
+		row += (sz)layout.lines.len;
+	}
+	while (row >= layout.lines.len) {
+		if (line + 1 >= r.line_count()) return r.len();
+		row -= (sz)layout.lines.len;
+		line++;
+		layout = line_layout(self, cx, line);
+	}
+	return r.line_start(line) + layout.offset_at(x, (row + 0.5f) * layout.line_spacing);
 }
 
 // Sorts the selections and merges those that touch or overlap, keeping `primary` on the one it was in.

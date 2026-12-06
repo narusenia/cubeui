@@ -97,6 +97,29 @@ fn void up_and_down_keep_the_column_and_stop_at_short_lines() {
 	test::eq(h.get(&app)!!.selections[0].caret, 1);
 }
 
+fn void up_and_down_move_by_the_rows_of_a_wrapped_line() {
+	App app;
+	defer app.free();
+	DString words;
+	words.init(mem);
+	defer words.free();
+	for (int i = 0; i < 40; i++) words.append("word ");
+	words.append("\nshort");
+	EditorHandle h = @open(&app, words.str_view());
+	app.entities.slots[h.index].dirty = true;
+	@step(&app);
+
+	press(&app, DOWN);
+	sz caret = h.get(&app)!!.selections[0].caret;
+	test::gt(caret, 0); // the second row of the long line, not the next line
+	test::lt(caret, 200);
+	press(&app, UP);
+	test::eq(h.get(&app)!!.selections[0].caret, 0);
+	press(&app, END);
+	press(&app, DOWN);
+	test::eq(h.get(&app)!!.selections[0].caret, 206); // the end of "short"
+}
+
 fn void backspace_deletes_at_every_caret_and_joins_lines() {
 	App app;
 	defer app.free();
