@@ -214,6 +214,8 @@ io::printfn("area %d", geom::area(b));
 - Single-letter type names such as `E` or `T` (in non-generic code) are all uppercase, so they are rejected. Use `Color`, `Pt` and so on.
 - A global like `int X = 1;` gives `This looks like a constant variable, did you forget 'const'?`
 - `_` alone is not a valid variable name.
+- Built-in type names cannot name variables: `bool any`, `Element* short`, `int char` fail with `A type cannot be used as a variable name, you must use a different identifier.` (`any` is the type-erased pointer type). See `examples/errors/type_as_variable_name.c3`.
+- Two files of one module share its names: a private helper `fn void underline(...)` in one file and another `underline` in a second file fail with `would shadow a previous declaration`, even when both are `@private`. Give each a distinct name.
 - Both snake_case and camelCase compile for functions and variables. The stdlib uses snake_case.
 
 ## Comments and doc comments

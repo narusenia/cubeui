@@ -75,7 +75,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `int a[3];` → `int[3] a;`. `int a, b = 4;` → one variable per declaration
 - `var x = 1;` in a normal `fn` → write the type. `var` only works in macros and lambdas
 - `p->x` → `p.x` (`.` dereferences pointers)
-- `if (c) a(); else { ... }` → braces on every branch once there is an `else`; `else if` needs braces too
+- `if (c) a(); else { ... }` → braces on every branch once there is an `else`; `else if` needs braces too, and `} else foreach (...) {` fails: wrap the loop in `else { }`
 - `switch` cases do not fall through; use `nextcase;` to fall through. Not `fallthrough`
 - `for (int i = 0, j = 0; ...)` → `for (int i = 0, int j = 0; ...)`
 - `do x(); while (c);` → `do { x(); } while (c);`: a do loop needs braces
@@ -85,6 +85,8 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Functions from other modules need their last module name: `io::printn`, `geom::area()`. Methods do not: `list.push(x)`
 - Do not name a type `List`, `HashMap` or another std type in a submodule (tests too): it hides the std type in the parent module
 - Constants are `UPPER_CASE`, types `PascalCase`, functions and variables `snake_case`; the compiler enforces it
+- Type names are not variable names: `bool any`, `Element* short` fail (`A type cannot be used as a variable name`)
+- `@private` functions are private to the module, not the file: the same name in two files of one module clashes
 
 ### Types and conversions
 
