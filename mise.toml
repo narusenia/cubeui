@@ -53,7 +53,7 @@ run = '''
 set -eu
 if grep -rnE '^\s*import[^;]*\bqbui\b' flex text --include='*.c3' --exclude-dir=build; then echo "flex or text imports qbui"; exit 1; fi
 if grep -rnE '^\s*import[^;]*\bqbui_' core --include='*.c3' --exclude-dir=build; then echo "the core imports a backend"; exit 1; fi
-if grep -rnE '\bqbui_(sdl3|macos)\b' examples --include='*.c3' --exclude-dir=build; then echo "an example uses a backend directly"; exit 1; fi
+if grep -rnE '\bqbui_(sdl3|macos|linux|windows|vulkan)\b' examples --include='*.c3' --exclude-dir=build; then echo "an example uses a backend directly"; exit 1; fi
 echo "boundaries ok"
 '''
 
