@@ -82,7 +82,7 @@
 
 ### Acceptance criteria
 
-- [ ] Unit test: scrolling a caret into view moves the offset by the least needed
+- [x] Unit test: scrolling a caret into view moves the offset by the least needed (`Scroll.reveal`)
 
 ### Dependencies
 
