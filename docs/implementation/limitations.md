@@ -256,7 +256,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - One pixel density for the whole screen, read from `Xft.dpi` when the backend starts; a change while the app runs is not followed (ADR-0027)
 - `Platform.dark` is always false and no APPEARANCE event comes: X11 has no common dark-mode setting; the desktop portal's `color-scheme` over D-Bus would give it
 - No file drops yet: the XDND protocol is not implemented, so FILE_DROP never comes
-- Clipboard text that another client hands over in INCR chunks (about 256 KiB and more) comes back empty, and only UTF-8 and Latin-1 text is read
+- Only UTF-8 and Latin-1 text is read from the clipboard
 - The composition is drawn by cubeui only when the input method offers on-the-spot (preedit callbacks); otherwise the input method draws it in its own window. Its candidates are placed through the spot location, which some input methods ignore with on-the-spot
 - When the input method server stops, text input stays off until the app is started again
 - Frameless windows (`titlebar = NONE`) ask the window manager for no decorations through `_MOTIF_WM_HINTS`; resizing them from their edges needs `.drag`-style resize areas
