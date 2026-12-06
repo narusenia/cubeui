@@ -355,8 +355,8 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/style` shows linear and radial gradients with rounded corners, and their headless renders match reference images on every backend
-- [ ] A transition between two gradients with the same number of stops moves their colors smoothly
+- [x] `examples/style` shows linear and radial gradients with rounded corners, and their headless renders match reference images on every backend
+- [x] A transition between two gradients with the same number of stops moves their colors smoothly
 
 ### Dependencies
 

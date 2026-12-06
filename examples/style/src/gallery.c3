@@ -152,6 +152,18 @@ fn void paint_section(Cx* cx) {
 			);
 		};
 	};
+	@section(cx, "bg_gradient: linear at 90 and 135 degrees, radial, under a border") {
+		GradientStop[2] pair = { { cx.theme().primary, 0 }, { PINK, 1 } };
+		GradientStop[3] glow = { { GREEN, 0 }, { cx.theme().primary, 0.6 }, { { 0, 0, 0, 0 }, 1 } };
+		cx.@div({ .gap = 24, .p = 8 }) {
+			cx.box({ ...TILE, .bg_gradient = qbui::linear_gradient(90, pair[..]) });
+			cx.box({ ...TILE, .bg_gradient = qbui::linear_gradient(135, pair[..]) });
+			cx.box({ ...TILE, .rounded = 32, .bg_gradient = qbui::radial_gradient(glow[..]) });
+			cx.box(
+				{ ...TILE, .border = 3, .border_color = GREEN, .bg_gradient = qbui::linear_gradient(180, pair[..]) }
+			);
+		};
+	};
 }
 
 fn void clip_section(Cx* cx) {

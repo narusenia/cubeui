@@ -31,6 +31,7 @@ Fields you leave out are zero, and zero always means "not set": no padding, no c
 | Field | Type | Meaning |
 |---|---|---|
 | `bg` | `Color` | Background color |
+| `bg_gradient` | `Gradient` | Background drawn instead of `bg`: `qbui::linear_gradient(angle, stops)` (degrees, 0 = bottom to top, 90 = left to right, as in CSS) or `qbui::radial_gradient(stops)` (center outward to the edges); `stops` is a slice of `GradientStop { color, at }` with `at` from 0 to 1, at most `GRADIENT_STOPS` (4). Rounded corners and the border clip it, and transitions move its angle and stops when both gradients have the same kind and number of stops |
 | `rounded` | `float` | Corner radius |
 | `border` | `float` | Border width, drawn inside the element |
 | `border_color` | `Color` | Border color |

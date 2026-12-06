@@ -55,6 +55,55 @@ fn void rounded_bordered_and_shadowed_boxes_match_reference() {
 	};
 }
 
+// A linear gradient across a rounded box, a radial one, and a bordered linear one.
+struct Gradients {
+	int unused;
+}
+
+fn void Gradients.render(&self, Cx* cx) {
+	GradientStop[2] blue_pink = { { qbui::rgb(0x89b4fa), 0 }, { qbui::rgb(0xf38ba8), 1 } };
+	GradientStop[2] glow = { { qbui::rgb(0xf9e2af), 0 }, { { 0xf9, 0xe2, 0xaf, 0 }, 1 } };
+	cx.@div({ .bg = qbui::rgb(0x1e1e2e), .p = 8, .gap = 8, .align = START }) {
+		cx.@div({ .w = 24, .h = 24, .bg_gradient = qbui::linear_gradient(90, blue_pink[..]), .rounded = 6 }) {
+		};
+		cx.@div({ .w = 24, .h = 24, .bg_gradient = qbui::radial_gradient(glow[..]), .rounded = 12 }) {
+		};
+		cx.@div(
+			{
+				.w = 24,
+				.h = 24,
+				.bg_gradient = qbui::linear_gradient(180, blue_pink[..]),
+				.rounded = 4,
+				.border = 2,
+				.border_color = qbui::rgb(0xa6e3a1)
+			}
+		) {
+		};
+	};
+}
+
+fn void linear_and_radial_gradients_match_reference() {
+	Headless target;
+	open_headless(&target, 104, 44, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Gradients}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		qbui::layout(root, 104, 44, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		reference::check("gradients", pixels, target.width, target.height);
+	};
+}
+
 // A box sliding right while its color moves, beside a half faded one.
 struct Sliding {
 	anim::Tween{float} slide;

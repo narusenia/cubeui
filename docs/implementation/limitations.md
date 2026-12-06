@@ -48,8 +48,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Drawing (REQ-GFX-002, REQ-GFX-004)
 
-- Quads (background, rounded corners, border, shadow), glyphs and images
-- Only scroll regions clip, to a rectangle; no opacity or transforms yet
+- Quads (background or gradient, rounded corners, border, shadow), glyphs and images
+- Scroll regions and `clip` cut to a rounded rect; `fade` dims a subtree, but there are no transforms
+- Gradients have at most four stops, interpolated in sRGB without premultiplying, so a stop fading to transparent can look darker in between; a transition between gradients of different kinds or stop counts jumps
 - Shadows fade with a smoothstep over the blur radius, not a true Gaussian
 - Shaders are generated as MSL for Metal and SPIR-V for Vulkan; no DXIL, as Windows draws through Vulkan
 - Reference images are binary PPM without alpha, compared with a tolerance of 2 per channel

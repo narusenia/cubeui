@@ -26,6 +26,10 @@ struct Quad
     float4 uv : UV;
     float4 clip : CLIP;               // x, y, width, height in logical pixels; width 0 = no clip
     float4 clip_radius : CLIP_RADIUS; // corner radii of the clip: top-left, top-right, bottom-right, bottom-left
+    float4 gradient : GRADIENT;       // kind (0 = none, 1 = linear, 2 = radial), angle in radians, number of stops
+    float4 stop_rgb : STOP_RGB;       // each stop's color as r + g * 256 + b * 65536
+    float4 stop_alpha : STOP_ALPHA;   // 0..1
+    float4 stop_at : STOP_AT;         // where each stop is, 0..1
 };
 
 struct Varyings
@@ -41,6 +45,10 @@ struct Varyings
     nointerpolation float4 border_color : BORDER_COLOR;
     nointerpolation float4 params : PARAMS;
     nointerpolation float4 segment : SEGMENT;   // segments: the two ends
+    nointerpolation float4 gradient : GRADIENT;
+    nointerpolation float4 stop_rgb : STOP_RGB;
+    nointerpolation float4 stop_alpha : STOP_ALPHA;
+    nointerpolation float4 stop_at : STOP_AT;
 };
 
 [shader("vertex")]
@@ -83,7 +91,58 @@ Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
     out.pixel = pixel;
     out.clip = quad.clip;
     out.clip_radius = quad.clip_radius;
+    out.gradient = quad.gradient;
+    out.stop_rgb = quad.stop_rgb;
+    out.stop_alpha = quad.stop_alpha;
+    out.stop_at = quad.stop_at;
     return out;
+}
+
+float4 stop_color(Varyings v, int i)
+{
+    uint rgb = (uint)v.stop_rgb[i];
+    return float4(float(rgb & 255) / 255, float((rgb >> 8) & 255) / 255, float((rgb >> 16) & 255) / 255, v.stop_alpha[i]);
+}
+
+// The color of a gradient at this pixel: linear along its angle, as CSS measures the line, or radial to the sides.
+float4 gradient_color(Varyings v)
+{
+    float t;
+    if (v.gradient.x == 1)
+    {
+        float a = v.gradient.y;
+        float2 d = float2(sin(a), -cos(a));
+        float length_ = abs(2 * v.half_size.x * d.x) + abs(2 * v.half_size.y * d.y);
+        t = dot(v.local, d) / max(length_, 1e-6) + 0.5;
+    }
+    else
+    {
+        t = length(v.local / max(v.half_size, float2(1e-6, 1e-6)));
+    }
+    t = saturate(t);
+    int count = (int)v.gradient.z;
+    float4 color = stop_color(v, 0);
+    float at = v.stop_at.x;
+    if (t <= at)
+    {
+        return color;
+    }
+    for (int i = 1; i < 4; i++)
+    {
+        if (i >= count)
+        {
+            break;
+        }
+        float4 next = stop_color(v, i);
+        float next_at = v.stop_at[i];
+        if (t <= next_at)
+        {
+            return lerp(color, next, (t - at) / max(next_at - at, 1e-6));
+        }
+        color = next;
+        at = next_at;
+    }
+    return color;
 }
 
 float rounded_box(float2 p, float2 half_size, float radius)

@@ -88,34 +88,41 @@ div 0,0 720x1200 column  @gallery.c3:22
         div 208,1177.33 64x64 w=64 h=64 rounded=8 border=3 border_color=#f38ba8ff  @gallery.c3:141
         div 296,1177.33 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 shadow=0,6,12,#000000a0  @gallery.c3:142
         div 384,1177.33 64x64 w=64 h=64 bg=#ffffffff rounded=8 border=2 border_color=#71717aff hover.bg=#1e66f5ff hover.border_color=#09090bff pressed.bg=#f38ba8ff  @gallery.c3:143
-    div 24,1273.33 672x111.168 column gap=8  @gallery.c3:158
-      text 24,1273.33 672x23.168 "x, y, clip: a tile moved past its parent's corner, then cut there" color=#09090bff font_size=16  @gallery.c3:158
-      div 24,1304.5 672x80 gap=32 p=8  @gallery.c3:159
-        div 32,1312.5 64x64 w=64 h=64 bg=#ffffffff rounded=8  @gallery.c3:161
-          div 56,1336.5 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 x=24 y=24  @gallery.c3:162
-        div 128,1312.5 64x64 w=64 h=64 bg=#ffffffff rounded=8 clip  @gallery.c3:161
-          div 152,1336.5 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 x=24 y=24  @gallery.c3:162
+    div 24,1273.33 672x111.168 column gap=8  @gallery.c3:155
+      text 24,1273.33 672x23.168 "bg_gradient: linear at 90 and 135 degrees, radial, under a border" color=#09090bff font_size=16  @gallery.c3:155
+      div 24,1304.5 672x80 gap=24 p=8  @gallery.c3:158
+        div 32,1312.5 64x64 w=64 h=64 rounded=8  @gallery.c3:159
+        div 120,1312.5 64x64 w=64 h=64 rounded=8  @gallery.c3:160
+        div 208,1312.5 64x64 w=64 h=64 rounded=32  @gallery.c3:161
+        div 296,1312.5 64x64 w=64 h=64 rounded=8 border=3 border_color=#a6e3a1ff  @gallery.c3:162
     div 24,1408.5 672x111.168 column gap=8  @gallery.c3:170
-      text 24,1408.5 672x23.168 "fade, transition: the hover color moves in over 250 ms" color=#09090bff font_size=16  @gallery.c3:170
-      div 24,1439.66 672x80 gap=24 p=8  @gallery.c3:171
-        div 32,1447.66 64x64 w=64 h=64 bg=#1e66f5ff rounded=8  @gallery.c3:173
-        div 120,1447.66 64x64 w=64 h=64 bg=#1e66f5ff fade=0.25 rounded=8  @gallery.c3:173
-        div 208,1447.66 64x64 w=64 h=64 bg=#1e66f5ff fade=0.5 rounded=8  @gallery.c3:173
-        div 296,1447.66 64x64 w=64 h=64 bg=#1e66f5ff fade=0.75 rounded=8  @gallery.c3:173
-        div 384,1447.66 64x64 w=64 h=64 bg=#ffffffff transition=250ms rounded=8 border=2 border_color=#71717aff hover.bg=#1e66f5ff hover.border_color=#09090bff  @gallery.c3:175
-    div 24,1543.66 672x83.296 column gap=8  @gallery.c3:190
-      text 24,1543.66 672x23.168 "color, font_size" color=#09090bff font_size=16  @gallery.c3:190
-      div 24,1574.83 672x52.128 align=END gap=16  @gallery.c3:191
-        text 24,1609.58 31x17.376 "small" color=#71717aff font_size=12  @gallery.c3:192
-        text 71,1608.14 43x18.824 "default" color=#09090bff  @gallery.c3:193
-        text 130,1592.21 56x34.752 "large" color=#f38ba8ff font_size=24  @gallery.c3:194
-        text 202,1574.83 98x52.128 "larger" color=#a6e3a1ff font_size=36  @gallery.c3:195
-    div 24,1650.96 672x65.992 column gap=8  @gallery.c3:198
-      text 24,1650.96 672x23.168 "nowrap, ellipsis: buttons 120 px wide" color=#09090bff font_size=16  @gallery.c3:198
-      div 24,1682.13 672x34.824 gap=16  @gallery.c3:199
-        div 24,1682.13 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=4  @gallery.c3:201
-          text 36,1690.13 28.951x18.824 "Save" ellipsis color=#ffffffff  @gallery.c3:202
-        div 160,1682.13 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=4  @gallery.c3:201
-          text 172,1690.13 89.505x18.824 "Save and close" ellipsis color=#ffffffff  @gallery.c3:202
-        div 296,1682.13 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=4  @gallery.c3:201
-          text 308,1690.13 96x18.824 "Save a copy to another folder" ellipsis color=#ffffffff  @gallery.c3:202
+      text 24,1408.5 672x23.168 "x, y, clip: a tile moved past its parent's corner, then cut there" color=#09090bff font_size=16  @gallery.c3:170
+      div 24,1439.66 672x80 gap=32 p=8  @gallery.c3:171
+        div 32,1447.66 64x64 w=64 h=64 bg=#ffffffff rounded=8  @gallery.c3:173
+          div 56,1471.66 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 x=24 y=24  @gallery.c3:174
+        div 128,1447.66 64x64 w=64 h=64 bg=#ffffffff rounded=8 clip  @gallery.c3:173
+          div 152,1471.66 64x64 w=64 h=64 bg=#a6e3a1ff rounded=8 x=24 y=24  @gallery.c3:174
+    div 24,1543.66 672x111.168 column gap=8  @gallery.c3:182
+      text 24,1543.66 672x23.168 "fade, transition: the hover color moves in over 250 ms" color=#09090bff font_size=16  @gallery.c3:182
+      div 24,1574.83 672x80 gap=24 p=8  @gallery.c3:183
+        div 32,1582.83 64x64 w=64 h=64 bg=#1e66f5ff rounded=8  @gallery.c3:185
+        div 120,1582.83 64x64 w=64 h=64 bg=#1e66f5ff fade=0.25 rounded=8  @gallery.c3:185
+        div 208,1582.83 64x64 w=64 h=64 bg=#1e66f5ff fade=0.5 rounded=8  @gallery.c3:185
+        div 296,1582.83 64x64 w=64 h=64 bg=#1e66f5ff fade=0.75 rounded=8  @gallery.c3:185
+        div 384,1582.83 64x64 w=64 h=64 bg=#ffffffff transition=250ms rounded=8 border=2 border_color=#71717aff hover.bg=#1e66f5ff hover.border_color=#09090bff  @gallery.c3:187
+    div 24,1678.83 672x83.296 column gap=8  @gallery.c3:202
+      text 24,1678.83 672x23.168 "color, font_size" color=#09090bff font_size=16  @gallery.c3:202
+      div 24,1710 672x52.128 align=END gap=16  @gallery.c3:203
+        text 24,1744.75 31x17.376 "small" color=#71717aff font_size=12  @gallery.c3:204
+        text 71,1743.3 43x18.824 "default" color=#09090bff  @gallery.c3:205
+        text 130,1727.38 56x34.752 "large" color=#f38ba8ff font_size=24  @gallery.c3:206
+        text 202,1710 98x52.128 "larger" color=#a6e3a1ff font_size=36  @gallery.c3:207
+    div 24,1786.13 672x65.992 column gap=8  @gallery.c3:210
+      text 24,1786.13 672x23.168 "nowrap, ellipsis: buttons 120 px wide" color=#09090bff font_size=16  @gallery.c3:210
+      div 24,1817.3 672x34.824 gap=16  @gallery.c3:211
+        div 24,1817.3 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=4  @gallery.c3:213
+          text 36,1825.3 28.951x18.824 "Save" ellipsis color=#ffffffff  @gallery.c3:214
+        div 160,1817.3 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=4  @gallery.c3:213
+          text 172,1825.3 89.505x18.824 "Save and close" ellipsis color=#ffffffff  @gallery.c3:214
+        div 296,1817.3 120x34.824 px=12 py=8 w=120 bg=#1e66f5ff rounded=4  @gallery.c3:213
+          text 308,1825.3 96x18.824 "Save a copy to another folder" ellipsis color=#ffffffff  @gallery.c3:214

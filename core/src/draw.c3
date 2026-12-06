@@ -16,6 +16,21 @@ struct Quad {
 	float[4] uv;
 	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
 	float[4] clip_radius; // corner radii of `clip`: top-left, top-right, bottom-right, bottom-left
+	float[4] gradient; // GradientKind (0 = none), the angle in radians, the number of stops, unused
+	float[4] stop_rgb; // each stop's color as r + g * 256 + b * 65536, which a float holds exactly
+	float[4] stop_alpha; // 0..1
+	float[4] stop_at;
+}
+
+// Pack `g` into the quad's gradient fields.
+fn void put_gradient(Quad* q, Gradient* g) @private {
+	q.gradient = { (float)g.kind.ordinal, g.angle * (float)math::PI / 180, (float)g.count, 0 };
+	for (int i = 0; i < g.count; i++) {
+		Color c = g.stops[i].color;
+		q.stop_rgb[i] = (float)c.r + (float)c.g * 256 + (float)c.b * 65536;
+		q.stop_alpha[i] = c.a / 255f;
+		q.stop_at[i] = g.stops[i].at;
+	}
 }
 
 <* The area quads are cut to: a rect with rounded corners. A rect width of 0 means no clip. *>
@@ -50,6 +65,7 @@ fn void draw_list(
 		style.bg = root.look.bg;
 		style.border_color = root.look.border_color;
 		style.fade = root.look.fade;
+		style.bg_gradient = root.look.gradient;
 	} else {
 		Hover colors = root.state_colors(hovered, pressed, drop, focused);
 		style.bg = colors.bg;
@@ -71,17 +87,15 @@ fn void draw_list(
 			clip
 		);
 	}
-	if (s.bg.a || (s.border && s.border_color.a)) {
-		push_clipped(
-			out,
-			{
-				.bounds = { rect.x, rect.y, rect.w, rect.h },
-				.background = to_float(s.bg),
-				.border_color = to_float(s.border_color),
-				.params = { s.rounded, s.border, 0, 0 },
-			},
-			clip
-		);
+	if (s.bg.a || s.bg_gradient.kind || (s.border && s.border_color.a)) {
+		Quad q = {
+			.bounds = { rect.x, rect.y, rect.w, rect.h },
+			.background = to_float(s.bg),
+			.border_color = to_float(s.border_color),
+			.params = { s.rounded, s.border, 0, 0 },
+		};
+		if (s.bg_gradient.kind) put_gradient(&q, &s.bg_gradient);
+		push_clipped(out, q, clip);
 	}
 
 	if (root.image.width) push_image(root, out, clip);

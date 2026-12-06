@@ -20,6 +20,7 @@ struct Look {
 	Color border_color;
 	Color color;
 	float fade;
+	Gradient gradient;
 }
 
 <* What a transitioning element showed and is moving to, kept by its key: its rect and its look, each on its own. *>
@@ -129,7 +130,7 @@ fn void look_tree(App* self, Element* e, Element* hovered, Element* pressed, Ele
 
 	Style* s = &e.style;
 	Hover colors = e.state_colors(hovered, pressed, drop, focused);
-	Look target = { colors.bg, colors.border_color, s.color, s.fade };
+	Look target = { colors.bg, colors.border_color, s.color, s.fade, s.bg_gradient };
 	Moving* m = entry(self, e.key(), false);
 	if (!m) return;
 	if (!m.has_look || self.theme_moving) {
@@ -175,6 +176,7 @@ fn Look look_at(Moving* m, Transition t, Duration now) @private {
 		mix_color(a.border_color, b.border_color, k),
 		mix_color(a.color, b.color, k),
 		mix(a.fade, b.fade, k),
+		mix_gradient(a.gradient, b.gradient, k),
 	};
 }
 
@@ -193,7 +195,29 @@ fn bool same_look(Look a, Look b) @private {
 	) && same_color(
 		a.border_color,
 		b.border_color
-	) && same_color(a.color, b.color) && math::abs(a.fade - b.fade) < NEAR;
+	) && same_color(a.color, b.color) && math::abs(a.fade - b.fade) < NEAR && same_gradient(a.gradient, b.gradient);
+}
+
+// Gradients of one kind and number of stops move their angle, colors and places; others change at once.
+fn Gradient mix_gradient(Gradient a, Gradient b, float k) @private {
+	if (a.kind != b.kind || a.count != b.count) return b;
+	Gradient g = b;
+	g.angle = mix(a.angle, b.angle, k);
+	for (int i = 0; i < g.count; i++) {
+		g.stops[i] = { mix_color(a.stops[i].color, b.stops[i].color, k), mix(a.stops[i].at, b.stops[i].at, k) };
+	}
+	return g;
+}
+
+fn bool same_gradient(Gradient a, Gradient b) @private {
+	if (a.kind != b.kind || a.count != b.count || math::abs(a.angle - b.angle) >= NEAR) return false;
+	for (int i = 0; i < a.count; i++) {
+		if (!same_color(
+			a.stops[i].color,
+			b.stops[i].color
+		) || math::abs(a.stops[i].at - b.stops[i].at) >= NEAR) return false;
+	}
+	return true;
 }
 
 fn bool same_color(Color a, Color b) @private => bitcast(a, uint) == bitcast(b, uint);

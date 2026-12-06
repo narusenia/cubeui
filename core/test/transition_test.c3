@@ -88,6 +88,29 @@ fn void Nest.render(&self, Cx* cx) {
 	};
 }
 
+// A box whose gradient turns from 0 to 90 degrees and from black to white when `turned`.
+struct Turning {
+	bool turned;
+}
+
+fn void Turning.render(&self, Cx* cx) {
+	GradientStop[2] stops = {
+		{ self.turned ? qbui::rgb(0xffffff) : qbui::rgb(0x000000), 0 },
+		{ qbui::rgb(0x000000), 1 }
+	};
+	cx.@div({ .flex = COLUMN, .align = START }) {
+		cx.@div(
+			{
+				.w = 20,
+				.h = 20,
+				.bg_gradient = qbui::linear_gradient(self.turned ? 90 : 0, stops[..]),
+				.transition = LINEAR_100
+			}
+		) {
+		};
+	};
+}
+
 module qbui::transition_test @test;
 import qbui, qbui::entity, qbui::transition_test_support, qbui::stub, std::time;
 
@@ -278,5 +301,24 @@ fn void a_second_window_leaves_the_transitions_of_the_first_running() {
 		app.window = first;
 		test::eq(first.moving.len(), 2);
 		test::@check(first.transitions_running);
+	};
+}
+
+fn void gradient_angles_and_stops_move_over_the_transition() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Turning} h = entity::create(&app, (Turning) { });
+
+	@pool() {
+		@show(&app, 0);
+		h.get(&app)!!.turned = true;
+		app.entities.slots[h.index].dirty = true;
+		@show(&app, 10);
+		Element* box = @show(&app, 60).first_child;
+		test::eq(box.look.gradient.angle, 45);
+		test::eq(box.look.gradient.stops[0].color.r, 128);
+		box = @show(&app, 110).first_child;
+		test::eq(box.look.gradient.angle, 90);
 	};
 }

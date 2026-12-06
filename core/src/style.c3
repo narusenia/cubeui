@@ -1,5 +1,5 @@
 module qbui;
-import flex;
+import flex, std::math;
 
 <* Main axis of a flex container, re-exported so apps need not import flex. *>
 alias Direction = flex::Direction;
@@ -28,6 +28,52 @@ fn Color rgb(uint hex) => { (char)(hex >> 16), (char)(hex >> 8), (char)hex, 255 
 struct Shadow {
 	float x, y, blur;
 	Color color;
+}
+
+<* How a gradient spreads its colors over an element. *>
+enum GradientKind {
+	NONE,
+	LINEAR, // along a line through the center at `angle`
+	RADIAL, // outward from the center, reaching the stop at 1 at the nearest sides: an ellipse in a rectangle
+}
+
+<* A color at a place along a gradient: 0 at its start, 1 at its end. *>
+struct GradientStop {
+	Color color;
+	float at;
+}
+
+<* The most stops a gradient holds. *>
+const int GRADIENT_STOPS = 4;
+
+<*
+ A background that moves between colors, drawn in the element's rounded rect under its border like `bg`. Make one
+ with `linear_gradient` or `radial_gradient`.
+*>
+struct Gradient {
+	GradientKind kind;
+	float angle; // degrees, as in CSS: 0 goes to the top, 90 to the right
+	GradientStop[GRADIENT_STOPS] stops; // sorted by `at`
+	int count;
+}
+
+<*
+ A gradient along `angle` degrees (0: bottom to top, 90: left to right, as in CSS) through `stops`, at most
+ GRADIENT_STOPS; the rest are left out.
+ @require stops.len >= 2 : "a gradient needs two stops"
+*>
+fn Gradient linear_gradient(float angle, GradientStop[] stops) => make_gradient(LINEAR, angle, stops);
+
+<*
+ A gradient from the center outward through `stops`, at most GRADIENT_STOPS.
+ @require stops.len >= 2 : "a gradient needs two stops"
+*>
+fn Gradient radial_gradient(GradientStop[] stops) => make_gradient(RADIAL, 0, stops);
+
+fn Gradient make_gradient(GradientKind kind, float angle, GradientStop[] stops) @private {
+	Gradient g = { .kind = kind, .angle = angle, .count = (int)math::min(stops.len, (sz)GRADIENT_STOPS) };
+	for (int i = 0; i < g.count; i++) g.stops[i] = stops[i];
+	return g;
 }
 
 <* Colors for while the pointer is over the element, or presses it; a color with zero alpha keeps the base value. *>
@@ -94,6 +140,7 @@ struct Style {
 	float grow;
 	float x, y; // moves the element and its children after layout, without moving anything else
 	Color bg;
+	Gradient bg_gradient; // drawn in place of `bg` when it has a kind
 	float fade; // 0 = opaque, 1 = invisible: how far the element and its children fade, on top of the parent's fade
 	float rounded; // corner radius
 	float border; // border width

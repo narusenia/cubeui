@@ -50,11 +50,11 @@ float4 shade(Varyings v)
     }
 
     float coverage = saturate(0.5 - d * viewport.scale);
-    float4 color = v.background;
+    float4 color = v.gradient.x > 0 ? gradient_color(v) : v.background;
     if (border > 0)
     {
         float inside_border = saturate(0.5 - (d + border) * viewport.scale);
-        color = lerp(v.border_color, v.background, inside_border);
+        color = lerp(v.border_color, color, inside_border);
     }
     return float4(color.rgb, color.a * coverage);
 }
