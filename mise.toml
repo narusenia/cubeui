@@ -5,6 +5,10 @@
 "github:NaruseNia/c3ro" = "0.6.1"
 "github:shader-slang/slang" = "2026.23.1"
 
+[env]
+# the C sources of the core (stb_image) are compiled for the same macOS as c3c links; cc ignores it elsewhere
+MACOSX_DEPLOYMENT_TARGET = "12.0"
+
 [tasks.build]
 description = "Build every workspace member"
 run = "c3ro -q build"

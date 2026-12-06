@@ -239,7 +239,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - The `cubeui` library picks the macOS backend (Cocoa and Metal); it chooses per target when the Linux and Windows backends exist
 - Checked with a scaffold that adds `github:NaruseNia/cubeui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
-- `core/project.json` passes `-mmacosx-version-min=12.0` to the C compiler for stb_image, to match SDL3 and HarfBuzz; it is macOS-only and has to move per target when Linux and Windows builds start
+- stb_image in the core is compiled for macOS 12 through `MACOSX_DEPLOYMENT_TARGET` in `mise.toml`, since `project.json` has no per-OS `cflags`; builds outside mise (plain c3c with the release zip) get a linker warning about a newer macOS version unless they set it
 - The `.c3l` files from `c3ro package` do not include HarfBuzz; the release zip, made with `--bundle`, does (REQ-OPS-009). Releases up to v0.4 also bundled SDL3
 - The release zip is for macOS on Apple silicon only; Intel Macs need a universal or a second build
 
