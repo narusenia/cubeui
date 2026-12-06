@@ -38,7 +38,7 @@
 
 ### Acceptance criteria
 
-- [ ] Unit tests map points to bytes and back on wrapped Latin and Japanese text
+- [x] Unit tests map points to bytes and back on wrapped Latin and Japanese text (`text::Layout`, `App.layout_text`)
 
 ### Dependencies
 
