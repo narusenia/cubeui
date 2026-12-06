@@ -1,5 +1,5 @@
 module qbui::kit::editor_test;
-import qbui, qbui::kit, qbui::entity, std::time;
+import qbui, qbui::kit, qbui::entity, std::time, std::os::env;
 
 alias EditorHandle = entity::Handle{kit::Editor};
 
@@ -59,7 +59,7 @@ fn Element* find_popup(Element* e) {
 }
 
 module qbui::kit::editor_test @test;
-import qbui, qbui::kit, qbui::entity, std::time;
+import qbui, qbui::kit, qbui::entity, std::time, std::os::env;
 
 fn void typing_goes_in_at_every_caret_and_undoes_at_once() {
 	App app;
@@ -224,4 +224,60 @@ fn void the_completion_list_flips_above_the_caret_near_the_bottom() {
 	test::@check(popup != null);
 	Element* caret = popup.parent;
 	test::@check(popup.rect.y + popup.rect.h <= caret.rect.y, "above the caret: %s over %s", popup.rect, caret.rect);
+}
+
+fn void words_move_and_delete_by_the_option_or_control_key() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "let foo = bar.baz;");
+	kit::Editor* e = h.get(&app)!!;
+
+	press(&app, END);
+	press(&app, LEFT, { .alt = true });
+	test::eq(e.selections[0].caret, 14); // before "baz"
+	press(&app, LEFT, { .ctrl = true });
+	test::eq(e.selections[0].caret, 10); // before "bar", past ". "
+	press(&app, RIGHT, { .alt = true, .shift = true });
+	test::eq(e.selections[0].caret, 13);
+	test::eq(e.selections[0].anchor, 10);
+	press(&app, END);
+	press(&app, BACKSPACE, { .alt = true });
+	@expect(&app, h, "let foo = bar."); // the word and the punctuation after it
+}
+
+fn void a_paste_puts_one_line_at_each_caret_when_the_counts_match() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "a\nb\nc");
+	add_caret_below(&app);
+	add_caret_below(&app);
+	press(&app, END);
+	app.set_clipboard("1\n2\n3\n");
+	press(&app, (Key)'v', { .cmd = env::DARWIN, .ctrl = !env::DARWIN });
+	@expect(&app, h, "a1\nb2\nc3");
+	app.set_clipboard("x\ny");
+	press(&app, (Key)'v', { .cmd = env::DARWIN, .ctrl = !env::DARWIN });
+	@expect(&app, h, "a1x\ny\nb2x\ny\nc3x\ny");
+}
+
+fn void dragging_selects_and_a_double_press_selects_a_word() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "first\nsecond word\nthird");
+	kit::Editor* e = h.get(&app)!!;
+
+	float x0 = e.text_left + 1;
+	float y1 = e.row_height * 1.5f;
+	app.pointer({ .kind = POINTER_DOWN, .x = x0, .y = e.row_height * 0.5f, .button = qbui::LEFT_BUTTON, .clicks = 1 });
+	app.pointer({ .kind = POINTER_MOVE, .x = 390, .y = y1, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 390, .y = y1, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(e.selections[0].anchor, 0);
+	test::eq(e.selections[0].caret, 17); // the end of "second word"
+
+	app.pointer({ .kind = POINTER_DOWN, .x = x0, .y = y1, .button = qbui::LEFT_BUTTON, .clicks = 2 });
+	app.pointer({ .kind = POINTER_UP, .x = x0, .y = y1, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(e.selections[0].anchor, 6);
+	test::eq(e.selections[0].caret, 12); // "second"
 }

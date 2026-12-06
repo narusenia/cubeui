@@ -144,8 +144,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - `kit::Editor` measures wrapped lines as they come into view; an edit that adds or removes lines, and a new width, start every height over at one row
 - Up and Down move by lines of the text, not by wrapped rows, and keep the column in characters, which matches the text only in monospace text without wide characters
-- There is no moving by word, no drag to select, and an input method's composition shows only once committed
-- A paste puts the whole clipboard at every caret, rather than one line at each when the counts match
+- An input method's composition shows only once committed
+- Dragging does not scroll when the pointer goes past the editor's edge, and a drag after a double press selects characters, not words
 
 ## Nested views (REQ-CORE-010)
 

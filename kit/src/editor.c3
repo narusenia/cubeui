@@ -16,6 +16,12 @@ enum EditorAction {
 	SELECT_DOWN,
 	SELECT_HOME,
 	SELECT_END,
+	WORD_LEFT, // to the start of the word before the caret
+	WORD_RIGHT, // to the end of the word after the caret
+	SELECT_WORD_LEFT,
+	SELECT_WORD_RIGHT,
+	DELETE_WORD_LEFT,
+	DELETE_WORD_RIGHT,
 	SELECT_ALL,
 	ADD_CARET_ABOVE,
 	ADD_CARET_BELOW,
@@ -70,6 +76,7 @@ struct Editor {
 	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
 	TimerId blink;
 	bool caret_hidden;
+	bool dragging; // a press is selecting as the pointer moves
 	bool wrap; // lines wrap at the editor's width; on by default
 	float row_height; // of one line of text in the last render, in logical pixels
 	float text_left; // where the text starts in a row, after the line numbers
@@ -119,6 +126,18 @@ const EditorKey[*] DEFAULT_EDITOR_KEYS @private = {
 	{ "shift+end", SELECT_END },
 	{ "cmd+shift+left", SELECT_HOME },
 	{ "cmd+shift+right", SELECT_END },
+	{ "alt+left", WORD_LEFT }, // macOS
+	{ "alt+right", WORD_RIGHT },
+	{ "alt+shift+left", SELECT_WORD_LEFT },
+	{ "alt+shift+right", SELECT_WORD_RIGHT },
+	{ "alt+backspace", DELETE_WORD_LEFT },
+	{ "alt+delete", DELETE_WORD_RIGHT },
+	{ "ctrl+left", WORD_LEFT }, // Linux and Windows
+	{ "ctrl+right", WORD_RIGHT },
+	{ "ctrl+shift+left", SELECT_WORD_LEFT },
+	{ "ctrl+shift+right", SELECT_WORD_RIGHT },
+	{ "ctrl+backspace", DELETE_WORD_LEFT },
+	{ "ctrl+delete", DELETE_WORD_RIGHT },
 	{ "primary+a", SELECT_ALL },
 	{ "cmd+alt+up", ADD_CARET_ABOVE }, // macOS
 	{ "cmd+alt+down", ADD_CARET_BELOW },
@@ -223,6 +242,12 @@ fn void Editor.act(&self, Cx* cx, EditorAction action) {
 		case SELECT_DOWN: self.move_carets(DOWN, true);
 		case SELECT_HOME: self.move_carets(HOME, true);
 		case SELECT_END: self.move_carets(END, true);
+		case WORD_LEFT: self.move_carets(WORD_LEFT, false);
+		case WORD_RIGHT: self.move_carets(WORD_RIGHT, false);
+		case SELECT_WORD_LEFT: self.move_carets(WORD_LEFT, true);
+		case SELECT_WORD_RIGHT: self.move_carets(WORD_RIGHT, true);
+		case DELETE_WORD_LEFT: self.delete(WORD_LEFT);
+		case DELETE_WORD_RIGHT: self.delete(WORD_RIGHT);
 		case SELECT_ALL: self.set_caret(self.buffer.text.len(), 0);
 		case ADD_CARET_ABOVE: self.add_caret_by_line(-1);
 		case ADD_CARET_BELOW: self.add_caret_by_line(1);
@@ -243,7 +268,7 @@ fn void Editor.act(&self, Cx* cx, EditorAction action) {
 			self.edit("");
 		case PASTE:
 			@pool() {
-				self.edit(cx.paste(tmem));
+				paste(self, cx.paste(tmem));
 			};
 		case UNDO: step_history(self, true);
 		case REDO: step_history(self, false);
@@ -294,12 +319,41 @@ fn void Editor.insert(&self, String text) {
 	normalize(self);
 }
 
-<* Deletes every selection, or where nothing is selected the character on the `side` of the caret. *>
+<*
+ Deletes every selection, or where nothing is selected the character (LEFT, RIGHT) or the word (WORD_LEFT,
+ WORD_RIGHT) on that side of the caret.
+*>
 fn void Editor.delete(&self, EditorAction side) {
 	foreach (&s : self.selections) {
-		if (s.anchor == s.caret) s.anchor = side == LEFT ? char_before(self, s.caret) : char_after(self, s.caret);
+		if (s.anchor != s.caret) continue;
+		switch (side) {
+			case LEFT: s.anchor = char_before(self, s.caret);
+			case RIGHT: s.anchor = char_after(self, s.caret);
+			case WORD_LEFT: s.anchor = word_before(self, s.caret);
+			case WORD_RIGHT: s.anchor = word_after(self, s.caret);
+			default: unreachable("not a side");
+		}
 	}
 	self.edit("");
+}
+
+// Paste `text` at every caret, one line at each when it has as many lines as there are carets.
+fn void paste(Editor* self, String text) @private {
+	if (self.selections.len() < 2) return self.edit(text);
+	@pool() {
+		String[] lines = text.trim_right("\n").tsplit("\n");
+		if (lines.len != self.selections.len()) return self.edit(text);
+		self.begin_edit();
+		sz shift = 0;
+		foreach (i, &s : self.selections) {
+			sz from = math::min(s.anchor, s.caret) + shift;
+			sz to = math::max(s.anchor, s.caret) + shift;
+			self.buffer.replace(from, to, lines[i]);
+			s.anchor = s.caret = from + lines[i].len;
+			shift += lines[i].len - (to - from);
+		}
+		normalize(self);
+	};
 }
 
 <*
@@ -316,6 +370,8 @@ fn void Editor.move_carets(&self, EditorAction how, bool select) {
 			case RIGHT: at = !select && from != to ? to : char_after(self, s.caret);
 			case UP: at = by_lines(self, s.caret, -1);
 			case DOWN: at = by_lines(self, s.caret, 1);
+			case WORD_LEFT: at = word_before(self, s.caret);
+			case WORD_RIGHT: at = word_after(self, s.caret);
 			case HOME: at = self.buffer.text.line_start(self.buffer.text.line_of(s.caret));
 			case END: at = line_end(self, self.buffer.text.line_of(s.caret));
 			default: unreachable("not a move");
@@ -343,6 +399,21 @@ fn sz char_before(Editor* self, sz at) @private {
 	if (at == 0) return 0;
 	at--;
 	while (at > 0 && (self.buffer.text.byte_at(at) & 0xC0) == 0x80) at--;
+	return at;
+}
+
+// The start of the word before `at`, past the spaces and punctuation in between; words as in the text field.
+fn sz word_before(Editor* self, sz at) @private {
+	while (at > 0 && !is_word_byte(self.buffer.text.byte_at(at - 1))) at = char_before(self, at);
+	while (at > 0 && is_word_byte(self.buffer.text.byte_at(at - 1))) at = char_before(self, at);
+	return at;
+}
+
+// The end of the word after `at`, past the spaces and punctuation in between.
+fn sz word_after(Editor* self, sz at) @private {
+	sz len = self.buffer.text.len();
+	while (at < len && !is_word_byte(self.buffer.text.byte_at(at))) at = char_after(self, at);
+	while (at < len && is_word_byte(self.buffer.text.byte_at(at))) at = char_after(self, at);
 	return at;
 }
 
@@ -471,27 +542,57 @@ fn void reveal_primary(Editor* self, Cx* cx) @private {
 	};
 }
 
-<* The editor's `on_pointer_down`: a press places the caret, with Shift extends the selection, with Alt adds a caret. *>
+<*
+ The editor's `on_pointer_down`: a press places the caret, with Shift extends the selection, with Alt adds a caret;
+ a double press selects a word and a triple press a line. Moving with the button down selects up to the pointer.
+*>
 fn void Editor.press(&self, Cx* cx, PointerEvent event) {
 	rope::Rope* r = &self.buffer.text;
 	if (event.button != qbui::LEFT_BUTTON || self.rows.len() != r.line_count()) return cx.skip_render();
 	close_completion(self);
-	float y = event.y + self.scroll.y;
-	sz line = self.rows.row_at(y);
-	sz at;
-	@pool() {
-		TextLayout layout = line_layout(self, cx, line);
-		at = r.line_start(line) + layout.offset_at(event.x + self.scroll.x - self.text_left, y - self.rows.top(line));
-	};
+	sz at = offset_at_point(self, cx, event);
 	switch {
 		case event.mods.alt: self.add_caret(at);
 		case event.mods.shift:
 			self.selections[self.primary].caret = at;
 			normalize(self);
+		case event.clicks == 2:
+			sz start = at < r.len() && is_word_byte(r.byte_at(at)) ? char_after(self, at) : at;
+			self.set_caret(word_after(self, at), word_before(self, start));
+		case event.clicks >= 3:
+			sz line = r.line_of(at);
+			self.set_caret(line + 1 < r.line_count() ? r.line_start(line + 1) : r.len(), r.line_start(line));
 		default: self.set_caret(at);
 	}
+	self.dragging = !event.mods.alt && event.clicks < 2;
 	self.typing = false;
 	self.caret_hidden = false;
+}
+
+<* The editor's `on_pointer_move`: while a press drags, the primary caret follows the pointer. *>
+fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
+	if (!self.dragging || self.rows.len() != self.buffer.text.line_count()) return cx.skip_render();
+	self.selections[self.primary].caret = offset_at_point(self, cx, event);
+	normalize(self);
+	reveal_primary(self, cx);
+}
+
+<* The editor's `on_pointer_up`: ends a drag. *>
+fn void Editor.release(&self, Cx* cx, PointerEvent event) {
+	self.dragging = false;
+	cx.skip_render();
+}
+
+// The byte nearest to the pointer of `event`, from the lines as last measured; points past the text land on its ends.
+fn sz offset_at_point(Editor* self, Cx* cx, PointerEvent event) @private {
+	rope::Rope* r = &self.buffer.text;
+	float y = math::max(event.y + self.scroll.y, 0f);
+	sz line = self.rows.row_at(y);
+	if (line >= r.line_count()) return r.len();
+	@pool() {
+		TextLayout layout = line_layout(self, cx, line);
+		return r.line_start(line) + layout.offset_at(event.x + self.scroll.x - self.text_left, y - self.rows.top(line));
+	};
 }
 
 // Measures the lines in view at the wrap width, after starting the heights over when the lines or the width changed.
@@ -549,7 +650,9 @@ fn void Editor.render(&self, Cx* cx) {
 			},
 			cx.on_key_down(&Editor.press_key),
 			cx.on_text(&Editor.type_text),
-			cx.on_pointer_down(&Editor.press) ; sz row
+			cx.on_pointer_down(&Editor.press),
+			cx.on_pointer_move(&Editor.drag),
+			cx.on_pointer_up(&Editor.release) ; sz row
 		) {
 			sz start = r.line_start(row);
 			sz end = line_end(self, row);
