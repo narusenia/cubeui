@@ -390,12 +390,14 @@ fn void a_custom_shader_matches_reference() {
 module cubeui_vulkan::reference @feat(LINUX, WIN32);
 import std::io, std::os::env;
 
-// Images live in test/reference as binary PPM; CUBEUI_UPDATE_REFERENCE=1 rewrites them instead of comparing.
+// Images live in test/reference as binary PPM; CUBEUI_UPDATE_REFERENCE=1 rewrites them instead of comparing. Windows
+// keeps its own, because its text is rasterized by another engine.
 const String REFERENCE_DIR = "test/reference/";
+const String SUFFIX = env::WIN32 ??? ".windows.ppm" : ".ppm";
 const int TOLERANCE = 2; // per channel, for differences between GPUs
 
 fn void check(String name, char[] rgba, uint width, uint height) {
-	String path = REFERENCE_DIR.tconcat(name).tconcat(".ppm");
+	String path = REFERENCE_DIR.tconcat(name).tconcat(SUFFIX);
 	char[] actual = ppm(rgba, width, height);
 	if (env::tget_var("CUBEUI_UPDATE_REFERENCE") ?? "" == "1" || !file::exists(path)) {
 		file::save(path, actual)!!;
