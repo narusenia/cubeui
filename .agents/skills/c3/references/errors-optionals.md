@@ -68,6 +68,7 @@ Rules:
   (Functions marked `@maydiscard`, e.g. `File.close`, may be ignored.)
 - `if (opt)` is not a null check → `The expression may not be an optional`. Use `if (try opt)`, `if (catch opt)` or `@ok(opt)`.
 - `if (catch x = f()) return;` then `x` as the value → `'x' could not be found`: `catch x = ...` binds the fault, and only inside the `if`. Keep the optional: `float? x = f(); if (catch x) return;`, after which `x` is the value (`examples/errors/optional_catch_binds_fault.c3`).
+- `if (n > 0 && catch f())` → `'catch' can only be used in if/while conditionals or defer, it cannot be used standalone.`: `catch` (and `try`) must be the whole condition, not one operand of `&&`. Nest the `if`s, or call `@catch(f())`, which returns the fault (or null) as a value (`examples/errors/catch_inside_and.c3`).
 - `if (catch e = 1)` on a non-optional → `This expression is not optional, did you add it by mistake?`
 - `try`/`catch` are only unwrap forms inside `if`/`while` conditions (and `defer try`/`defer catch`).
   No `try { } catch (e) { }` blocks, no Zig prefix `try f()`.
