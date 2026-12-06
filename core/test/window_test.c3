@@ -103,3 +103,44 @@ fn void closing_a_window_releases_the_view_made_for_it_and_a_reopened_first_wind
 	app.close_window(again);
 	app.close_window(again); // already closed: nothing left to close
 }
+
+struct Doc {
+	bool dirty;
+	int asked;
+}
+
+fn void Doc.ask(&self, Cx* cx) {
+	self.asked++;
+	if (self.asked == 2) cx.close_window(); // the user said: close without saving
+}
+
+fn void Doc.render(&self, Cx* cx) {
+	cx.set_title("notes.txt");
+	cx.set_edited(self.dirty);
+	cx.guard_close(self.dirty ? cx.on_click(&Doc.ask) : (On) { });
+	cx.box({ .w = 10, .h = 10 });
+}
+
+fn void a_guarded_window_asks_its_view_before_closing() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Doc} doc = entity::create(&app, (Doc) { .dirty = true });
+	Stub stub = {
+		.events = {
+			{ .kind = CLOSE, .window = 1 }, // refused: the view only counts it
+			{ .kind = REDRAW, .window = 1 },
+			{ .kind = QUIT }, // asked again, and this time it closes
+			{ .kind = REDRAW, .window = 1 },
+		},
+	};
+	app.set_platform(&stub);
+	app.add_window(&stub, doc.index, doc.generation);
+	app.frame(); // the view sets its guard as it renders
+	app.run();
+
+	test::eq(doc.get(&app)!!.asked, 2);
+	test::eq((String)stub.title[:stub.title_len], "notes.txt");
+	test::@check(stub.edited);
+	test::@check(!app.has_windows());
+}

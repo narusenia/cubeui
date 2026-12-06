@@ -56,6 +56,10 @@ struct Window {
 	HashMap{ulong, Moving} moving; // what elements with a transition showed, by key
 	uint transition_pass; // counts run_transitions calls
 	bool transitions_running; // an element was still moving in the last run_transitions
+	Envelope close_guard; // sent in place of closing when the user asks to close; its message is owned; no deliver = none
+	bool close_asked; // Cx.close_window: closes once the frame is drawn
+	String title; // what the surface was last told to show, owned; null = the title it opened with
+	bool edited;
 }
 
 <* The application: its entities, the message queue, its windows, fonts and the platform it runs on. *>
@@ -308,13 +312,14 @@ fn void App.run(&self) {
 		Event event;
 		long wait_ms = redraw_asked(self) || self.needs_frame() ? 0 : self.wait_ms();
 		while (platform.next_event(&event, wait_ms)) {
-			if (event.kind == QUIT) return;
+			if (event.kind == QUIT && !guard_quit(self)) return;
 			@pool() {
 				handle_event(self, event);
 			};
 			wait_ms = 0;
 		}
 		if (redraw_asked(self) || self.needs_frame()) self.draw();
+		close_asked_windows(self);
 	}
 }
 
@@ -324,7 +329,7 @@ fn void handle_event(App* self, Event event) @private {
 	if (!w) return; // the window closed meanwhile
 	self.window = w;
 	switch (event.kind) {
-		case CLOSE: self.close_window(w);  // the App's first window stays
+		case CLOSE: ask_close(self, w);
 		case RESIZE:
 		case REDRAW: w.redraw = true;
 		case APPEARANCE:
@@ -460,6 +465,7 @@ fn Window* new_window(App* app) @private {
 
 fn void free_window(Window* w) @private {
 	if (w.surface) w.surface.close();
+	free_window_state(w);
 	w.hover_keys.free();
 	w.moving.free();
 	alloc::free(w.app.allocator, w);
@@ -510,6 +516,7 @@ fn void App.close_window(&self, Window* w) {
 	if (self.windows.len() == 1) {
 		if (w.surface) w.surface.close();
 		w.surface = null;
+		free_window_state(w);
 		return;
 	}
 	foreach (i, other : self.windows) {

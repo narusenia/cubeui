@@ -239,6 +239,13 @@ interface Surface {
 	 (logical pixels: x, y, w, h).
 	*>
 	fn void set_text_input(bool on, float[4] caret);
+	<* Show `title` in the window's title bar; the window keeps a copy. *>
+	fn void set_title(String title);
+	<*
+	 Show that the window holds unsaved changes, as the OS does: a dot in the close button on macOS, `*` before the
+	 title elsewhere.
+	*>
+	fn void set_edited(bool edited);
 	<* Close the window. *>
 	fn void close();
 }

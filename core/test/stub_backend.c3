@@ -1,5 +1,5 @@
 module qbui::stub @test;
-import qbui, text;
+import qbui, text, std::math;
 
 // One backend for tests: a 200 x 100 window that hands out `events` one at a time, then QUIT, and records the
 // cursors it is asked to show.
@@ -13,6 +13,9 @@ struct Stub (Platform, Surface) {
 	Surface opens; // what open_window returns; null = this stub
 	bool is_dark; // the system appearance
 	Color cleared; // the clear color of the last draw
+	char[64] title; // the last set_title, cut to 64 bytes
+	sz title_len;
+	bool edited;
 }
 
 fn bool Stub.next_event(&self, Event* event, long wait_ms) @dynamic {
@@ -75,3 +78,10 @@ fn void Stub.set_text_input(&self, bool on, float[4] caret) @dynamic {
 fn MenuSupport Stub.set_menu_bar(&self, MenuItem[] menus) @dynamic => NONE;
 
 fn bool Stub.show_menu(&self, MenuItem[] items, float x, float y) @dynamic => false;
+
+fn void Stub.set_title(&self, String title) @dynamic {
+	self.title_len = math::min(title.len, self.title.len);
+	self.title[:self.title_len] = title[:self.title_len];
+}
+
+fn void Stub.set_edited(&self, bool edited) @dynamic => self.edited = edited;
