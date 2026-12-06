@@ -236,17 +236,24 @@ fn void? rebuild(Swapchain* self, uint width, uint height) @private {
 	release_images(self);
 	if (self.swapchain) vk::destroy_swapchain(r.device, self.swapchain, null);
 	self.swapchain = 0;
+	// stale until every step succeeded, so a failed rebuild is tried again next frame
+	self.stale = true;
 	check(result, "vkCreateSwapchainKHR")!;
 	self.swapchain = swapchain;
 	self.extent = extent;
-	self.stale = false;
 	create_framebuffers(self)!;
+	self.stale = false;
 	logging::debug("swapchain of %d images at %dx%d", self.count, extent.width, extent.height);
 }
 
 fn void? create_framebuffers(Swapchain* self) @private {
 	Renderer* r = self.renderer;
-	uint count = MAX_SWAPCHAIN_IMAGES;
+	uint count;
+	check(vk::get_swapchain_images(r.device, self.swapchain, &count, null), "vkGetSwapchainImagesKHR")!;
+	if (count > MAX_SWAPCHAIN_IMAGES) {
+		logging::error("the swapchain has %d images, more than the %d qbui keeps", count, MAX_SWAPCHAIN_IMAGES);
+		return VULKAN_FAILED~;
+	}
 	check(vk::get_swapchain_images(r.device, self.swapchain, &count, &self.images), "vkGetSwapchainImagesKHR")!;
 	VkSemaphoreCreateInfo semaphore = { .s_type = vk::STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
 	for (uint i = 0; i < count; i++) {
