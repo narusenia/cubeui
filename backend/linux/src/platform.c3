@@ -11,8 +11,8 @@ excuse X11_FAILED;
 
 <* Longest idle wait for an event, in milliseconds; how late a SIGINT or SIGTERM ends the app at most. *>
 const int SIGNAL_POLL_MS = 250;
-<* Longest wait for another client to hand over the clipboard, in milliseconds. *>
-const int CLIPBOARD_TIMEOUT_MS = 1000;
+<* Longest wait for another client to hand over the clipboard or dropped files, in milliseconds. *>
+const int SELECTION_TIMEOUT_MS = 1000;
 
 const CShort POLL_IN @private = 0x1;
 const CInt LC_CTYPE @private = 0; // glibc
@@ -275,15 +275,22 @@ fn void Xlib.set_clipboard(&self, String text) @dynamic {
 
 <*
  The text on the CLIPBOARD selection as UTF-8, copied into `allocator`: this app's own, or what its owner hands over
- within CLIPBOARD_TIMEOUT_MS; empty when there is none.
+ within SELECTION_TIMEOUT_MS; empty when there is none.
 *>
 fn String Xlib.clipboard(&self, Allocator allocator) @dynamic {
 	XWindow owner = x11::get_selection_owner(self.display, self.atoms.clipboard);
 	if (owner == self.helper) return self.clip.copy(allocator);
 	if (!owner) return "";
+	return convert_selection(self, self.atoms.clipboard, self.atoms.utf8_string, x11::CURRENT_TIME, allocator);
+}
 
+<*
+ The text that the owner of `selection` hands over as `target` within SELECTION_TIMEOUT_MS, copied into `allocator`;
+ empty when it does not.
+*>
+fn String convert_selection(Xlib* self, Atom selection, Atom target, Time time, Allocator allocator) @private {
 	Atom property = self.atoms.cubeui_selection;
-	x11::convert_selection(self.display, self.atoms.clipboard, self.atoms.utf8_string, property, self.helper, 0);
+	x11::convert_selection(self.display, selection, target, property, self.helper, time);
 	x11::flush(self.display);
 	XEvent e;
 	if (!wait_for(self, x11::SELECTION_NOTIFY, &e)) return "";
@@ -294,11 +301,11 @@ fn String Xlib.clipboard(&self, Allocator allocator) @dynamic {
 	return read_property(self, property, allocator);
 }
 
-// Take the next `type` event of the helper window into `e`; false after CLIPBOARD_TIMEOUT_MS without one.
+// Take the next `type` event of the helper window into `e`; false after SELECTION_TIMEOUT_MS without one.
 fn bool wait_for(Xlib* self, int type, XEvent* e) @private {
 	for (int waited = 0; !x11::check_typed_window_event(self.display, self.helper, type, e); waited += 20) {
-		if (waited >= CLIPBOARD_TIMEOUT_MS) {
-			logging::warn("the clipboard owner did not answer within %d ms", CLIPBOARD_TIMEOUT_MS);
+		if (waited >= SELECTION_TIMEOUT_MS) {
+			logging::warn("the selection owner did not answer within %d ms", SELECTION_TIMEOUT_MS);
 			return false;
 		}
 		PollFd fd = { .fd = x11::connection_number(self.display), .events = POLL_IN };
