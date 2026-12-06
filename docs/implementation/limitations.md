@@ -91,6 +91,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A press outside a popup sends `on_dismiss` and still reaches the element it lands on, so a press on the button that opened a menu closes it and then runs the button's click
 - Popups are laid out against the window's size; a popup larger than the window is pinned to its top-left corner
 
+## Menus (REQ-EDIT-008)
+
+- The kit's `MenuBar` draws one level of items; a submenu shows only where the OS draws the menus
+- On macOS a menu shows the key equivalents of chords on a printable key; other chords still work but do not show
+- Menu items have no check marks or icons
+- On Windows a menu item's id must fit 16 bits, so a menu bar holds fewer than 65536 items
+
 ## Code editor (REQ-EDIT-006)
 
 - `kit::Editor` measures wrapped lines as they come into view; an edit that adds or removes lines, and a new width, start every height over at one row

@@ -170,11 +170,12 @@
 
 ### Description
 
-- The macOS menu bar (with the standard app menu and Cmd+Q) and context menus, with items bound to handlers and key chords
+- The menu bar and context menus, with items bound to handlers and key chords: native on macOS (with the standard app menu and Cmd+Q) and Windows, drawn in the window by the kit's `MenuBar` on Linux
 
 ### Acceptance criteria
 
-- [ ] `examples/editor` has a File and an Edit menu and a context menu
+- [x] `examples/editor` has an Edit and a View menu and a context menu
+- [ ] `examples/editor` has a File menu (with REQ-EDIT-009)
 
 ### Dependencies
 

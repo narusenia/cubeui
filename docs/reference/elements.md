@@ -116,6 +116,34 @@ cx.@div(BUTTON, cx.on_click(&Demo.toggle_menu)) {
 - It is drawn after the tree and hit first, and scroll regions around it do not cut it.
 - `cx.on_dismiss` is sent when a press lands outside the popup, or on Escape for the top one. The press still reaches the element under it.
 
+## Menus
+
+`cx.set_menu_bar` gives the app its menu bar, and `cx.show_menu` opens a context menu at a point in the window. Items send their message like a click.
+
+```c3
+fn void Main.context_menu(&self, Cx* cx) {
+	cx.show_menu({ { .label = "Copy", .on = cx.on_click(&Main.copy) } }, cx.app.window.pointer_x, cx.app.window.pointer_y);
+}
+
+fn void Main.render(&self, Cx* cx) {
+	MenuItem[] edit = {
+		{ .label = "Undo", .keys = "primary+z", .on = cx.on_click(&Main.undo) },
+		{ }, // a separator
+		{ .label = "Copy", .keys = "primary+c", .on = cx.on_click(&Main.copy) },
+	};
+	cx.set_menu_bar({ { .label = "Edit", .items = edit } });
+	cx.@div({ .flex = COLUMN, .grow = 1 }, cx.on_right_click(&Main.context_menu)) {
+		cx.view(self.bar); // an entity of kit::menu_bar(): draws the bar where the OS has none
+		cx.view(self.content);
+	};
+}
+```
+
+- `set_menu_bar` may run every frame: the App copies the menus only when they changed.
+- On macOS and Windows the menus are the OS's own; on Linux the kit's `MenuBar` draws them, and draws nothing where the OS shows them.
+- An item's `keys` is a chord in the keymap's form; the App runs the item when the chord is pressed and no element took the key.
+- An item with neither label nor submenu is a separator; `disabled` greys it out.
+
 ## Event handlers
 
 Handlers are arguments of an element macro, after its style: `@div`, `box`, `text` and `image` take any number of them (see [Handlers](entities.md#handlers) for the three forms a handler takes). An element without a style of its own passes `{ }`. `textf` takes none; put it in a `@div` that has them.
