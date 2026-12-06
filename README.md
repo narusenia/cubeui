@@ -8,7 +8,7 @@ A GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of [gp
 - **Light and fast**: a small binary, few dependencies, GPU drawing
 - **Cross-platform**: macOS first, then Linux and Windows with native backends
 
-Status: v0.4.0 ([release notes](https://github.com/NaruseNia/cubeui/releases/tag/v0.4.0)), macOS only, through SDL3: windows (framed, frameless, transparent title bar), styled boxes, text in any script the system has a font for, PNG images, scrolling, pointer and keyboard input, text fields with Japanese input methods, background tasks, timers, global state, nested views, animation (tweens, springs, timelines, style transitions), light and dark themes that follow the system, drag and drop (with files from the system), several windows, vector paths, SVG icons and canvases, debugging overlays and an inspector. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
+Status: v0.5.0 ([release notes](https://github.com/NaruseNia/cubeui/releases/tag/v0.5.0)), macOS only, on a native Cocoa and Metal backend with CoreText (SDL3 remains as an alternative backend): windows (framed, frameless, transparent title bar), styled boxes, text in any script the system has a font for, PNG images, scrolling, pointer and keyboard input, text fields with Japanese input methods, background tasks, timers, global state, nested views, animation (tweens, springs, timelines, style transitions), light and dark themes that follow the system, drag and drop (with files from the system), several windows, vector paths, SVG icons and canvases, custom shader elements written in Slang, debugging overlays and an inspector. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
 
 To build an app, start with the [reference](docs/reference/README.md).
 
@@ -75,21 +75,21 @@ The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`)
 
 ## Using cubeui in another project
 
-Add cubeui as a c3ro git dependency (c3ro 0.5.0 or later). The core, flex, text and the default backend come from the same commit, and SDL3 and HarfBuzz are built with the recipes in this repository:
+Add cubeui as a c3ro git dependency (c3ro 0.5.0 or later). The core, flex, text and the default backend come from the same commit, and HarfBuzz is built with the recipe in this repository:
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:NaruseNia/cubeui@v0.4.0"
+c3ro add "github:NaruseNia/cubeui@v0.5.0"
 ```
 
-c3ro 0.6.0 and later run a dependency's recipe only once it is trusted: in a terminal c3ro asks about the SDL3 and HarfBuzz recipes, and without one (CI) it fails and prints the `"recipes"` entry to add to `c3ro.json`.
+c3ro 0.6.0 and later run a dependency's recipe only once it is trusted: in a terminal c3ro asks about the HarfBuzz recipe, and without one (CI) it fails and prints the `"recipes"` entry to add to `c3ro.json`.
 
 Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `app.open_window({ ... }, (Hello) { })`, `app.run()`). Text is set in the system's interface font, or load one with `app.load_font(path)` or `app.load_system_font("Hiragino Sans")`. Characters the font lacks are drawn with fonts installed on the system. The first build needs `cmake`, a C compiler and network access, as above.
 
 To choose the backend yourself, add it by name instead of `cubeui`; the core comes with it, and the code names the backend:
 
 ```sh
-c3ro add "github:NaruseNia/cubeui@v0.4.0" --name cubeui_sdl3
+c3ro add "github:NaruseNia/cubeui@v0.5.0" --name cubeui_sdl3
 ```
 
 ```c3
@@ -98,9 +98,9 @@ app.set_platform(cubeui_sdl3::start(mem)!!);
 app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
 ```
 
-The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. From v0.5 the default backend on macOS is the native one, `cubeui_macos` (Cocoa and Metal); Linux and Windows follow in v0.6 and v0.7.
+The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. The default backend on macOS is the native one, `cubeui_macos` (Cocoa and Metal); `cubeui_sdl3` needs the SDL3 recipe as well. Linux and Windows follow in v0.6 and v0.7.
 
-Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/cubeui/releases) (from v0.2.0). Its `lib/cubeui.c3l` holds every cubeui library with SDL3 and HarfBuzz built in, so it is the only dependency:
+Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/cubeui/releases) (from v0.2.0). Its `lib/cubeui.c3l` holds every cubeui library with HarfBuzz built in, so it is the only dependency:
 
 ```json
 {
