@@ -30,17 +30,16 @@ jobs:
         with:
           install_runtime_only: true
           install_lavapipe: true
-      # shortcut: cubeui and the examples need the Win32 backend; until it exists the members below it are tested
       - if: runner.os == 'Windows'
         shell: bash
-        run: |
-          mise run fonts
-          for member in flex text core backend/vulkan; do (cd "$member" && c3ro -q test); done
+        run: mise run fonts && c3ro -q test
       - if: runner.os == 'Windows' && always()
         uses: actions/upload-artifact@v4
         with:
           name: windows-reference
-          path: backend/vulkan/test/reference/*.windows.ppm*
+          path: |
+            backend/vulkan/test/reference/*.windows.ppm*
+            examples/*/test/*.windows.ppm*
           if-no-files-found: ignore
       # shared runners vary, so a missed performance target only warns; the task measures with macOS tools
       - if: runner.os == 'macOS'
