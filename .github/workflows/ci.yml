@@ -16,9 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
-      # Xvfb for the windows, lavapipe for Vulkan without a GPU
+      # Xvfb for the windows, lavapipe for Vulkan without a GPU, dbus for the desktop settings
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libvulkan1 libx11-6 fontconfig
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libvulkan1 libx11-6 fontconfig dbus
       - if: runner.os == 'Linux'
         run: echo "RUN=xvfb-run -a" >> "$GITHUB_ENV"
       - run: $RUN mise run test
