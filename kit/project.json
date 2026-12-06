@@ -1,0 +1,14 @@
+{
+  "dependencies": [ "flex", "harfbuzz", "qbui_core", "text" ],
+  "dependency-search-paths": [ "../.c3ro/deps" ],
+  "langrev": "1",
+  "version": "0.5.0",
+  "sources": [ "src/**" ],
+  "test-sources": [ "test/**" ],
+  "output": "build",
+  "targets": {
+    "qbui_kit": { "type": "source-lib" },
+    "qbui_kit_test": { "type": "test" }
+  },
+  "opt": "O0"
+}

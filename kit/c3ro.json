@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "qbui_core": { "path": "../core" }
+  }
+}

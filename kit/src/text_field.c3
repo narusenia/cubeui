@@ -1,6 +1,6 @@
 // A one-line text field: an entity that edits its text with the keyboard, the clipboard and input methods.
-module qbui;
-import qbui::entity, qbui::keymap, std::time, std::math, std::collections::list;
+module qbui::kit;
+import qbui, qbui::entity, qbui::keymap, std::time, std::math, std::collections::list;
 
 <* What a key press does in a text field; its keymap binds chords to these. *>
 enum TextAction {
@@ -33,7 +33,7 @@ enum TextFieldMsg {
 }
 
 <* How often the caret blinks on or off. *>
-const Duration CARET_BLINK = ms(530);
+const Duration CARET_BLINK = qbui::ms(530);
 
 <* How many edits a text field can undo. *>
 const sz UNDO_LIMIT = 100;
@@ -294,7 +294,7 @@ fn sz next_word(String s, sz at) @private {
  everything.
 *>
 fn void TextField.use_pointer(&self, Cx* cx, PointerEvent event) {
-	if (event.kind != POINTER_MOVE && event.button != LEFT_BUTTON) return cx.skip_render();
+	if (event.kind != POINTER_MOVE && event.button != qbui::LEFT_BUTTON) return cx.skip_render();
 	// shortcut: a drag after a double or triple press keeps the word or the whole text, it does not extend by words
 	if (event.kind != POINTER_MOVE) self.dragging = event.kind == POINTER_DOWN && event.clicks < 2;
 	if (self.composition.len()) return;

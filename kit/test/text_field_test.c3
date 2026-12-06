@@ -1,12 +1,12 @@
-module qbui::text_field_test @test;
-import qbui, qbui::entity, std::time, std::math, std::collections::list;
+module qbui::kit::text_field_test @test;
+import qbui, qbui::kit, qbui::entity, std::time, std::math, std::collections::list;
 
 alias FieldHandle = entity::Handle{TextField};
 
 macro FieldHandle @open(App* app, String text = "") {
 	app.init(mem);
 	app.set_time((Duration)0);
-	FieldHandle h = entity::create(app, qbui::text_field(mem, text));
+	FieldHandle h = entity::create(app, kit::text_field(mem, text));
 	app.set_focus(h.index, h.generation);
 	app.frame();
 	return h;
@@ -79,7 +79,7 @@ fn void the_caret_blinks_only_while_the_field_has_the_focus() {
 	defer app.free();
 	FieldHandle h = @open(&app);
 
-	app.set_time(qbui::CARET_BLINK);
+	app.set_time(kit::CARET_BLINK);
 	app.frame();
 	test::@check(h.get(&app)!!.caret_hidden);
 	app.blur();
