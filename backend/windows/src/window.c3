@@ -26,6 +26,7 @@ struct Win32Window (Surface) {
 	Char16 high_surrogate; // of a character typed in two WM_CHAR messages
 	bool composing; // the input method holds a composition the app shows
 	bool sizing; // inside the modal loop of a move or resize
+	bool edited; // shown as `*` before the title
 	Win32_LONG last_press_time; // to count clicks
 	uint last_press_button;
 	int last_press_x, last_press_y;
@@ -549,4 +550,24 @@ fn Key key_of(CInt vk) {
 	// punctuation as the layout types it without Shift; dead keys have the top bit set
 	uint c = win32::mapVirtualKeyW((Win32_UINT)vk, winapi::MAPVK_VK_TO_CHAR) & 0x7FFFFFFF;
 	return c >= 0x20 && c < 0x7F ? (Key)c : (Key)0;
+}
+
+<* Show `title` in the title bar. *>
+fn void Win32Window.set_title(&self, String title) @dynamic {
+	self.options.title.free(self.platform.allocator);
+	self.options.title = title.copy(self.platform.allocator);
+	show_title(self);
+}
+
+<* Show unsaved changes as `*` before the title, as Windows apps do. *>
+fn void Win32Window.set_edited(&self, bool edited) @dynamic {
+	self.edited = edited;
+	show_title(self);
+}
+
+fn void show_title(Win32Window* self) @private {
+	@pool() {
+		String title = self.edited ? string::tformat("*%s", self.options.title) : self.options.title;
+		win32::setWindowTextW(self.hwnd, (Win32_LPCWSTR)title.to_temp_wstring()!!);
+	};
 }

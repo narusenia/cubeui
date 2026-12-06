@@ -42,6 +42,7 @@ struct XlibWindow (Surface) {
 	uint clicks;
 	XWindow drag_source; // the client dragging over the window, 0 when none
 	bool drag_files; // whether it offers files
+	bool edited; // shown as `*` before the title
 	int drag_x, drag_y; // physical pixels: where it was last
 }
 
@@ -135,18 +136,7 @@ fn void set_properties(XlibWindow* self) @private {
 	Xlib* p = self.platform;
 	x11::Display* d = p.display;
 	WindowOptions* options = &self.options;
-	ZString title = options.title.zstr_tcopy();
-	x11::utf8_set_wm_properties(d, self.window, title, title, null, 0, null, null, null);
-	x11::change_property(
-		d,
-		self.window,
-		p.atoms.net_wm_name,
-		p.atoms.utf8_string,
-		8,
-		x11::PROP_MODE_REPLACE,
-		title,
-		(int)options.title.len
-	);
+	show_title(self);
 	XClassHint class_hint = { "qbui", "qbui" };
 	x11::set_class_hint(d, self.window, &class_hint);
 	x11::set_wm_protocols(d, self.window, &p.atoms.wm_delete_window, 1);
@@ -458,3 +448,37 @@ fn void key_press(XlibWindow* self, x11::XKeyEvent* e) @private {
 }
 
 fn bool XlibWindow.show_menu(&self, MenuItem[] items, float x, float y) @dynamic => false;
+
+<* Show `title` in the title bar. *>
+fn void XlibWindow.set_title(&self, String title) @dynamic {
+	self.options.title.free(self.platform.allocator);
+	self.options.title = title.copy(self.platform.allocator);
+	show_title(self);
+}
+
+<* Show unsaved changes as `*` before the title, as GTK and Qt apps do. *>
+fn void XlibWindow.set_edited(&self, bool edited) @dynamic {
+	self.edited = edited;
+	show_title(self);
+}
+
+// Set WM_NAME and _NET_WM_NAME, which window managers that know UTF-8 prefer.
+fn void show_title(XlibWindow* self) @private {
+	Xlib* p = self.platform;
+	@pool() {
+		String text = self.edited ? string::tformat("*%s", self.options.title) : self.options.title;
+		ZString title = text.zstr_tcopy();
+		x11::utf8_set_wm_properties(p.display, self.window, title, title, null, 0, null, null, null);
+		x11::change_property(
+			p.display,
+			self.window,
+			p.atoms.net_wm_name,
+			p.atoms.utf8_string,
+			8,
+			x11::PROP_MODE_REPLACE,
+			title,
+			(int)text.len
+		);
+		x11::flush(p.display);
+	};
+}

@@ -293,3 +293,19 @@ fn ObjId ns_cursor(Cursor cursor) @private {
 	if (!cursors.send(bool, "respondsToSelector:", sel)) sel = objc::sel_registerName("arrowCursor");
 	return ((objc::SendId)&objc::msgSend)((ObjId)cursors, sel);
 }
+
+<* Show `title` in the title bar. *>
+fn void MacWindow.set_title(&self, String title) @dynamic {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	self.options.title.free(self.mac.allocator);
+	self.options.title = title.copy(self.mac.allocator);
+	self.window.send_void("setTitle:", nsstring(title));
+}
+
+<* Show unsaved changes as a dot in the close button. *>
+fn void MacWindow.set_edited(&self, bool edited) @dynamic {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	self.window.send_void("setDocumentEdited:", edited);
+}
