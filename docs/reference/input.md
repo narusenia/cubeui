@@ -131,7 +131,7 @@ fn void Slider.drag(&self, Cx* cx, PointerEvent event) {
 struct PointerEvent {
 	EventKind kind;  // POINTER_DOWN, POINTER_MOVE or POINTER_UP
 	float x, y;      // from the element's top-left corner
-	uint button;     // LEFT_BUTTON (1), 2 for the middle button, RIGHT_BUTTON (3)
+	uint button;     // LEFT_BUTTON (1), MIDDLE_BUTTON (2), RIGHT_BUTTON (3)
 	uint clicks;     // on POINTER_DOWN: 2 for a double click, 3 for a triple click
 	Modifiers mods;
 }

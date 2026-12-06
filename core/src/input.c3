@@ -80,7 +80,10 @@ fn WindowArea App.window_area(&self, float x, float y) {
 	Element* root = self.root_tree();
 	if (root && thumb_at(root, x, y).scroll) return NORMAL;
 	for (Element* e = root ? hit_test(root, x, y) : null; e; e = e.parent) {
-		if (clickable(e, LEFT_BUTTON) || clickable(e, RIGHT_BUTTON) || (e.on && e.on.pointer_down)) return NORMAL;
+		if (clickable(
+			e,
+			LEFT_BUTTON
+		) || clickable(e, RIGHT_BUTTON) || clickable(e, MIDDLE_BUTTON) || (e.on && e.on.pointer_down)) return NORMAL;
 		if (e.style.drag) return DRAG;
 	}
 	return NORMAL;
@@ -98,12 +101,15 @@ fn Element* clickable(Element* e, uint button) @private {
 		if (!p.on) continue;
 		if (button == LEFT_BUTTON && (p.on.click || p.on.double_click)) return p;
 		if (button == RIGHT_BUTTON && p.on.right_click) return p;
+		if (button == MIDDLE_BUTTON && p.on.middle_click) return p;
 	}
 	return null;
 }
 
 <* The OS's number of the left pointer button. *>
 const uint LEFT_BUTTON = 1;
+<* The middle pointer button, the wheel. *>
+const uint MIDDLE_BUTTON = 2;
 <* The right pointer button. *>
 const uint RIGHT_BUTTON = 3;
 
@@ -149,6 +155,8 @@ fn bool App.pointer(&self, Event event) {
 				Handlers* on = target.on;
 				if (event.button == RIGHT_BUTTON) {
 					self.queue(*on.right_click);
+				} else if (event.button == MIDDLE_BUTTON) {
+					self.queue(*on.middle_click);
 				} else {
 					if (on.click) self.queue(*on.click);
 					if (on.double_click && event.clicks == 2) self.queue(*on.double_click);

@@ -166,7 +166,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - An element is recognised across renders by its source line and its place in the tree; when the tree above it changes shape between a press and its release, the click is lost
 - An element that left the tree under the pointer gets the `on_leave` it had when the pointer entered it, without propagation, and no `on_hover(false)`
-- No middle-button handler; the double-click interval is the OS's
+- The double-click interval is the OS's
 - The `cursor` style takes the OS's system cursors only; no cursor from an image
 - Method handlers run on the entity rendering the element, with at most one argument; for another entity use a handle and a message
 - Pressed colors show only for the left button
@@ -194,7 +194,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - The focused element is remembered by its key (source line and place, or `Style.key`): when its place in the tree changes without a `key`, the focus is lost
 - An `on_key` chord string is read on every render; a string that is not a chord stops the app
-- There is no focus ring style; an entity draws its own with `cx.has_focus()`
 - `Key` names only the keys that type no character (arrows, function keys, editing keys); others are the character they type without Shift, so layouts decide what `'a'` is
 - Modifiers do not tell left from right
 

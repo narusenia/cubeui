@@ -6,6 +6,7 @@ import qbui::message, qbui::entity, qbui::event_handler, qbui::event_handler_wit
 struct Handlers {
 	Envelope* click; // the left button went down and up on the element
 	Envelope* right_click;
+	Envelope* middle_click;
 	Envelope* double_click; // the second click of a double click, sent after its `click`
 	Envelope* enter; // the pointer moved onto the element or one of its children
 	Envelope* leave; // the pointer left the element and its children
@@ -80,6 +81,7 @@ struct ScrollEvent {
 enum HandlerKind {
 	CLICK,
 	RIGHT_CLICK,
+	MIDDLE_CLICK,
 	DOUBLE_CLICK,
 	ENTER,
 	LEAVE,
@@ -118,6 +120,12 @@ macro On Cx.on_click(&self, ...) @nodiscard => { .kind = CLICK, .envelope = new_
 
 <* As `on_click`, when the element is clicked with the right button. *>
 macro On Cx.on_right_click(&self, ...) @nodiscard => { .kind = RIGHT_CLICK, .envelope = new_envelope(self, ...$vaarg) };
+
+<* As `on_click`, when the element is clicked with the middle button (the wheel). *>
+macro On Cx.on_middle_click(
+	&self,
+	...
+) @nodiscard => { .kind = MIDDLE_CLICK, .envelope = new_envelope(self, ...$vaarg) };
 
 <* As `on_click`, on the second click of a double click. *>
 macro On Cx.on_double_click(
@@ -258,6 +266,7 @@ fn void Cx.attach(&self, On on) {
 	switch (on.kind) {
 		case CLICK: h.click = on.envelope;
 		case RIGHT_CLICK: h.right_click = on.envelope;
+		case MIDDLE_CLICK: h.middle_click = on.envelope;
 		case DOUBLE_CLICK: h.double_click = on.envelope;
 		case ENTER: h.enter = on.envelope;
 		case LEAVE: h.leave = on.envelope;

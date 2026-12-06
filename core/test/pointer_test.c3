@@ -8,11 +8,12 @@ enum Act {
 	ENTER_OUTER,
 	LEAVE_OUTER,
 	ENTER_INNER,
-	LEAVE_INNER
+	LEAVE_INNER,
+	MIDDLE
 }
 
 struct Pad {
-	int[7] count;
+	int[8] count;
 }
 
 fn void Pad.update(&self, Cx* cx, Act act) => self.count[act.ordinal]++;
@@ -25,6 +26,7 @@ fn void Pad.render(&self, Cx* cx) {
 			{ .w = 50, .h = 50, .p = 10 },
 			cx.on_click(me, Act.CLICK),
 			cx.on_right_click(me, Act.RIGHT),
+			cx.on_middle_click(me, Act.MIDDLE),
 			cx.on_double_click(me, Act.DOUBLE),
 			cx.on_enter(me, Act.ENTER_OUTER),
 			cx.on_leave(me, Act.LEAVE_OUTER)
@@ -75,7 +77,7 @@ fn void a_render_between_press_and_release_keeps_the_click() {
 	test::eq(pad.count[Act.CLICK.ordinal], 1);
 }
 
-fn void right_and_double_clicks_send_their_own_messages() {
+fn void right_middle_and_double_clicks_send_their_own_messages() {
 	App app;
 	defer app.free();
 	Pad* pad = @open(&app);
@@ -92,9 +94,11 @@ fn void right_and_double_clicks_send_their_own_messages() {
 	test::eq(pad.count[Act.DOUBLE.ordinal], 1);
 
 	press(&app, 3, 100); // outside
-	press(&app, 2, 5); // the middle button has no handler
+	press(&app, 2, 5);
 	@step(&app);
 	test::eq(pad.count[Act.RIGHT.ordinal], 1);
+	test::eq(pad.count[Act.MIDDLE.ordinal], 1);
+	test::eq(pad.count[Act.CLICK.ordinal], 2);
 }
 
 fn void entering_and_leaving_send_messages_once() {

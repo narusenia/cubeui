@@ -160,6 +160,7 @@ Handlers are arguments of an element macro, after its style: `@div`, `box`, `tex
 |---|---|
 | `cx.on_click(...)` | The element was pressed and released with the left button, the pointer still over it |
 | `cx.on_right_click(...)` | The same with the right button |
+| `cx.on_middle_click(...)` | The same with the middle button (the wheel) |
 | `cx.on_double_click(...)` | On the second click of a double click; the first click still runs `on_click` |
 | `cx.on_enter(...)` | The pointer is now over the element or one of its children, because it moved or the element did |
 | `cx.on_leave(...)` | The pointer is no longer over the element and its children, also when the element left the tree |
