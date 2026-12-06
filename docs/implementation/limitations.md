@@ -254,7 +254,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Linux native backend (REQ-GFX-008)
 
 - One pixel density for the whole screen, read from `Xft.dpi` when the backend starts; a change while the app runs is not followed (ADR-0027)
-- `Platform.dark` is always false and no APPEARANCE event comes: X11 has no common dark-mode setting; the desktop portal's `color-scheme` over D-Bus would give it
+- Light or dark comes only from the desktop portal's `color-scheme` (org.freedesktop.appearance) over the session bus, through libdbus-1 loaded at run time: without a session bus, libdbus or a portal, `Platform.dark` is false and no APPEARANCE event comes. The portal's "no preference" counts as light; GTK and other toolkit theme names are not read
 - File drops (XDND) take only `file://` URIs from `text/uri-list`; other URIs are skipped, and a drop with no file is refused after the window has shown that it accepts it
 - Only UTF-8 and Latin-1 text is read from the clipboard
 - The composition is drawn by cubeui only when the input method offers on-the-spot (preedit callbacks); otherwise the input method draws it in its own window. Its candidates are placed through the spot location, which some input methods ignore with on-the-spot
