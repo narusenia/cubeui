@@ -85,6 +85,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - `cx.@uniform_list` takes rows of one height; rows of known but different heights come when the editor needs them (soft-wrapped lines)
 - It learns its height from the layout of the frame before, so its first frame renders the rows of a view `LIST_FIRST_VIEW` (2000 logical pixels) high
 
+## Popups (REQ-EDIT-005)
+
+- A popup does not fade with its ancestors, and is not cut by their clip or scroll region
+- A press outside a popup sends `on_dismiss` and still reaches the element it lands on, so a press on the button that opened a menu closes it and then runs the button's click
+- Popups are laid out against the window's size; a popup larger than the window is pinned to its top-left corner
+
 ## Nested views (REQ-CORE-010)
 
 - A view whose root element is itself a `cx.view` mount is not linked, and draws nothing there

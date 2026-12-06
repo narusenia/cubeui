@@ -87,6 +87,26 @@ String name = self.name.get(cx)!!.content(); // also renders the form again when
 - `content()` is the text; `selection()` the selected bytes. `replace_selection(s)` inserts text as if typed. `act(cx, action)` runs a `TextAction` (`SELECT_ALL`, `UNDO`, ...).
 - Its keys come from a keymap that can be bound over: `field.keymap.bind("ctrl+h", BACKSPACE)!!;` (see [Key bindings](input.md#key-bindings)).
 
+## Popups
+
+`cx.@popup` makes an element that floats above the whole tree, next to the element it is made in: for completion lists, hover information, context menus and tooltips.
+
+```c3
+cx.@div(BUTTON, cx.on_click(&Demo.toggle_menu)) {
+	cx.text("File");
+	if (self.menu_open) {
+		cx.@popup({ .side = BELOW, .gap = 4 }, MENU, cx.on_dismiss(&Demo.close_menu)) {
+			cx.text("Open…");
+		};
+	}
+};
+```
+
+- A popup takes the size of its content and no room in the layout. `side` is `BELOW` (flipped above when there is no room below) or `RIGHT` (flipped to the left); it stays inside the window.
+- Its anchor is the element it is made in, or a box in it: `{ .x = caret.x, .y = caret.y, .w = 1, .h = caret.h }` places a completion list at a caret.
+- It is drawn after the tree and hit first, and scroll regions around it do not cut it.
+- `cx.on_dismiss` is sent when a press lands outside the popup, or on Escape for the top one. The press still reaches the element under it.
+
 ## Event handlers
 
 Handlers are arguments of an element macro, after its style: `@div`, `box`, `text` and `image` take any number of them (see [Handlers](entities.md#handlers) for the three forms a handler takes). An element without a style of its own passes `{ }`. `textf` takes none; put it in a `@div` that has them.
