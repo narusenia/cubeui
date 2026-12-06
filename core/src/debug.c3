@@ -73,6 +73,7 @@ fn void describe_element(DString* out, Element* e) {
 	if (s.overlay) out.append(" overlay");
 	if (s.nowrap) out.append(" nowrap");
 	if (s.ellipsis) out.append(" ellipsis");
+	if (s.wrap) out.append(" wrap");
 	if (s.max_lines) out.appendf(" max_lines=%d", s.max_lines);
 	if (s.cursor != DEFAULT) out.appendf(" cursor=%s", s.cursor);
 	if (s.x || s.y) out.appendf(" x=%g y=%g", s.x, s.y);

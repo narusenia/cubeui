@@ -131,6 +131,7 @@ struct ScrollBar {
 *>
 struct Style {
 	flex::Direction flex;
+	bool wrap; // a row puts the children that do not fit on further lines, `gap` apart, instead of shrinking them
 	flex::Align align;
 	flex::Justify justify;
 	float gap;
@@ -202,5 +203,6 @@ fn flex::Style Style.layout(&self) {
 		.grow = self.grow,
 		.scroll = self.scroll != null,
 		.overlay = self.overlay,
+		.wrap = self.wrap,
 	};
 }

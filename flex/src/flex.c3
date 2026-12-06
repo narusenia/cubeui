@@ -44,6 +44,7 @@ struct Style {
 	float grow;
 	bool scroll; // the content scrolls inside: it does not size the node, which takes width, height, grow or stretch
 	bool overlay; // takes no room along the parent's main axis: the next sibling starts where it does, under it
+	bool wrap; // a row puts the children that do not fit on further lines, `gap` apart, instead of shrinking them
 }
 
 <* Content size of a leaf, such as text, given the width available to it. *>
@@ -94,15 +95,20 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 
 	uint[] children = nodes[i].children;
 	foreach (c : children) measure(nodes, c, inner - nodes[c].style.margin.left - nodes[c].style.margin.right, out);
-	if (s.direction == ROW && !s.scroll) shrink_row(nodes, children, inner - gaps(nodes, s, children), out);
-	foreach (c : children) {
-		if (!nodes[c].style.overlay) main_sum += main_of(
-			s.direction,
-			out[c]
-		) + main_margin(s.direction, &nodes[c].style);
-		cross_max = math::max(cross_max, cross_of(s.direction, out[c]) + cross_margin(s.direction, &nodes[c].style));
+	bool wrapped = s.wrap && s.direction == ROW;
+	if (s.direction == ROW && !s.scroll && !wrapped) shrink_row(nodes, children, inner - gaps(nodes, s, children), out);
+	if (wrapped) {
+		Size lines = wrapped_size(nodes, s, children, inner, out);
+		main_sum = math::max(main_sum, lines.w);
+		cross_max = math::max(cross_max, lines.h);
+	} else {
+		foreach (c : children) {
+			Style* cs = &nodes[c].style;
+			if (!cs.overlay) main_sum += main_of(s.direction, out[c]) + main_margin(s.direction, cs);
+			cross_max = math::max(cross_max, cross_of(s.direction, out[c]) + cross_margin(s.direction, cs));
+		}
+		main_sum += gaps(nodes, s, children);
 	}
-	main_sum += gaps(nodes, s, children);
 
 	float w = s.direction == ROW ? main_sum : cross_max;
 	float h = s.direction == ROW ? cross_max : main_sum;
@@ -142,6 +148,43 @@ fn void shrink_row(Node[] nodes, uint[] children, float room, Rect[] out) @priva
 	}
 }
 
+// The width of the widest line and the height of all lines when a wrapping row breaks `children` into lines `room` wide.
+fn Size wrapped_size(Node[] nodes, Style* s, uint[] children, float room, Rect[] out) @private {
+	Size size;
+	for (sz from = 0; from < children.len;) {
+		sz to = wrap_end(nodes, s, children, from, room, out);
+		uint[] line = children[from:to - from];
+		float width = gaps(nodes, s, line);
+		float height = 0;
+		foreach (c : line) {
+			if (nodes[c].style.overlay) continue;
+			width += out[c].w + main_margin(ROW, &nodes[c].style);
+			height = math::max(height, out[c].h + cross_margin(ROW, &nodes[c].style));
+		}
+		size.w = math::max(size.w, width);
+		size.h += (from > 0 ? s.gap : 0) + height;
+		from = to;
+	}
+	return size;
+}
+
+// Where the line of a wrapping row that starts at child `from` ends: after as many children as fit in `room`, and
+// at least one.
+fn sz wrap_end(Node[] nodes, Style* s, uint[] children, sz from, float room, Rect[] out) @private {
+	float used = 0;
+	bool placed = false;
+	sz k = from;
+	for (; k < children.len; k++) {
+		Style* cs = &nodes[children[k]].style;
+		if (cs.overlay) continue;
+		float next = (placed ? used + s.gap : 0) + out[children[k]].w + main_margin(ROW, cs);
+		if (placed && next > room + 0.01f) break;
+		used = next;
+		placed = true;
+	}
+	return k;
+}
+
 fn bool can_shrink(Style* s, float width) @private => s.width <= 0 && !s.overlay && width > s.min_width;
 
 fn float gaps(Node[] nodes, Style* s, uint[] children) @private {
@@ -174,6 +217,26 @@ fn void place(Node[] nodes, uint i, Rect rect, Rect[] out) @private {
 		rect.w - s.padding.left - s.padding.right,
 		rect.h - s.padding.top - s.padding.bottom
 	};
+	if (!s.wrap || s.direction != ROW) {
+		place_line(nodes, s, children, inner, out);
+		return;
+	}
+	float y = inner.y;
+	for (sz from = 0; from < children.len;) {
+		sz to = wrap_end(nodes, s, children, from, inner.w, out);
+		uint[] line = children[from:to - from];
+		float height = 0;
+		foreach (c : line) {
+			if (!nodes[c].style.overlay) height = math::max(height, out[c].h + cross_margin(ROW, &nodes[c].style));
+		}
+		place_line(nodes, s, line, { inner.x, y, inner.w, height }, out);
+		y += height + s.gap;
+		from = to;
+	}
+}
+
+// Place `children` of a node with style `s` one after another in `inner`: one line of a wrapping row, or all of them.
+fn void place_line(Node[] nodes, Style* s, uint[] children, Rect inner, Rect[] out) @private {
 	float inner_main = s.direction == ROW ? inner.w : inner.h;
 	float inner_cross = s.direction == ROW ? inner.h : inner.w;
 	float used = gaps(nodes, s, children);

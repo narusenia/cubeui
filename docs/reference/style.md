@@ -15,6 +15,7 @@ Fields you leave out are zero, and zero always means "not set": no padding, no c
 | Field | Type | Meaning |
 |---|---|---|
 | `flex` | `Direction` | How children are placed: `ROW` (default) or `COLUMN` |
+| `wrap` | `bool` | A row puts the children that do not fit on further lines, `gap` apart; each line justifies, grows and aligns its children on its own |
 | `align` | `Align` | Where children sit across the main axis: `STRETCH` (default: they fill it), `START`, `CENTER`, `END` |
 | `justify` | `Justify` | Where children sit along the main axis: `START` (default), `CENTER`, `END`, `SPACE_BETWEEN`. Ignored while a child grows |
 | `gap` | `float` | Space between children |
@@ -92,7 +93,7 @@ qbui lays elements out with its own flex layout, a subset of CSS flexbox.
 - A `@div` places its children in a row (`ROW`, the default) or a column (`COLUMN`), with `gap` between them and its padding around them.
 - An element's size along the main axis comes from `w` / `h`, else its content. `grow` hands out the room left: two children with `.grow = 1` share it equally.
 - Across the main axis, children fill the parent (`align = STRETCH`, the default), or sit at its start, center or end at their own size.
-- In a row whose children do not fit, the children without a set width shrink, and their text wraps at the narrower width.
+- In a row whose children do not fit, the children without a set width shrink, and their text wraps at the narrower width; with `.wrap = true` they go on to the next line instead.
 - The window's root element fills the window.
 
 ```c3

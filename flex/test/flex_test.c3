@@ -75,7 +75,7 @@ fn void nested_size_comes_from_content() {
 		{ .style = { .width = 10, .height = 5 } },
 		{ .style = { .width = 6, .height = 5 } },
 	};
-	Rect[4] out;
+	flex::Rect[4] out;
 
 	flex::compute(&n, 0, 100, 100, &out);
 	@expect(out[1], 0, 0, 16, 14);
@@ -109,7 +109,7 @@ fn void scroll_nodes_grow_into_the_space_left_instead_of_taking_their_content_si
 		{ .style = { .height = 300 } },
 		{ .style = { .height = 300 } },
 	};
-	Rect[5] out;
+	flex::Rect[5] out;
 
 	flex::compute(&n, 0, 200, 240, &out);
 	@expect(out[2], 0, 40, 200, 200); // the rest of the column, not 600
@@ -136,7 +136,7 @@ fn void min_and_max_bound_content_grow_and_stretch() {
 		{ .style = { .min_width = 25, .max_height = 20 } },
 		{ .style = { .grow = 1 } },
 	};
-	Rect[4] out;
+	flex::Rect[4] out;
 
 	flex::compute(&n, 0, 200, 50, &out);
 	@expect(out[1], 0, 0, 30, 50); // grows, but no wider than 30
@@ -152,7 +152,7 @@ fn void rows_shrink_children_that_do_not_fit_and_text_wraps_at_the_new_width() {
 		{ .measure = &fake::words, .data = &total },
 		{ .style = { .width = 40, .height = 10 } },
 	};
-	Rect[4] out;
+	flex::Rect[4] out;
 
 	// 150 + 150 + 40 in 140: the words share the 100 px the fixed box leaves
 	flex::compute(&n, 0, 140, 100, &out);
@@ -185,7 +185,7 @@ fn void an_overlay_takes_no_room_on_the_main_axis() {
 		{ .style = { .width = 1, .height = 30, .overlay = true } },
 		{ .style = { .width = 30, .height = 10 } },
 	};
-	Rect[5] out;
+	flex::Rect[5] out;
 
 	flex::compute(&n, 0, 200, 100, &out);
 	@expect(out[1], 0, 0, 50, 30); // the overlay counts across, not along
@@ -200,12 +200,45 @@ fn void an_overlay_adds_no_gap_and_takes_no_free_space() {
 		{ .style = { .width = 50, .height = 10 } },
 		{ .style = { .width = 50, .height = 10 } },
 	};
-	Rect[4] out;
+	flex::Rect[4] out;
 
 	flex::compute(&n, 0, 200, 100, &out);
 	@expect(out[1], 0, 0, 10, 10); // does not grow
 	@expect(out[2], 0, 0, 50, 10);
 	@expect(out[3], 150, 0, 50, 10); // all the free space goes between the two boxes
+}
+
+fn void a_wrapping_row_puts_what_does_not_fit_on_the_next_line() {
+	// a 100 wide box with a 60 wide wrapping row: 30 and 20 fit on its first line, 40 goes on the second
+	Node[5] n = {
+		{ .style = { .direction = COLUMN, .align = START }, .children = { 1 } },
+		{ .style = { .width = 60, .wrap = true, .gap = 4, .align = START }, .children = { 2, 3, 4 } },
+		{ .style = { .width = 30, .height = 10 } },
+		{ .style = { .width = 20, .height = 16 } },
+		{ .style = { .width = 40, .height = 8 } },
+	};
+	flex::Rect[5] out;
+
+	flex::compute(&n, 0, 100, 100, &out);
+	@expect(out[2], 0, 0, 30, 10);
+	@expect(out[3], 34, 0, 20, 16);
+	@expect(out[4], 0, 20, 40, 8); // under the taller of the first line, a gap below
+	test::eq(out[1].h, 28); // both lines and the gap between
+}
+
+fn void lines_of_a_wrapping_row_justify_and_grow_on_their_own() {
+	Node[4] n = {
+		{ .style = { .wrap = true, .justify = END, .align = START }, .children = { 1, 2, 3 } },
+		{ .style = { .width = 60, .height = 10 } },
+		{ .style = { .width = 30, .height = 10 } },
+		{ .style = { .width = 50, .height = 10, .grow = 1 } },
+	};
+	flex::Rect[4] out;
+
+	flex::compute(&n, 0, 100, 100, &out);
+	@expect(out[1], 10, 0, 60, 10); // justified to the end of its line
+	@expect(out[2], 70, 0, 30, 10);
+	@expect(out[3], 0, 10, 100, 10); // grows to its own line's width
 }
 
 module flex_test::fake;
