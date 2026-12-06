@@ -1,9 +1,10 @@
-module shader::render_test @test @feat(DARWIN); // the reference image holds text rasterized by CoreText
+module shader::render_test @test;
 import shader, shader::shaders, cubeui, std::time, std::io, std::io::file, std::os::env, std::math;
 
 // The panel drawn offscreen at 240 x 160, twice as dense, 1.5 s into the App's time, against test/shader.ppm (binary PPM);
 // CUBEUI_UPDATE_REFERENCE=1 rewrites it.
-const String REFERENCE = "test/shader.ppm";
+// Text is rasterized by CoreText on macOS and by HarfBuzz elsewhere, so Linux keeps its own image.
+const String REFERENCE = env::DARWIN ? "test/shader.ppm" : "test/shader.linux.ppm";
 const int TOLERANCE = 2; // per channel, for differences between GPUs
 
 fn void the_gradient_at_a_fixed_time_matches_the_reference_image() {

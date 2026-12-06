@@ -1,8 +1,9 @@
-module gallery::layout_test @test @feat(DARWIN); // the snapshot holds text measured with CoreText
+module gallery::layout_test @test;
 import gallery, cubeui, std::io, std::io::file, std::os::env;
 
 // The layout of the gallery at 720 x 1200, against test/layout.txt; CUBEUI_UPDATE_REFERENCE=1 rewrites it.
-const String SNAPSHOT = "test/layout.txt";
+// Text is measured by CoreText on macOS and by HarfBuzz elsewhere, so Linux keeps its own snapshot.
+const String SNAPSHOT = env::DARWIN ? "test/layout.txt" : "test/layout.linux.txt";
 
 fn void layout_matches_the_snapshot() {
 	App app;
