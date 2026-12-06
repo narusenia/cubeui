@@ -179,7 +179,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/text_demo` is shown with the DirectWrite implementation, within the same threshold as REQ-TEXT-007
+- [x] `examples/text_demo` is shown with the DirectWrite implementation, within the same threshold as REQ-TEXT-007 (Windows CI; metrics and widths are HarfBuzz's, `text/test/engine_test.c3`)
 
 ### Dependencies
 
