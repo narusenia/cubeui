@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "cubeui_core": { "path": "../../core" },
+    "cubeui_vulkan": { "path": "../vulkan" }
+  }
+}
