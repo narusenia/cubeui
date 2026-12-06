@@ -168,6 +168,7 @@
 
 ### Acceptance criteria
 
+- [x] The Vulkan renderer draws the headless reference images on Linux (lavapipe), custom shaders included
 - [ ] The same examples run on Linux without SDL3
 
 ### Dependencies

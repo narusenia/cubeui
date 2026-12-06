@@ -1,0 +1,431 @@
+module cubeui_vulkan @test @feat(LINUX, WIN32);
+import cubeui, cubeui::entity, cubeui_vulkan::reference, shader::shaders, std::collections::list, std::time, std::math;
+
+struct Boxes {
+	int unused;
+}
+
+fn void Boxes.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0x1e1e2e), .p = 8, .gap = 8, .align = START }) {
+		cx.@div({ .w = 24, .h = 24, .bg = cubeui::rgb(0x89b4fa), .rounded = 6 }) {
+		};
+		cx.@div(
+			{
+				.w = 24,
+				.h = 24,
+				.bg = cubeui::rgb(0x313244),
+				.rounded = 4,
+				.border = 2,
+				.border_color = cubeui::rgb(0xf38ba8)
+			}
+		) {
+		};
+		cx.@div(
+			{
+				.w = 24,
+				.h = 24,
+				.bg = cubeui::rgb(0xa6e3a1),
+				.rounded = 12,
+				.shadow = { .y = 3, .blur = 4, .color = { 0, 0, 0, 160 } }
+			}
+		) {
+		};
+	};
+}
+
+fn void rounded_bordered_and_shadowed_boxes_match_reference() {
+	Headless target;
+	open_headless(&target, 104, 44, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Boxes}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 104, 44, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		reference::check("boxes", pixels, target.width, target.height);
+	};
+}
+
+// A box sliding right while its color moves, beside a half faded one.
+struct Sliding {
+	anim::Tween{float} slide;
+	anim::Tween{Color} tint;
+}
+
+fn void Sliding.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0x1e1e2e), .p = 8, .gap = 8, .align = START }) {
+		Style box = { .w = 24, .h = 24, .rounded = 6, .bg = cx.animate(&self.tint) };
+		box.mx = cx.animate(&self.slide);
+		cx.@div(box) {
+		};
+		cx.@div({ .w = 24, .h = 24, .rounded = 6, .bg = cubeui::rgb(0xa6e3a1), .fade = 0.5 }) {
+		};
+	};
+}
+
+fn void an_animation_halfway_matches_reference() {
+	Headless target;
+	open_headless(&target, 136, 44, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time((Duration)0);
+	app.frame();
+
+	Sliding sliding;
+	sliding.tint.set(cubeui::rgb(0x89b4fa));
+	sliding.slide.to(&app, 40f, 200 * time::MS, ease::LINEAR);
+	sliding.tint.to(&app, cubeui::rgb(0xf38ba8), 200 * time::MS, ease::LINEAR);
+	entity::create{Sliding}(&app, sliding);
+	app.set_time(100 * time::MS);
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 136, 44, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		reference::check("anim_halfway", pixels, target.width, target.height);
+	};
+}
+
+struct Paragraphs {
+	int unused;
+}
+
+fn void Paragraphs.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .bg = cubeui::rgb(0xffffff), .p = 6, .gap = 4 }) {
+		cx.text("Text wraps at spaces.", { .font_size = 14 });
+		cx.text("日本語は文字の間で折り返す。", { .font_size = 14, .color = cubeui::rgb(0x1e66f5) });
+	};
+}
+
+// The same paragraphs at two widths: the wrap points move.
+fn void text_matches_reference_at_two_widths() {
+	foreach (width : (uint[]) { 220, 110 }) {
+		Headless target;
+		open_headless(&target, width, 90, 2)!!;
+		defer target.close();
+		App app;
+		app.init(mem);
+		defer app.free();
+		app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+		app.fonts.size = 16; // the reference images show 16 px text
+		app.fonts.color = cubeui::DEFAULT_TEXT_COLOR;
+
+		entity::create{Paragraphs}(&app, { });
+		app.frame();
+		Element* root = app.root_tree();
+
+		@pool() {
+			cubeui::layout(root, width, 90, tmem, &app.fonts);
+			List{Quad} quads;
+			quads.tinit();
+			cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+			char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas)!!;
+			reference::check(string::tformat("text_%d", width), pixels, target.width, target.height);
+		};
+	}
+}
+
+fn void the_layout_overlay_matches_reference() {
+	Headless target;
+	open_headless(&target, 320, 80, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.stats = { .frames = 12, .renders = 3, .quads = 40 };
+
+	entity::create{Boxes}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 320, 80, tmem, &app.fonts);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+		cubeui::draw_outlines(root, &quads);
+		app.draw_stats(&quads, 2);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas)!!;
+		reference::check("overlay", pixels, target.width, target.height);
+	};
+}
+
+struct Pictures {
+	Image image;
+}
+
+fn void Pictures.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0x1e1e2e), .p = 4, .gap = 4, .align = START }) {
+		cx.image(self.image, { .w = 32 });
+		cx.image(self.image, { .w = 32, .rounded = 6 });
+	};
+}
+
+fn void images_match_reference() {
+	Headless target;
+	open_headless(&target, 76, 24, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Pictures}(&app, { app.load_image("../../core/test/assets/pixels.png")!! });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 76, 24, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, null, &app.images)!!;
+		reference::check("images", pixels, target.width, target.height);
+	};
+}
+
+fn void quads_are_cut_to_their_clip_rect() {
+	Headless target;
+	defer target.close();
+	open_headless(&target, 40, 40, 1)!!;
+
+	@pool() {
+		Quad[] quads = { { .bounds = { 0, 0, 40, 40 }, .background = { 1, 0, 0, 1 }, .clip = { 10, 10, 20, 20 } } };
+		char[] pixels = target.render(cubeui::rgb(0x000000), quads, tmem)!!;
+
+		test::eq(pixels[(5 * 40 + 5) * 4], 0); // outside the clip rect: the clear color
+		test::eq(pixels[(20 * 40 + 20) * 4], 255); // inside: red
+		test::eq(pixels[(20 * 40 + 35) * 4], 0);
+	};
+}
+
+fn void quads_are_cut_to_the_rounded_corners_of_their_clip() {
+	Headless target;
+	defer target.close();
+	open_headless(&target, 40, 40, 1)!!;
+
+	@pool() {
+		Quad[] quads = {
+			{
+				.bounds = { 0, 0, 40, 40 },
+				.background = { 1, 0, 0, 1 },
+				.clip = { 0, 0, 40, 40 },
+				.clip_radius = { 16, 0, 0, 0 }
+			}
+		};
+		char[] pixels = target.render(cubeui::rgb(0x000000), quads, tmem)!!;
+
+		test::eq(pixels[(1 * 40 + 1) * 4], 0); // outside the rounded top-left corner
+		test::eq(pixels[(1 * 40 + 38) * 4], 255); // the top-right corner is square
+		test::eq(pixels[(20 * 40 + 20) * 4], 255);
+	};
+}
+
+// Paths through triangles: a star filled by each rule, a circle, and stroked curves and corners.
+struct Shapes {
+	int unused;
+}
+
+fn void Shapes.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0xffffff), .p = 4 }) {
+		cx.canvas({ .w = 152, .h = 52 }, &Shapes.draw);
+	};
+}
+
+macro void star(Canvas* c, float cx, float cy, float r) {
+	for (int i = 0; i < 5; i++) {
+		float a = -(float)math::PI / 2 + (float)(i * 4) * (float)math::PI / 5; // every second point of five
+		float x = cx + r * math::cos(a);
+		float y = cy + r * math::sin(a);
+		if (i == 0) {
+			c.move_to(x, y);
+		} else {
+			c.line_to(x, y);
+		}
+	}
+	c.close();
+}
+
+fn void Shapes.draw(&self, Canvas* c) {
+	star(c, 24, 26, 22);
+	c.fill(cubeui::rgb(0x1e66f5));
+	c.begin_path();
+	star(c, 72, 26, 22);
+	c.fill(cubeui::rgb(0x1e66f5), EVEN_ODD);
+	c.begin_path();
+	c.arc(112, 14, 10, 0, 2 * (float)math::PI);
+	c.close();
+	c.fill({ 0xe4, 0x40, 0x40, 160 });
+	c.begin_path();
+	c.move_to(100, 46);
+	c.curve_to(110, 20, 130, 60, 146, 30);
+	c.stroke(cubeui::rgb(0x09090b), 2);
+	c.begin_path();
+	c.move_to(126, 4);
+	c.line_to(146, 4);
+	c.line_to(136, 20);
+	c.stroke(cubeui::rgb(0x40a040), 3);
+}
+
+fn void filled_and_stroked_paths_through_triangles_match_reference() {
+	Headless target;
+	open_headless(&target, 160, 60, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Shapes}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 160, 60, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads, null, null, 2);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		reference::check("paths_triangles", pixels, target.width, target.height);
+	};
+}
+
+// Paths through the atlas: one SVG, filled by even-odd and stroked, at three sizes and colors, and enum icons.
+const String RING = `<svg viewBox="0 0 20 10"><path fill-rule="evenodd" d="M5 0a5 5 0 1 1 0 10A5 5 0 1 1 5 0zm0 2a3 3 0 1 0 0 6 3 3 0 1 0 0-6z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M12 5h6"/></svg>`;
+
+enum Marks : (String svg) {
+	DIAMOND { `<svg viewBox="0 0 10 10"><path d="M5 0 10 5 5 10 0 5Z"/></svg>` },
+}
+
+struct Icons {
+	Icon ring;
+}
+
+fn void Icons.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0xffffff), .p = 4, .gap = 6, .align = CENTER }) {
+		cx.icon(self.ring, { .h = 8, .color = cubeui::rgb(0x09090b) });
+		cx.icon(self.ring, { .h = 12, .color = cubeui::rgb(0x1e66f5) });
+		cx.icon(self.ring, { .h = 20, .color = cubeui::rgb(0xe44040) });
+		cx.icon(IconName.CHECK, { .w = 16, .color = cubeui::rgb(0x40a040) });
+		cx.icon(IconName.CHEVRON_RIGHT, { .w = 16, .color = cubeui::rgb(0x09090b) });
+		cx.icon(Marks.DIAMOND, { .w = 16, .color = cubeui::rgb(0x1e66f5) });
+	};
+}
+
+fn void icons_through_the_atlas_match_reference() {
+	Headless target;
+	open_headless(&target, 200, 28, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Icons}(&app, { .ring = app.icon(RING)!! });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 200, 28, tmem, &app.fonts);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas)!!;
+		reference::check("icons", pixels, target.width, target.height);
+	};
+}
+
+// A box filled by the shader example's gradient, at a fixed time; the same image on every backend.
+struct Gradient {
+	Shader gradient;
+}
+
+fn void Gradient.render(&self, Cx* cx) {
+	cx.@div({ .bg = cubeui::rgb(0x1e1e2e), .p = 8, .align = START }) {
+		cx.shader(
+			self.gradient,
+			{ .w = 104, .h = 40, .rounded = 8 },
+			a: { 0.23, 0.51, 0.96, 1 },
+			b: { 0.93, 0.29, 0.60, 1 }
+		);
+	};
+}
+
+fn void a_custom_shader_matches_reference() {
+	Headless target;
+	open_headless(&target, 120, 56, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time(1500 * time::MS);
+
+	entity::create{Gradient}(&app, { app.shader(shaders::GRADIENT) });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		cubeui::layout(root, 120, 56, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		cubeui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, shaders: app.shaders.array_view())!!;
+		reference::check("custom_shader", pixels, target.width, target.height);
+	};
+}
+
+module cubeui_vulkan::reference @feat(LINUX, WIN32);
+import std::io, std::os::env;
+
+// Images live in test/reference as binary PPM; CUBEUI_UPDATE_REFERENCE=1 rewrites them instead of comparing.
+const String REFERENCE_DIR = "test/reference/";
+const int TOLERANCE = 2; // per channel, for differences between GPUs
+
+fn void check(String name, char[] rgba, uint width, uint height) {
+	String path = REFERENCE_DIR.tconcat(name).tconcat(".ppm");
+	char[] actual = ppm(rgba, width, height);
+	if (env::tget_var("CUBEUI_UPDATE_REFERENCE") ?? "" == "1" || !file::exists(path)) {
+		file::save(path, actual)!!;
+		io::printfn("wrote %s", path);
+		return;
+	}
+
+	char[] expected = file::load_temp(path)!!;
+	test::eq(expected.len, actual.len);
+	int worst = 0;
+	foreach (i, channel : expected) {
+		int diff = (int)channel - (int)actual[i];
+		if (diff < 0) diff = -diff;
+		if (diff > worst) worst = diff;
+	}
+
+	if (worst > TOLERANCE) file::save(path.tconcat(".actual.ppm"), actual)!!;
+	test::@check(worst <= TOLERANCE, "%s differs by %d (see %s.actual.ppm)", path, worst, path);
+}
+
+// Binary PPM (RGB); alpha is dropped because the targets are cleared opaque.
+fn char[] ppm(char[] rgba, uint width, uint height) {
+	DString out;
+	out.tinit();
+	out.appendf("P6\n%d %d\n255\n", width, height);
+
+	for (usz i = 0; i < rgba.len; i += 4) {
+		out.append_char(rgba[i]);
+		out.append_char(rgba[i + 1]);
+		out.append_char(rgba[i + 2]);
+	}
+	return out.str_view();
+}

@@ -29,4 +29,5 @@
 - Linux and Windows are not run on SDL3 before their native backends (ADR-0006).
 - `backend/sdl3/` stays in the workspace, with its tests, after the macOS backend became the default (decided 2026-12-06); whether it is removed is decided later.
 - Window layer of the native backends: each OS has its own (Cocoa, X11, Win32); `std::gfx` (c3c 0.8.6) cannot show the text an input method composes on any of them (ADR-0026, ADR-0027).
+- v0.6 progress: the Vulkan renderer (`backend/vulkan/`) passes the headless image tests on Linux with lavapipe; the Vulkan loader is opened at run time, so apps start without one. c3c 0.8.6 on Linux aarch64 compiles for x86-64 unless given `--target linux-aarch64`, so local Linux checks run in an amd64 container, like the x86-64 CI runners.
 - v0.6 order, one short branch each: the Vulkan renderer with headless tests in a Linux container (lavapipe); the X11 window layer with XIM; Linux text with FreeType and fontconfig; Linux CI; the Win32 window layer with IMM on the same renderer; DirectWrite; Windows CI.
