@@ -78,6 +78,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `if (c) a(); else { ... }` → braces on every branch once there is an `else`; `else if` needs braces too
 - `switch` cases do not fall through; use `nextcase;` to fall through. Not `fallthrough`
 - `for (int i = 0, j = 0; ...)` → `for (int i = 0, int j = 0; ...)`
+- `do x(); while (c);` → `do { x(); } while (c);`: a do loop needs braces
 - `@private` on a method is ignored (a warning): make a private helper a function, `fn void helper(Foo* self) @private`
 - No overloading of functions or methods: use different names, default arguments, or a macro
 - Named arguments must be in declaration order: `f(w: 4, h: 5)`

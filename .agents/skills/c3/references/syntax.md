@@ -102,6 +102,7 @@ switch (x)
 - `foreach (x : arr)`, `foreach (i, x : arr)`, `foreach (&p : arr)` (pointer to the element, for mutation), `foreach_r (...)` (reverse).
   Not `for x in arr` (Rust/Python) or `for _, x := range` (Go).
 - Element types are inferred. Write the type explicitly if you like: `foreach (int i, int v : a)`.
+- A `do` loop body always takes braces: `do x(); while (c);` gives `A do loop must use { } around its body.` (`examples/errors/syntax_do_without_braces.c3`).
 - `do { ... };` without `while` runs once. It is a breakable block. `do { } ` with no `;` gives `Expected 'while'.`
 - There is no `goto`. Use labelled `break`/`continue`, `do LABEL: { ... };` or `defer`.
 - Labels go after the keyword and are UPPER_CASE: `for OUTER: (...)`, `while LOOP: (...)`, `switch MAIN: (...)`, `if FOO: (...)`, `do BLOCK: {...};`.
