@@ -24,9 +24,12 @@ struct Theme {
 	Color success;
 	Shadow shadow; // under menus, popups and tooltips
 	float space; // spacing unit in logical pixels; multiply it for larger gaps
+	float radius_small; // corner radius of small parts: badges, checkboxes, scroll thumbs
 	float radius; // corner radius of controls
-	float font_size; // body text
+	float radius_large; // corner radius of panels, cards and dialogs
 	float font_size_small; // captions, tooltips and line numbers
+	float font_size; // body text
+	float font_size_large; // headings and titles
 	bool dark; // light text on dark colors
 }
 
@@ -49,9 +52,12 @@ const Theme LIGHT = {
 	.success = { 0x16, 0xa3, 0x4a, 255 },
 	.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 48 } },
 	.space = 4,
+	.radius_small = 2,
 	.radius = 4,
-	.font_size = 13,
+	.radius_large = 8,
 	.font_size_small = 11,
+	.font_size = 13,
+	.font_size_large = 17,
 };
 
 <* The same neutral grays with light text. *>
@@ -73,9 +79,12 @@ const Theme DARK = {
 	.success = { 0x4a, 0xde, 0x80, 255 },
 	.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 128 } },
 	.space = 4,
+	.radius_small = 2,
 	.radius = 4,
-	.font_size = 13,
+	.radius_large = 8,
 	.font_size_small = 11,
+	.font_size = 13,
+	.font_size_large = 17,
 	.dark = true,
 };
 
