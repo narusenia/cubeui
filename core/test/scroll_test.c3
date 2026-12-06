@@ -1,5 +1,5 @@
 module qbui::scroll_test @test;
-import qbui, qbui::entity, std::collections::list;
+import qbui, qbui::entity, text, std::collections::list;
 
 struct Feed {
 	Scroll scroll;
@@ -424,4 +424,63 @@ fn void layout_marks_a_region_whose_size_changed() {
 		qbui::layout(app.root_tree(), 300, 400, tmem);
 		test::eq(feed.scroll.resized, true);
 	};
+}
+
+struct TextList {
+	Scroll scroll;
+	int changed; // the row whose text has a mark, or -1
+}
+
+fn void TextList.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		cx.@uniform_list(&self.scroll, 100_000, 20, { .h = 200 } ; sz row) {
+			cx.textf("line %d%s", row, row == self.changed ? " *" : "", style: { .nowrap = true });
+		};
+	};
+}
+
+// Rows already shown keep their shaping: scrolling shapes the rows that come into view, and an edit only its row.
+fn void only_new_and_changed_rows_are_shaped() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../assets/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{TextList} h = entity::create(&app, { .changed = -1 });
+	text::Font* font = app.fonts.get(0);
+
+	for (int frame = 0; frame < 3; frame++) {
+		(void)h.notify(&app);
+		app.frame();
+		@pool() {
+			qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
+			List{Quad} quads;
+			quads.tinit();
+			qbui::draw_list(app.root_tree(), &quads, null, &app.fonts, 1);
+		};
+	}
+	ulong before = font.shapes;
+	(void)h.notify(&app);
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
+	};
+	test::eq(font.shapes, before); // nothing changed
+
+	TextList* list = h.get(&app)!!;
+	// the first frame, before layout gave the list its height, rendered rows 0 to 99; rows 200 to 209 are new
+	list.scroll.y = 4000;
+	(void)h.notify(&app);
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
+	};
+	test::eq(font.shapes - before, (ulong)10);
+
+	list.changed = 205;
+	(void)h.notify(&app);
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
+	};
+	test::eq(font.shapes - before, (ulong)11); // only the changed row
 }

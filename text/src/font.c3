@@ -24,6 +24,7 @@ struct Font {
 	Font* fallback; // the next font in the chain
 	bool system_fallback; // on the first font: when the chain lacks a character, add an installed font that has it
 	HashMap{String, Glyph[]} shaped; // on the first font: what `shape` gave, by size and text
+	ulong shapes; // on the first font: texts shaped because the cache did not have them
 }
 
 <* Lines a font chain keeps shaped before its cache starts over. *>
@@ -198,6 +199,7 @@ fn Glyph[] cached_shape(Font* self, String s, float size) @private {
 	if (try found = self.shaped.get((String)key)) return found;
 
 	if (self.shaped.len() >= SHAPE_CACHE_LIMIT) forget_shapes(self);
+	self.shapes++;
 	List{Glyph} glyphs;
 	glyphs.init(self.allocator);
 	shape_into(self, &glyphs, s, 0, size, self);
