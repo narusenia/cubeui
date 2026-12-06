@@ -219,6 +219,20 @@ fn void a_double_press_selects_a_word_and_a_triple_press_everything() {
 	test::eq(h.get(&app)!!.selection()[1], h.get(&app)!!.content().len);
 }
 
+fn void a_drag_after_a_double_press_extends_by_words() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open_laid_out(&app, "日本 語です");
+
+	pointer(&app, POINTER_DOWN, before_char(0) + 4, clicks: 2);
+	pointer(&app, POINTER_MOVE, 250);
+	test::eq(h.get(&app)!!.selection()[0], 0);
+	test::eq(h.get(&app)!!.selection()[1], h.get(&app)!!.content().len);
+	pointer(&app, POINTER_MOVE, before_char(1));
+	pointer(&app, POINTER_UP, before_char(1));
+	test::eq(h.get(&app)!!.selection()[1], 6); // back to the first word
+}
+
 fn void a_right_button_drag_selects_nothing_and_ends_no_left_drag() {
 	App app;
 	defer app.free();

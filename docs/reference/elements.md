@@ -85,7 +85,7 @@ String name = self.name.get(cx)!!.content(); // also renders the form again when
 ```
 
 - `text_field(allocator, text, placeholder)` makes a one-line field with `text` in it.
-- It takes the focus when pressed or reached with Tab, shows a blinking caret, selects with the pointer (double-click: a word, triple-click: everything) and with Shift, and supports undo, redo, the clipboard and input methods (Japanese, Chinese).
+- It takes the focus when pressed or reached with Tab, shows a blinking caret, selects with the pointer (double-click: a word, and a drag after it whole words; triple-click: everything) and with Shift, and supports undo, redo, the clipboard and input methods (Japanese, Chinese).
 - `content()` is the text; `selection()` the selected bytes. `replace_selection(s)` inserts text as if typed. `act(cx, action)` runs a `TextAction` (`SELECT_ALL`, `UNDO`, ...).
 - Its keys come from a keymap that can be bound over: `field.keymap.bind("ctrl+h", BACKSPACE)!!;` (see [Key bindings](input.md#key-bindings)).
 
@@ -95,7 +95,7 @@ String name = self.name.get(cx)!!.content(); // also renders the form again when
 
 - Line numbers, a monospace font from `app.add_font` or `app.add_system_font`, lines that wrap at its width (`editor.wrap = false` keeps them whole), and only the lines in view rendered.
 - Several carets: Alt-click, or Cmd+Alt+Up and Down (Ctrl+Alt off macOS), add one; Escape keeps the primary one. Typing, Enter, Tab and Backspace act at each.
-- Up and Down move by wrapped rows, to the same x. Alt+Left and Right (Ctrl off macOS) move by words, with Shift they select, and Alt+Backspace and Alt+Delete delete a word. Dragging selects, a double press selects a word and a triple press a line.
+- Up and Down move by wrapped rows, to the same x. Alt+Left and Right (Ctrl off macOS) move by words, with Shift they select, and Alt+Backspace and Alt+Delete delete a word. Dragging selects, a double press selects a word and a triple press a line, and dragging after them extends by words or lines.
 - Input methods: the composition shows at the primary caret, underlined, with the part being converted underlined thicker.
 - A paste with as many lines as there are carets puts one line at each; otherwise the whole text goes in at every caret.
 - Undo and redo take back or make again what one key did at all the carets, and put the carets back.

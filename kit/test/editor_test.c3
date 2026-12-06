@@ -330,4 +330,16 @@ fn void dragging_selects_and_a_double_press_selects_a_word() {
 	@step(&app);
 	test::eq(e.selections[0].anchor, 6);
 	test::eq(e.selections[0].caret, 12); // "second"
+
+	// a drag after a double press goes by whole words, either way from the first
+	app.pointer({ .kind = POINTER_DOWN, .x = x0, .y = y1, .button = qbui::LEFT_BUTTON, .clicks = 2 });
+	app.pointer({ .kind = POINTER_MOVE, .x = 390, .y = y1, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(e.selections[0].anchor, 6);
+	test::eq(e.selections[0].caret, 17);
+	app.pointer({ .kind = POINTER_MOVE, .x = x0 + 1, .y = e.row_height * 0.5f, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = x0 + 1, .y = e.row_height * 0.5f, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(e.selections[0].anchor, 12);
+	test::eq(e.selections[0].caret, 0); // back to the start of "first"
 }

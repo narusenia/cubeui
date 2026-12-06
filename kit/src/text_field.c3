@@ -63,7 +63,9 @@ struct TextField {
 	List{TextSnapshot} undo; // oldest first
 	List{TextSnapshot} redo;
 	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
-	bool dragging; // the left button went down in the field with one click and is still down
+	bool dragging; // the left button went down in the field with one or two clicks and is still down
+	bool drag_words; // the drag began with a double press, so it extends by words from `drag_origin`
+	sz[2] drag_origin; // the word the double press selected
 }
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
@@ -300,29 +302,42 @@ fn sz next_word(String s, sz at) @private {
 *>
 fn void TextField.use_pointer(&self, Cx* cx, PointerEvent event) {
 	if (event.kind != POINTER_MOVE && event.button != qbui::LEFT_BUTTON) return cx.skip_render();
-	// shortcut: a drag after a double or triple press keeps the word or the whole text, it does not extend by words
-	if (event.kind != POINTER_MOVE) self.dragging = event.kind == POINTER_DOWN && event.clicks < 2;
+	if (event.kind != POINTER_MOVE) self.dragging = event.kind == POINTER_DOWN && event.clicks < 3;
 	if (self.composition.len()) return;
 	String s = self.content();
 	sz at = self.offset_at(cx, event.x);
 	switch {
 		case event.kind == POINTER_MOVE:
 			if (!self.dragging) return cx.skip_render();
-			self.caret = at;
+			if (!self.drag_words) {
+				self.caret = at;
+			} else {
+				sz[2] w = word_at(s, at);
+				bool back = w[0] < self.drag_origin[0];
+				self.anchor = back ? self.drag_origin[1] : self.drag_origin[0];
+				self.caret = back ? w[0] : math::max(w[1], self.drag_origin[1]);
+			}
 		case event.kind != POINTER_DOWN: return;
 		case event.clicks >= 3:
 			self.anchor = 0;
 			self.caret = s.len;
 		case event.clicks == 2:
-			// the word the press is in, or the one it ends
-			sz start = at < s.len && is_word_byte(s[at]) ? next_char(s, at) : at;
-			self.anchor = start > 0 && is_word_byte(s[start - 1]) ? previous_word(s, start) : at;
-			self.caret = self.anchor < at || start > at ? next_word(s, self.anchor) : at;
+			self.drag_origin = word_at(s, at);
+			self.anchor = self.drag_origin[0];
+			self.caret = self.drag_origin[1];
 		case event.mods.shift: self.caret = at;
 		default: self.caret = self.anchor = at;
 	}
+	if (event.kind == POINTER_DOWN) self.drag_words = event.clicks == 2;
 	self.typing = false;
 	self.caret_hidden = false;
+}
+
+// The word byte `at` is in, or the one it ends, as [start, end); empty at `at` between words.
+fn sz[2] word_at(String s, sz at) @private {
+	sz start = at < s.len && is_word_byte(s[at]) ? next_char(s, at) : at;
+	sz from = start > 0 && is_word_byte(s[start - 1]) ? previous_word(s, start) : at;
+	return { from, from < at || start > at ? next_word(s, from) : at };
 }
 
 <*

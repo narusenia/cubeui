@@ -136,7 +136,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - `kit::Editor` measures wrapped lines as they come into view; an edit that adds or removes lines, and a new width, start every height over at one row
 - An input method's composition shows at the primary caret only, not at the other carets it is committed to
-- A drag past the editor's edge scrolls only as the pointer moves, not while it rests there, and a drag after a double press selects characters, not words
+- A drag past the editor's edge scrolls only as the pointer moves, not while it rests there
 
 ## Nested views (REQ-CORE-010)
 
@@ -238,7 +238,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - One line only; a pasted line break ends the pasted text
 - Words are runs of letters, digits and characters past ASCII, so a Japanese sentence is one word; there is no dictionary-based word breaking
 - A press maps to a character with the field's font size and padding as `render` sets them; the text does not scroll, so text wider than the field cannot be reached with the pointer past its edge
-- Dragging after a double or triple press keeps the selected word or text; it does not extend the selection word by word
 - The undo history keeps the last 100 edits as whole copies of the text
 - The selection and the caret are overlays placed by the widths of the whole shaped text; a selection inside a ligature or a cluster covers the whole cluster
 

@@ -77,6 +77,8 @@ struct Editor {
 	TimerId blink;
 	bool caret_hidden;
 	bool dragging; // a press is selecting as the pointer moves
+	uint drag_clicks; // 1 extends the drag by characters, 2 by words, 3 by lines, from `drag_origin`
+	sz[2] drag_origin; // the word or line the press selected
 	bool wrap; // lines wrap at the editor's width; on by default
 	float row_height; // of one line of text in the last render, in logical pixels
 	float text_left; // where the text starts in a row, after the line numbers
@@ -595,15 +597,13 @@ fn void Editor.press(&self, Cx* cx, PointerEvent event) {
 		case event.mods.shift:
 			self.selections[self.primary].caret = at;
 			normalize(self);
-		case event.clicks == 2:
-			sz start = at < r.len() && is_word_byte(r.byte_at(at)) ? char_after(self, at) : at;
-			self.set_caret(word_after(self, at), word_before(self, start));
-		case event.clicks >= 3:
-			sz line = r.line_of(at);
-			self.set_caret(line + 1 < r.line_count() ? r.line_start(line + 1) : r.len(), r.line_start(line));
+		case event.clicks >= 2:
+			self.drag_origin = unit_at(self, at, event.clicks);
+			self.set_caret(self.drag_origin[1], self.drag_origin[0]);
 		default: self.set_caret(at);
 	}
-	self.dragging = !event.mods.alt && event.clicks < 2;
+	self.dragging = !event.mods.alt;
+	self.drag_clicks = event.mods.shift ? 1 : math::min(event.clicks, 3u);
 	self.typing = false;
 	self.caret_hidden = false;
 }
@@ -611,7 +611,16 @@ fn void Editor.press(&self, Cx* cx, PointerEvent event) {
 <* The editor's `on_pointer_move`: while a press drags, the primary caret follows the pointer. *>
 fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
 	if (!self.dragging || self.rows.len() != self.buffer.text.line_count()) return cx.skip_render();
-	self.selections[self.primary].caret = offset_at_point(self, cx, event);
+	sz at = offset_at_point(self, cx, event);
+	Selection* p = &self.selections[self.primary];
+	if (self.drag_clicks < 2) {
+		p.caret = at;
+	} else {
+		sz[2] unit = unit_at(self, at, self.drag_clicks);
+		bool back = unit[0] < self.drag_origin[0];
+		p.anchor = back ? self.drag_origin[1] : self.drag_origin[0];
+		p.caret = back ? unit[0] : math::max(unit[1], self.drag_origin[1]);
+	}
 	normalize(self);
 	reveal_primary(self, cx);
 }
@@ -620,6 +629,19 @@ fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
 fn void Editor.release(&self, Cx* cx, PointerEvent event) {
 	self.dragging = false;
 	cx.skip_render();
+}
+
+// The word (`clicks` 2) or the line with its '\n' (3) that byte `at` is in, as [start, end).
+fn sz[2] unit_at(Editor* self, sz at, uint clicks) @private {
+	rope::Rope* r = &self.buffer.text;
+	if (clicks >= 3) {
+		sz line = r.line_of(at);
+		return { r.line_start(line), line + 1 < r.line_count() ? r.line_start(line + 1) : r.len() };
+	}
+	// the word `at` is in, or the one it ends; empty between words
+	sz start = at < r.len() && is_word_byte(r.byte_at(at)) ? char_after(self, at) : at;
+	sz from = start > 0 && is_word_byte(r.byte_at(start - 1)) ? word_before(self, start) : at;
+	return { from, from < at || start > at ? word_after(self, from) : at };
 }
 
 // The byte nearest to the pointer of `event`, from the lines as last measured; points past the text land on its ends.
