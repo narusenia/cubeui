@@ -383,13 +383,18 @@ fn void limit_size(Win32Window* self, MinMaxInfo* info) @private {
 	if (options.min_height) info.min_track_size.y = outer.cy;
 }
 
-// What a point does for Win32, asked of the window's area function for points inside the client area.
+// What a point does for Win32: the edges of a resizable frameless window resize it, and the window's area function
+// answers for the rest of the client area.
 fn bool hit_test(Win32Window* self, Win32_LPARAM lparam, Win32_LRESULT* result) @private {
-	if (!self.area) return false;
 	Win32_POINT at = { (short)(lparam & 0xFFFF), (short)((lparam >> 16) & 0xFFFF) }; // screen pixels
 	win32::screenToClient(self.hwnd, &at);
 	if (at.x < 0 || at.y < 0 || at.x >= (int)self.width || at.y >= (int)self.height) return false;
-	switch (self.area(self.area_data, at.x / self.pixel_scale, at.y / self.pixel_scale)) {
+	float x = at.x / self.pixel_scale;
+	float y = at.y / self.pixel_scale;
+	WindowArea area = NORMAL;
+	if (self.options.titlebar == NONE && !self.options.fixed_size) area = cubeui::edge_area(self.size(), x, y);
+	if (area == NORMAL && self.area) area = self.area(self.area_data, x, y);
+	switch (area) {
 		case NORMAL: return false;
 		case DRAG: *result = winapi::HTCAPTION;
 		case RESIZE_TOP_LEFT: *result = winapi::HTTOPLEFT;
