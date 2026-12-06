@@ -7,6 +7,8 @@ const uint MAX_SWAPCHAIN_IMAGES = 8;
 
 <* Instance extensions a Renderer that presents to X11 windows needs. *>
 const ZString[2] XLIB_INSTANCE_EXTENSIONS = { "VK_KHR_surface", "VK_KHR_xlib_surface" };
+<* Instance extensions a Renderer that presents to Win32 windows needs. *>
+const ZString[2] WIN32_INSTANCE_EXTENSIONS = { "VK_KHR_surface", "VK_KHR_win32_surface" };
 <* Device extensions a Renderer that presents needs. *>
 const ZString[1] PRESENT_DEVICE_EXTENSIONS = { "VK_KHR_swapchain" };
 <* The format of swapchain images, and so of the Renderer that draws windows; every desktop driver offers it. *>

@@ -1,5 +1,5 @@
 // The part of the Vulkan 1.1 API the renderer uses, with the surface and swapchain extensions, mirroring vulkan_core.h
-// and vulkan_xlib.h. The functions are loaded at run time from the system's Vulkan loader, so an app starts (and
+// vulkan_xlib.h and vulkan_win32.h. The functions are loaded at run time from the system's Vulkan loader, so an app starts (and
 // reports that Vulkan is missing) where there is none.
 module cubeui_vulkan::vk;
 import std::os, cubeui_vulkan::logging;
@@ -84,6 +84,7 @@ const int STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO = 9;
 const int STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR = 1000001000;
 const int STRUCTURE_TYPE_PRESENT_INFO_KHR = 1000001001;
 const int STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR = 1000004000;
+const int STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR = 1000009000;
 
 // VkFormat
 const int FORMAT_R8_UNORM = 9;
@@ -764,6 +765,15 @@ struct VkXlibSurfaceCreateInfoKHR {
 	CULong window;
 }
 
+<* From vulkan_win32.h; `instance` is the module's HINSTANCE, `window` its HWND. *>
+struct VkWin32SurfaceCreateInfoKHR {
+	int s_type;
+	void* next;
+	VkFlags flags;
+	void* instance;
+	void* window;
+}
+
 struct VkViewport {
 	float x, y, width, height;
 	float min_depth, max_depth;
@@ -911,6 +921,7 @@ alias PfnGetSwapchainImagesKHR = fn VkResult(VkDevice, VkSwapchainKHR, uint*, Vk
 alias PfnAcquireNextImageKHR = fn VkResult(VkDevice, VkSwapchainKHR, ulong, VkSemaphore, VkFence, uint*);
 alias PfnQueuePresentKHR = fn VkResult(VkQueue, VkPresentInfoKHR*);
 alias PfnCreateXlibSurfaceKHR = fn VkResult(VkInstance, VkXlibSurfaceCreateInfoKHR*, void*, VkSurfaceKHR*);
+alias PfnCreateWin32SurfaceKHR = fn VkResult(VkInstance, VkWin32SurfaceCreateInfoKHR*, void*, VkSurfaceKHR*);
 
 DylibHandle library @private;
 PfnGetInstanceProcAddr get_instance_proc_addr;
@@ -990,6 +1001,7 @@ PfnGetSwapchainImagesKHR get_swapchain_images;
 PfnAcquireNextImageKHR acquire_next_image;
 PfnQueuePresentKHR queue_present;
 PfnCreateXlibSurfaceKHR create_xlib_surface;
+PfnCreateWin32SurfaceKHR create_win32_surface;
 
 <* Open the system's Vulkan loader and get vkCreateInstance, once per process. Logs and fails when there is none. *>
 fn void? load_loader() {
@@ -1104,6 +1116,11 @@ fn void? load_presentation(VkInstance instance) {
 <* Get vkCreateXlibSurfaceKHR through `instance`, created with VK_KHR_xlib_surface. *>
 fn void? load_xlib_surface(VkInstance instance) {
 	@load(create_xlib_surface, instance, "vkCreateXlibSurfaceKHR")!;
+}
+
+<* Get vkCreateWin32SurfaceKHR through `instance`, created with VK_KHR_win32_surface. *>
+fn void? load_win32_surface(VkInstance instance) {
+	@load(create_win32_surface, instance, "vkCreateWin32SurfaceKHR")!;
 }
 
 macro void? @load(#function, VkInstance instance, ZString name) @private {
