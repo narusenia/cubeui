@@ -43,6 +43,23 @@ struct Hover {
 struct Scroll {
 	float x, y; // how far the content is scrolled, in logical pixels
 	float max_x, max_y; // set by layout, after render: render sees the values of the last frame
+	float view_w, view_h; // the region's size, set by layout like max_x and max_y
+}
+
+<*
+ Scrolls by the least needed to show the box at `x`, `y`, `w` by `h`, such as a caret: logical pixels in the content,
+ from the region's top-left corner when not scrolled. A box larger than the region shows its top or left edge. Layout
+ keeps the position within the content, so a box past its end shows as much as there is.
+*>
+fn void Scroll.reveal(&self, float x, float y, float w, float h) {
+	self.x = reveal_axis(self.x, self.view_w, x, w);
+	self.y = reveal_axis(self.y, self.view_h, y, h);
+}
+
+fn float reveal_axis(float at, float view, float start, float length) @private {
+	if (start + length > at + view) at = start + length - view;
+	if (start < at) at = start;
+	return at;
 }
 
 <* Look of a scroll region's thumbs; zero values take SCROLL_BAR_WIDTH and SCROLL_BAR_COLOR. *>

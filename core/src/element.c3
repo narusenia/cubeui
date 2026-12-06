@@ -168,6 +168,8 @@ fn void apply_moves(Element* e) @private {
 		}
 		scroll.max_x = math::max(0f, right + padding.right - e.rect.x - e.rect.w);
 		scroll.max_y = math::max(0f, bottom + padding.bottom - e.rect.y - e.rect.h);
+		scroll.view_w = e.rect.w;
+		scroll.view_h = e.rect.h;
 		scroll.x = math::clamp(scroll.x, 0f, scroll.max_x);
 		scroll.y = math::clamp(scroll.y, 0f, scroll.max_y);
 

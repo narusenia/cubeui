@@ -332,3 +332,22 @@ fn void children_take_the_rounded_corners_their_clip_shares_with_the_region() {
 		test::eq(quads[0].clip_radius, radius);
 	};
 }
+
+fn void revealing_a_box_scrolls_by_the_least_needed() {
+	App app;
+	defer app.free();
+	Feed* feed = @open(&app, 0);
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 400, tmem);
+	};
+	test::eq(feed.scroll.view_h, 100f);
+
+	feed.scroll.reveal(0, 50, 1, 20); // already in view
+	test::eq(feed.scroll.y, 0f);
+	feed.scroll.reveal(0, 150, 1, 20); // below: its bottom edge meets the region's
+	test::eq(feed.scroll.y, 70f);
+	feed.scroll.reveal(0, 40, 1, 20); // above: its top edge meets the region's
+	test::eq(feed.scroll.y, 40f);
+	feed.scroll.reveal(0, 0, 1, 300); // taller than the region: its top shows
+	test::eq(feed.scroll.y, 0f);
+}
