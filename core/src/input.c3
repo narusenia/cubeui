@@ -431,12 +431,17 @@ fn void enter_and_leave(App* self, Element* root, Element* hit) @private {
 			keys.push(key);
 			if (!self.window.hover_keys.contains(key)) entered.push(e);
 		}
+		if (!entered.len() && keys.len() == self.window.hover_keys.len()) return; // the same handlers
 
-		foreach (key : self.window.hover_keys) {
+		foreach (i, key : self.window.hover_keys) {
 			if (keys.contains(key)) continue;
-			// shortcut: an element that left the tree sends no leave, until handlers outlive the tree
 			Element* gone = root ? find_key(root, key) : null;
-			if (!gone) continue;
+			if (!gone) {
+				// it left the tree: the leave it had when last hovered; `on_hover` needs the element, so it gets none
+				Envelope leave = self.window.hover_leaves[i];
+				if (leave.deliver) self.queue(leave);
+				continue;
+			}
 			if (gone.on.leave) self.queue(*gone.on.leave);
 			bool over = false;
 			if (gone.on.hover) self.messages.push(gone.on.hover.envelope(&self.message_arena, &over));
@@ -450,7 +455,26 @@ fn void enter_and_leave(App* self, Element* root, Element* hit) @private {
 
 		self.window.hover_keys.clear();
 		foreach (key : keys) self.window.hover_keys.push(key);
+		free_leaves(self.window);
+		for (Element* e = hit; e; e = e.parent) {
+			if (!e.on || !(e.on.enter || e.on.leave || e.on.hover)) continue;
+			Envelope leave = e.on.leave ? *e.on.leave : { };
+			leave.next = null; // propagation is not kept past the tree
+			if (leave.size) {
+				// a copy in the App's allocator; `size` stays set, so it is copied again when queued, and freed here
+				void* copy = alloc::malloc(self.allocator, leave.size);
+				mem::copy(copy, leave.msg, leave.size);
+				leave.msg = copy;
+			}
+			self.window.hover_leaves.push(leave);
+		}
 	};
+}
+
+// Free the leave envelopes kept for the hovered elements of `w`.
+fn void free_leaves(Window* w) @private {
+	foreach (leave : w.hover_leaves) if (leave.size) alloc::free(w.app.allocator, leave.msg);
+	w.hover_leaves.clear();
 }
 
 fn Element* find_key(Element* e, ulong key) @private {

@@ -161,8 +161,8 @@ Handlers are arguments of an element macro, after its style: `@div`, `box`, `tex
 | `cx.on_click(...)` | The element was pressed and released with the left button, the pointer still over it |
 | `cx.on_right_click(...)` | The same with the right button |
 | `cx.on_double_click(...)` | On the second click of a double click; the first click still runs `on_click` |
-| `cx.on_enter(...)` | The pointer moved onto the element or one of its children |
-| `cx.on_leave(...)` | The pointer left the element and all its children |
+| `cx.on_enter(...)` | The pointer is now over the element or one of its children, because it moved or the element did |
+| `cx.on_leave(...)` | The pointer is no longer over the element and its children, also when the element left the tree |
 | `cx.on_hover(method[, arg])` | Both: the method gets `true` on entering and `false` on leaving |
 | `cx.on_pointer_down`, `on_pointer_move`, `on_pointer_up` | Raw pointer events, with the position (see [Input](input.md#raw-pointer-events)) |
 | `cx.on_scroll(method[, arg])` | The wheel over the element (see [Input](input.md#the-wheel)) |

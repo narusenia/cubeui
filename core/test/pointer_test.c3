@@ -237,3 +237,35 @@ fn void pressed_colors_need_no_handler_and_survive_other_buttons() {
 	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
 	test::eq(app.pressed_element(), null);
 }
+
+struct Vanishing {
+	bool gone;
+	int left;
+}
+
+fn void Vanishing.update(&self, Cx* cx, Act act) => self.left++;
+
+fn void Vanishing.render(&self, Cx* cx) {
+	entity::Handle{Vanishing} me = entity::current(cx);
+	cx.@div({ .align = START }) {
+		if (!self.gone) cx.box({ .w = 30, .h = 30 }, cx.on_leave(me, Act.LEAVE_INNER));
+	};
+}
+
+fn void an_element_that_leaves_the_tree_under_the_pointer_sends_its_leave() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Vanishing} h = entity::create(&app, { });
+	@step(&app);
+	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
+	@step(&app);
+
+	Vanishing* v = h.get(&app)!!;
+	v.gone = true;
+	(void)h.notify(&app);
+	@step(&app);
+	app.pointer({ .kind = POINTER_MOVE, .x = 6, .y = 5 });
+	@step(&app);
+	test::eq(v.left, 1);
+}

@@ -43,6 +43,7 @@ struct Window {
 	ulong held_key; // key of the element a press with pointer handlers was on, until its button goes up; 0 = none
 	uint held_button;
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
+	List{Envelope} hover_leaves; // their `on_leave`, owned, for elements that leave the tree; no deliver = none
 	float pointer_x, pointer_y;
 	ThumbDrag thumb_drag; // a scroll bar thumb held down by the pointer
 	ThumbDrag thumb_hover; // the thumb under the pointer; only `scroll`, `entity`, `generation` and `vertical` are set
@@ -419,6 +420,7 @@ fn void draw_window(App* self, Window* w) @private {
 			layout(root, size.x, size.y, tmem, &self.fonts);
 			if (render_resized(self, root)) w.redraw = true;
 			self.run_transitions(root); // sets `hovered` where the elements are shown
+			enter_and_leave(self, root, w.hovered); // elements that moved under a still pointer, or left the tree
 			self.update_cursor();
 			self.update_text_input(root);
 			draw_list(
@@ -476,6 +478,7 @@ fn Window* new_window(App* app) @private {
 	Window* w = alloc::new(app.allocator, Window);
 	w.app = app;
 	w.hover_keys.init(app.allocator);
+	w.hover_leaves.init(app.allocator);
 	app.windows.push(w);
 	return w;
 }
@@ -484,6 +487,8 @@ fn void free_window(Window* w) @private {
 	if (w.surface) w.surface.close();
 	free_window_state(w);
 	w.hover_keys.free();
+	free_leaves(w);
+	w.hover_leaves.free();
 	w.moving.free();
 	alloc::free(w.app.allocator, w);
 }
@@ -497,10 +502,12 @@ fn Window* App.add_window(&self, Surface surface, uint index, uint generation) {
 	if (w == self.windows[0] && w.root_generation) {
 		// a closed first window: what it held belonged to the window that was shown in it
 		List{ulong} hover_keys = w.hover_keys;
+		free_leaves(w);
+		List{Envelope} hover_leaves = w.hover_leaves;
 		HashMap{ulong, Moving} moving = w.moving;
 		hover_keys.clear();
 		if (moving.allocator) moving.clear();
-		*w = { .app = self, .hover_keys = hover_keys, .moving = moving };
+		*w = { .app = self, .hover_keys = hover_keys, .hover_leaves = hover_leaves, .moving = moving };
 	}
 	w.surface = surface;
 	w.root_index = index;

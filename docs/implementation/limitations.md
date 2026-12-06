@@ -165,7 +165,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Pointer input (REQ-INPUT-001)
 
 - An element is recognised across renders by its source line and its place in the tree; when the tree above it changes shape between a press and its release, the click is lost
-- `leave` is not sent when the element left the tree; `enter` and `leave` follow pointer moves only, not elements that move under a still pointer
+- An element that left the tree under the pointer gets the `on_leave` it had when the pointer entered it, without propagation, and no `on_hover(false)`
 - No middle-button handler; the double-click interval is the OS's
 - The `cursor` style takes the OS's system cursors only; no cursor from an image
 - Method handlers run on the entity rendering the element, with at most one argument; for another entity use a handle and a message
