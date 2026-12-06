@@ -85,7 +85,7 @@ fn Element* clickable(Element* e, uint button) @private {
 	return null;
 }
 
-<* SDL's and the OS's number of the left pointer button. *>
+<* The OS's number of the left pointer button. *>
 const uint LEFT_BUTTON = 1;
 <* The right pointer button. *>
 const uint RIGHT_BUTTON = 3;
