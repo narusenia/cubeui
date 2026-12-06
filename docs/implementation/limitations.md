@@ -15,7 +15,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Fallback and installed fonts (REQ-TEXT-004)
 
-- macOS (CoreText) and Linux (fontconfig, opened at run time) find installed fonts; on Windows `load_system_font`, the default interface font and the system fallback find nothing (text is not drawn without `load_font`) until DirectWrite (v0.6). On Linux the interface font is what fontconfig gives for `sans-serif`, and the fallback for a character is the sans-serif font fontconfig ranks first among those that have it
+- macOS (CoreText), Linux (fontconfig, opened at run time) and Windows (DirectWrite) find installed fonts. On Windows `load_system_font` takes family names only, not full or PostScript names; the interface font is Segoe UI, and the fallback for a character is the font DirectWrite's system fallback picks for the user's locale. On Linux the interface font is what fontconfig gives for `sans-serif`, and the fallback for a character is the sans-serif font fontconfig ranks first among those that have it
 - Color emoji fonts (Apple Color Emoji) have no outlines, so emoji take their width but draw nothing; color glyphs need an RGBA atlas (REQ-EDIT-010, v0.8)
 - Line height and the baseline come from the first font; a taller fallback glyph can reach past the line
 - There is no bidirectional reordering: a right-to-left run is in the right order only when a fallback font shapes it alone, as in mixed Latin and Hebrew text with a Latin font; reordering comes with REQ-EDIT-013 (v0.8)
@@ -255,7 +255,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Windows native backend (REQ-GFX-009)
 
 - Input methods go through IMM, not the Text Services Framework: qbui draws the composition from WM_IME_COMPOSITION, with the first target run as its selection, and places the candidates below the caret; the input method is off while no element takes text. Checked only by unit tests in CI, not with a real input method
-- No file drops, no installed-font lookup (text without a loaded font is not drawn), and `transparent` windows are opaque
+- No file drops, glyphs are drawn by HarfBuzz rather than DirectWrite, and `transparent` windows are opaque
 - The examples are not yet run on Windows in CI; only the unit and image tests are
 - Frameless windows have no frame from Windows: a band of `RESIZE_BORDER` (6 logical pixels) inside their edges resizes them, over the app's elements there
 

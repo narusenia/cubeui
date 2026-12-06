@@ -85,7 +85,7 @@
 ### Acceptance criteria
 
 - [x] A character missing from the chosen font is shown through a fallback font (`text/test/fallback_test.c3`; Korean, Thai and Hebrew in `examples/text_demo`)
-- [x] An installed font loads by its family name on macOS
+- [x] An installed font loads by its family name on macOS, Linux and Windows
 
 ### Dependencies
 
@@ -175,6 +175,7 @@
 ### Description
 
 - A DirectWrite implementation behind the same text interface
+- Installed fonts are found through DirectWrite (family names, the interface font, the system fallback); glyphs are drawn by HarfBuzz until the DirectWrite rasterizer
 
 ### Acceptance criteria
 
