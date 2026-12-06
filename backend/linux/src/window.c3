@@ -26,7 +26,9 @@ struct XlibWindow (Surface) {
 	void* area_data;
 	RedrawFn redraw;
 	void* redraw_data;
-	Cursor cursor;
+	Cursor cursor; // what the app asked for
+	Cursor shown; // what the pointer shows: `cursor`, or a resize arrow over an edge
+	WindowArea edge; // the resize edge under the pointer, NORMAL when none
 	bool text_input;
 	bool focused;
 	float[4] caret; // logical pixels: x, y, w, h
@@ -228,8 +230,13 @@ fn void XlibWindow.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
 
 <* Show `cursor` while the pointer is over the window. *>
 fn void XlibWindow.set_cursor(&self, Cursor cursor) @dynamic {
-	if (cursor == self.cursor) return;
 	self.cursor = cursor;
+	if (self.edge == NORMAL) show_cursor(self, cursor);
+}
+
+fn void show_cursor(XlibWindow* self, Cursor cursor) @private {
+	if (cursor == self.shown) return;
+	self.shown = cursor;
 	Xlib* p = self.platform;
 	if (!p.cursors[cursor.ordinal]) p.cursors[cursor.ordinal] = x11::create_font_cursor(p.display, font_cursor(cursor));
 	x11::define_cursor(p.display, self.window, p.cursors[cursor.ordinal]);
@@ -287,6 +294,7 @@ fn void XlibWindow.handle(&self, XEvent* e) {
 			if (!button) return;
 			p.push(pointer_event(self, POINTER_UP, e.xbutton.x, e.xbutton.y, button, e.xbutton.state));
 		case x11::MOTION_NOTIFY:
+			follow_edge(self, e.xmotion.x, e.xmotion.y);
 			p.push(pointer_event(self, POINTER_MOVE, e.xmotion.x, e.xmotion.y, 0, e.xmotion.state));
 		case x11::CONFIGURE_NOTIFY:
 			uint width = (uint)e.xconfigure.width;
@@ -364,11 +372,39 @@ fn void count_click(XlibWindow* self, x11::XButtonEvent* e, uint button) @privat
 	self.last_press_y = e.y;
 }
 
-// Let the window manager move or resize the window when `area` says the press is on such an area; true when it did.
-fn bool move_or_resize(XlibWindow* self, x11::XButtonEvent* e) @private {
-	if (!self.area) return false;
+// The resize edge at (x, y), in logical pixels, of a resizable frameless window, which has no frame to resize it by.
+fn WindowArea edge_at(XlibWindow* self, float x, float y) @private {
+	if (self.options.titlebar != NONE || self.options.fixed_size) return NORMAL;
+	return cubeui::edge_area(self.size(), x, y);
+}
+
+// Show a resize arrow while the pointer, at (x, y) in physical pixels, is over an edge, and the app's cursor elsewhere.
+fn void follow_edge(XlibWindow* self, int x, int y) @private {
 	float scale = self.platform.scale;
-	WindowArea area = self.area(self.area_data, e.x / scale, e.y / scale);
+	WindowArea edge = edge_at(self, x / scale, y / scale);
+	if (edge == self.edge) return;
+	self.edge = edge;
+	switch (edge) {
+		case NORMAL: show_cursor(self, self.cursor);
+		case RESIZE_TOP_LEFT:
+		case RESIZE_BOTTOM_RIGHT:
+			show_cursor(self, NWSE_RESIZE);
+		case RESIZE_TOP_RIGHT:
+		case RESIZE_BOTTOM_LEFT:
+			show_cursor(self, NESW_RESIZE);
+		case RESIZE_TOP:
+		case RESIZE_BOTTOM:
+			show_cursor(self, NS_RESIZE);
+		default: show_cursor(self, EW_RESIZE);
+	}
+}
+
+// Let the window manager move or resize the window when the press is on an edge of a frameless window or `area` says
+// it is on such an area; true when it did.
+fn bool move_or_resize(XlibWindow* self, x11::XButtonEvent* e) @private {
+	float scale = self.platform.scale;
+	WindowArea area = edge_at(self, e.x / scale, e.y / scale);
+	if (area == NORMAL && self.area) area = self.area(self.area_data, e.x / scale, e.y / scale);
 	if (area == NORMAL) return false;
 	Xlib* p = self.platform;
 	if (area == DRAG && self.clicks == 2) {
