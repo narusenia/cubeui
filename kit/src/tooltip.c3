@@ -47,11 +47,11 @@ fn void Tips.update(&self, Cx* cx, TipMsg msg) {
 }
 
 <*
- An element with the style and the body, whose `text` shows in a popup under it after the pointer rests on it, or the
- focus is inside it, for TOOLTIP_DELAY, until the pointer leaves it or the focus moves away:
+ An element with the style and the body, whose `text` shows in a popup under it (or on its `side`) after the pointer
+ rests on it, or the focus is inside it, for TOOLTIP_DELAY, until the pointer leaves it or the focus moves away:
  `kit::@tooltip(cx, "Save the file") { kit::button(...); };`.
 *>
-macro void @tooltip(Cx* cx, String text, Style style = { }; @body()) {
+macro void @tooltip(Cx* cx, String text, Style style = { }, PopupSide side = BELOW; @body()) {
 	entity::Handle{Tips} tips = tips_handle(cx);
 	ulong key = tip_key(text, $$LINE);
 	bool shown = cx.global(Tips)!!.shown == key; // read, so that the view renders again when it shows
@@ -63,14 +63,14 @@ macro void @tooltip(Cx* cx, String text, Style style = { }; @body()) {
 		cx.on_blur(tips, (TipMsg) { key, LEAVE })
 	) {
 		@body();
-		if (shown) tip_popup(cx, text);
+		if (shown) tip_popup(cx, text, side);
 	};
 }
 
-fn void tip_popup(Cx* cx, String text) @private {
+fn void tip_popup(Cx* cx, String text, PopupSide side) @private {
 	Theme* t = cx.theme();
 	cx.@popup(
-		{ .side = BELOW, .gap = 6 },
+		{ .side = side, .gap = 6 },
 		{
 			.px = t.space * 2,
 			.py = t.space,

@@ -168,7 +168,7 @@ fn void TipBar.press(&self, Cx* cx) => self.pressed++;
 fn void TipBar.render(&self, Cx* cx) {
 	cx.@div({ .gap = 4 }) {
 		kit::button(cx, "Before", cx.on_click(&TipBar.press));
-		kit::@tooltip(cx, "saves") {
+		kit::@tooltip(cx, "saves", side: RIGHT) {
 			kit::button(cx, "Save", cx.on_click(&TipBar.press));
 		};
 	};

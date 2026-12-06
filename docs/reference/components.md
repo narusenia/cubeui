@@ -77,7 +77,7 @@ kit::@tooltip(cx, "Save the file (Cmd+S)") {
 };
 ```
 
-The text shows in a popup under the element after the pointer rests on it, or the focus is inside it, for `TOOLTIP_DELAY` (500 ms), until the pointer leaves or the focus moves out. The first tooltip keeps a global `kit::Tips` in the App.
+The text shows in a popup under the element (beside it with `side: RIGHT`) after the pointer rests on it, or the focus is inside it, for `TOOLTIP_DELAY` (500 ms), until the pointer leaves or the focus moves out. The first tooltip keeps a global `kit::Tips` in the App.
 
 ## Dialogs
 
