@@ -62,13 +62,17 @@ struct Editor {
 	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
 	TimerId blink;
 	bool caret_hidden;
-	float row_height; // of the last render, in logical pixels, for the pointer
+	bool wrap; // lines wrap at the editor's width; on by default
+	float row_height; // of one line of text in the last render, in logical pixels
 	float text_left; // where the text starts in a row, after the line numbers
+	float wrap_width; // the width the rows were measured at
+	RowHeights rows; // of each line, wrapped; measured as lines come into view
 }
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
 fn Editor editor(Allocator allocator, String text = "", FontId font = 0, float font_size = 0) {
-	Editor e = { .allocator = allocator, .font = font, .font_size = font_size, .tab_width = 4 };
+	Editor e = { .allocator = allocator, .font = font, .font_size = font_size, .tab_width = 4, .wrap = true };
+	e.rows.init(allocator);
 	e.buffer = rope::buffer(allocator, text);
 	e.selections.init(allocator);
 	e.selections.push({ 0, 0 });
@@ -128,6 +132,7 @@ fn void Editor.free(&self) {
 	self.undo_carets.free();
 	self.redo_carets.free();
 	self.keymap.free();
+	self.rows.free();
 }
 
 <* A copy of the whole text; free it with `allocator`. *>
@@ -398,43 +403,42 @@ fn void clear_carets(Editor* self, List{Selection[]}* list) @private {
 
 const float GUTTER_GAP @private = 12;
 
+<* Room kept on the right of wrapped lines for the scroll bar, in logical pixels. *>
+const float WRAP_MARGIN @private = 16;
+
 // How text in the editor is set, for measuring it as it is drawn.
 fn Style text_style(Editor* self, Cx* cx) @private {
-	return { .font = self.font, .font_size = self.font_size ?: cx.theme().font_size, .nowrap = true };
+	return { .font = self.font, .font_size = self.font_size ?: cx.theme().font_size };
 }
 
-// The x of byte `at` of line `line`, from the start of the text.
-fn float x_of(Editor* self, Cx* cx, sz line, sz at) @private {
-	@pool() {
-		sz start = self.buffer.text.line_start(line);
-		String s = self.buffer.text.copy(tmem, start, line_end(self, line));
-		return cx.app.layout_text(s, float::inf, text_style(self, cx)).position_of(at - start).x;
-	};
+// Line `line` laid out as the editor shows it, wrapped to `wrap_width`; it lives in the temp allocator.
+fn TextLayout line_layout(Editor* self, Cx* cx, sz line) @private {
+	rope::Rope* r = &self.buffer.text;
+	String s = r.copy(tmem, r.line_start(line), line_end(self, line));
+	return cx.app.layout_text(s, self.wrap_width, text_style(self, cx));
 }
 
 // Scrolls so the primary caret shows.
 fn void reveal_primary(Editor* self, Cx* cx) @private {
-	if (!self.row_height) return; // not rendered yet
+	if (!self.row_height || self.rows.len() != self.buffer.text.line_count()) return; // not rendered yet
 	sz caret = self.selections[self.primary].caret;
 	sz line = self.buffer.text.line_of(caret);
-	self.scroll.reveal(self.text_left + x_of(self, cx, line, caret), line * self.row_height, 2, self.row_height);
+	@pool() {
+		float[<2>] p = line_layout(self, cx, line).position_of(caret - self.buffer.text.line_start(line));
+		self.scroll.reveal(self.text_left + p.x, self.rows.top(line) + p.y, 2, self.row_height);
+	};
 }
 
 <* The editor's `on_pointer_down`: a press places the caret, with Shift extends the selection, with Alt adds a caret. *>
 fn void Editor.press(&self, Cx* cx, PointerEvent event) {
-	if (event.button != qbui::LEFT_BUTTON || !self.row_height) return cx.skip_render();
 	rope::Rope* r = &self.buffer.text;
-	sz line = (sz)math::clamp(
-		math::floor((event.y + self.scroll.y) / self.row_height),
-		0f,
-		(float)(r.line_count() - 1)
-	);
+	if (event.button != qbui::LEFT_BUTTON || self.rows.len() != r.line_count()) return cx.skip_render();
+	float y = event.y + self.scroll.y;
+	sz line = self.rows.row_at(y);
 	sz at;
 	@pool() {
-		sz start = r.line_start(line);
-		String s = r.copy(tmem, start, line_end(self, line));
-		TextLayout layout = cx.app.layout_text(s, float::inf, text_style(self, cx));
-		at = start + layout.offset_at(event.x + self.scroll.x - self.text_left, 0);
+		TextLayout layout = line_layout(self, cx, line);
+		at = r.line_start(line) + layout.offset_at(event.x + self.scroll.x - self.text_left, y - self.rows.top(line));
 	};
 	switch {
 		case event.mods.alt: self.add_caret(at);
@@ -445,6 +449,22 @@ fn void Editor.press(&self, Cx* cx, PointerEvent event) {
 	}
 	self.typing = false;
 	self.caret_hidden = false;
+}
+
+// Measures the lines in view at the wrap width, after starting the heights over when the lines or the width changed.
+fn void measure_rows(Editor* self, Cx* cx, float width) @private {
+	sz count = self.buffer.text.line_count();
+	if (self.rows.len() != count || width != self.wrap_width) {
+		// shortcut: an edit that adds or removes lines forgets every measured height, until long wrapped files need them
+		self.rows.reset(count, self.row_height);
+		self.wrap_width = width;
+	}
+	float view = self.scroll.view_h > 0 ? self.scroll.view_h : qbui::LIST_FIRST_VIEW;
+	for (sz line = self.rows.row_at(
+		self.scroll.y
+	); line < count && self.rows.top(line) < self.scroll.y + view; line++) {
+		self.rows.set(line, math::max(line_layout(self, cx, line).lines.len, (sz)1) * self.row_height);
+	}
 }
 
 fn void Editor.render(&self, Cx* cx) {
@@ -465,14 +485,17 @@ fn void Editor.render(&self, Cx* cx) {
 		self.row_height = digits.line_spacing;
 		float gutter = digits.lines[0].width;
 		self.text_left = gutter + GUTTER_GAP;
+		// the width of the last layout; lines do not wrap before the first
+		float width = self.wrap && self.scroll.view_w > 0 ? self.scroll.view_w - self.text_left - WRAP_MARGIN
+			: float::inf;
+		measure_rows(self, cx, math::max(width, 1f));
 		Color highlight = theme.primary;
 		highlight.a = focused ? 64 : 32;
 		Color caret_color = focused && !self.caret_hidden ? theme.text : { 0, 0, 0, 0 };
 
-		cx.@uniform_list(
+		cx.@list(
 			&self.scroll,
-			r.line_count(),
-			self.row_height,
+			&self.rows,
 			{
 				.grow = 1,
 				.bg = theme.surface,
@@ -487,31 +510,64 @@ fn void Editor.render(&self, Cx* cx) {
 		) {
 			sz start = r.line_start(row);
 			sz end = line_end(self, row);
-			String line = r.copy(tmem, start, end);
-			TextLayout layout = cx.app.layout_text(line, float::inf, text);
-			cx.@div({ .flex = ROW, .h = self.row_height }) {
+			TextLayout layout = line_layout(self, cx, row);
+			cx.@div({ .flex = ROW, .align = START, .h = self.rows.height(row) }) {
 				cx.text(string::tformat("%d", row + 1), { .w = gutter, .color = theme.muted, .nowrap = true });
 				cx.box({ .w = GUTTER_GAP });
-				foreach (i, s : self.selections) {
-					if (high(s) < start || low(s) > end) continue;
-					if (low(s) != high(s)) {
-						float x = layout.position_of(math::max(low(s), start) - start).x;
-						// a selection that goes on past the line shows its line break as a space's width
-						float right = high(s) > end ? layout.position_of(line.len).x + text.font_size / 2
-							: layout.position_of(high(s) - start).x;
-						Style box = { .w = right - x, .h = self.row_height, .bg = highlight, .overlay = true };
-						box.mx = x;
-						cx.box(box);
+				cx.@div({ .flex = COLUMN, .align = START, .grow = 1 }) {
+					foreach (i, s : self.selections) {
+						if (high(s) < start || low(s) > end) continue;
+						push_selection(self, cx, &layout, s, start, end, highlight);
+						if (s.caret >= start && s.caret <= end) {
+							float[<2>] p = layout.position_of(s.caret - start);
+							Style bar = {
+								.w = 2,
+								.h = self.row_height,
+								.bg = caret_color,
+								.overlay = true,
+								.x = p.x,
+								.y = p.y
+							};
+							bar.text_caret = i == self.primary; // input method candidates go to the primary caret
+							cx.box(bar);
+						}
 					}
-					if (s.caret >= start && s.caret <= end) {
-						Style bar = { .w = 2, .h = self.row_height, .bg = caret_color, .overlay = true };
-						bar.text_caret = i == self.primary; // input method candidates go to the primary caret
-						bar.mx = layout.position_of(s.caret - start).x;
-						cx.box(bar);
-					}
-				}
-				cx.text(line, { .nowrap = true });
+					// as wide as the rows were measured at, so it wraps where they did
+					cx.text(
+						layout.text,
+						{ .nowrap = !self.wrap, .w = self.wrap && self.wrap_width < float::inf ? self.wrap_width : 0 }
+					);
+				};
 			};
 		};
 	};
+}
+
+// The boxes of selection `s` on the wrapped line from `start` to `end` laid out as `layout`, one per row it covers.
+fn void push_selection(Editor* self, Cx* cx, TextLayout* layout, Selection s, sz start, sz end, Color color) @private {
+	if (low(s) == high(s)) return;
+	sz a = math::max(low(s), start) - start;
+	sz b = math::min(high(s), end) - start;
+	foreach (k, l : layout.lines) {
+		sz next = k + 1 < layout.lines.len ? layout.lines[k + 1].start : layout.text.len + 1;
+		if (b < l.start || a >= next) continue;
+		float left = layout.prefix[math::max(a, l.start)] - layout.prefix[l.start];
+		float right = layout.prefix[math::min(b, l.end)] - layout.prefix[l.start];
+		// a selection that goes on past the row shows the rest of it, or the line break, as a space's width
+		if (high(
+			s
+		) > end && k + 1
+			== layout.lines.len || b > l.end && k + 1 < layout.lines.len) right += cx.theme().font_size / 2;
+		if (right <= left) continue;
+		cx.box(
+			{
+				.w = right - left,
+				.h = self.row_height,
+				.bg = color,
+				.overlay = true,
+				.x = left,
+				.y = k * self.row_height
+			}
+		);
+	}
 }

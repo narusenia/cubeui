@@ -129,3 +129,29 @@ fn void a_press_places_the_caret_on_the_line_under_it() {
 	test::eq(e.selections[0].caret, 12); // the end of "second"
 	test::eq(e.selections.len(), 1);
 }
+
+fn void a_long_line_wraps_and_a_press_finds_its_second_row() {
+	App app;
+	defer app.free();
+	DString words;
+	words.init(mem);
+	defer words.free();
+	for (int i = 0; i < 40; i++) words.append("word ");
+	words.append("\nshort");
+	EditorHandle h = @open(&app, words.str_view());
+	// the first layout told the editor its width; a window renders it again then
+	app.entities.slots[h.index].dirty = true;
+	@step(&app);
+	kit::Editor* e = h.get(&app)!!;
+
+	test::gt(e.rows.height(0), e.row_height * 1.5f);
+	test::eq(e.rows.height(1), e.row_height);
+	float y = e.row_height * 1.5f;
+	app.pointer({ .kind = POINTER_DOWN, .x = e.text_left, .y = y, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = e.text_left, .y = y, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	sz caret = e.selections[0].caret;
+	test::gt(caret, 0);
+	test::lt(caret, 200);
+	test::eq(caret % 5, 0); // at the start of a word, where the row begins
+}
