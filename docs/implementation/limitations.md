@@ -5,7 +5,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Fonts (REQ-TEXT-001)
 
 - The bundled font, Noto Sans JP (SIL OFL), is not committed: `mise run fonts` downloads it into `assets/fonts/` from a pinned google/fonts commit and checks its hash, so the first test run needs network access
-- HarfBuzz is built from source by `recipes/harfbuzz.lua`, like SDL3
+- HarfBuzz is built from source by `recipes/harfbuzz.lua`
 
 ## Glyph atlas (REQ-TEXT-002)
 
@@ -51,7 +51,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Quads (background, rounded corners, border, shadow), glyphs and images
 - Only scroll regions clip, to a rectangle; no opacity or transforms yet
 - Shadows fade with a smoothstep over the blur radius, not a true Gaussian
-- Shaders are generated for Metal only; SPIR-V and DXIL are added when the SDL3 backend has to run on Linux or Windows (it does not before the native backends, ADR-0006)
+- Shaders are generated as MSL for Metal and SPIR-V for Vulkan; no DXIL, as Windows draws through Vulkan
 - Reference images are binary PPM without alpha, compared with a tolerance of 2 per channel
 
 ## Theme tokens (REQ-STYLE-005)
@@ -87,24 +87,24 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Windows (REQ-GFX-014 to 016)
 
-- The traffic lights are placed again after every draw, because AppKit lays them out again after showing and resizing the window; during a live resize the window is drawn from SDL's EXPOSED event watch, which keeps them in place
+- The traffic lights are placed again after every draw, because AppKit lays them out again after showing and resizing the window; during a live resize the window is drawn from AppKit's resize callback, which keeps them in place
 - Placing them resizes AppKit's title bar container to 2 * y + the button height, and that area handles clicks as title bar (dragging, double-click to zoom) instead of passing them to the content
 - The placement uses private view classes (`NSTitlebarView`, `NSTitlebarContainerView`) found through `superview`; a macOS release that changes this nesting breaks it silently
 - The `NSRect` return through `objc_msgSend` assumes arm64; Intel Macs need `objc_msgSend_stret`
-- SIGINT and SIGTERM become a QUIT event through SDL's handlers; an idle app wakes every 250 ms to see it, so it ends up to that late, and a process that ignores SIGINT (started in the background by a script) keeps ignoring it
+- SIGINT and SIGTERM become a QUIT event through qbui's handlers; an idle app wakes every 250 ms to see it, so it ends up to that late, and a process that ignores SIGINT (started in the background by a script) keeps ignoring it
 
 ## Multiple windows (REQ-CORE-013)
 
 - Every open window is laid out and drawn again when anything needs a frame, not only the windows that show what changed; fine for a few windows, to be tracked per window if apps open many
 - The layout overlay (debug builds) is on or off for every window at once
 - A drag stays in the window it started in; dropping a value on another window of the App does nothing
-- SDL's QUIT (Cmd+Q, SIGINT) ends the App with every window; closing a window by its button closes only that one
+- QUIT (Cmd+Q, SIGINT) ends the App with every window; closing a window by its button closes only that one
 
 ## Pointer input (REQ-INPUT-001)
 
 - An element is recognised across renders by its source line and its place in the tree; when the tree above it changes shape between a press and its release, the click is lost
 - `leave` is not sent when the element left the tree; `enter` and `leave` follow pointer moves only, not elements that move under a still pointer
-- No middle-button handler; the double-click interval is the OS's, as SDL reports it
+- No middle-button handler; the double-click interval is the OS's
 - The `cursor` style takes the OS's system cursors only; no cursor from an image
 - Method handlers run on the entity rendering the element, with at most one argument; for another entity use a handle and a message
 - Pressed colors show only for the left button
@@ -118,11 +118,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Scrolling (REQ-INPUT-002)
 
-- The wheel amounts are converted with macOS units (SDL gives a tenth of a point for trackpads, lines for wheels); measured again on each OS with its native backend
+- The wheel amounts are converted with macOS units (precise deltas as points, wheel lines as a fixed step); not yet measured against native apps on Linux and Windows
 - Scroll bar thumbs do not fade out or change on hover, and holding a press on the track pages once, not again and again
 - Keyboard scrolling runs only for keys no handler takes; a handler scrolls by writing `Scroll.x` / `Scroll.y`, the only way to scroll from code
-- Momentum is what macOS sends as wheel events after the fingers lift (SDL needs `SDL_MAC_SCROLL_MOMENTUM` for it); qbui adds none, so wheels on other OSes will stop dead until it does
-- No rubber band at the ends: SDL does not pass on whether the fingers are down (the scroll phase); possible with the native macOS backend
+- Momentum is what macOS sends as wheel events after the fingers lift; qbui adds none, so wheels on other OSes will stop dead until it does
+- No rubber band at the ends: the backends do not read whether the fingers are down (the scroll phase) yet
 - A wheel event goes to the innermost region under the pointer that can still move that way
 - `Scroll.max_x` / `max_y` are set by layout after render, so render sees the values of the last frame
 - Only scroll regions clip their children; the clip is the region's outer edge with its corner radius, not the inside of its border
@@ -166,15 +166,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - The input and the result are copied by value; memory they point to has to stay valid across threads, and `mem` is per thread (the test runner tracks only the test thread's)
 - The result type is the entity's one message type, so an entity that also gets clicks or ticks puts them in the same type
 
-## SDL3 dependency (REQ-GFX-003)
-
-- SDL3 is built from source by `recipes/sdl3.lua` (video and events only), so the first build needs `cmake`, a C compiler and network access
-
-- The platform layer and renderer depend on SDL3; replaced by native backends (REQ-GFX-007 to 009, v0.5 and v0.6). Whether SDL3 goes away completely is TBD
-
 ## macOS only (REQ-GFX-008, REQ-GFX-009)
 
-- v0.1 to v0.5 run on macOS only; Linux and Windows in v0.6
+- v0.1 to v0.5 ran on macOS only; v0.6 adds Linux (X11, so XWayland on Wayland desktops) and Windows, both on Vulkan
 
 ## Text fields (REQ-TEXT-005, REQ-TEXT-006)
 
@@ -238,11 +232,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Use from other projects (REQ-OPS-005)
 
-- The `qbui` library picks the macOS backend (Cocoa and Metal); it chooses per target when the Linux and Windows backends exist
+- The `qbui` library picks the backend of the target: macOS, Linux or Windows (c3ro's per-platform dependencies)
 - Checked with a scaffold that adds `github:NaruseNia/qbui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
 - stb_image in the core is compiled for macOS 12 through `MACOSX_DEPLOYMENT_TARGET` in `mise.toml`, since `project.json` has no per-OS `cflags`; builds outside mise (plain c3c with the release zip) get a linker warning about a newer macOS version unless they set it
 - The `.c3l` files from `c3ro package` do not include HarfBuzz; the release zip, made with `--bundle`, does (REQ-OPS-009). Releases up to v0.4 also bundled SDL3
-- The release zip is for macOS on Apple silicon only; Intel Macs need a universal or a second build
+- The release zip is for macOS on Apple silicon only; Intel Macs need a universal or a second build, and Linux and Windows apps add qbui with c3ro
 
 ## macOS native backend (REQ-GFX-007)
 

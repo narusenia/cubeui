@@ -55,10 +55,10 @@ cx.box({ .h = 36, .drag = true, .bg = t.surface }); // a title bar of your own
 
 `app.platform.dark()` tells, once a window is open, whether the system appearance is dark; the theme follows it by default (see [Themes](themes.md)).
 
-To pick the backend by name instead of the default, add `qbui_sdl3` as the dependency, start it and hand its windows to the App; the rest of the app is the same:
+To pick the backend by name instead of the default (`qbui_macos`, `qbui_linux` or `qbui_windows`, or one of your own), add it as the dependency, start it and hand its windows to the App; the rest of the app is the same:
 
 ```c3
-app.set_platform(qbui_sdl3::start(mem)!!);
+app.set_platform(qbui_macos::start(mem)!!);
 app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
 ```
 

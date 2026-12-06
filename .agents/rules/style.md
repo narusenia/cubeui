@@ -26,7 +26,7 @@ The C3 language rules are in `c3.md`. This file covers what the formatter does n
 
 - In English. Write why, a limit or a unit; do not repeat what the code says.
 - Every public `fn`, `macro`, `struct`, `enum`, `const`, `alias` and `excuse` outside tests gets a `<* *>` doc comment: one sentence on what it does or holds, then preconditions, ownership of returned memory and units when they matter. Contracts (`@require`, `@param`) go in the same comment.
-- Exceptions: tests, examples, `@private` declarations, and C bindings (declarations that mirror a C header, such as `sdl.c3` and `hb.c3`). A binding module says once at the top which header it mirrors; a binding gets its own comment only where it differs from the header.
+- Exceptions: tests, examples, `@private` declarations, and C bindings (declarations that mirror a C header, such as `x11.c3` and `hb.c3`). A binding module says once at the top which header it mirrors; a binding gets its own comment only where it differs from the header.
 - Trailing comments are for short notes on a field or a line (`// physical pixels`). If the formatter would wrap the line because of the comment, move the comment to the line above.
 - A known limit is written `// shortcut: <the limit>, <when to upgrade>`.
 - No ADR numbers or task IDs outside `docs/`.
@@ -34,7 +34,7 @@ The C3 language rules are in `c3.md`. This file covers what the formatter does n
 
 ## Logging
 
-- Log through the member's `logging` module (`text::logging`, `qbui_sdl3::logging`), not `io::eprintfn`; it adds the member's prefix and category.
+- Log through the member's `logging` module (`text::logging`, `qbui_macos::logging`), not `io::eprintfn`; it adds the member's prefix and category.
 - ERROR: a call failed and the caller gets a fault. WARN: something is wrong but the app goes on (a skipped frame, a full atlas); warn once, not every frame. INFO: lifecycle (window opened, font loaded). DEBUG: things that change while running (resizes, buffers growing). Nothing per frame above VERBOSE.
 - Say what happened and with which values, in lowercase without a final period: `"cannot read font %s: %s"`.
 

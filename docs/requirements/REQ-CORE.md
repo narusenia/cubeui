@@ -166,7 +166,7 @@
 
 - Run a function with its data on a worker thread, and deliver the result to an entity as a message on the UI thread (ADR-0013)
 - `handle.spawn(cx, &work, input)` runs `work(input)` on a new thread; its return value, of the entity's message type, reaches `update` at the start of a frame, like any message
-- Delivering a result wakes the frame loop: the backend's `wake` makes a waiting `next_event` return (an SDL user event)
+- Delivering a result wakes the frame loop: the backend's `wake` makes a waiting `next_event` return
 - Each task starts a thread of its own by default; after `app.start_task_pool(n)`, tasks wait for one of `n` worker threads and start in the order they were spawned
 - `App.free` waits for running tasks and drops their results and the tasks still queued for the pool
 

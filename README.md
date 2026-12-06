@@ -6,9 +6,9 @@ A GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of [gp
 - **Easy to maintain**: state in entities reached through handles, one-way dependencies between modules
 - **Easy to debug**: the element tree, layout, entity state and messages can be observed
 - **Light and fast**: a small binary, few dependencies, GPU drawing
-- **Cross-platform**: macOS first, then Linux and Windows with native backends
+- **Cross-platform**: native backends on macOS, Linux and Windows
 
-Status: v0.5.0 ([release notes](https://github.com/NaruseNia/qbui/releases/tag/v0.5.0)), macOS only, on a native Cocoa and Metal backend with CoreText (SDL3 remains as an alternative backend): windows (framed, frameless, transparent title bar), styled boxes, text in any script the system has a font for, PNG images, scrolling, pointer and keyboard input, text fields with Japanese input methods, background tasks, timers, global state, nested views, animation (tweens, springs, timelines, style transitions), light and dark themes that follow the system, drag and drop (with files from the system), several windows, vector paths, SVG icons and canvases, custom shader elements written in Slang, debugging overlays and an inspector. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
+Status: v0.6.0 ([release notes](https://github.com/NaruseNia/qbui/releases/tag/v0.6.0)), on native backends for macOS (Cocoa and Metal, text by CoreText), Linux (X11 and Vulkan, text by FreeType and fontconfig) and Windows (Win32 and Vulkan, text by DirectWrite): windows (framed, frameless, transparent title bar), styled boxes, text in any script the system has a font for, PNG images, scrolling, pointer and keyboard input, text fields with Japanese input methods, background tasks, timers, global state, nested views, animation (tweens, springs, timelines, style transitions), light and dark themes that follow the system, drag and drop (with files from the system on macOS and Linux), several windows, vector paths, SVG icons and canvases, custom shader elements written in Slang, debugging overlays and an inspector. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
 
 To build an app, start with the [reference](docs/reference/README.md).
 
@@ -55,7 +55,9 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `flex/` | The flex layout engine; does not import qbui, so it can be split out |
 | `text/` | Fonts, shaping and the glyph atlas; does not import qbui, so it can be split out |
 | `backend/macos/` | The macOS backend (Cocoa windows and events, Metal); the default on macOS |
-| `backend/sdl3/` | The SDL3 backend (window, events, GPU), the default up to v0.4 |
+| `backend/vulkan/` | The Vulkan renderer that the Linux and Windows backends share |
+| `backend/linux/` | The Linux backend (X11 windows and events, XIM, on the Vulkan renderer); the default on Linux |
+| `backend/windows/` | The Windows backend (Win32 windows and events, IMM, on the Vulkan renderer); the default on Windows |
 | `examples/hello/` | Opens a window with text and rounded, bordered and shadowed boxes: `c3ro run -p hello` |
 | `examples/counter/` | Buttons that send messages to an entity, under a transparent title bar: `c3ro run -p counter` |
 | `examples/frameless/` | A window without a frame, moved by its top bar: `c3ro run -p frameless` |
@@ -68,10 +70,10 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `examples/input/` | Text fields with focus, Tab, pointer and word selection, undo, the clipboard and Japanese input: `c3ro run -p input` |
 | `examples/tasks/` | Heavy work on worker threads or a pool, with a timer, while the window keeps answering: `c3ro run -p tasks` |
 | `examples/anim/` | Tweens, a spring, a timeline, rows that grow in, shrink out and slide when shuffled, hover transitions and theme colors that move: `c3ro run -p anim` |
-| `examples/dnd/` | Cards dragged between columns that light up when they can take them, and files dropped from Finder: `c3ro run -p dnd` |
+| `examples/dnd/` | Cards dragged between columns that light up when they can take them, and files dropped from the file manager (macOS and Linux): `c3ro run -p dnd` |
 | `examples/chart/` | A line chart drawn by a canvas element, with a reference image test: `c3ro run -p chart` |
 
-The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler and network access.
+The first build clones HarfBuzz and builds it with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler (MSVC on Windows) and network access. On Linux the backend opens libX11, the Vulkan loader, fontconfig and FreeType at run time; on Windows it needs the Vulkan runtime (`vulkan-1.dll`), which GPU drivers install.
 
 ## Using qbui in another project
 
@@ -79,7 +81,7 @@ Add qbui as a c3ro git dependency (c3ro 0.5.0 or later). The core, flex, text an
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:NaruseNia/qbui@v0.5.0"
+c3ro add "github:NaruseNia/qbui@v0.6.0"
 ```
 
 c3ro 0.6.0 and later run a dependency's recipe only once it is trusted: in a terminal c3ro asks about the HarfBuzz recipe, and without one (CI) it fails and prints the `"recipes"` entry to add to `c3ro.json`.
@@ -89,18 +91,18 @@ Then write `src/main.c3` as in `examples/hello/` (`import qbui;`, `app.open_wind
 To choose the backend yourself, add it by name instead of `qbui`; the core comes with it, and the code names the backend:
 
 ```sh
-c3ro add "github:NaruseNia/qbui@v0.5.0" --name qbui_sdl3
+c3ro add "github:NaruseNia/qbui@v0.6.0" --name qbui_macos
 ```
 
 ```c3
-import qbui, qbui_sdl3;
-app.set_platform(qbui_sdl3::start(mem)!!);
+import qbui, qbui_macos;
+app.set_platform(qbui_macos::start(mem)!!);
 app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
 ```
 
-The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. The default backend on macOS is the native one, `qbui_macos` (Cocoa and Metal), and on Linux `qbui_linux` (X11 and Vulkan); `qbui_sdl3` needs the SDL3 recipe as well. Windows follows in v0.6, on Vulkan.
+The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. The default backend on macOS is `qbui_macos` (Cocoa and Metal), on Linux `qbui_linux` (X11 and Vulkan) and on Windows `qbui_windows` (Win32 and Vulkan).
 
-Without c3ro, take `qbui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/qbui/releases) (from v0.2.0). Its `lib/qbui.c3l` holds every qbui library with HarfBuzz built in, so it is the only dependency:
+Without c3ro on macOS, take `qbui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/qbui/releases) (from v0.2.0); there is no zip for Linux and Windows yet. Its `lib/qbui.c3l` holds every qbui library with HarfBuzz built in, so it is the only dependency:
 
 ```json
 {
@@ -123,7 +125,7 @@ mise run bench        # binary size, start-up time, peak memory and frame time
 mise run fmt          # format the C3 sources
 ```
 
-qbui logs through `std::core::log` under the categories `qbui`, `text` and `sdl3`. Set `QBUI_LOG` to `verbose`, `debug`, `info`, `warn` (the default) or `error`:
+qbui logs through `std::core::log` under the categories `qbui`, `text`, `macos`, `linux`, `windows` and `vulkan`. Set `QBUI_LOG` to `verbose`, `debug`, `info`, `warn` (the default) or `error`:
 
 ```sh
 QBUI_LOG=info c3ro run counter   # window, GPU driver and font loading

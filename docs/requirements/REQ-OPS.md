@@ -184,7 +184,7 @@
 ### Description
 
 - Publishing a GitHub Release attaches `qbui-<tag>-<target>.zip`, whose `lib/qbui.c3l` holds every library, so a project without c3ro builds with c3c alone (`.github/workflows/release.yml`, `mise run package:release`)
-- `c3ro package --bundle` packs the qbui libraries and the recipe-built SDL3 and HarfBuzz, with their static libraries, into that one library
+- `c3ro package --bundle` packs the qbui libraries and the recipe-built HarfBuzz, with its static library, into that one library
 - c3c does not load the libraries a library depends on, so one library holding them all lets an app list only `qbui`
 
 ### Acceptance criteria

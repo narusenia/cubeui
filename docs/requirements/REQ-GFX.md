@@ -50,11 +50,12 @@
 | ID | REQ-GFX-003 |
 | Priority | Must |
 | Stage | v0.1 |
-| Status | Draft |
+| Status | Removed in v0.6 |
 
 ### Description
 
 - Platform layer and renderer on SDL3 and SDL_GPU, in the member `backend/sdl3/`
+- Removed in v0.6, once every OS had a native backend (macOS, Linux, Windows); kept here as the record of v0.1 to v0.5
 
 ### Acceptance criteria
 

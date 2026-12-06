@@ -74,7 +74,7 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled
 | REQ-INPUT-007 | Element handlers for every kind of input | Should | v0.4 | Draft |
 | REQ-GFX-001 | Platform interface | Must | v0.1 | Draft |
 | REQ-GFX-002 | Renderer interface | Must | v0.1 | Draft |
-| REQ-GFX-003 | SDL3 backend | Must | v0.1 | Draft |
+| REQ-GFX-003 | SDL3 backend | Must | v0.1 | Removed in v0.6 |
 | REQ-GFX-004 | Rounded corners, borders and shadows in shaders | Must | v0.1 | Draft |
 | REQ-GFX-005 | PNG images | Must | v0.1 | Draft |
 | REQ-GFX-006 | Vector paths | Should | v0.4 | Draft |
@@ -142,6 +142,4 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled
 ## Open questions
 
 - Add a Tailwind-like string notation for styles, if C3 macros can check it at compile time
-- Whether SDL3 is removed completely once every OS has a native backend
 - Final names of the `flex/` and `text/` members when they are split out
-- Which Linux display server (Wayland or X11) the native backend supports first
