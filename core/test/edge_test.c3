@@ -14,3 +14,11 @@ fn void the_edges_of_a_frameless_window_resize_it_and_the_middle_does_not() {
 	test::eq(qbui::edge_area(size, 200, 150), WindowArea.NORMAL);
 	test::eq(qbui::edge_area(size, 6, 6), WindowArea.NORMAL);
 }
+
+fn void points_outside_the_window_are_not_its_edges() {
+	float[<2>] size = { 400, 300 };
+	test::eq(qbui::edge_area(size, -1, 150), WindowArea.NORMAL);
+	test::eq(qbui::edge_area(size, 400, 150), WindowArea.NORMAL);
+	test::eq(qbui::edge_area(size, 200, -3), WindowArea.NORMAL);
+	test::eq(qbui::edge_area(size, 200, 310), WindowArea.NORMAL);
+}

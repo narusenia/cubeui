@@ -161,9 +161,11 @@ const float RESIZE_BORDER = 6;
 
 <*
  The resize area at (x, y) in a window of `size` logical pixels: within RESIZE_BORDER of an edge, corners first;
- NORMAL elsewhere. For backends whose frameless windows have no edges from the OS (X11, Win32).
+ NORMAL elsewhere, outside the window too (a drag that left it). For backends whose frameless windows have no edges
+ from the OS (X11, Win32).
 *>
 fn WindowArea edge_area(float[<2>] size, float x, float y) {
+	if (x < 0 || y < 0 || x >= size.x || y >= size.y) return NORMAL;
 	bool left = x < RESIZE_BORDER;
 	bool right = x >= size.x - RESIZE_BORDER;
 	if (y < RESIZE_BORDER) return left ? RESIZE_TOP_LEFT : right ? RESIZE_TOP_RIGHT : RESIZE_TOP;
