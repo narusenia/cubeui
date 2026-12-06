@@ -98,8 +98,7 @@ fn text::Font* Fonts.get(&self, FontId id) => id > 0 && id <= self.more.len() ? 
 <*
  Add the font file at `path` at `weight` (100 to 900, for variable fonts), for text whose style sets the returned id
  as its `font`, such as a monospace font for code or the bold weight of the loaded font. It falls back to installed
- fonts like the loaded font. Freed with the loaded font.
- @require self.fonts.loaded : "load a font first"
+ fonts like the loaded font. Freed with the loaded font; without one, the system's interface font is loaded first.
 *>
 fn FontId? App.add_font(&self, String path, float weight = 400) {
 	text::Font* f = alloc::new(self.allocator, text::Font);
@@ -110,10 +109,7 @@ fn FontId? App.add_font(&self, String path, float weight = 400) {
 	return keep_font(self, f, weight);
 }
 
-<*
- As `add_font`, with the installed font named `name` (as in `load_system_font`).
- @require self.fonts.loaded : "load a font first"
-*>
+<* As `add_font`, with the installed font named `name` (as in `load_system_font`). *>
 fn FontId? App.add_system_font(&self, String name, float weight = 400) {
 	text::Font* f = alloc::new(self.allocator, text::Font);
 	if (catch err = f.load_system(self.allocator, name)) {
@@ -124,6 +120,7 @@ fn FontId? App.add_system_font(&self, String name, float weight = 400) {
 }
 
 fn FontId keep_font(App* self, text::Font* f, float weight) @private {
+	load_default_font(self);
 	if (!self.fonts.more.allocator) self.fonts.more.init(self.allocator);
 	f.set_weight(weight);
 	f.set_chain((ushort)self.fonts.more.len() + 1);

@@ -22,9 +22,9 @@ fn sz[2] visible_rows(sz count, float row_height, float y, float view, float top
  A scrolling column of `count` rows, each `row_height` high, that renders only the rows in view; the body renders row
  `row` (`cx.@uniform_list(&self.scroll, lines.len, 20; sz row) { cx.text(lines[row]); };`). Each row is placed in a box
  `row_height` high, and space stands in for the rows out of view so the scroll bar covers all of them. The style
- sets the region's size, padding and look; its `gap` and `flex` are not used.
+ sets the region's size, padding and look; its `gap` and `flex` are not used. Handlers go after the style.
 *>
-macro void Cx.@uniform_list(&self, Scroll* scroll, sz count, float row_height, Style style = { }; @body(sz row)) {
+macro void Cx.@uniform_list(&self, Scroll* scroll, sz count, float row_height, Style style = { }, ...; @body(sz row)) {
 	style.scroll = scroll;
 	style.flex = COLUMN;
 	style.gap = 0;
@@ -32,6 +32,7 @@ macro void Cx.@uniform_list(&self, Scroll* scroll, sz count, float row_height, S
 	sz[2] rows = visible_rows(count, row_height, scroll.y, view, style.layout().padding.top);
 
 	self.open(style, $$FILE, $$LINE);
+	attach_all(self, ...$vaarg);
 	if (rows[0] > 0) self.box({ .h = (float)rows[0] * row_height });
 	for (sz row = rows[0]; row < rows[1]; row++) {
 		self.open({ .h = row_height, .flex = COLUMN, .key = (ulong)row + 1 }, $$FILE, $$LINE);
