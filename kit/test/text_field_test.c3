@@ -233,6 +233,34 @@ fn void a_drag_after_a_double_press_extends_by_words() {
 	test::eq(h.get(&app)!!.selection()[1], 6); // back to the first word
 }
 
+fn void long_text_scrolls_to_keep_the_caret_in_view() {
+	App app;
+	defer app.free();
+	// forty characters of 13 px: 520 px in a 300 px field
+	FieldHandle h = @open_laid_out(
+		&app,
+		"あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらり"
+	);
+	TextField* f = h.get(&app)!!;
+
+	press(&app, END);
+	@pool() {
+		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+	};
+	app.entities.slots[h.index].dirty = true; // the view's width is known now
+	app.frame();
+	test::gt(f.offset, 200f);
+	test::lt(f.offset, 260f);
+	@pool() {
+		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+	};
+	pointer(&app, POINTER_DOWN, 5); // a press at the left edge lands where the scrolled text shows
+	test::gt(f.caret, (sz)3 * 15);
+	pointer(&app, POINTER_UP, 5);
+	press(&app, HOME);
+	test::eq(f.offset, 0f);
+}
+
 fn void a_right_button_drag_selects_nothing_and_ends_no_left_drag() {
 	App app;
 	defer app.free();

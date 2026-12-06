@@ -66,6 +66,8 @@ struct TextField {
 	bool dragging; // the left button went down in the field with one or two clicks and is still down
 	bool drag_words; // the drag began with a double press, so it extends by words from `drag_origin`
 	sz[2] drag_origin; // the word the double press selected
+	Measure view; // the part of the field the text shows in, from the last layout
+	float offset; // how far the text is scrolled left to keep the caret in view, in logical pixels
 }
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
@@ -348,7 +350,7 @@ fn sz TextField.offset_at(&self, Cx* cx, float x) {
 	App* app = cx.app;
 	if (!app.fonts.loaded) return self.caret;
 	String s = self.content();
-	x -= cx.theme().space; // the border is drawn over the padding
+	x += self.offset - cx.theme().space; // the border is drawn over the padding
 	@pool() {
 		return app.layout_text(s, float::inf, { .font_size = cx.theme().font_size.md }).offset_at(x, 0);
 	};
@@ -382,6 +384,7 @@ fn void TextField.render(&self, Cx* cx) {
 		}
 		float[] x = cx.app.fonts.loaded ? cx.app.fonts.get(0)
 			.prefix_widths(s, theme.font_size.md) : mem::temp_array(float, s.len + 1);
+		follow_caret(self, x[caret], x[s.len]);
 
 		cx.@div(
 			{
@@ -403,35 +406,55 @@ fn void TextField.render(&self, Cx* cx) {
 			cx.on_pointer_move(&TextField.use_pointer),
 			cx.on_pointer_up(&TextField.use_pointer)
 		) {
-			if (composing) {
-				// underlined as input methods show it: thin under all of it, thick under the part being converted
-				underline(cx, x, sel[0], sel[1], 1, theme.text);
-				sz[2] t = self.composition_target;
-				if (t[1] > t[0]) underline(cx, x, sel[0] + t[0], sel[0] + t[1], 2, theme.text);
-			} else if (sel[1] > sel[0]) {
-				Style box = {
-					.w = x[sel[1]] - x[sel[0]],
-					.h = theme.font_size.md * 1.4f,
-					.bg = theme.selection,
-					.overlay = true
+			// the text scrolls sideways to keep the caret in view, in a box that cuts it to the field
+			cx.@div({ .grow = 1, .h = theme.font_size.md * 1.6f, .clip = true, .measure = &self.view }) {
+				cx.@div({ .flex = ROW, .align = CENTER, .h = theme.font_size.md * 1.6f, .x = -self.offset }) {
+					if (composing) {
+						// underlined as input methods show it: thin under all of it, thick under the part being converted
+						underline(cx, x, sel[0], sel[1], 1, theme.text);
+						sz[2] t = self.composition_target;
+						if (t[1] > t[0]) underline(cx, x, sel[0] + t[0], sel[0] + t[1], 2, theme.text);
+					} else if (sel[1] > sel[0]) {
+						Style box = {
+							.w = x[sel[1]] - x[sel[0]],
+							.h = theme.font_size.md * 1.4f,
+							.bg = theme.selection,
+							.overlay = true
+						};
+						box.mx = x[sel[0]]; // from the start of the text; an overlay's right margin takes no room
+						cx.@div(box) {
+						};
+					}
+					Color color = focused && !self.caret_hidden ? theme.text : { 0, 0, 0, 0 };
+					// the element text input and input method candidates are placed by
+					Style bar = {
+						.w = 1,
+						.h = theme.font_size.md * 1.2f,
+						.bg = color,
+						.text_caret = true,
+						.overlay = true
+					};
+					bar.mx = x[caret];
+					cx.@div(bar) {
+					};
+					if (s.len) {
+						cx.text(s, { .nowrap = true });
+					} else if (self.placeholder.len) {
+						cx.text(self.placeholder, { .nowrap = true, .color = theme.muted });
+					}
 				};
-				box.mx = x[sel[0]]; // from the start of the text; an overlay's right margin takes no room
-				cx.@div(box) {
-				};
-			}
-			Color color = focused && !self.caret_hidden ? theme.text : { 0, 0, 0, 0 };
-			// the element text input and input method candidates are placed by
-			Style bar = { .w = 1, .h = theme.font_size.md * 1.2f, .bg = color, .text_caret = true, .overlay = true };
-			bar.mx = x[caret];
-			cx.@div(bar) {
 			};
-			if (s.len) {
-				cx.text(s, { .nowrap = true });
-			} else if (self.placeholder.len) {
-				cx.text(self.placeholder, { .nowrap = true, .color = theme.muted });
-			}
 		};
 	};
+}
+
+// Scroll the text so the caret, `at` from its start, shows in the view; text `width` wide never scrolls past its end.
+fn void follow_caret(TextField* self, float at, float width) @private {
+	float view = self.view.w;
+	if (view <= 0) return; // not laid out yet
+	if (at - self.offset > view - 2) self.offset = at - view + 2; // room for the caret's width
+	if (at < self.offset) self.offset = at;
+	self.offset = math::clamp(self.offset, 0f, math::max(0f, width + 2 - view));
 }
 
 // A line `thickness` high under bytes [from, to) of the field's text, at the bottom of a selection's box.
