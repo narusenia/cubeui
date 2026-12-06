@@ -33,7 +33,7 @@ struct Atoms {
 	Atom net_wm_state_maximized_horz, net_wm_state_maximized_vert, motif_wm_hints, utf8_string;
 	Atom clipboard, targets, text, incr, cubeui_selection;
 	Atom xdnd_aware, xdnd_enter, xdnd_position, xdnd_status, xdnd_leave, xdnd_drop, xdnd_finished;
-	Atom xdnd_selection, xdnd_type_list, xdnd_action_copy, uri_list;
+	Atom xdnd_selection, xdnd_type_list, xdnd_action_copy, uri_list, resource_manager;
 }
 
 <* The Xlib Platform: the display, the shared renderer, the windows and the events not yet taken. *>
@@ -46,7 +46,7 @@ struct Xlib (Platform) {
 	Atoms atoms;
 	Xim im; // null when no input method opened
 	XimStyle im_style;
-	float scale; // physical pixels per logical pixel, from Xft.dpi
+	float scale; // physical pixels per logical pixel, from Xft.dpi; follows its changes
 	Renderer renderer; // set up with the first window
 	List{XlibWindow*} windows;
 	List{Event} queue; // translated events, taken from the front
@@ -84,7 +84,6 @@ fn Xlib*? start(Allocator allocator) {
 	self.display = display;
 	self.screen = x11::default_screen(display);
 	self.root = x11::root_window(display, self.screen);
-	self.scale = screen_scale(display);
 	self.quit_after_frame = env::tget_var("CUBEUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
 	self.windows.init(allocator);
 	self.queue.init(allocator);
@@ -92,6 +91,9 @@ fn Xlib*? start(Allocator allocator) {
 	if (pipe(&self.wake_pipe) != 0) self.wake_pipe = { -1, -1 };
 	x11::set_error_handler(&on_x_error);
 	intern_atoms(self);
+	self.scale = read_scale(self);
+	// desktops change Xft.dpi in the root window's resources while apps run
+	x11::select_input(display, self.root, x11::PROPERTY_CHANGE_MASK);
 	self.helper = x11::create_window(display, self.root, 0, 0, 1, 1, 0, 0, x11::INPUT_ONLY, null, 0, null);
 	// a large clipboard comes in chunks, each announced by a change of the helper's property
 	x11::select_input(display, self.helper, x11::PROPERTY_CHANGE_MASK);
@@ -143,19 +145,52 @@ fn void intern_atoms(Xlib* self) @private {
 		.xdnd_selection = x11::intern_atom(d, "XdndSelection", 0),
 		.xdnd_type_list = x11::intern_atom(d, "XdndTypeList", 0),
 		.xdnd_action_copy = x11::intern_atom(d, "XdndActionCopy", 0),
-		.uri_list = x11::intern_atom(d, "text/uri-list", 0)
+		.uri_list = x11::intern_atom(d, "text/uri-list", 0),
+		.resource_manager = x11::intern_atom(d, "RESOURCE_MANAGER", 0)
 	};
 }
 
-// Xft.dpi / 96 from the X resources, as desktops set it for HiDPI screens; 1 when it is not set.
-fn float screen_scale(x11::Display* display) @private {
-	ZString resources = x11::resource_manager_string(display);
-	if (!resources) return 1;
-	String text = resources.str_view();
-	sz at = text.index_of("Xft.dpi:") ?? -1;
+<* Xft.dpi / 96 from X resources text, as desktops set it for HiDPI screens; 1 when it is not set. *>
+fn float dpi_scale(String resources) => @pool() {
+	sz at = resources.index_of("Xft.dpi:") ?? -1;
 	if (at < 0) return 1;
-	double dpi = text[at + 8..].trim().tsplit("\n")[0].trim().to_double() ?? 96;
+	double dpi = resources[at + 8..].trim().tsplit("\n")[0].trim().to_double() ?? 96;
 	return dpi >= 48 ? (float)(dpi / 96) : 1;
+}
+
+// The scale from the RESOURCE_MANAGER property of the root window, which xrdb and desktops write.
+fn float read_scale(Xlib* self) @private {
+	Atom type;
+	int format;
+	CULong count;
+	CULong after;
+	char* data;
+	x11::get_window_property(
+		self.display,
+		self.root,
+		self.atoms.resource_manager,
+		0,
+		CLong::max / 4,
+		0,
+		x11::XA_STRING,
+		&type,
+		&format,
+		&count,
+		&after,
+		&data
+	);
+	if (!data) return 1;
+	defer x11::free(data);
+	return dpi_scale((String)data[:count]);
+}
+
+// After Xft.dpi changed, the windows keep their pixel size, so their logical size changes.
+fn void resources_changed(Xlib* self) @private {
+	float scale = read_scale(self);
+	if (scale == self.scale) return;
+	logging::debug("the pixel density changed from %.2f to %.2f", self.scale, scale);
+	self.scale = scale;
+	foreach (w : self.windows) self.push({ .kind = RESIZE, .window = w.window_id });
 }
 
 <* Release the renderer, the input method and the connection, and free `self`. Close the windows first. *>
@@ -442,6 +477,10 @@ fn void dispatch(Xlib* self, XEvent* e) @private {
 				if (self.clip.len) self.clip.free(self.allocator);
 				self.clip = "";
 		}
+		return;
+	}
+	if (e.xany.window == self.root) {
+		if (e.type == x11::PROPERTY_NOTIFY && e.xproperty.atom == self.atoms.resource_manager) resources_changed(self);
 		return;
 	}
 	XlibWindow* w = self.window_of(e.xany.window);
