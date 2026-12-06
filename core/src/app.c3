@@ -45,6 +45,8 @@ struct Window {
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
 	float pointer_x, pointer_y;
 	ThumbDrag thumb_drag; // a scroll bar thumb held down by the pointer
+	ThumbDrag thumb_hover; // the thumb under the pointer; only `scroll`, `entity`, `generation` and `vertical` are set
+	TrackHold track_hold; // a press held on a scroll bar's track, which pages again until the release
 	uint focus_index; // the entity of the focused element; focus_generation 0 = none, so the root element gets keys
 	uint focus_generation;
 	ulong focus_key; // key of the focused element; 0 = the entity's first focusable element, found when needed
@@ -259,6 +261,7 @@ fn void App.frame(&self) {
 	self.collect_tasks();
 	self.fire_timers();
 	self.step_drag_scroll();
+	foreach (w : self.windows) step_track_hold(self, w);
 	self.deliver_messages();
 	self.spread_changes();
 
@@ -299,6 +302,7 @@ fn void App.frame(&self) {
 *>
 fn bool App.needs_frame(&self) {
 	if (self.messages.len() || self.timer_due() || self.task_done() || self.drag.scrolling) return true;
+	foreach (w : self.windows) if (w.track_hold.held) return true;
 	foreach (w : self.windows) if (w.transitions_running) return true;
 	if (self.theme_moving) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty) return true;

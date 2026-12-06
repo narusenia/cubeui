@@ -1,5 +1,5 @@
 module qbui::scroll_test @test;
-import qbui, qbui::entity, text, std::collections::list;
+import qbui, qbui::entity, text, std::time, std::collections::list;
 
 struct Feed {
 	Scroll scroll;
@@ -193,6 +193,46 @@ fn void a_press_on_the_track_scrolls_a_page_toward_it() {
 	};
 	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 195, .y = 4 });
 	test::eq(feed.scroll.y, 0);
+}
+
+fn void a_press_held_on_the_track_pages_until_the_thumb_reaches_it() {
+	App app;
+	defer app.free();
+	Feed* feed = @open(&app, 0);
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 400, tmem);
+	};
+
+	app.set_time((Duration)0);
+	app.frame();
+	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 195, .y = 90 });
+	test::eq(feed.scroll.y, 60);
+	test::@check(app.needs_frame());
+	for (int i = 0; i <= 4; i++) {
+		@pool() {
+			qbui::layout(app.root_tree(), 200, 400, tmem);
+		};
+		app.set_time(qbui::TRACK_REPEAT_DELAY + qbui::TRACK_REPEAT_EVERY * i);
+		app.frame();
+		if (i == 0) test::eq(feed.scroll.y, 120);
+	}
+	test::eq(feed.scroll.y, 180); // the thumb, 60..92, is under the pointer now
+	app.pointer({ .kind = POINTER_UP, .button = qbui::LEFT_BUTTON, .x = 195, .y = 90 });
+	test::@check(!app.window.track_hold.held);
+}
+
+fn void the_thumb_under_the_pointer_is_marked_to_draw_darker() {
+	App app;
+	defer app.free();
+	Feed* feed = @open(&app, 0);
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 400, tmem);
+	};
+
+	test::@check(app.pointer({ .kind = POINTER_MOVE, .x = 195, .y = 10 }));
+	test::eq(feed.scroll.hover, 1);
+	app.pointer({ .kind = POINTER_MOVE, .x = 100, .y = 10 });
+	test::eq(feed.scroll.hover, 0);
 }
 
 fn void keys_no_entity_takes_scroll_the_region() {

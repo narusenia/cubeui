@@ -131,6 +131,9 @@ const float SCROLL_BAR_GAP = 2;
 <* Default thumb color: mid gray, half transparent, so it shows on light and dark backgrounds. *>
 const Color SCROLL_BAR_COLOR = { 128, 128, 128, 140 };
 
+<* How much more opaque a thumb is under the pointer, out of 255. *>
+const int SCROLL_BAR_HOVER = 80;
+
 <* The thumbs of a scroll region; a width of 0 means the content fits that way and there is none. *>
 struct Thumbs {
 	flex::Rect vertical;
@@ -166,12 +169,14 @@ fn Thumbs scroll_thumbs(Element* e) {
 fn void push_scroll_bars(Element* e, List{Quad}* out, Clip clip) @private {
 	Thumbs thumbs = scroll_thumbs(e);
 	Color color = e.style.scroll_bar.color.a ? e.style.scroll_bar.color : SCROLL_BAR_COLOR;
-	foreach (r : (flex::Rect[]) { thumbs.vertical, thumbs.horizontal }) {
+	foreach (i, r : (flex::Rect[]) { thumbs.vertical, thumbs.horizontal }) {
 		if (!r.w) continue;
+		Color shown = color;
+		if (e.style.scroll.hover == i + 1) shown.a = (char)math::min(255, (int)color.a + SCROLL_BAR_HOVER);
 		float radius = math::min(r.w, r.h) / 2;
 		push_clipped(
 			out,
-			{ .bounds = { r.x, r.y, r.w, r.h }, .background = to_float(color), .params = { radius, 0, 0, 0 } },
+			{ .bounds = { r.x, r.y, r.w, r.h }, .background = to_float(shown), .params = { radius, 0, 0, 0 } },
 			clip
 		);
 	}

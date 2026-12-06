@@ -91,6 +91,7 @@ struct Scroll {
 	float max_x, max_y; // set by layout, after render: render sees the values of the last frame
 	float view_w, view_h; // the region's size, set by layout like max_x and max_y
 	bool resized; // layout changed view_w or view_h; the App renders the region's entity again, which clears it
+	char hover; // the thumb under the pointer, drawn darker: 1 = vertical, 2 = horizontal, 0 = none; set by the App
 }
 
 <*

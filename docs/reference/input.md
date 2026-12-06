@@ -172,7 +172,7 @@ Files dragged in from Finder drop as `Paths` (`paths`, a `String[]` valid during
 Scroll regions (see [Styles](style.md#scrolling)) scroll with:
 
 - the wheel and the trackpad: the innermost region under the pointer that can still move that way, unless an element under the pointer has `on_scroll`,
-- dragging a scroll bar thumb,
+- dragging a scroll bar thumb (drawn darker under the pointer), or pressing its track beside the thumb, which pages toward the press and, held, pages again until the thumb reaches the pointer,
 - the keyboard, when no key handler takes the key: arrows by 40 px (`SCROLL_LINE`), Page Up, Page Down and Space (Shift+Space back) by a page, Home and End to the ends. The keys move the innermost region under the pointer that can move, else the first in the window.
 
 ## Cursors

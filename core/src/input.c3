@@ -1,5 +1,5 @@
 module qbui;
-import qbui::message, qbui::entity, flex, std::math, std::collections::list;
+import qbui::message, qbui::entity, flex, std::math, std::time, std::collections::list;
 
 <*
  The topmost element at (x, y) of the tree under `root`: in the popups first, then the deepest one, and the last drawn
@@ -114,6 +114,7 @@ fn bool App.pointer(&self, Event event) {
 	$if DEBUG_TOOLS:
 		if (self.picking && event.kind == POINTER_DOWN && pick(self, event.x, event.y)) return true;
 	$endif
+	bool thumb_changed = event.kind == POINTER_MOVE && hover_thumb(self, event.x, event.y);
 	if (self.drag_thumb(event)) return true;
 
 	Element* root = self.root_tree();
@@ -158,7 +159,7 @@ fn bool App.pointer(&self, Event event) {
 		default:
 			break;
 	}
-	return changed || event.kind != POINTER_MOVE; // a press or release may change pressed colors
+	return changed || thumb_changed || event.kind != POINTER_MOVE; // a press or release may change pressed colors
 }
 
 <*
@@ -236,12 +237,20 @@ fn bool App.drag_thumb(&self, Event event) {
 		return true;
 	}
 
+	if (self.window.track_hold.held) {
+		if (event.kind == POINTER_MOVE) self.window.track_hold.x = event.x; // it pages toward the pointer
+		if (event.kind == POINTER_MOVE) self.window.track_hold.y = event.y;
+		if (event.kind == POINTER_UP && event.button == LEFT_BUTTON) self.window.track_hold = { };
+		return true;
+	}
+
 	Element* root = self.root_tree();
 	if (event.kind != POINTER_DOWN || event.button != LEFT_BUTTON || !root) return false;
 	ThumbDrag found = thumb_at(root, event.x, event.y);
 	if (!found.scroll) {
 		if (!page_at(self, root, event.x, event.y)) return false;
 		self.window.pressed_button = 0;
+		self.window.track_hold = { true, event.x, event.y, self.time + TRACK_REPEAT_DELAY };
 		return true;
 	}
 	*drag = found;
@@ -270,6 +279,50 @@ fn ThumbDrag thumb_at(Element* root, float x, float y) @private {
 	return { };
 }
 
+<* A press held on a scroll bar's track. *>
+struct TrackHold {
+	bool held;
+	float x, y; // the pointer
+	Duration next; // when it pages again
+}
+
+<* How long a press on a scroll bar's track is held before it pages again. *>
+const Duration TRACK_REPEAT_DELAY = ms(400);
+
+<* How often a press held on a scroll bar's track pages after TRACK_REPEAT_DELAY. *>
+const Duration TRACK_REPEAT_EVERY = ms(50);
+
+// Page again while a press is held on a track of window `w`, until the thumb reaches the pointer.
+fn void step_track_hold(App* self, Window* w) @private {
+	TrackHold* hold = &w.track_hold;
+	if (!hold.held || self.time < hold.next) return;
+	Window* current = self.window;
+	self.window = w;
+	Element* root = self.root_tree();
+	if (root) (void)page_at(self, root, hold.x, hold.y);
+	hold.next = self.time + TRACK_REPEAT_EVERY;
+	self.window = current;
+}
+
+// Note the thumb under (x, y) in its Scroll, to draw it darker; true when that changed.
+fn bool hover_thumb(App* self, float x, float y) @private {
+	Element* root = self.root_tree();
+	ThumbDrag found = root ? thumb_at(root, x, y) : { };
+	ThumbDrag* last = &self.window.thumb_hover;
+	char side = found.scroll ? (found.vertical ? 1 : 2) : 0;
+	if (found.scroll == last.scroll && (!found.scroll || found.scroll.hover == side)) return false;
+	if (last.scroll) {
+		entity::Slot* slot = &self.entities.slots[last.entity];
+		if (slot.live && slot.generation == last.generation) last.scroll.hover = 0; // else it went with its entity
+	}
+	if (found.scroll) {
+		found.generation = self.entities.slots[found.entity].generation;
+		found.scroll.hover = side;
+	}
+	*last = found;
+	return true;
+}
+
 <* How far an arrow key scrolls, in logical pixels; a page is the region's size less this. *>
 const float SCROLL_LINE = 40;
 
@@ -280,13 +333,13 @@ fn bool page_at(App* self, Element* root, float x, float y) @private {
 		Thumbs thumbs = scroll_thumbs(e);
 		flex::Rect v = thumbs.vertical;
 		flex::Rect h = thumbs.horizontal;
-		// each track runs along its side up to the corner the other one leaves
+		// each track runs along its side up to the corner the other one leaves; on the thumb, a held press stops
 		if (v.w && x >= v.x && x < v.x + v.w && y >= e.rect.y && y < (h.w ? h.y : e.rect.y + e.rect.h)) {
-			(void)self.scroll_region(e, 0, (y < v.y ? -1 : 1) * page(e.rect.h));
+			if (y < v.y || y >= v.y + v.h) (void)self.scroll_region(e, 0, (y < v.y ? -1 : 1) * page(e.rect.h));
 			return true;
 		}
 		if (h.w && y >= h.y && y < h.y + h.h && x >= e.rect.x && x < (v.w ? v.x : e.rect.x + e.rect.w)) {
-			(void)self.scroll_region(e, (x < h.x ? -1 : 1) * page(e.rect.w), 0);
+			if (x < h.x || x >= h.x + h.w) (void)self.scroll_region(e, (x < h.x ? -1 : 1) * page(e.rect.w), 0);
 			return true;
 		}
 	}
