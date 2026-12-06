@@ -174,7 +174,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Drag and drop (REQ-INPUT-006)
 
 - Files dragged over the window show no `.drop_over` colors before they are dropped; only values dragged inside the app do
-- A drag does not scroll a scroll region when it reaches its edge
+- A drag scrolls a region near its edge by a step per frame, so the speed follows the frame rate
 - The dragged value is copied byte for byte; pointers inside it are not followed
 - Files only: text dragged from other apps is not taken
 

@@ -146,3 +146,37 @@ fn void escape_cancels_a_moving_drag() {
 	test::eq(b.drops, 0);
 	test::eq(b.clicks, 0);
 }
+
+struct Shelf {
+	Scroll scroll;
+}
+
+// cards in a scroll region 100 high, 1000 high inside
+fn void Shelf.render(&self, Cx* cx) {
+	cx.@div({ .h = 100, .w = 200, .scroll = &self.scroll, .flex = COLUMN }) {
+		cx.box({ .w = 20, .h = 20 }, cx.drag((CardId) { 1 }));
+		cx.box({ .w = 20, .h = 980 });
+	};
+}
+
+fn void a_drag_resting_near_the_edge_of_a_scroll_region_scrolls_it() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Shelf} h = entity::create(&app, { });
+	@step(&app);
+	Shelf* s = h.get(&app)!!;
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = 1 });
+	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 98 });
+	float moved = s.scroll.y;
+	test::gt(moved, 0);
+	test::@check(app.needs_frame());
+	@step(&app);
+	@step(&app);
+	test::gt(s.scroll.y, moved); // with no further move
+	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 50 });
+	@step(&app);
+	test::@check(!app.drag.scrolling);
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 50, .button = 1 });
+}

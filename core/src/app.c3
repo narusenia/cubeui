@@ -258,6 +258,7 @@ fn void App.frame(&self) {
 	self.step_theme();
 	self.collect_tasks();
 	self.fire_timers();
+	self.step_drag_scroll();
 	self.deliver_messages();
 	self.spread_changes();
 
@@ -292,9 +293,12 @@ fn void App.frame(&self) {
 	self.link_views();
 }
 
-<* Whether messages are queued, a timer is due, a task has finished, a transition runs, or a live entity is dirty. *>
+<*
+ Whether messages are queued, a timer is due, a task has finished, a drag scrolls, a transition runs, or a live entity
+ is dirty.
+*>
 fn bool App.needs_frame(&self) {
-	if (self.messages.len() || self.timer_due() || self.task_done()) return true;
+	if (self.messages.len() || self.timer_due() || self.task_done() || self.drag.scrolling) return true;
 	foreach (w : self.windows) if (w.transitions_running) return true;
 	if (self.theme_moving) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty) return true;

@@ -1,7 +1,7 @@
 // Drag and drop: values carried by dragged elements to the `on_drop` handlers that take their type, and files
 // dropped from the system.
 module qbui;
-import std::collections::list, std::math;
+import flex, std::collections::list, std::math;
 
 <*
  How far the pointer moves with the button down before a press on a draggable element becomes a drag, in logical pixels.
@@ -20,7 +20,14 @@ struct Drag {
 	typeid type;
 	char[] value; // a copy in the App's allocator
 	ulong target; // key of the element under the pointer that takes the value; 0 = none
+	bool scrolling; // the pointer is near the edge of a scroll region, which moves on every frame
 }
+
+<* How near the edge of a scroll region a drag scrolls it, in logical pixels. *>
+const float DRAG_SCROLL_EDGE = 24;
+
+<* How far a drag at the very edge of a scroll region scrolls it in a frame, in logical pixels; less further in. *>
+const float DRAG_SCROLL_STEP = 12;
 
 <*
  Follow a press on a draggable element and the drag it becomes; true when the event belonged to a moving drag, so it
@@ -59,6 +66,7 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 			}
 			Element* target = drop_target(hit, d.type);
 			d.target = target ? target.key() : 0;
+			d.scrolling = drag_scroll(self, hit, event.x, event.y);
 			return true;
 		case POINTER_UP:
 			if (!d.source || event.button != LEFT_BUTTON) return false;
@@ -70,6 +78,39 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 		default:
 			return false;
 	}
+}
+
+<* Scroll on while a moving drag rests near the edge of a scroll region; once a frame. *>
+fn void App.step_drag_scroll(&self) {
+	Drag* d = &self.drag;
+	if (!d.moving || !d.scrolling) return;
+	Window* current = self.window;
+	self.window = d.window;
+	Element* root = self.root_tree();
+	float x = d.window.pointer_x;
+	float y = d.window.pointer_y;
+	d.scrolling = root && drag_scroll(self, hit_test(root, x, y), x, y);
+	self.window = current;
+}
+
+// Scroll the innermost scroll region around `hit` that (x, y) is near the edge of and can still move; true when one did.
+fn bool drag_scroll(App* self, Element* hit, float x, float y) @private {
+	// shortcut: steps are per frame, not per second, so the speed follows the frame rate
+	for (Element* e = hit; e; e = e.parent) {
+		if (!e.style.scroll) continue;
+		flex::Rect r = e.rect;
+		float dx = edge_step(x - r.x, r.x + r.w - x);
+		float dy = edge_step(y - r.y, r.y + r.h - y);
+		if ((dx || dy) && self.scroll_region(e, dx, dy)) return true;
+	}
+	return false;
+}
+
+// The step toward the nearer edge when the pointer is `before` and `after` pixels in from the two edges, else 0.
+fn float edge_step(float before, float after) @private {
+	if (before < DRAG_SCROLL_EDGE) return -DRAG_SCROLL_STEP * (1 - math::max(before, 0f) / DRAG_SCROLL_EDGE);
+	if (after < DRAG_SCROLL_EDGE) return DRAG_SCROLL_STEP * (1 - math::max(after, 0f) / DRAG_SCROLL_EDGE);
+	return 0;
 }
 
 <* Forget the drag and free its value. *>
