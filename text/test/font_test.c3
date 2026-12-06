@@ -128,6 +128,8 @@ fn void tabs_reach_the_next_stop_every_four_spaces() {
 			Glyph[] glyphs = f.shape("a\tb", 20, tmem);
 			test::@check(glyphs.len == 3 && glyphs[1].font == &f, "a tab takes no fallback font");
 		};
+		f.set_tab_stop(2);
+		test::@check(math::abs(f.width("\t", 20) - space * 2) < 0.01f, "a set stop, also for text shaped before");
 	}
 }
 

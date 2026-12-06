@@ -117,6 +117,13 @@ fn void App.set_system_fallback(&self, bool on) => self.fonts.font.set_system_fa
 *>
 fn void App.set_font_features(&self, FontId id, FontFeature[] features) => self.fonts.get(id).set_features(features);
 
+<*
+ Put tab stops `spaces` spaces apart in the text of font `id` (0 for the loaded font); text::TAB_STOP (4) until set.
+ @require self.fonts.loaded : "load a font first"
+ @require spaces > 0
+*>
+fn void App.set_tab_stop(&self, FontId id, float spaces) => self.fonts.get(id).set_tab_stop(spaces);
+
 <* The font chain of `id`; the loaded font for 0 and for an id the app does not have. *>
 fn text::Font* Fonts.get(&self, FontId id) => id > 0 && id <= self.more.len() ? self.more[(sz)id - 1] : &self.font;
 

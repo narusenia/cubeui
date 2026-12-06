@@ -22,6 +22,7 @@ struct Font {
 	bool color; // the face has color glyphs; see `rasterize_color`
 	FontFeature[FONT_FEATURES] features; // the fallbacks follow the first font's
 	usz feature_count;
+	float tab_stop; // on the first font: spaces between tab stops; 0 = TAB_STOP
 	ushort id; // place in the fallback chain, 0 for the first font; part of the atlas key
 	ushort chain; // which chain this is among those sharing an atlas, below 128; part of the atlas key
 	Font* fallback; // the next font in the chain
@@ -30,7 +31,7 @@ struct Font {
 	ulong shapes; // on the first font: texts shaped because the cache did not have them
 }
 
-<* Tab stops are this many spaces apart. *>
+<* Tab stops are this many spaces apart unless `Font.set_tab_stop` says otherwise. *>
 const float TAB_STOP = 4;
 
 <* Lines a font chain keeps shaped before its cache starts over. *>
@@ -176,6 +177,15 @@ fn void Font.set_features(&self, FontFeature[] features) {
 }
 
 <*
+ Put tab stops `spaces` spaces of this font apart, in the text it shapes from now on.
+ @require spaces > 0
+*>
+fn void Font.set_tab_stop(&self, float spaces) {
+	self.tab_stop = spaces;
+	forget_shapes(self);
+}
+
+<*
  Number this chain `chain` among the chains that share one atlas, for it and its fallbacks, including those added
  later. Loading sets 0.
  @require chain < 128 : "the atlas keeps the top bit of its keys for other users"
@@ -241,10 +251,10 @@ fn Glyph[] cached_shape(Font* self, String s, float size) @private {
 	return owned;
 }
 
-// Widen the glyph of each tab in `s` to the next tab stop, every TAB_STOP spaces from the start of `s` or from its
+// Widen the glyph of each tab in `s` to the next tab stop, every `tab_stop` spaces from the start of `s` or from its
 // last newline.
 fn void set_tab_stops(Font* self, Glyph[] glyphs, String s, float size) @private {
-	float stop = self.width(" ", size) * TAB_STOP;
+	float stop = self.width(" ", size) * (self.tab_stop ?: TAB_STOP);
 	if (stop <= 0) return;
 	float pen = 0;
 	foreach (&g : glyphs) {
