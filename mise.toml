@@ -207,9 +207,11 @@ rm -rf "$tmp"
 
 [tasks."check:shaders"]
 shell = "bash -c"
-description = "The committed shader output matches the Slang sources"
+description = "The committed shader output matches the Slang sources (on macOS, where it is generated)"
 run = '''
 set -eu
+# slangc on Linux orders the SPIR-V decorations differently, so its output differs byte for byte
+if [ "$(uname)" != Darwin ]; then echo "shaders are checked on macOS"; exit 0; fi
 tmp=$(mktemp -d)
 SHADER_OUT="$tmp" mise run shaders >/dev/null
 diff -r "$tmp/backend/sdl3/src/shaders" backend/sdl3/src/shaders
