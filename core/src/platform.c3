@@ -246,6 +246,11 @@ interface Surface {
 	 title elsewhere.
 	*>
 	fn void set_edited(bool edited);
+	<*
+	 Show the system's dialog for `dialog` over the window until it closes: the chosen paths, the array and each path in
+	 `allocator`; empty when cancelled or where there is none.
+	*>
+	fn String[] choose_files(FileDialog dialog, Allocator allocator);
 	<* Close the window. *>
 	fn void close();
 }

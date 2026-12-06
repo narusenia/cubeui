@@ -85,3 +85,5 @@ fn void Stub.set_title(&self, String title) @dynamic {
 }
 
 fn void Stub.set_edited(&self, bool edited) @dynamic => self.edited = edited;
+
+fn String[] Stub.choose_files(&self, FileDialog dialog, Allocator allocator) @dynamic => { };
