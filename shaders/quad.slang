@@ -39,8 +39,10 @@ float4 shade(Varyings v)
     {
         float2 size;
         images.GetDimensions(size.x, size.y);
+        // premultiplied in the atlas, so linear sampling at an image's edge does not darken it
         float4 texel = images.Sample(image_sampler, v.uv / size);
-        return float4(texel.rgb, texel.a * v.background.a * saturate(0.5 - d * viewport.scale));
+        float3 rgb = texel.a > 0 ? texel.rgb / texel.a : float3(0, 0, 0);
+        return float4(rgb, texel.a * v.background.a * saturate(0.5 - d * viewport.scale));
     }
 
     if (blur > 0)

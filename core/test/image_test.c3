@@ -20,7 +20,7 @@ fn void a_png_is_decoded_into_the_image_atlas() {
 	sz row = (sz)app.images.width * 4;
 	test::eq(p[0:4], (char[]) { 255, 0, 0, 255 });
 	test::eq(p[8:4], (char[]) { 0, 0, 255, 255 });
-	test::eq(p[row:4], (char[]) { 255, 255, 255, 128 });
+	test::eq(p[row:4], (char[]) { 128, 128, 128, 128 }); // premultiplied
 }
 
 fn void files_that_are_not_png_are_unreadable() {

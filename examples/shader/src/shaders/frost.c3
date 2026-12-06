@@ -470,7 +470,7 @@ float4 custom_0(const ShaderInput_0 thread* input_0, KernelContext_0 thread* ker
 }
 
 
-#line 152 "shaders/common.slang"
+#line 154 "shaders/common.slang"
 float rounded_box_0(float2 p_0, float2 half_size_0, float radius_0)
 {
     float2 q_0 = abs(p_0) - half_size_0 + float2(radius_0) ;
@@ -567,120 +567,120 @@ struct pixelInput_0
 };
 
 
-#line 159 "shaders/common.slang"
+#line 161 "shaders/common.slang"
 [[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S15 [[stage_in]], float4 position_2 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]], texture2d<float, access::sample> content_texture_1 [[texture(2)]], sampler content_sampler_1 [[sampler(2)]])
 {
 
-#line 159
+#line 161
     thread KernelContext_0 kernelContext_3;
 
-#line 159
+#line 161
     (&kernelContext_3)->viewport_0 = viewport_1;
 
-#line 159
+#line 161
     (&kernelContext_3)->content_texture_0 = content_texture_1;
 
-#line 159
+#line 161
     (&kernelContext_3)->content_sampler_0 = content_sampler_1;
 
-#line 159
+#line 161
     bool _S16;
 
     if((_S15.clip_1.z) > 0.0f)
     {
 
-#line 161
+#line 163
         float2 _S17 = _S15.clip_1.xy;
 
-#line 161
+#line 163
         if(any((_S15.pixel_1) < _S17))
         {
 
-#line 161
+#line 163
             _S16 = true;
 
-#line 161
+#line 163
         }
         else
         {
 
-#line 161
+#line 163
             _S16 = any((_S15.pixel_1) >= (_S17 + _S15.clip_1.zw));
 
-#line 161
+#line 163
         }
 
-#line 161
+#line 163
     }
     else
     {
 
-#line 161
+#line 163
         _S16 = false;
 
-#line 161
+#line 163
     }
 
-#line 161
+#line 163
     if(_S16)
     {
         discard_fragment();
 
-#line 161
+#line 163
     }
 
-#line 161
+#line 163
     thread Varyings_0 _S18;
 
-#line 161
+#line 163
     (&_S18)->position_1 = position_2;
 
-#line 161
+#line 163
     (&_S18)->local_0 = _S15.local_1;
 
-#line 161
+#line 163
     (&_S18)->uv_2 = _S15.uv_3;
 
-#line 161
+#line 163
     (&_S18)->pixel_0 = _S15.pixel_1;
 
-#line 161
+#line 163
     (&_S18)->clip_0 = _S15.clip_1;
 
-#line 161
+#line 163
     (&_S18)->clip_radius_0 = _S15.clip_radius_1;
 
-#line 161
+#line 163
     (&_S18)->half_size_1 = _S15.half_size_2;
 
-#line 161
+#line 163
     (&_S18)->background_0 = _S15.background_1;
 
-#line 161
+#line 163
     (&_S18)->border_color_0 = _S15.border_color_1;
 
-#line 161
+#line 163
     (&_S18)->params_0 = _S15.params_1;
 
-#line 161
+#line 163
     (&_S18)->segment_0 = _S15.segment_1;
 
-#line 161
+#line 163
     (&_S18)->gradient_0 = _S15.gradient_1;
 
-#line 161
+#line 163
     (&_S18)->stop_rgb_0 = _S15.stop_rgb_1;
 
-#line 161
+#line 163
     (&_S18)->stop_alpha_0 = _S15.stop_alpha_1;
 
-#line 161
+#line 163
     (&_S18)->stop_at_0 = _S15.stop_at_1;
 
-#line 161
+#line 163
     float4 _S19 = shade_0(&_S18, &kernelContext_3);
 
-#line 166
+#line 168
     thread float4 color_2 = _S19;
     if(any((_S15.clip_radius_1) > (float4(0.0f) )))
     {
@@ -688,65 +688,65 @@ struct pixelInput_0
         float2 half_clip_0 = _S15.clip_1.zw / float2(2.0f) ;
         float2 p_1 = _S15.pixel_1 - (_S15.clip_1.xy + half_clip_0);
 
-#line 171
+#line 173
         float radius_1;
         if((p_1.x) < 0.0f)
         {
 
-#line 172
+#line 174
             if((p_1.y) < 0.0f)
             {
 
-#line 172
+#line 174
                 radius_1 = _S15.clip_radius_1.x;
 
-#line 172
+#line 174
             }
             else
             {
 
-#line 172
+#line 174
                 radius_1 = _S15.clip_radius_1.w;
 
-#line 172
+#line 174
             }
 
-#line 172
+#line 174
         }
         else
         {
 
-#line 173
+#line 175
             if((p_1.y) < 0.0f)
             {
 
-#line 173
+#line 175
                 radius_1 = _S15.clip_radius_1.y;
 
-#line 173
+#line 175
             }
             else
             {
 
-#line 173
+#line 175
                 radius_1 = _S15.clip_radius_1.z;
 
-#line 173
+#line 175
             }
 
-#line 172
+#line 174
         }
 
 
         color_2.w = color_2.w * saturate(0.5f - rounded_box_0(p_1, half_clip_0, min(radius_1, min(half_clip_0.x, half_clip_0.y))) * (&kernelContext_3)->viewport_0->scale_0);
 
-#line 167
+#line 169
     }
 
-#line 167
+#line 169
     pixelOutput_0 _S20 = { color_2 };
 
-#line 177
+#line 179
     return _S20;
 }
 

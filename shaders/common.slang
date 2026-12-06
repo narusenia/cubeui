@@ -12,7 +12,7 @@ struct Viewport
 ConstantBuffer<Viewport> viewport;
 Texture2D<float> atlas;               // glyph coverage
 SamplerState atlas_sampler;
-Texture2D<float4> images;             // RGBA, straight alpha
+Texture2D<float4> images;             // RGBA, premultiplied alpha
 SamplerState image_sampler;
 Texture2D<float4> content_texture;    // an effect's children, premultiplied; see `content` in qbui.slang
 SamplerState content_sampler;
@@ -141,7 +141,9 @@ float4 gradient_color(Varyings v)
         float next_at = v.stop_at[i];
         if (t <= next_at)
         {
-            return lerp(color, next, (t - at) / max(next_at - at, 1e-6));
+            // premultiplied, so a stop fading to transparent does not pull its neighbour's color toward black
+            float4 mixed = lerp(float4(color.rgb * color.a, color.a), float4(next.rgb * next.a, next.a), (t - at) / max(next_at - at, 1e-6));
+            return mixed.a > 0 ? float4(mixed.rgb / mixed.a, mixed.a) : float4(0, 0, 0, 0);
         }
         color = next;
         at = next_at;

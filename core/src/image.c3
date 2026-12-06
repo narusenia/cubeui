@@ -17,7 +17,7 @@ struct Image {
 	uint x, y, width, height;
 }
 
-<* RGBA pixels (straight alpha) of every loaded image, packed on shelves like the glyph atlas. *>
+<* RGBA pixels (premultiplied alpha) of every loaded image, packed on shelves like the glyph atlas. *>
 struct Images {
 	char[] pixels; // width * height * 4 bytes, row by row
 	uint width, height;
@@ -45,7 +45,10 @@ fn Image? App.load_image(&self, String path) {
 	};
 }
 
-<* Copy `w` x `h` RGBA pixels into a free spot of the atlas, allocating the atlas from `allocator` the first time. *>
+<*
+ Copy `w` x `h` RGBA pixels with straight alpha into a free spot of the atlas, premultiplied, allocating the atlas
+ from `allocator` the first time.
+*>
 fn Image? Images.add(&self, Allocator allocator, char[] rgba, uint w, uint h) {
 	if (!self.pixels.len) {
 		self.width = self.height = IMAGE_ATLAS_SIZE;
@@ -61,7 +64,12 @@ fn Image? Images.add(&self, Allocator allocator, char[] rgba, uint w, uint h) {
 	Image image = { self.shelf_x, self.shelf_y, w, h };
 	for (uint row = 0; row < h; row++) {
 		sz to = ((sz)(image.y + row) * self.width + image.x) * 4;
-		self.pixels[to:(sz)w * 4] = rgba[(sz)row * w * 4:(sz)w * 4];
+		char[] line = self.pixels[to:(sz)w * 4];
+		line[..] = rgba[(sz)row * w * 4:(sz)w * 4];
+		for (sz i = 0; i < line.len; i += 4) {
+			uint a = line[i + 3];
+			for (sz c = i; c < i + 3; c++) line[c] = (char)((line[c] * a + 127) / 255);
+		}
 	}
 	self.shelf_x += w + IMAGE_GAP;
 	self.shelf_height = math::max(self.shelf_height, h);

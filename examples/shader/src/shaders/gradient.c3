@@ -332,7 +332,7 @@ float4 custom_0(const ShaderInput_0 thread* input_0)
 }
 
 
-#line 152 "shaders/common.slang"
+#line 154 "shaders/common.slang"
 float rounded_box_0(float2 p_0, float2 half_size_0, float radius_0)
 {
     float2 q_0 = abs(p_0) - half_size_0 + float2(radius_0) ;
@@ -438,114 +438,114 @@ struct pixelInput_0
 };
 
 
-#line 159 "shaders/common.slang"
+#line 161 "shaders/common.slang"
 [[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S5 [[stage_in]], float4 position_2 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]])
 {
 
-#line 159
+#line 161
     thread KernelContext_0 kernelContext_1;
 
-#line 159
+#line 161
     (&kernelContext_1)->viewport_0 = viewport_1;
 
-#line 159
+#line 161
     bool _S6;
 
     if((_S5.clip_1.z) > 0.0f)
     {
 
-#line 161
+#line 163
         float2 _S7 = _S5.clip_1.xy;
 
-#line 161
+#line 163
         if(any((_S5.pixel_1) < _S7))
         {
 
-#line 161
+#line 163
             _S6 = true;
 
-#line 161
+#line 163
         }
         else
         {
 
-#line 161
+#line 163
             _S6 = any((_S5.pixel_1) >= (_S7 + _S5.clip_1.zw));
 
-#line 161
+#line 163
         }
 
-#line 161
+#line 163
     }
     else
     {
 
-#line 161
+#line 163
         _S6 = false;
 
-#line 161
+#line 163
     }
 
-#line 161
+#line 163
     if(_S6)
     {
         discard_fragment();
 
-#line 161
+#line 163
     }
 
-#line 161
+#line 163
     thread Varyings_0 _S8;
 
-#line 161
+#line 163
     (&_S8)->position_1 = position_2;
 
-#line 161
+#line 163
     (&_S8)->local_0 = _S5.local_1;
 
-#line 161
+#line 163
     (&_S8)->uv_1 = _S5.uv_2;
 
-#line 161
+#line 163
     (&_S8)->pixel_0 = _S5.pixel_1;
 
-#line 161
+#line 163
     (&_S8)->clip_0 = _S5.clip_1;
 
-#line 161
+#line 163
     (&_S8)->clip_radius_0 = _S5.clip_radius_1;
 
-#line 161
+#line 163
     (&_S8)->half_size_1 = _S5.half_size_2;
 
-#line 161
+#line 163
     (&_S8)->background_0 = _S5.background_1;
 
-#line 161
+#line 163
     (&_S8)->border_color_0 = _S5.border_color_1;
 
-#line 161
+#line 163
     (&_S8)->params_0 = _S5.params_1;
 
-#line 161
+#line 163
     (&_S8)->segment_0 = _S5.segment_1;
 
-#line 161
+#line 163
     (&_S8)->gradient_0 = _S5.gradient_1;
 
-#line 161
+#line 163
     (&_S8)->stop_rgb_0 = _S5.stop_rgb_1;
 
-#line 161
+#line 163
     (&_S8)->stop_alpha_0 = _S5.stop_alpha_1;
 
-#line 161
+#line 163
     (&_S8)->stop_at_0 = _S5.stop_at_1;
 
-#line 161
+#line 163
     float4 _S9 = shade_0(&_S8, &kernelContext_1);
 
-#line 166
+#line 168
     thread float4 color_1 = _S9;
     if(any((_S5.clip_radius_1) > (float4(0.0f) )))
     {
@@ -553,65 +553,65 @@ struct pixelInput_0
         float2 half_clip_0 = _S5.clip_1.zw / float2(2.0f) ;
         float2 p_1 = _S5.pixel_1 - (_S5.clip_1.xy + half_clip_0);
 
-#line 171
+#line 173
         float radius_1;
         if((p_1.x) < 0.0f)
         {
 
-#line 172
+#line 174
             if((p_1.y) < 0.0f)
             {
 
-#line 172
+#line 174
                 radius_1 = _S5.clip_radius_1.x;
 
-#line 172
+#line 174
             }
             else
             {
 
-#line 172
+#line 174
                 radius_1 = _S5.clip_radius_1.w;
 
-#line 172
+#line 174
             }
 
-#line 172
+#line 174
         }
         else
         {
 
-#line 173
+#line 175
             if((p_1.y) < 0.0f)
             {
 
-#line 173
+#line 175
                 radius_1 = _S5.clip_radius_1.y;
 
-#line 173
+#line 175
             }
             else
             {
 
-#line 173
+#line 175
                 radius_1 = _S5.clip_radius_1.z;
 
-#line 173
+#line 175
             }
 
-#line 172
+#line 174
         }
 
 
         color_1.w = color_1.w * saturate(0.5f - rounded_box_0(p_1, half_clip_0, min(radius_1, min(half_clip_0.x, half_clip_0.y))) * (&kernelContext_1)->viewport_0->scale_1);
 
-#line 167
+#line 169
     }
 
-#line 167
+#line 169
     pixelOutput_0 _S10 = { color_1 };
 
-#line 177
+#line 179
     return _S10;
 }
 

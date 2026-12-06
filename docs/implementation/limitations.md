@@ -65,7 +65,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - Quads (background or gradient, rounded corners, border, shadow), glyphs and images
 - Scroll regions and `clip` cut to a rounded rect; `fade` dims a subtree, but there are no transforms
-- Gradients have at most four stops, interpolated in sRGB without premultiplying, so a stop fading to transparent can look darker in between; a transition between gradients of different kinds or stop counts jumps
+- Gradients have at most four stops, interpolated in sRGB (premultiplied); a transition between gradients of different kinds or stop counts jumps
 - Shadows fade with a smoothstep over the blur radius, not a true Gaussian
 - Shaders are generated as MSL for Metal and SPIR-V for Vulkan; no DXIL, as Windows draws through Vulkan
 - Reference images are binary PPM without alpha, compared with a tolerance of 2 per channel
@@ -293,7 +293,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - PNG only, through stb_image; images are packed into one 2048 x 2048 RGBA atlas that never grows or frees, so loading past it fails with `IMAGE_ATLAS_FULL`
 - An image pixel is one logical pixel unless `w` / `h` say otherwise, so images look soft on 2x displays; no @2x variants
-- Pixels are straight alpha and sampled linearly, so scaled images can show dark fringes where they meet transparent pixels
 
 ## Paths, icons and canvases (REQ-GFX-006, REQ-GFX-011, REQ-GFX-012)
 
