@@ -1,0 +1,111 @@
+// The part of the Win32 API the backend uses that std::os::win32 lacks, mirroring winuser.h, wingdi.h, winbase.h and
+// dwmapi.h.
+module cubeui_windows::winapi @link("user32") @feat(WIN32);
+import std::os::win32;
+
+const Win32_UINT WM_SETFOCUS = 0x0007;
+const Win32_UINT WM_KILLFOCUS = 0x0008;
+const Win32_UINT WM_ERASEBKGND = 0x0014;
+const Win32_UINT WM_SETTINGCHANGE = 0x001A;
+const Win32_UINT WM_SETCURSOR = 0x0020;
+const Win32_UINT WM_NCCALCSIZE = 0x0083;
+const Win32_UINT WM_APP = 0x8000;
+
+const Win32_DWORD WS_OVERLAPPEDWINDOW = 0x00CF0000;
+const Win32_DWORD WS_THICKFRAME = 0x00040000;
+const Win32_DWORD WS_MAXIMIZEBOX = 0x00010000;
+const Win32_DWORD WS_POPUP = 0x80000000;
+const Win32_DWORD WS_EX_TOPMOST = 0x00000008;
+const Win32_DWORD WS_EX_APPWINDOW = 0x00040000;
+const Win32_UINT CS_HREDRAW = 0x0002;
+const Win32_UINT CS_VREDRAW = 0x0001;
+const Win32_UINT CS_OWNDC = 0x0020;
+const Win32_UINT SWP_NOZORDER = 0x0004;
+const Win32_UINT SWP_NOACTIVATE = 0x0010;
+const Win32_UINT SWP_NOMOVE = 0x0002;
+const Win32_UINT SWP_FRAMECHANGED = 0x0020;
+const Win32_DWORD QS_ALLINPUT = 0x04FF;
+const Win32_DWORD INFINITE = 0xFFFFFFFF;
+const Win32_UINT CF_UNICODETEXT = 13;
+const Win32_UINT GMEM_MOVEABLE = 0x0002;
+const CInt CW_USEDEFAULT = (CInt)0x80000000;
+const Win32_HWND HWND_MESSAGE = (Win32_HWND)(uptr::max - 2);
+const Win32_HANDLE DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = (Win32_HANDLE)(uptr::max - 3);
+const Win32_UINT USER_DEFAULT_SCREEN_DPI = 96;
+
+const Win32_LRESULT HTCLIENT = 1;
+const Win32_LRESULT HTCAPTION = 2;
+const Win32_LRESULT HTLEFT = 10;
+const Win32_LRESULT HTRIGHT = 11;
+const Win32_LRESULT HTTOP = 12;
+const Win32_LRESULT HTTOPLEFT = 13;
+const Win32_LRESULT HTTOPRIGHT = 14;
+const Win32_LRESULT HTBOTTOM = 15;
+const Win32_LRESULT HTBOTTOMLEFT = 16;
+const Win32_LRESULT HTBOTTOMRIGHT = 17;
+
+const Win32_WPARAM MK_SHIFT = 0x0004;
+const Win32_WPARAM MK_CONTROL = 0x0008;
+const Win32_WPARAM MK_LBUTTON = 0x0001;
+const Win32_WPARAM MK_RBUTTON = 0x0002;
+const Win32_WPARAM MK_MBUTTON = 0x0010;
+
+const CInt VK_BACK = 0x08;
+const CInt VK_TAB = 0x09;
+const CInt VK_RETURN = 0x0D;
+const CInt VK_SHIFT = 0x10;
+const CInt VK_CONTROL = 0x11;
+const CInt VK_MENU = 0x12;
+const CInt VK_ESCAPE = 0x1B;
+const CInt VK_SPACE = 0x20;
+const CInt VK_PRIOR = 0x21;
+const CInt VK_NEXT = 0x22;
+const CInt VK_END = 0x23;
+const CInt VK_HOME = 0x24;
+const CInt VK_LEFT = 0x25;
+const CInt VK_UP = 0x26;
+const CInt VK_RIGHT = 0x27;
+const CInt VK_DOWN = 0x28;
+const CInt VK_INSERT = 0x2D;
+const CInt VK_DELETE = 0x2E;
+const CInt VK_LWIN = 0x5B;
+const CInt VK_RWIN = 0x5C;
+const CInt VK_F1 = 0x70;
+const CInt VK_F12 = 0x7B;
+const Win32_UINT MAPVK_VK_TO_CHAR = 2;
+
+const Win32_DWORD DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+const Win32_DWORD RRF_RT_REG_DWORD = 0x00000010;
+const Win32_HKEY HKEY_CURRENT_USER = (Win32_HKEY)(iptr)0x80000001;
+
+struct CreateStruct {
+	void* create_params;
+	Win32_HINSTANCE instance;
+	Win32_HMENU menu;
+	Win32_HWND parent;
+	CInt cy, cx, y, x;
+	Win32_LONG style;
+	Win32_LPCWSTR name;
+	Win32_LPCWSTR class_name;
+	Win32_DWORD ex_style;
+}
+
+struct MinMaxInfo {
+	Win32_POINT reserved, max_size, max_position, min_track_size, max_track_size;
+}
+
+extern fn Win32_BOOL set_process_dpi_awareness_context(Win32_HANDLE context) @cname("SetProcessDpiAwarenessContext");
+extern fn Win32_UINT get_dpi_for_window(Win32_HWND window) @cname("GetDpiForWindow");
+extern fn Win32_UINT get_dpi_for_system() @cname("GetDpiForSystem");
+extern fn Win32_BOOL adjust_window_rect_ex_for_dpi(
+	Win32_RECT* rect,
+	Win32_DWORD style,
+	Win32_BOOL menu,
+	Win32_DWORD ex_style,
+	Win32_UINT dpi
+) @cname("AdjustWindowRectExForDpi");
+extern fn Win32_HWND set_capture(Win32_HWND window) @cname("SetCapture");
+extern fn Win32_BOOL release_capture() @cname("ReleaseCapture");
+extern fn Win32_LONG get_message_time() @cname("GetMessageTime");
+extern fn Win32_UINT get_double_click_time() @cname("GetDoubleClickTime");
+extern fn Win32_BOOL validate_rect(Win32_HWND window, Win32_RECT* rect) @cname("ValidateRect");
