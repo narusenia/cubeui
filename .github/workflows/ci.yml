@@ -10,14 +10,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux and Windows join with their native backends
-        os: [macos-latest]
+        # Windows joins with its native backend
+        os: [macos-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
-      - run: mise run test
-      - run: mise run test:examples
-      # shared runners vary, so a missed performance target only warns
-      - run: mise run bench
+      # Xvfb for the windows, lavapipe for Vulkan without a GPU
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libvulkan1 libx11-6 fontconfig
+      - if: runner.os == 'Linux'
+        run: echo "RUN=xvfb-run -a" >> "$GITHUB_ENV"
+      - run: $RUN mise run test
+      - run: $RUN mise run test:examples
+      # shared runners vary, so a missed performance target only warns; the task measures with macOS tools
+      - if: runner.os == 'macOS'
+        run: mise run bench
         continue-on-error: true
