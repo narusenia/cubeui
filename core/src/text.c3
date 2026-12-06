@@ -1,6 +1,6 @@
 // Text elements: the app's font and glyph atlas, measuring for layout, and glyph quads for drawing.
 module qbui;
-import text, flex, qbui::logging, std::math, std::collections::list;
+import text, flex, qbui::logging, std::math, std::collections::list, std::collections::map;
 
 <* Font size of text whose style sets none, in logical pixels. *>
 const float DEFAULT_FONT_SIZE = 16;
@@ -47,9 +47,17 @@ struct Fonts {
 	text::Font font;
 	List{text::Font*} more; // the fonts `add_font` added: FontId 1 and on
 	text::Atlas atlas;
+	Images* images; // where color glyphs, such as emoji, are kept; null keeps them out
+	HashMap{ulong, ColorGlyph} colors; // color glyphs by font, glyph and size; an empty image for glyphs without color
 	bool loaded;
 	float size; // of text whose style and ancestors set none: the theme's font_size
 	Color color; // likewise: the theme's text color
+}
+
+<* A color glyph in the image atlas, and where it sits from the pen, in physical pixels as in `text::Bitmap`. *>
+struct ColorGlyph {
+	Image image;
+	int left, top;
 }
 
 <*
@@ -156,6 +164,7 @@ fn void App.free_font(&self) {
 	self.fonts.font.free();
 	self.fonts.atlas.free();
 	self.fonts.atlas.init(self.allocator); // the next font numbers its glyphs as this one did
+	self.fonts.colors.clear(); // their images stay in the image atlas
 	self.fonts.loaded = false;
 }
 
@@ -285,6 +294,28 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 }
 
 <*
+ Glyph `id` of `font` at `px` physical pixels in color, put in the image atlas on first use; an empty image when it
+ has no color form, there is no image atlas, or the atlas is full.
+*>
+fn ColorGlyph color_glyph(Fonts* fonts, text::Font* font, uint id, float px) @private {
+	ulong key = ((ulong)font.chain << 8 | font.id) << 48 | (ulong)id << 32 | ((ulong)(px * 64) & 0xFFFFFFFF);
+	if (try found = fonts.colors.get(key)) return found;
+	ColorGlyph g;
+	if (fonts.images) {
+		@pool() {
+			text::Bitmap b = font.rasterize_color(id, px, tmem);
+			if (b.pixels.len) {
+				if (try image = fonts.images.add(fonts.colors.allocator, b.pixels, b.width, b.height)) {
+					g = { image, b.left, b.top };
+				}
+			}
+		};
+	}
+	fonts.colors.set(key, g);
+	return g;
+}
+
+<*
  Glyph quads of one line of `s` from `x` on `baseline` (logical pixels) at `size`, snapped to physical pixels.
  Shapes in the temp allocator, so call it inside a `@pool`.
 *>
@@ -309,6 +340,26 @@ fn void push_line(
 		if (runs.len) {
 			sz run = run_at(runs, offset + shaped.cluster);
 			if (run >= 0 && runs[run].color.a) paint = to_float(runs[run].color);
+		}
+		if (shaped.font.color) {
+			ColorGlyph colored = color_glyph(fonts, shaped.font, shaped.id, size * scale);
+			if (colored.image.width) {
+				float gx = math::round(pen + shaped.x_offset * scale) + colored.left;
+				float gy = math::round(base - shaped.y_offset * scale) - colored.top;
+				Image image = colored.image;
+				push_clipped(
+					out,
+					{
+						.bounds = { gx / scale, gy / scale, image.width / scale, image.height / scale },
+						.background = { 1, 1, 1, paint[3] },
+						.params = { 0, 0, 0, 2 },
+						.uv = { image.x, image.y, image.width, image.height },
+					},
+					clip
+				);
+				pen += shaped.advance * scale;
+				continue;
+			}
 		}
 		text::AtlasGlyph? glyph = fonts.atlas.get(shaped.font, shaped.id, size * scale, size);
 		if (catch glyph) break; // shortcut: an atlas at its largest drops the rest of the line, until glyphs are evicted

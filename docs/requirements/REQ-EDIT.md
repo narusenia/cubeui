@@ -218,7 +218,7 @@
 
 ### Acceptance criteria
 
-- [ ] Headless render of text with emoji matches a reference image
+- [x] Headless render of text with emoji matches a reference image
 
 ### Dependencies
 

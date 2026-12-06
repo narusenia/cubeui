@@ -19,6 +19,7 @@ struct Font {
 	Face face;
 	float units_per_em;
 	float weight; // of a variable font; the fallbacks follow the first font's
+	bool color; // the face has color glyphs; see `rasterize_color`
 	FontFeature[FONT_FEATURES] features; // the fallbacks follow the first font's
 	usz feature_count;
 	ushort id; // place in the fallback chain, 0 for the first font; part of the atlas key
@@ -64,6 +65,7 @@ fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0, Eng
 	self.shaped.init(allocator);
 	self.path = path.copy(allocator);
 	self.units_per_em = self.face.units_per_em();
+	self.color = &self.face.has_color && self.face.has_color();
 	self.set_weight(400);
 	logging::info(
 		"loaded %s with %s: %d glyphs, %d units per em",
@@ -332,9 +334,10 @@ fn float Font.width(&self, String s, float size) {
 
 <* Coverage of one glyph, 8 bits per pixel. Placed at (pen_x + left, baseline_y - top). *>
 struct Bitmap {
-	char[] pixels;
+	char[] pixels; // one coverage byte a pixel, or RGBA with straight alpha when `color`
 	uint width, height;
 	int left, top;
+	bool color;
 }
 
 <*
@@ -365,6 +368,15 @@ fn Bitmap Font.rasterize(&self, uint id, float size, Allocator allocator, float 
 		d.raster.fill(b.pixels);
 	};
 	return b;
+}
+
+<*
+ Glyph `id` at `size` pixels in color, RGBA with straight alpha, when the font has color glyphs and this one has a
+ color form; otherwise an empty bitmap, and the glyph is drawn from `rasterize` in the text color.
+*>
+fn Bitmap Font.rasterize_color(&self, uint id, float size, Allocator allocator) {
+	if (!self.color || !&self.face.render_color) return { };
+	return self.face.render_color(id, size, allocator);
 }
 
 <* Release the pixels, with the allocator given to `Font.rasterize`. *>

@@ -158,6 +158,8 @@ fn App* App.init(&self, Allocator allocator) {
 	self.follow_system = true;
 	self.system_themes = { LIGHT, DARK };
 	self.fonts.atlas.init(allocator); // glyphs and icons
+	self.fonts.images = &self.images; // color glyphs
+	self.fonts.colors.init(allocator);
 	self.fonts.size = LIGHT.font_size.md;
 	self.fonts.color = LIGHT.text;
 	return self;
@@ -186,6 +188,7 @@ fn void App.free(&self) {
 	self.clipboard.free();
 	self.free_font();
 	self.fonts.atlas.free();
+	self.fonts.colors.free();
 	self.images.free(self.allocator);
 	self.shaders.free();
 	self.free_icons();

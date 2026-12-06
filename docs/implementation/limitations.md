@@ -29,6 +29,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - OpenType features apply to a whole font id, up to eight, not to runs of a text
 - The example is `examples/text_demo`, since a member named `text` would clash with the `text` library
 
+## Color emoji (REQ-EDIT-010)
+
+- Color glyphs are kept in the image atlas, one bitmap for each size and display scale, and are never evicted; when the atlas is full they are drawn from their outlines (often empty) instead
+- CoreText draws any color font; HarfBuzz and the engines on it (FreeType, DirectWrite) draw embedded PNG images (sbix, CBDT) and COLR version 0 layers, not COLR version 1 gradients or SVG glyphs, and a layer in the text color is drawn black
+- Only the macOS headless render is checked against a reference image: CI on Linux has no color emoji font, and the unit test skips there
+- Sequences joined by U+200D and flags shape to one glyph only when the font has a ligature for them
+
 ## Bidirectional text (REQ-EDIT-013)
 
 - Right-to-left runs are drawn in visual order, but carets, selection and hit testing still walk the text in logical order, so a caret in Hebrew or Arabic moves the wrong way on screen
@@ -299,7 +306,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - The `qbui` library picks the backend of the target: macOS, Linux or Windows (c3ro's per-platform dependencies)
 - Checked with a scaffold that adds `github:NaruseNia/qbui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
-- stb_image in the core is compiled for macOS 12 through `MACOSX_DEPLOYMENT_TARGET` in `mise.toml`, since `project.json` has no per-OS `cflags`; builds outside mise (plain c3c with the release zip) get a linker warning about a newer macOS version unless they set it
+- stb_image in the text library (where color emoji images are decoded too) is compiled for macOS 12 through `MACOSX_DEPLOYMENT_TARGET` in `mise.toml`, since `project.json` has no per-OS `cflags`; builds outside mise (plain c3c with the release zip) get a linker warning about a newer macOS version unless they set it
 - The `.c3l` files from `c3ro package` do not include HarfBuzz; the release zip, made with `--bundle`, does (REQ-OPS-009). Releases up to v0.4 also bundled SDL3
 - Release zips are built for macOS on Apple silicon, Linux x86-64 and Windows x86-64; Intel Macs and Linux and Windows on ARM have none and add qbui with c3ro
 

@@ -48,6 +48,31 @@ extern fn GlyphInfo* buffer_get_glyph_infos(void* buffer, uint* length) @cname("
 extern fn GlyphPosition* buffer_get_glyph_positions(void* buffer, uint* length) @cname("hb_buffer_get_glyph_positions");
 extern fn void shape(void* font, void* buffer, void* features, uint count) @cname("hb_shape");
 
+<* hb_ot_color_layer_t *>
+struct ColorLayer {
+	uint glyph;
+	uint color_index; // 0xFFFF: the text color
+}
+
+extern fn bool ot_color_has_layers(void* face) @cname("hb_ot_color_has_layers");
+extern fn bool ot_color_has_png(void* face) @cname("hb_ot_color_has_png");
+extern fn uint ot_color_glyph_get_layers(
+	void* face,
+	uint glyph,
+	uint start,
+	uint* count,
+	ColorLayer* layers
+) @cname("hb_ot_color_glyph_get_layers");
+extern fn uint ot_color_palette_get_colors(
+	void* face,
+	uint palette,
+	uint start,
+	uint* count,
+	uint* colors
+) @cname("hb_ot_color_palette_get_colors");
+extern fn void* ot_color_glyph_reference_png(void* font, uint glyph) @cname("hb_ot_color_glyph_reference_png");
+extern fn char* blob_get_data(void* blob, uint* length) @cname("hb_blob_get_data");
+
 <* hb_feature_t *>
 struct Feature {
 	uint tag;

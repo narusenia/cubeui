@@ -133,6 +133,12 @@ fn void FtFace.set_weight(&self, float weight) @dynamic {
 
 fn void FtFace.set_features(&self, FontFeature[] features) @dynamic => self.hb.set_features(features);
 
+fn bool FtFace.has_color(&self) @dynamic => self.hb.has_color();
+
+fn Bitmap FtFace.render_color(&self, uint id, float size, Allocator allocator) @dynamic {
+	return self.hb.render_color(id, size, allocator);
+}
+
 fn Metrics FtFace.metrics(&self, float size) @dynamic => self.hb.metrics(size);
 
 fn void FtFace.shape(&self, String s, float size, List{Shaped}* out) @dynamic => self.hb.shape(s, size, out);

@@ -1,7 +1,7 @@
 // The text interface on CoreText: loading, shaping and glyph outlines on macOS. Fonts are made at the size the text is
 // set at, so CoreText applies the face's optical size and tracking, and lengths are scaled back to font units.
 module text @feat(DARWIN) @link("CoreText.framework", "CoreFoundation.framework", "CoreGraphics.framework");
-import text::logging, std::io, std::math, std::collections::list;
+import text::logging, text::system, std::io, std::math, std::collections::list;
 
 <* A face opened by CoreText. *>
 struct CtFace (Face) {
@@ -180,7 +180,7 @@ fn double shape_run(void* font, double units, void* run, uint[] bytes, double pe
 	long count = ct_run_get_glyph_count(run);
 	if (count <= 0) return pen;
 	void* run_font = cf_dictionary_get_value(ct_run_get_attributes(run), font_attribute);
-	bool foreign = !run_font || !cf_equal(run_font, font);
+	bool foreign = !run_font || !same_font(run_font, font);
 	// CoreText usually lends its own arrays; when it cannot, copy them out
 	CFRange all = { 0, 0 };
 	ushort* glyphs = ct_run_get_glyphs_ptr(run);
@@ -249,6 +249,37 @@ fn GlyphBox CtFace.glyph_box(&self, uint id, float size) @dynamic {
 	return { (float)(r.x * units), (float)((r.y + r.h) * units), (float)(r.w * units), (float)(-r.h * units) };
 }
 
+fn bool CtFace.has_color(&self) @dynamic => (ct_font_get_symbolic_traits(self.base) & TRAIT_COLOR_GLYPHS) != 0;
+
+fn Bitmap CtFace.render_color(&self, uint id, float size, Allocator allocator) @dynamic {
+	if (size <= 0) return { };
+	Bitmap b = box_bitmap(self.glyph_box(id, size), size / self.upem, 4, allocator);
+	if (!b.pixels.len) return b;
+	void* space = cg_color_space_create_device_rgb();
+	void* context = cg_bitmap_context_create(
+		b.pixels.ptr,
+		b.width,
+		b.height,
+		8,
+		(usz)b.width * 4,
+		space,
+		PREMULTIPLIED_LAST
+	);
+	cg_color_space_release(space);
+	if (!context) return b;
+	ushort glyph = (ushort)id;
+	// CoreGraphics counts y up from the bottom row; the pen sits `left` px right of it and `top` px below the top
+	CGPoint pen = { (double)-b.left, (double)b.height - (double)b.top };
+	ct_font_draw_glyphs(at(self, size), &glyph, &pen, 1, context);
+	cg_context_release(context);
+	for (sz i = 0; i < b.pixels.len; i += 4) {
+		float a = b.pixels[i + 3];
+		if (a == 0 || a == 255) continue;
+		for (sz c = i; c < i + 3; c++) b.pixels[c] = (char)math::min(255f, math::round((float)b.pixels[c] * 255f / a));
+	}
+	return b;
+}
+
 fn void CtFace.draw(&self, uint id, float size, GlyphDraw* d) @dynamic {
 	if (size <= 0) return;
 	void* path = ct_font_create_path_for_glyph(at(self, size), (ushort)id, null);
@@ -295,6 +326,16 @@ fn void CtFace.free(&self) @dynamic {
 	cf_release(self.base);
 	cf_release(self.weighted);
 	alloc::free(self.allocator, self);
+}
+
+// Whether CoreText set a run in `font`: the same object, or a copy it made of the same face, as it does for some
+// color fonts.
+fn bool same_font(void* run_font, void* font) @private {
+	if (cf_equal(run_font, font)) return true;
+	void* a = system::ct_font_copy_postscript_name(run_font);
+	void* b = system::ct_font_copy_postscript_name(font);
+	defer foreach (name : (void*[]) { a, b }) if (name) cf_release(name);
+	return a && b && cf_equal(a, b);
 }
 
 // A dictionary of one key and value, retained by it.
@@ -410,6 +451,28 @@ extern fn uint ct_font_get_units_per_em(void* font) @cname("CTFontGetUnitsPerEm"
 extern fn double ct_font_get_ascent(void* font) @cname("CTFontGetAscent");
 extern fn double ct_font_get_descent(void* font) @cname("CTFontGetDescent");
 extern fn double ct_font_get_leading(void* font) @cname("CTFontGetLeading");
+const uint TRAIT_COLOR_GLYPHS = 1 << 13; // kCTFontTraitColorGlyphs
+const uint PREMULTIPLIED_LAST = 1; // kCGImageAlphaPremultipliedLast
+extern fn uint ct_font_get_symbolic_traits(void* font) @cname("CTFontGetSymbolicTraits");
+extern fn void ct_font_draw_glyphs(
+	void* font,
+	ushort* glyphs,
+	CGPoint* positions,
+	usz count,
+	void* context
+) @cname("CTFontDrawGlyphs");
+extern fn void* cg_color_space_create_device_rgb() @cname("CGColorSpaceCreateDeviceRGB");
+extern fn void cg_color_space_release(void* space) @cname("CGColorSpaceRelease");
+extern fn void* cg_bitmap_context_create(
+	void* data,
+	usz width,
+	usz height,
+	usz bits_per_component,
+	usz bytes_per_row,
+	void* space,
+	uint info
+) @cname("CGBitmapContextCreate");
+extern fn void cg_context_release(void* context) @cname("CGContextRelease");
 extern fn CGRect ct_font_get_bounding_rects_for_glyphs(
 	void* font,
 	uint orientation,

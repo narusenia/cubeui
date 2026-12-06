@@ -142,6 +142,41 @@ fn void ligatures_on_and_off_match_reference() {
 	};
 }
 
+// Emoji from the system's color font among outline text.
+struct Emoji {
+	int unused;
+}
+
+fn void Emoji.render(&self, Cx* cx) {
+	cx.@div({ .bg = qbui::rgb(0xffffff), .p = 6 }) {
+		cx.text("hi 😀👍🎉 ok", { .font_size = 16 });
+	};
+}
+
+fn void emoji_match_reference() {
+	Headless target;
+	open_headless(&target, 120, 36, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.fonts.color = qbui::DEFAULT_TEXT_COLOR;
+
+	entity::create{Emoji}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		qbui::layout(root, 120, 36, tmem, &app.fonts);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads, null, &app.fonts, 2);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas, &app.images)!!;
+		reference::check("emoji", pixels, target.width, target.height);
+	};
+}
+
 // A box sliding right while its color moves, beside a half faded one.
 struct Sliding {
 	anim::Tween{float} slide;

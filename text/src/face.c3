@@ -77,6 +77,10 @@ interface Face {
 	fn void draw(uint id, float size, GlyphDraw* d);
 	<* Rasterize glyph `id` at `size` pixels itself, for engines with their own rasterizer; see `Font.rasterize`. *>
 	fn Bitmap render(uint id, float size, Allocator allocator) @optional;
+	<* Whether the face has color glyphs, such as emoji. *>
+	fn bool has_color() @optional;
+	<* Glyph `id` at `size` pixels in color; an empty bitmap when it has no color form. *>
+	fn Bitmap render_color(uint id, float size, Allocator allocator) @optional;
 	<* Release the face and free it. *>
 	fn void free();
 }

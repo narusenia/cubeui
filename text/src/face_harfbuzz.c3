@@ -109,6 +109,65 @@ fn void HbFace.draw(
 	GlyphDraw* d
 ) @dynamic => hb::font_draw_glyph(self.font, id, self.draw_funcs, d);
 
+fn bool HbFace.has_color(&self) @dynamic => hb::ot_color_has_layers(self.face) || hb::ot_color_has_png(self.face);
+
+fn Bitmap HbFace.render_color(&self, uint id, float size, Allocator allocator) @dynamic {
+	float k = size / self.units_per_em();
+	if (hb::ot_color_has_png(self.face)) {
+		void* blob = hb::ot_color_glyph_reference_png(self.font, id);
+		defer hb::blob_destroy(blob);
+		uint length;
+		char* data = hb::blob_get_data(blob, &length);
+		if (length) return png_bitmap(data[:length], self.glyph_box(id, size), k, allocator);
+	}
+	return hb::ot_color_has_layers(self.face) ? layers_bitmap(self, id, size, allocator) : (Bitmap) { };
+}
+
+// Glyph `id` painted from its COLR layers in the colors of the first palette.
+fn Bitmap layers_bitmap(HbFace* self, uint id, float size, Allocator allocator) @private => @pool() {
+	float k = size / self.units_per_em();
+	uint count = hb::ot_color_glyph_get_layers(self.face, id, 0, null, null);
+	if (!count) return (Bitmap) { };
+	hb::ColorLayer[] layers = mem::temp_array(hb::ColorLayer, count);
+	hb::ot_color_glyph_get_layers(self.face, id, 0, &count, layers.ptr);
+	uint colors = hb::ot_color_palette_get_colors(self.face, 0, 0, null, null);
+	uint[] palette = mem::temp_array(uint, (sz)colors + 1);
+	hb::ot_color_palette_get_colors(self.face, 0, 0, &colors, palette.ptr);
+
+	Bitmap b = box_bitmap(layers_box(self, layers), k, 4, allocator);
+	if (!b.pixels.len) return b;
+	char[] coverage = mem::temp_array(char, (sz)b.width * b.height);
+	foreach (layer : layers) {
+		GlyphDraw d = { .k = k, .dx = (float)-b.left, .dy = (float)b.top };
+		d.raster.init(tmem, b.width, b.height);
+		self.draw(layer.glyph, size, &d);
+		coverage[..] = 0;
+		d.raster.fill(coverage);
+		// hb_color_t is BGRA from the high byte down; the text color is not known here, so black stands in
+		uint c = layer.color_index < colors ? palette[layer.color_index] : 0xFF;
+		blend_coverage(&b, coverage, { (char)(c >> 8), (char)(c >> 16), (char)(c >> 24), (char)c });
+	}
+	return b;
+}
+
+// The box that holds every layer, in font units.
+fn GlyphBox layers_box(HbFace* self, hb::ColorLayer[] layers) @private {
+	float left = float::max;
+	float top = -float::max;
+	float right = -float::max;
+	float bottom = float::max;
+	foreach (layer : layers) {
+		GlyphBox e = self.glyph_box(layer.glyph, 0);
+		if (e.width == 0 || e.height == 0) continue;
+		left = math::min(left, e.x_bearing);
+		top = math::max(top, e.y_bearing);
+		right = math::max(right, e.x_bearing + e.width);
+		bottom = math::min(bottom, e.y_bearing + e.height);
+	}
+	if (left > right) return { };
+	return { left, top, right - left, bottom - top };
+}
+
 fn void HbFace.free(&self) @dynamic {
 	if (self.draw_funcs) hb::draw_funcs_destroy(self.draw_funcs);
 	if (self.font) hb::font_destroy(self.font);
