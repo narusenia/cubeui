@@ -257,6 +257,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Typed text comes from WM_CHAR only: no input method (IMM) yet, so Japanese input does not work
 - No file drops, no installed-font lookup (text without a loaded font is not drawn), and `transparent` windows are opaque
 - The examples are not yet run on Windows in CI; only the unit and image tests are
+- Frameless windows have no frame from Windows: a band of `RESIZE_BORDER` (6 logical pixels) inside their edges resizes them, over the app's elements there
 
 ## Linux native backend (REQ-GFX-008)
 
@@ -267,7 +268,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Glyph hinting follows fontconfig's `hinting`, `hintstyle` and `autohint` for the font file only: rules that match a family or a pixel size (such as unhinting small DejaVu) are not applied, `antialias` and subpixel (LCD) rendering are ignored, glyphs are always grayscale, and embedded bitmaps are not used; without libfreetype glyphs are drawn by the HarfBuzz implementation without hinting
 - The composition is drawn by cubeui only when the input method offers on-the-spot (preedit callbacks); otherwise the input method draws it in its own window. Its candidates are placed through the spot location, which some input methods ignore with on-the-spot
 - When the input method server stops, text input stays off until the app is started again
-- Frameless windows (`titlebar = NONE`) ask the window manager for no decorations through `_MOTIF_WM_HINTS`; resizing them from their edges needs `.drag`-style resize areas
+- Frameless windows (`titlebar = NONE`) ask the window manager for no decorations through `_MOTIF_WM_HINTS`; a band of `RESIZE_BORDER` (6 logical pixels) inside their edges resizes them through `_NET_WM_MOVERESIZE`, over the app's elements there
 
 ## CoreText (REQ-TEXT-007)
 
