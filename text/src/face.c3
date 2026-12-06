@@ -8,10 +8,14 @@ enum Engine {
 	HARFBUZZ, // everywhere; the reference for tests
 	CORETEXT, // macOS
 	FREETYPE, // Linux: HarfBuzz shapes, FreeType rasterizes with hinting
+	DIRECTWRITE, // Windows: HarfBuzz shapes, DirectWrite rasterizes
 }
 
 <* The engine fonts load with unless told: the platform's own where qbui has one. *>
-const Engine DEFAULT_ENGINE = env::DARWIN ??? CORETEXT : env::LINUX ??? FREETYPE : HARFBUZZ;
+const Engine DEFAULT_ENGINE = env::DARWIN ??? CORETEXT
+	: env::LINUX ??? FREETYPE
+	: env::WIN32 ??? DIRECTWRITE
+	: HARFBUZZ;
 
 <* One shaped glyph in font units. *>
 struct Shaped {
@@ -67,6 +71,9 @@ fn Face? open_face(Allocator allocator, String path, uint index, Engine engine) 
 	$endif
 	$if env::LINUX:
 		if (engine == FREETYPE) return open_freetype(allocator, path, index);
+	$endif
+	$if env::WIN32:
+		if (engine == DIRECTWRITE) return open_directwrite(allocator, path, index);
 	$endif
 	return open_harfbuzz(allocator, path, index);
 }

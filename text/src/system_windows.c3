@@ -25,8 +25,8 @@ const Win32_GUID IID_LOCAL_LOADER @private = {
 	{ 0xa2, 0xec, 0xd8, 0x62, 0x08, 0xf7, 0xc0, 0xa2 }
 };
 
-// Any COM interface: a pointer to its table of methods.
-struct Com @private {
+<* Any COM interface: a pointer to its table of methods. *>
+struct Com {
 	void** vtable;
 }
 
@@ -48,7 +48,8 @@ const FALLBACK_MAP_CHARACTERS @private = 3;
 
 alias QueryInterface @private = fn Win32_HRESULT(Com*, Win32_GUID*, void**);
 alias Release @private = fn uint(Com*);
-alias GetObject @private = fn Win32_HRESULT(Com*, Com**);
+<* A COM method that hands out one object, such as IDWriteFont::CreateFontFace. *>
+alias GetObject = fn Win32_HRESULT(Com*, Com**);
 alias GetSystemFontCollection @private = fn Win32_HRESULT(Com*, Com**, Win32_BOOL);
 alias GetFontFamily @private = fn Win32_HRESULT(Com*, uint, Com**);
 alias FindFamilyName @private = fn Win32_HRESULT(Com*, Win32_WCHAR*, uint*, Win32_BOOL*);
@@ -215,9 +216,14 @@ fn String postscript_name(Allocator allocator, Com* font) @private {
 	return string::from_utf16(allocator, name[:length]) ?? "";
 }
 
+<* Call the method in `$slot` of `object`'s vtable as a `$Method`, with the remaining arguments. *>
 macro call(Com* object, $slot, $Method, ...) => (($Method)object.vtable[$slot])(object, ...$vaarg);
 
-fn void release(Com* object) @private => ((Release)object.vtable[2])(object);
+<* Release one reference to `object`. *>
+fn void release(Com* object) => ((Release)object.vtable[2])(object);
+
+<* The process's shared IDWriteFactory2, or null before Windows 8.1. *>
+fn Com* factory2() => load() ? factory : null;
 
 // Create the shared DirectWrite factory once; false, after a warning, when that fails (before Windows 8.1).
 fn bool load() @private {
