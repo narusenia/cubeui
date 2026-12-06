@@ -1,6 +1,6 @@
 // A multi-line text editor for code: a rope buffer, several carets and selections, undo, line numbers.
 module qbui::kit;
-import qbui, qbui::entity, qbui::keymap, rope, std::math, std::collections::list;
+import qbui, qbui::entity, qbui::keymap, rope, std::math, std::time, std::collections::list;
 
 <* What a key press does in an editor; its keymap binds chords to these. *>
 enum EditorAction {
@@ -54,7 +54,10 @@ struct Selection {
 <* Messages an editor sends itself. *>
 enum EditorMsg {
 	BLINK,
+	DRAG_SCROLL, // a drag rests past the edge: scroll on
 }
+
+const Duration DRAG_SCROLL_EVERY @private = qbui::ms(16);
 
 <*
  A multi-line editor for code. Make one with `editor`, create it as an entity and place it with `cx.view(handle)`; its
@@ -79,6 +82,8 @@ struct Editor {
 	bool dragging; // a press is selecting as the pointer moves
 	uint drag_clicks; // 1 extends the drag by characters, 2 by words, 3 by lines, from `drag_origin`
 	sz[2] drag_origin; // the word or line the press selected
+	PointerEvent drag_event; // the last move of the drag, for scrolling on while the pointer rests past the edge
+	TimerId drag_timer; // 0 while the drag is inside the editor
 	bool wrap; // lines wrap at the editor's width; on by default
 	float row_height; // of one line of text in the last render, in logical pixels
 	float text_left; // where the text starts in a row, after the line numbers
@@ -239,7 +244,10 @@ fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
 }
 
 fn void Editor.update(&self, Cx* cx, EditorMsg msg) {
-	self.caret_hidden = !self.caret_hidden;
+	switch (msg) {
+		case BLINK: self.caret_hidden = !self.caret_hidden;
+		case DRAG_SCROLL: self.drag(cx, self.drag_event);
+	}
 }
 
 <* Do `action` at every caret. *>
@@ -610,7 +618,18 @@ fn void Editor.press(&self, Cx* cx, PointerEvent event) {
 
 <* The editor's `on_pointer_move`: while a press drags, the primary caret follows the pointer. *>
 fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
-	if (!self.dragging || self.rows.len() != self.buffer.text.line_count()) return cx.skip_render();
+	if (!self.dragging || self.rows.len() != self.buffer.text.line_count()) {
+		stop_drag_scroll(self, cx);
+		return cx.skip_render();
+	}
+	self.drag_event = event;
+	bool outside = event.y < 0 || event.y > self.scroll.view_h || event.x < self.text_left
+		|| event.x > self.scroll.view_w;
+	if (!outside) {
+		stop_drag_scroll(self, cx);
+	} else if (!(ulong)self.drag_timer) {
+		self.drag_timer = entity::current{Editor}(cx).send_every(cx, DRAG_SCROLL_EVERY, EditorMsg.DRAG_SCROLL);
+	}
 	sz at = offset_at_point(self, cx, event);
 	Selection* p = &self.selections[self.primary];
 	if (self.drag_clicks < 2) {
@@ -628,7 +647,13 @@ fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
 <* The editor's `on_pointer_up`: ends a drag. *>
 fn void Editor.release(&self, Cx* cx, PointerEvent event) {
 	self.dragging = false;
+	stop_drag_scroll(self, cx);
 	cx.skip_render();
+}
+
+fn void stop_drag_scroll(Editor* self, Cx* cx) @private {
+	if ((ulong)self.drag_timer) cx.cancel_timer(self.drag_timer);
+	self.drag_timer = (TimerId)0;
 }
 
 // The word (`clicks` 2) or the line with its '\n' (3) that byte `at` is in, as [start, end).

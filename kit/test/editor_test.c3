@@ -147,6 +147,32 @@ fn void a_composition_shows_at_the_caret_until_it_is_committed() {
 	test::eq(e.composition.len(), 0);
 }
 
+fn void a_drag_resting_below_the_editor_scrolls_on() {
+	App app;
+	defer app.free();
+	DString lines;
+	lines.init(mem);
+	defer lines.free();
+	for (int i = 0; i < 100; i++) lines.appendf("line %d\n", i);
+	EditorHandle h = @open(&app, lines.str_view());
+	@step(&app);
+	kit::Editor* e = h.get(&app)!!;
+
+	float x = e.text_left + 1;
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
+	app.pointer({ .kind = POINTER_MOVE, .x = x, .y = 320, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	float first = e.scroll.y;
+	for (int i = 1; i <= 5; i++) {
+		app.set_time(qbui::ms(16) * i);
+		@step(&app);
+	}
+	test::gt(e.scroll.y, first); // with no further move
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = 320, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(e.drag_timer, (TimerId)0);
+}
+
 fn void backspace_deletes_at_every_caret_and_joins_lines() {
 	App app;
 	defer app.free();
