@@ -1,5 +1,5 @@
-module cubeui::render_test @test;
-import cubeui, cubeui::entity;
+module qbui::render_test @test;
+import qbui, qbui::entity;
 
 struct View {
 	int renders;

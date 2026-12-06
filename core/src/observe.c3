@@ -1,7 +1,7 @@
 // Views follow what they read: a render that reads an entity through its handle renders again when that entity is
 // notified, with no subscription written by hand.
-module cubeui;
-import cubeui::entity, std::collections::list;
+module qbui;
+import qbui::entity, std::collections::list;
 
 <* Record that the render of the entity at `reader` read the entity at `index` with `generation`. *>
 fn void App.note_read(&self, uint reader, uint index, uint generation) {

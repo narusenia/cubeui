@@ -1,6 +1,6 @@
 // Rendering into an offscreen texture and reading the pixels back, for image tests.
-module cubeui_macos;
-import cubeui, text, std::os::darwin::objc;
+module qbui_macos;
+import qbui, text, std::os::darwin::objc;
 
 // Metal's enum values used here, from the Metal headers.
 const ulong TEXTURE_USAGE_SHADER_READ @private = 1;

@@ -1,5 +1,5 @@
 module shader;
-import cubeui;
+import qbui;
 
 // A panel filled by the gradient shader, which sways between two colors as time goes on.
 struct Waves {

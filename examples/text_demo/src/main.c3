@@ -1,5 +1,5 @@
 module text_demo;
-import cubeui, std::io;
+import qbui, std::io;
 
 const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 
@@ -10,9 +10,9 @@ struct Article {
 fn void Article.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .p = t.space * 6, .gap = t.space * 3 }) {
-		cx.text("cubeui", { .font_size = t.font_size * 2, .color = t.primary });
+		cx.text("qbui", { .font_size = t.font_size * 2, .color = t.primary });
 		cx.text(
-			"A GPU-accelerated UI library for C3. Text is shaped with HarfBuzz, rasterized into a glyph atlas by cubeui's own rasterizer, and wrapped by its own line breaker."
+			"A GPU-accelerated UI library for C3. Text is shaped with HarfBuzz, rasterized into a glyph atlas by qbui's own rasterizer, and wrapped by its own line breaker."
 		);
 		cx.text(
 			"日本語の文章も表示できます。行頭に「。」や「、」が来てしまうときは、その前の文字ごと次の行へ送ります（禁則処理）。ウィンドウの幅を変えると、折り返す位置が変わります。",

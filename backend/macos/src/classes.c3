@@ -1,39 +1,39 @@
 // The Objective-C classes the backend registers with the runtime: the window, its view (input, text input, drops),
-// the window delegate and the application delegate. Their methods queue cubeui events on the Platform.
-module cubeui_macos;
-import cubeui, std::os::darwin::objc, std::math;
+// the window delegate and the application delegate. Their methods queue qbui events on the Platform.
+module qbui_macos;
+import qbui, std::os::darwin::objc, std::math;
 
 // NSEventType values of the pointer events.
 const ulong EVENT_LEFT_MOUSE_DOWN @private = 1;
 const ulong EVENT_RIGHT_MOUSE_DOWN @private = 3;
 const ulong EVENT_OTHER_MOUSE_DOWN @private = 25;
 
-<* Register CubeuiWindow, CubeuiView, CubeuiWindowDelegate and CubeuiAppDelegate, once per process. *>
+<* Register QbuiWindow, QbuiView, QbuiWindowDelegate and QbuiAppDelegate, once per process. *>
 fn void register_classes() {
-	if (objc::lookUpClass("CubeuiView")) return;
+	if (objc::lookUpClass("QbuiView")) return;
 
 	// a borderless window becomes key only when it says it can
-	ObjClass window = objc::@class("NSWindow").new_subclass("CubeuiWindow");
+	ObjClass window = objc::@class("NSWindow").new_subclass("QbuiWindow");
 	window.add_method("canBecomeKeyWindow", &yes, "B@:");
 	window.add_method("canBecomeMainWindow", &yes, "B@:");
 	objc::register_new_subclass(window);
 
 	register_view();
 
-	ObjClass delegate = objc::nsobject().new_subclass("CubeuiWindowDelegate");
+	ObjClass delegate = objc::nsobject().new_subclass("QbuiWindowDelegate");
 	delegate.add_method("windowShouldClose:", &window_should_close, "B@:@");
 	delegate.add_method("windowDidResize:", &window_did_resize, "v@:@");
 	delegate.add_method("windowDidChangeBackingProperties:", &window_did_change_backing, "v@:@");
 	objc::register_new_subclass(delegate);
 
-	ObjClass app = objc::nsobject().new_subclass("CubeuiAppDelegate");
+	ObjClass app = objc::nsobject().new_subclass("QbuiAppDelegate");
 	app.add_method("applicationShouldTerminate:", &should_terminate, "Q@:@");
 	objc::register_new_subclass(app);
 }
 
 fn void register_view() @private {
-	ObjClass view = objc::@class("NSView").new_subclass("CubeuiView");
-	view.add_ivar("cubeui_window", void*, "^v");
+	ObjClass view = objc::@class("NSView").new_subclass("QbuiView");
+	view.add_ivar("qbui_window", void*, "^v");
 	view.add_method("isFlipped", &yes, "B@:");
 	view.add_method("acceptsFirstResponder", &yes, "B@:");
 	view.add_method("acceptsFirstMouse:", &yes_with, "B@:@");
@@ -92,7 +92,7 @@ fn NSPoint location(ObjId view, ObjId e) @private {
 	return view.send(NSPoint, "convertPoint:fromView:", e.send(NSPoint, "locationInWindow"), (ObjId)null);
 }
 
-// cubeui's button number: 1 left, 2 middle, 3 right, then on from 4.
+// qbui's button number: 1 left, 2 middle, 3 right, then on from 4.
 fn uint button_of(ObjId e) @private {
 	long number = e.send(long, "buttonNumber");
 	switch (number) {
@@ -313,7 +313,7 @@ fn NSRange marked_range(ObjId self, ObjSel cmd) @private {
 	return { 0, w.marked_length };
 }
 
-// cubeui keeps the text, so the input method sees an empty document with the caret at its start.
+// qbui keeps the text, so the input method sees an empty document with the caret at its start.
 fn NSRange selected_range(ObjId self, ObjSel cmd) @private => { 0, 0 };
 
 fn ObjId valid_attributes(ObjId self, ObjSel cmd) @private => objc::@class("NSArray").send(ObjId, "array");

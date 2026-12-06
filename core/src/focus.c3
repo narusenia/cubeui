@@ -1,7 +1,7 @@
 // Focus: the element that receives key events and text. Elements with `.focusable` take it when pressed or reached
 // with Tab; the entity that rendered the focused element "has the focus".
-module cubeui;
-import cubeui::entity, std::collections::list;
+module qbui;
+import qbui::entity, std::collections::list;
 
 <*
  Give the focus to the entity at slot `index` with `generation` (0: none): to its first focusable element in the

@@ -1,5 +1,5 @@
-// Elements filled by the application's own fragment shaders, written in Slang on top of shaders/cubeui.slang.
-module cubeui;
+// Elements filled by the application's own fragment shaders, written in Slang on top of shaders/qbui.slang.
+module qbui;
 import std::collections::list;
 
 <*
@@ -70,7 +70,7 @@ fn void push_shader(Element* e, List{Quad}* out, Clip clip) @private {
 	);
 }
 
-<* The place in `Surface.draw`'s shaders of the custom shader `quad` uses; -1 for cubeui's own shader. *>
+<* The place in `Surface.draw`'s shaders of the custom shader `quad` uses; -1 for qbui's own shader. *>
 fn int quad_shader(Quad* quad) => quad.params[3] == 5 ? (int)quad.params[1] : -1;
 
 <* The end of the run of quads from `start` that use the same shader, so a backend draws each run in one call. *>

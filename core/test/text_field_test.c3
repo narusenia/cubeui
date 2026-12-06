@@ -1,12 +1,12 @@
-module cubeui::text_field_test @test;
-import cubeui, cubeui::entity, std::time, std::math, std::collections::list;
+module qbui::text_field_test @test;
+import qbui, qbui::entity, std::time, std::math, std::collections::list;
 
 alias FieldHandle = entity::Handle{TextField};
 
 macro FieldHandle @open(App* app, String text = "") {
 	app.init(mem);
 	app.set_time((Duration)0);
-	FieldHandle h = entity::create(app, cubeui::text_field(mem, text));
+	FieldHandle h = entity::create(app, qbui::text_field(mem, text));
 	app.set_focus(h.index, h.generation);
 	app.frame();
 	return h;
@@ -79,7 +79,7 @@ fn void the_caret_blinks_only_while_the_field_has_the_focus() {
 	defer app.free();
 	FieldHandle h = @open(&app);
 
-	app.set_time(cubeui::CARET_BLINK);
+	app.set_time(qbui::CARET_BLINK);
 	app.frame();
 	test::@check(h.get(&app)!!.caret_hidden);
 	app.blur();
@@ -151,7 +151,7 @@ macro FieldHandle @open_laid_out(App* app, String text) {
 	app.load_font(NOTO)!!;
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
 	};
 	return h;
 }
@@ -166,12 +166,12 @@ macro void pointer(
 	float x,
 	uint clicks = 1,
 	Modifiers mods = { },
-	uint button = cubeui::LEFT_BUTTON
+	uint button = qbui::LEFT_BUTTON
 ) {
 	app.pointer({ .kind = kind, .x = x, .y = 10, .button = button, .clicks = clicks, .mods = mods });
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
 	};
 }
 
@@ -243,11 +243,11 @@ fn void a_press_in_a_placed_field_counts_from_the_field() {
 	app.set_root(holder);
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 300, 80, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 80, tmem, &app.fonts);
 	};
 
 	app.pointer(
-		{ .kind = POINTER_DOWN, .x = 20 + before_char(2) + 3, .y = 30, .button = cubeui::LEFT_BUTTON, .clicks = 1 }
+		{ .kind = POINTER_DOWN, .x = 20 + before_char(2) + 3, .y = 30, .button = qbui::LEFT_BUTTON, .clicks = 1 }
 	);
 	app.frame();
 	test::eq(h.get(&app)!!.caret, 6);
@@ -259,8 +259,8 @@ macro float[] glyph_xs(App* app) {
 	List{Quad} quads;
 	quads.tinit();
 	Element* root = app.root_tree();
-	cubeui::layout(root, 300, 40, tmem, &app.fonts);
-	cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+	qbui::layout(root, 300, 40, tmem, &app.fonts);
+	qbui::draw_list(root, &quads, null, &app.fonts, 2);
 	List{float} xs;
 	xs.tinit();
 	foreach (q : quads) if (q.params[3] == 1 && q.uv[2] > 0) xs.push(q.bounds[0]);

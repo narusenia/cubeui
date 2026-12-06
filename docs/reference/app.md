@@ -55,10 +55,10 @@ cx.box({ .h = 36, .drag = true, .bg = t.surface }); // a title bar of your own
 
 `app.platform.dark()` tells, once a window is open, whether the system appearance is dark; the theme follows it by default (see [Themes](themes.md)).
 
-To pick the backend by name instead of the default, add `cubeui_sdl3` as the dependency, start it and hand its windows to the App; the rest of the app is the same:
+To pick the backend by name instead of the default, add `qbui_sdl3` as the dependency, start it and hand its windows to the App; the rest of the app is the same:
 
 ```c3
-app.set_platform(cubeui_sdl3::start(mem)!!);
+app.set_platform(qbui_sdl3::start(mem)!!);
 app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
 ```
 
@@ -94,11 +94,11 @@ fn void the_button_adds_one() @test {
 
 	app.frame();                                        // deliver messages and render
 	@pool() {
-		cubeui::layout(app.root_tree(), 400, 300, tmem); // lay out as a 400 × 300 window would
+		qbui::layout(app.root_tree(), 400, 300, tmem); // lay out as a 400 × 300 window would
 	};
 	// press and release at a point on the button
-	app.pointer({ .kind = POINTER_DOWN, .x = 40, .y = 100, .button = cubeui::LEFT_BUTTON });
-	app.pointer({ .kind = POINTER_UP, .x = 40, .y = 100, .button = cubeui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_DOWN, .x = 40, .y = 100, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 40, .y = 100, .button = qbui::LEFT_BUTTON });
 	app.frame();                                        // runs the handler
 
 	test::eq(h.get(&app)!!.count, 1);
@@ -108,24 +108,24 @@ fn void the_button_adds_one() @test {
 | Call | What it does |
 |---|---|
 | `app.frame()` | One frame without drawing: delivers messages and renders what changed |
-| `cubeui::layout(root, w, h, allocator)` | Lays a tree out; needed before pointer events find elements. Lay out again after each `frame` that rendered |
+| `qbui::layout(root, w, h, allocator)` | Lays a tree out; needed before pointer events find elements. Lay out again after each `frame` that rendered |
 | `app.root_tree()` | The root view's element tree |
 | `app.pointer(event)`, `app.key(event)`, `app.text(event)`, `app.scroll(event)` | Feed input as the window would |
 | `app.set_time(t)` | Fixes the time that timers and animations see, so a test can look at any moment of an animation |
 | `app.needs_frame()` | Whether something is still due: messages, timers, tasks, animations |
-| `cubeui::dump(root, allocator)` | The tree as text (see below), for snapshot tests |
+| `qbui::dump(root, allocator)` | The tree as text (see below), for snapshot tests |
 | `app.render_offscreen(w, h, scale, allocator)` | Renders what changed, then draws the root view offscreen with the default backend and returns its RGBA pixels, for comparing with reference images (`examples/chart/test` does) |
 
 ## Debugging
 
-These tools are compiled into safe builds (`-O0`, `-O1`) and left out of release builds; `cubeui::DEBUG_TOOLS` tells which.
+These tools are compiled into safe builds (`-O0`, `-O1`) and left out of release builds; `qbui::DEBUG_TOOLS` tells which.
 
 - **Layout overlay**: Cmd+Option+I in a running app outlines every element's layout rect and shows frame statistics in the corner (frames, renders, quads, frame time). Press it again to turn it off.
 - **Inspector**: Cmd+Option+J opens a window with three tabs; press it again, or close the window, to close it. Closing the app's last other window closes it too.
   - *Entities*: every live entity with its type and how often it rendered; click one to show its fields (`name = value`, the fields of a struct field one level down).
   - *Messages*: the messages and handlers delivered since the inspector opened, newest first, with the entity they went to and their value (`#1 Counter &Counter.inc`, `#2 Board Tick TWICE`); it keeps the last 200.
   - *Elements*: "Pick an element", then click an element in another window: instead of the click, the inspector shows that element and each of its ancestors with their rect, style and source line.
-- **Tree dump**: `cubeui::dump(root, allocator)` returns one line per element with its rect, the style fields that are set, and the source line that made it, for example:
+- **Tree dump**: `qbui::dump(root, allocator)` returns one line per element with its rect, the style fields that are set, and the source line that made it, for example:
 
   ```
   div 0,0 400x300 column gap=16 p=32 bg=#eff1f5ff  @main.c3:14
@@ -133,4 +133,4 @@ These tools are compiled into safe builds (`-O0`, `-O1`) and left out of release
   ```
 
 - **Statistics**: `app.stats` counts frames, renders and quads, and the time of the last frame, for spotting views that render more often than they should.
-- **Logs**: cubeui logs through `std::core::log` under the `cubeui` and `text` categories: warnings for things that are wrong but survivable (a view placed twice, two transitions sharing a key), errors when a call fails. The `CUBEUI_LOG` environment variable sets the level: `verbose`, `debug`, `info`, `warn` or `error`.
+- **Logs**: qbui logs through `std::core::log` under the `qbui` and `text` categories: warnings for things that are wrong but survivable (a view placed twice, two transitions sharing a key), errors when a call fails. The `QBUI_LOG` environment variable sets the level: `verbose`, `debug`, `info`, `warn` or `error`.

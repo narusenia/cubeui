@@ -1,6 +1,6 @@
 // Entities live on the heap in one store and are reached through generational handles, not pointers.
-module cubeui::entity;
-import std::collections::list, std::core::mem::allocators, cubeui, cubeui::message;
+module qbui::entity;
+import std::collections::list, std::core::mem::allocators, qbui, qbui::message;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* The handle's entity was released, or the handle never pointed at a live entity of its type. *>
@@ -103,8 +103,8 @@ fn void Store.drop(&self, Slot* slot) {
 	}
 }
 
-module cubeui::entity <Type>;
-import cubeui, cubeui::message, std::time, std::thread, std::io;
+module qbui::entity <Type>;
+import qbui, qbui::message, std::time, std::thread, std::io;
 
 <* A generational reference to an entity of type `Type`; it goes stale when the entity is released. *>
 struct Handle {
@@ -118,7 +118,7 @@ struct Handle {
  `cx.on_text`, `cx.on_pointer_down`). A `free(&self)` method is called when the entity is released, or with the App,
  to free what it owns. `ctx` is the App or a Cx.
 *>
-macro Handle create(ctx, Type value) => add(&cubeui::app_of(ctx).entities, value);
+macro Handle create(ctx, Type value) => add(&qbui::app_of(ctx).entities, value);
 
 <*
  The entity, or STALE_HANDLE. The pointer stays valid until the entity is released. `ctx` is the App or a Cx;
@@ -128,14 +128,14 @@ macro Type*? Handle.get(self, ctx) {
 	$if $defined(ctx.elements):
 		if (ctx.elements) ctx.app.note_read(ctx.entity, self.index, self.generation);
 	$endif
-	return get_in(self, &cubeui::app_of(ctx).entities);
+	return get_in(self, &qbui::app_of(ctx).entities);
 }
 
 <* Free the entity; STALE_HANDLE when it is already gone. `ctx` is the App or a Cx. *>
-macro void? Handle.release(self, ctx) => release_in(self, &cubeui::app_of(ctx).entities);
+macro void? Handle.release(self, ctx) => release_in(self, &qbui::app_of(ctx).entities);
 
 <* Render the entity again on the next frame; STALE_HANDLE when it is gone. `ctx` is the App or a Cx. *>
-macro void? Handle.notify(self, ctx) => notify_in(self, &cubeui::app_of(ctx).entities);
+macro void? Handle.notify(self, ctx) => notify_in(self, &qbui::app_of(ctx).entities);
 
 fn Handle add(Store* store, Type value) @private {
 	Type* copy = alloc::new(store.allocator, Type, value);
@@ -159,7 +159,7 @@ fn Handle add(Store* store, Type value) @private {
 
 	uint index = store.insert(copy, render);
 	store.slots[index].name = Type::name;
-	$if cubeui::DEBUG_TOOLS:
+	$if qbui::DEBUG_TOOLS:
 		store.slots[index].describe = &describe_of;
 	$endif
 	// a method named update that is not `update(&self, Cx* cx, Msg msg)` is not a message handler
@@ -220,7 +220,7 @@ fn Handle current(Cx* cx) => { cx.entity, cx.app.entities.slots[cx.entity].gener
 
 <* Queue `msg` for this entity's update. `ctx` is the App or a Cx. *>
 macro void Handle.send(self, ctx, msg) {
-	App* app = cubeui::app_of(ctx);
+	App* app = qbui::app_of(ctx);
 	app.messages.push(self.envelope(&app.message_arena, msg));
 }
 
@@ -230,7 +230,7 @@ macro void Handle.send(self, ctx, msg) {
  @require (long)delay >= 0
 *>
 macro TimerId Handle.send_after(self, ctx, Duration delay, msg) {
-	App* app = cubeui::app_of(ctx);
+	App* app = qbui::app_of(ctx);
 	return app.add_timer(self.envelope(app.allocator, msg), $Typeof(msg)::size, delay, (Duration)0);
 }
 
@@ -240,7 +240,7 @@ macro TimerId Handle.send_after(self, ctx, Duration delay, msg) {
  @require (long)interval > 0
 *>
 macro TimerId Handle.send_every(self, ctx, Duration interval, msg) {
-	App* app = cubeui::app_of(ctx);
+	App* app = qbui::app_of(ctx);
 	return app.add_timer(self.envelope(app.allocator, msg), $Typeof(msg)::size, interval, interval);
 }
 
@@ -250,7 +250,7 @@ macro TimerId Handle.send_every(self, ctx, Duration interval, msg) {
  Fails, after logging why, when no thread can be started. `ctx` is the App or a Cx.
 *>
 macro void? Handle.spawn(self, ctx, work, input) {
-	App* app = cubeui::app_of(ctx);
+	App* app = qbui::app_of(ctx);
 	$Typeof(work(input)) result;
 	Task* task = app.new_task(
 		{

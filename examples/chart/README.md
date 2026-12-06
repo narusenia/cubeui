@@ -6,4 +6,4 @@ A line chart of twelve monthly values, drawn by a canvas element: the render pla
 c3ro run -p chart   # from the repository root
 ```
 
-`test/render_test.c3` draws the chart offscreen and compares it with `test/chart.ppm`. After an intended change, run `CUBEUI_UPDATE_REFERENCE=1 mise run test` and look at the new image.
+`test/render_test.c3` draws the chart offscreen and compares it with `test/chart.ppm`. After an intended change, run `QBUI_UPDATE_REFERENCE=1 mise run test` and look at the new image.

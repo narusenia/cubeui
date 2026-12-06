@@ -1,5 +1,5 @@
-module cubeui::global_test @test;
-import cubeui, cubeui::entity;
+module qbui::global_test @test;
+import qbui, qbui::entity;
 
 struct Settings {
 	bool dark;
@@ -47,19 +47,19 @@ fn void a_deep_view_reads_a_global_and_follows_its_changes() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	cubeui::set_global(&app, (Settings) { });
+	qbui::set_global(&app, (Settings) { });
 	entity::Handle{Leaf} leaf = entity::create(&app, (Leaf) { });
 	entity::Handle{Middle} middle = entity::create(&app, (Middle) { leaf });
 	entity::create{Top}(&app, { middle });
 	app.frame();
 	test::@check(!leaf.get(&app)!!.dark);
 
-	cubeui::global_handle(&app, Settings)!!.send(&app, true);
+	qbui::global_handle(&app, Settings)!!.send(&app, true);
 	app.frame();
 	test::@check(leaf.get(&app)!!.dark);
 	test::eq(leaf.get(&app)!!.renders, 2);
 
-	cubeui::set_global(&app, (Settings) { false });
+	qbui::set_global(&app, (Settings) { false });
 	app.frame();
 	test::@check(!leaf.get(&app)!!.dark);
 }
@@ -69,8 +69,8 @@ fn void a_global_never_set_is_missing() {
 	app.init(mem);
 	defer app.free();
 	Cx cx = { .app = &app };
-	test::eq(@catch(cx.global(Settings)), cubeui::NO_GLOBAL);
-	test::eq(@catch(cubeui::global_handle(&app, Settings)), cubeui::NO_GLOBAL);
+	test::eq(@catch(cx.global(Settings)), qbui::NO_GLOBAL);
+	test::eq(@catch(qbui::global_handle(&app, Settings)), qbui::NO_GLOBAL);
 }
 
 fn void a_released_global_is_missing_and_can_be_set_again() {
@@ -78,9 +78,9 @@ fn void a_released_global_is_missing_and_can_be_set_again() {
 	app.init(mem);
 	defer app.free();
 	Cx cx = { .app = &app };
-	cubeui::set_global(&app, (Settings) { }).release(&app)!!;
+	qbui::set_global(&app, (Settings) { }).release(&app)!!;
 
-	test::eq(@catch(cx.global(Settings)), cubeui::NO_GLOBAL);
-	cubeui::set_global(&app, (Settings) { true });
+	test::eq(@catch(cx.global(Settings)), qbui::NO_GLOBAL);
+	qbui::set_global(&app, (Settings) { true });
 	test::@check(cx.global(Settings)!!.dark);
 }

@@ -1,6 +1,6 @@
 // Text elements: the app's font and glyph atlas, measuring for layout, and glyph quads for drawing.
-module cubeui;
-import text, flex, cubeui::logging, std::math, std::collections::list;
+module qbui;
+import text, flex, qbui::logging, std::math, std::collections::list;
 
 <* Font size of text whose style sets none, in logical pixels. *>
 const float DEFAULT_FONT_SIZE = 16;

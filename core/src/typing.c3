@@ -1,7 +1,7 @@
 // Text input: typed and composed text for the focused entity, the caret the input method places its candidates by,
 // and the clipboard.
-module cubeui;
-import cubeui::entity;
+module qbui;
+import qbui::entity;
 
 <*
  Queue a TEXT or COMPOSE event for the `on_text` handlers from the focused element up; the first one gets it, and the

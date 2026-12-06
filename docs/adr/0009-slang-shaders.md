@@ -19,4 +19,4 @@ SDL_GPU and the native backends need shaders in different formats: MSL for Metal
 
 ## Consequences
 
-- Users who only use cubeui do not need Slang; users who write shaders do
+- Users who only use qbui do not need Slang; users who write shaders do

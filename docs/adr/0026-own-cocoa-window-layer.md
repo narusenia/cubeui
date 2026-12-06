@@ -10,12 +10,12 @@ v0.5 replaces SDL3 on macOS with Cocoa and Metal (ADR-0006). c3c 0.8.6 ships `st
 ## Decision
 
 - The macOS backend has its own Cocoa window layer, written in C3 over the Objective-C runtime; `std::gfx`'s macOS code is read as a reference
-- The Metal renderer is cubeui's own, as it would be with either window layer
+- The Metal renderer is qbui's own, as it would be with either window layer
 - `std::gfx` is evaluated again when v0.6 starts, for X11, Wayland and Win32, where it saves more work
 - Rejected for macOS: `std::gfx` with IME and hit testing added on top (it means replacing methods of its private view class, which is experimental and may change with each c3c release, while it saves only the simpler parts of Cocoa: windows, the event loop and cursors)
 
 ## Consequences
 
-- IME, hit testing, the title bar and the system theme are written once, in cubeui's own view and window classes
+- IME, hit testing, the title bar and the system theme are written once, in qbui's own view and window classes
 - The existing title bar code of the SDL3 backend can move to the Cocoa layer
 - Linux and Windows may still use `std::gfx`; this ADR does not decide them

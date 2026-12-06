@@ -1,6 +1,6 @@
 // A one-line text field: an entity that edits its text with the keyboard, the clipboard and input methods.
-module cubeui;
-import cubeui::entity, cubeui::keymap, std::time, std::math, std::collections::list;
+module qbui;
+import qbui::entity, qbui::keymap, std::time, std::math, std::collections::list;
 
 <* What a key press does in a text field; its keymap binds chords to these. *>
 enum TextAction {

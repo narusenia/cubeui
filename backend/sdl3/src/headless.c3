@@ -1,6 +1,6 @@
 // Rendering into an offscreen texture and reading the pixels back, for image tests.
-module cubeui_sdl3;
-import cubeui, text, cubeui_sdl3::sdl;
+module qbui_sdl3;
+import qbui, text, qbui_sdl3::sdl;
 
 <* An offscreen RGBA texture and a buffer to read it back through, with the renderer that draws into it. *>
 struct Headless {

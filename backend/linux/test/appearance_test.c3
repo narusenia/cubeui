@@ -1,6 +1,6 @@
 // The fake portal runs in a section without @test, where functions may take parameters.
-module cubeui_linux_fake_portal @feat(LINUX);
-import std::os::env, std::os::process, cubeui_linux::dbus;
+module qbui_linux_fake_portal @feat(LINUX);
+import std::os::env, std::os::process, qbui_linux::dbus;
 
 const ZString PATH = "/org/freedesktop/portal/desktop";
 const ZString SETTINGS = "org.freedesktop.portal.Settings";
@@ -66,15 +66,15 @@ fn bool? start_bus(Process* daemon) {
 	return true;
 }
 
-module cubeui_linux_appearance_test @test @feat(LINUX);
-import std::os::env, std::os::process, std::thread, cubeui, cubeui_linux, cubeui_linux::dbus, cubeui_linux_fake_portal;
+module qbui_linux_appearance_test @test @feat(LINUX);
+import std::os::env, std::os::process, std::thread, qbui, qbui_linux, qbui_linux::dbus, qbui_linux_fake_portal;
 
 // Needs an X server, libdbus-1 and dbus-daemon; passes without them.
 fn void the_portal_color_scheme_sets_dark_and_its_change_comes_as_appearance() {
 	if (catch env::tget_var("DISPLAY")) return;
 	if (catch dbus::load()) return;
 	Process daemon;
-	if (!(cubeui_linux_fake_portal::start_bus(&daemon) ?? false)) return;
+	if (!(qbui_linux_fake_portal::start_bus(&daemon) ?? false)) return;
 	defer {
 		(void)daemon.terminate();
 		daemon.destroy();
@@ -89,19 +89,19 @@ fn void the_portal_color_scheme_sets_dark_and_its_change_comes_as_appearance() {
 	}
 	CInt owner = dbus::bus_request_name(bus, "org.freedesktop.portal.Desktop", dbus::NAME_FLAG_DO_NOT_QUEUE, null);
 	test::eq(owner, dbus::REQUEST_NAME_REPLY_PRIMARY_OWNER);
-	cubeui_linux_fake_portal::bus = bus;
-	cubeui_linux_fake_portal::stop = false;
+	qbui_linux_fake_portal::bus = bus;
+	qbui_linux_fake_portal::stop = false;
 	Thread portal;
-	portal.create(&cubeui_linux_fake_portal::serve, null)!!;
+	portal.create(&qbui_linux_fake_portal::serve, null)!!;
 
-	Xlib* platform = cubeui_linux::start(mem)!!;
+	Xlib* platform = qbui_linux::start(mem)!!;
 	defer platform.close();
 	bool dark_at_start = platform.dark();
 	Event e;
 	for (int i = 0; i < 200; i++) {
 		if (platform.next_event(&e, 10) && e.kind == APPEARANCE) break;
 	}
-	cubeui_linux_fake_portal::stop = true;
+	qbui_linux_fake_portal::stop = true;
 	test::eq(portal.join()!!, 0);
 
 	test::@check(dark_at_start, "the portal's dark scheme was not read");

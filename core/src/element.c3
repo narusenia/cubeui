@@ -1,5 +1,5 @@
-module cubeui;
-import flex, cubeui::message, std::math;
+module qbui;
+import flex, qbui::message, std::math;
 
 <* One node of a view's element tree: its style, laid-out rect, links to its relatives and its source line. *>
 struct Element {

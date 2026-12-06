@@ -1,5 +1,5 @@
 module gallery;
-import cubeui;
+import qbui;
 
 fn int main() {
 	App app;

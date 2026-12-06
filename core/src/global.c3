@@ -1,6 +1,6 @@
 // Global state: one entity per type that the App keeps, read from any view without a handle passed down.
-module cubeui;
-import cubeui::entity, std::collections::list;
+module qbui;
+import qbui::entity, std::collections::list;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* No global of the asked type was set. *>
@@ -31,7 +31,7 @@ fn Global? App.find_global(&self, typeid type) {
  that read it render again. Returns its handle, for messages. `ctx` is the App or a Cx.
 *>
 macro set_global(ctx, value) {
-	App* app = cubeui::app_of(ctx);
+	App* app = qbui::app_of(ctx);
 	if (try g = app.find_global($Typeof(value)::typeid)) {
 		entity::Handle{$Typeof(value)} h = { g.index, g.generation };
 		$Typeof(value)* old = h.get(app)!!;
@@ -50,7 +50,7 @@ macro set_global(ctx, value) {
 <* The handle of the global of type `$Type`, to send it messages, or NO_GLOBAL. `ctx` is the App or a Cx. *>
 macro global_handle(ctx, $Type) {
 	entity::Handle{$Type}? h = NO_GLOBAL~;
-	if (try g = cubeui::app_of(ctx).find_global($Type::typeid)) h = { g.index, g.generation };
+	if (try g = qbui::app_of(ctx).find_global($Type::typeid)) h = { g.index, g.generation };
 	return h;
 }
 

@@ -1,6 +1,6 @@
 # Entities and events
 
-State in cubeui lives in **entities**: structs that the App owns and that code reaches through **handles**. Events do not run closures; they run a method of an entity, or send it a message.
+State in qbui lives in **entities**: structs that the App owns and that code reaches through **handles**. Events do not run closures; they run a method of an entity, or send it a message.
 
 ## Entities and handles
 
@@ -31,7 +31,7 @@ A handle is a small value (a slot index and a generation). It never dangles: onc
 
 ### Methods an entity can have
 
-cubeui looks for these methods by name when the entity is created. All are optional.
+qbui looks for these methods by name when the entity is created. All are optional.
 
 | Method | Called when |
 |---|---|
@@ -128,11 +128,11 @@ Use messages where a method handler does not fit: to reach another entity, for t
 
 ## Timers
 
-A timer sends a message to an entity later, once or again and again. Times are `Duration` values (microseconds); write them with `cubeui::ms(250)`.
+A timer sends a message to an entity later, once or again and again. Times are `Duration` values (microseconds); write them with `qbui::ms(250)`.
 
 ```c3
-TimerId blink = me.send_every(cx, cubeui::ms(500), Msg.BLINK);
-me.send_after(cx, cubeui::ms(2000), Msg.HIDE_TOAST);
+TimerId blink = me.send_every(cx, qbui::ms(500), Msg.BLINK);
+me.send_after(cx, qbui::ms(2000), Msg.HIDE_TOAST);
 cx.cancel_timer(blink);
 ```
 
@@ -181,20 +181,20 @@ struct Settings {
 	int step;
 }
 
-cubeui::set_global(&app, (Settings) { .step = 1 });
+qbui::set_global(&app, (Settings) { .step = 1 });
 
 // in render: reading it makes this view render again when it changes
 int step = cx.global(Settings)!!.step;
 
 // anywhere: replace it; every view that read it renders again
-cubeui::set_global(cx, (Settings) { .step = 10 });
+qbui::set_global(cx, (Settings) { .step = 10 });
 ```
 
 | Call | What it does |
 |---|---|
-| `cubeui::set_global(ctx, value)` | Sets the global of `value`'s type, replacing (and freeing) the old one; returns its handle |
+| `qbui::set_global(ctx, value)` | Sets the global of `value`'s type, replacing (and freeing) the old one; returns its handle |
 | `cx.global(Type)` | The global as `Type*?`, or `NO_GLOBAL` |
-| `cubeui::global_handle(ctx, Type)` | Its handle, to send it messages, or `NO_GLOBAL` |
+| `qbui::global_handle(ctx, Type)` | Its handle, to send it messages, or `NO_GLOBAL` |
 
 ## Nested views
 

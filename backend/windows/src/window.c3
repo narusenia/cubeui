@@ -1,6 +1,6 @@
-// cubeui's Surface on Win32: a top-level window drawn through a Vulkan swapchain, whose messages become cubeui's events.
-module cubeui_windows @feat(WIN32);
-import cubeui, text, std::math, std::os::win32, cubeui_vulkan, cubeui_vulkan::vk, cubeui_windows::winapi, cubeui_windows::logging;
+// qbui's Surface on Win32: a top-level window drawn through a Vulkan swapchain, whose messages become qbui's events.
+module qbui_windows @feat(WIN32);
+import qbui, text, std::math, std::os::win32, qbui_vulkan, qbui_vulkan::vk, qbui_windows::winapi, qbui_windows::logging;
 
 <* Logical pixels per notch of a mouse wheel. *>
 const float SCROLL_UNIT = 10;
@@ -107,7 +107,7 @@ fn void? create(Win32Window* self) @private {
 		.window = self.hwnd
 	};
 	VkSurfaceKHR surface;
-	cubeui_vulkan::check(
+	qbui_vulkan::check(
 		vk::create_win32_surface(p.renderer.instance, &surface_info, null, &surface),
 		"vkCreateWin32SurfaceKHR"
 	)!;
@@ -226,7 +226,7 @@ fn void Win32Window.draw(
 	self.platform.drawn = true;
 }
 
-// Every message of cubeui's windows and of the helper, which `wake` posts to.
+// Every message of qbui's windows and of the helper, which `wake` posts to.
 fn Win32_LRESULT window_proc(Win32_HWND hwnd, Win32_UINT msg, Win32_WPARAM wparam, Win32_LPARAM lparam) @private {
 	void* data = (void*)win32::getWindowLongPtrW(hwnd, win32::GWLP_USERDATA);
 	if (msg == WM_WAKE && data) {
@@ -240,7 +240,7 @@ fn Win32_LRESULT window_proc(Win32_HWND hwnd, Win32_UINT msg, Win32_WPARAM wpara
 	return win32::defWindowProcW(hwnd, msg, wparam, lparam);
 }
 
-// Translate one message into cubeui events; true when it was answered with `result`, false to let Win32 answer.
+// Translate one message into qbui events; true when it was answered with `result`, false to let Win32 answer.
 fn bool handle(
 	Win32Window* self,
 	Win32_UINT msg,
@@ -392,7 +392,7 @@ fn bool hit_test(Win32Window* self, Win32_LPARAM lparam, Win32_LRESULT* result) 
 	float x = at.x / self.pixel_scale;
 	float y = at.y / self.pixel_scale;
 	WindowArea area = NORMAL;
-	if (self.options.titlebar == NONE && !self.options.fixed_size) area = cubeui::edge_area(self.size(), x, y);
+	if (self.options.titlebar == NONE && !self.options.fixed_size) area = qbui::edge_area(self.size(), x, y);
 	if (area == NORMAL && self.area) area = self.area(self.area_data, x, y);
 	switch (area) {
 		case NORMAL: return false;
@@ -483,7 +483,7 @@ fn Modifiers modifiers() {
 macro bool held(CInt vk) @private => (win32::getKeyState(vk) & 0x8000) != 0;
 
 <*
- cubeui's key for the virtual key `vk`: the unshifted character for printable keys, 0 for keys cubeui does not name.
+ qbui's key for the virtual key `vk`: the unshifted character for printable keys, 0 for keys qbui does not name.
 *>
 fn Key key_of(CInt vk) {
 	switch (vk) {

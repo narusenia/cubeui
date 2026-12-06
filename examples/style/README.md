@@ -6,4 +6,4 @@ Shows every style property, one section each, in a page that scrolls. The button
 c3ro run -p style   # from the repository root
 ```
 
-`test/layout_test.c3` compares the laid-out tree with `test/layout.txt`. After an intended change, run `CUBEUI_UPDATE_REFERENCE=1 mise run test` and review the new snapshot.
+`test/layout_test.c3` compares the laid-out tree with `test/layout.txt`. After an intended change, run `QBUI_UPDATE_REFERENCE=1 mise run test` and review the new snapshot.

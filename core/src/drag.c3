@@ -1,6 +1,6 @@
 // Drag and drop: values carried by dragged elements to the `on_drop` handlers that take their type, and files
 // dropped from the system.
-module cubeui;
+module qbui;
 import std::collections::list, std::math;
 
 <*

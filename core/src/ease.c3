@@ -1,5 +1,5 @@
 // Easing: how the progress of an animation maps to the share of the way it has moved.
-module cubeui;
+module qbui;
 import std::math;
 
 <* The shape of an easing curve; BEZIER takes the control points of its Ease. *>
@@ -102,8 +102,8 @@ fn float bezier(float a, float b, float s) @private {
 	return 3 * a * r * r * s + 3 * b * r * s * s + s * s * s;
 }
 
-module cubeui::ease;
-import cubeui;
+module qbui::ease;
+import qbui;
 
 <* Constant speed. *>
 const Ease LINEAR = { .curve = EaseCurve.LINEAR };

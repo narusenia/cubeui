@@ -1,5 +1,5 @@
-// Log calls of the macOS backend, through std::core::log under the category "macos"; CUBEUI_LOG sets the level.
-module cubeui_macos::logging;
+// Log calls of the macOS backend, through std::core::log under the category "macos"; QBUI_LOG sets the level.
+module qbui_macos::logging;
 import std::core::log, text::logging;
 
 <* The category of the backend's log calls, registered on first use. *>

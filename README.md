@@ -1,4 +1,4 @@
-# cubeui
+# qbui
 
 A GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of [gpui](https://github.com/zed-industries/zed/tree/main/crates/gpui).
 
@@ -8,7 +8,7 @@ A GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of [gp
 - **Light and fast**: a small binary, few dependencies, GPU drawing
 - **Cross-platform**: macOS first, then Linux and Windows with native backends
 
-Status: v0.5.0 ([release notes](https://github.com/NaruseNia/cubeui/releases/tag/v0.5.0)), macOS only, on a native Cocoa and Metal backend with CoreText (SDL3 remains as an alternative backend): windows (framed, frameless, transparent title bar), styled boxes, text in any script the system has a font for, PNG images, scrolling, pointer and keyboard input, text fields with Japanese input methods, background tasks, timers, global state, nested views, animation (tweens, springs, timelines, style transitions), light and dark themes that follow the system, drag and drop (with files from the system), several windows, vector paths, SVG icons and canvases, custom shader elements written in Slang, debugging overlays and an inspector. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
+Status: v0.5.0 ([release notes](https://github.com/NaruseNia/qbui/releases/tag/v0.5.0)), macOS only, on a native Cocoa and Metal backend with CoreText (SDL3 remains as an alternative backend): windows (framed, frameless, transparent title bar), styled boxes, text in any script the system has a font for, PNG images, scrolling, pointer and keyboard input, text fields with Japanese input methods, background tasks, timers, global state, nested views, animation (tweens, springs, timelines, style transitions), light and dark themes that follow the system, drag and drop (with files from the system), several windows, vector paths, SVG icons and canvases, custom shader elements written in Slang, debugging overlays and an inspector. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
 
 To build an app, start with the [reference](docs/reference/README.md).
 
@@ -35,7 +35,7 @@ fn void Counter.render(&self, Cx* cx) {
 			cx.text("+");
 		};
 		// moves to its new width over 200 ms whenever the count changes
-		cx.box({ .w = cx.tween(8 + self.count * 24f, cubeui::ms(200)), .h = 24, .bg = ... });
+		cx.box({ .w = cx.tween(8 + self.count * 24f, qbui::ms(200)), .h = 24, .bg = ... });
 	};
 }
 ```
@@ -50,10 +50,10 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 
 | Member | Content |
 |---|---|
-| `cubeui/` | The library applications add: the core and the platform's default backend, with `app.open_window` |
-| `core/` | The core (`cubeui_core`): App, entities, element tree, styles, input, animation, debugging |
-| `flex/` | The flex layout engine; does not import cubeui, so it can be split out |
-| `text/` | Fonts, shaping and the glyph atlas; does not import cubeui, so it can be split out |
+| `qbui/` | The library applications add: the core and the platform's default backend, with `app.open_window` |
+| `core/` | The core (`qbui_core`): App, entities, element tree, styles, input, animation, debugging |
+| `flex/` | The flex layout engine; does not import qbui, so it can be split out |
+| `text/` | Fonts, shaping and the glyph atlas; does not import qbui, so it can be split out |
 | `backend/macos/` | The macOS backend (Cocoa windows and events, Metal); the default on macOS |
 | `backend/sdl3/` | The SDL3 backend (window, events, GPU), the default up to v0.4 |
 | `examples/hello/` | Opens a window with text and rounded, bordered and shadowed boxes: `c3ro run -p hello` |
@@ -73,39 +73,39 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 
 The first build clones SDL3 and HarfBuzz and builds them with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler and network access.
 
-## Using cubeui in another project
+## Using qbui in another project
 
-Add cubeui as a c3ro git dependency (c3ro 0.5.0 or later). The core, flex, text and the default backend come from the same commit, and HarfBuzz is built with the recipe in this repository:
+Add qbui as a c3ro git dependency (c3ro 0.5.0 or later). The core, flex, text and the default backend come from the same commit, and HarfBuzz is built with the recipe in this repository:
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:NaruseNia/cubeui@v0.5.0"
+c3ro add "github:NaruseNia/qbui@v0.5.0"
 ```
 
 c3ro 0.6.0 and later run a dependency's recipe only once it is trusted: in a terminal c3ro asks about the HarfBuzz recipe, and without one (CI) it fails and prints the `"recipes"` entry to add to `c3ro.json`.
 
-Then write `src/main.c3` as in `examples/hello/` (`import cubeui;`, `app.open_window({ ... }, (Hello) { })`, `app.run()`). Text is set in the system's interface font, or load one with `app.load_font(path)` or `app.load_system_font("Hiragino Sans")`. Characters the font lacks are drawn with fonts installed on the system. The first build needs `cmake`, a C compiler and network access, as above.
+Then write `src/main.c3` as in `examples/hello/` (`import qbui;`, `app.open_window({ ... }, (Hello) { })`, `app.run()`). Text is set in the system's interface font, or load one with `app.load_font(path)` or `app.load_system_font("Hiragino Sans")`. Characters the font lacks are drawn with fonts installed on the system. The first build needs `cmake`, a C compiler and network access, as above.
 
-To choose the backend yourself, add it by name instead of `cubeui`; the core comes with it, and the code names the backend:
+To choose the backend yourself, add it by name instead of `qbui`; the core comes with it, and the code names the backend:
 
 ```sh
-c3ro add "github:NaruseNia/cubeui@v0.5.0" --name cubeui_sdl3
+c3ro add "github:NaruseNia/qbui@v0.5.0" --name qbui_sdl3
 ```
 
 ```c3
-import cubeui, cubeui_sdl3;
-app.set_platform(cubeui_sdl3::start(mem)!!);
+import qbui, qbui_sdl3;
+app.set_platform(qbui_sdl3::start(mem)!!);
 app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
 ```
 
-The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. The default backend on macOS is the native one, `cubeui_macos` (Cocoa and Metal), and on Linux `cubeui_linux` (X11 and Vulkan); `cubeui_sdl3` needs the SDL3 recipe as well. Windows follows in v0.6, on Vulkan.
+The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. The default backend on macOS is the native one, `qbui_macos` (Cocoa and Metal), and on Linux `qbui_linux` (X11 and Vulkan); `qbui_sdl3` needs the SDL3 recipe as well. Windows follows in v0.6, on Vulkan.
 
-Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/cubeui/releases) (from v0.2.0). Its `lib/cubeui.c3l` holds every cubeui library with HarfBuzz built in, so it is the only dependency:
+Without c3ro, take `qbui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/qbui/releases) (from v0.2.0). Its `lib/qbui.c3l` holds every qbui library with HarfBuzz built in, so it is the only dependency:
 
 ```json
 {
   "dependency-search-paths": [ "lib" ],
-  "dependencies": [ "cubeui" ]
+  "dependencies": [ "qbui" ]
 }
 ```
 
@@ -123,11 +123,11 @@ mise run bench        # binary size, start-up time, peak memory and frame time
 mise run fmt          # format the C3 sources
 ```
 
-cubeui logs through `std::core::log` under the categories `cubeui`, `text` and `sdl3`. Set `CUBEUI_LOG` to `verbose`, `debug`, `info`, `warn` (the default) or `error`:
+qbui logs through `std::core::log` under the categories `qbui`, `text` and `sdl3`. Set `QBUI_LOG` to `verbose`, `debug`, `info`, `warn` (the default) or `error`:
 
 ```sh
-CUBEUI_LOG=info c3ro run counter   # window, GPU driver and font loading
-CUBEUI_LOG=debug c3ro run counter  # also resizes and buffer growth
+QBUI_LOG=info c3ro run counter   # window, GPU driver and font loading
+QBUI_LOG=debug c3ro run counter  # also resizes and buffer growth
 ```
 
 Agents and contributors start at [AGENTS.md](AGENTS.md).

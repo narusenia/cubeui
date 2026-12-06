@@ -1,5 +1,5 @@
-// Log calls of the Vulkan renderer, through std::core::log under the category "vulkan"; CUBEUI_LOG sets the level.
-module cubeui_vulkan::logging;
+// Log calls of the Vulkan renderer, through std::core::log under the category "vulkan"; QBUI_LOG sets the level.
+module qbui_vulkan::logging;
 import std::core::log, text::logging;
 
 <* The category of the backend's log calls, registered on first use. *>

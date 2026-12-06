@@ -1,6 +1,6 @@
-// cubeui's Platform on AppKit: the application, its event loop, the clipboard and the system theme.
-module cubeui_macos;
-import cubeui, std::os::darwin::objc, std::os::env, std::collections::list, std::math, libc, cubeui_macos::logging;
+// qbui's Platform on AppKit: the application, its event loop, the clipboard and the system theme.
+module qbui_macos;
+import qbui, std::os::darwin::objc, std::os::env, std::collections::list, std::math, libc, qbui_macos::logging;
 
 <* Longest idle wait for an event, in milliseconds; how late a SIGINT or SIGTERM ends the app at most. *>
 const int SIGNAL_POLL_MS = 250;
@@ -21,14 +21,14 @@ const ZString PASTEBOARD_TYPE_STRING @private = "public.utf8-plain-text";
 struct Mac (Platform) {
 	Allocator allocator;
 	ObjId app; // NSApp
-	ObjId window_delegate; // one CubeuiWindowDelegate for every window
+	ObjId window_delegate; // one QbuiWindowDelegate for every window
 	ObjId app_delegate; // NSApp does not retain its delegate
 	Renderer renderer; // set up with the first window
 	List{Event} queue; // translated events, taken from the front
 	sz next; // index of the next event to take in `queue`
 	List{String} texts; // copies of the queued events' text, freed once the queue is taken
 	ulong last_window_id;
-	bool quit_after_frame; // CUBEUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
+	bool quit_after_frame; // QBUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
 	bool drawn;
 }
 
@@ -48,7 +48,7 @@ fn Mac*? start(Allocator allocator) {
 	}
 	Mac* self = alloc::new(allocator, Mac);
 	self.allocator = allocator;
-	self.quit_after_frame = env::tget_var("CUBEUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
+	self.quit_after_frame = env::tget_var("QBUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
 	self.queue.init(allocator);
 	self.texts.init(allocator);
 	platform = self;
@@ -61,12 +61,12 @@ fn Mac*? start(Allocator allocator) {
 	register_classes();
 	self.app = objc::@class("NSApplication").send(ObjId, "sharedApplication");
 	self.app.send_void("setActivationPolicy:", ACTIVATION_POLICY_REGULAR);
-	self.app_delegate = objc::@class("CubeuiAppDelegate").send(ObjId, "new");
+	self.app_delegate = objc::@class("QbuiAppDelegate").send(ObjId, "new");
 	self.app.send_void("setDelegate:", self.app_delegate);
 	self.app.send_void("setMainMenu:", main_menu());
 	self.app.send_void("finishLaunching");
 	self.app.send_void("activateIgnoringOtherApps:", true);
-	self.window_delegate = objc::@class("CubeuiWindowDelegate").send(ObjId, "new");
+	self.window_delegate = objc::@class("QbuiWindowDelegate").send(ObjId, "new");
 	return self;
 }
 
@@ -89,7 +89,7 @@ fn void Mac.close(&self) @dynamic {
 
 <*
  Take the next event of any window; with `wait_ms`, block until one arrives, `wake` is called or the wait ends (at
- most SIGNAL_POLL_MS, to notice signals). False when there is none. With CUBEUI_QUIT_AFTER_FIRST_FRAME=1 in the
+ most SIGNAL_POLL_MS, to notice signals). False when there is none. With QBUI_QUIT_AFTER_FIRST_FRAME=1 in the
  environment, QUIT comes once a frame was drawn.
 *>
 fn bool Mac.next_event(&self, Event* event, long wait_ms) @dynamic {

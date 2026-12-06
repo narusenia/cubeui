@@ -1,6 +1,6 @@
 // Every style property, one section each; the page scrolls.
 module gallery;
-import cubeui;
+import qbui;
 
 // colors outside the theme, for contrast with its tokens
 const Color GREEN = { 0xa6, 0xe3, 0xa1, 255 };
@@ -12,7 +12,7 @@ struct Gallery {
 }
 
 fn void Gallery.toggle_theme(&self, Cx* cx) {
-	cx.app.set_theme(cx.theme().dark ? cubeui::LIGHT : cubeui::DARK);
+	cx.app.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
 }
 
 fn Style box(Cx* cx) => { .w = 32, .h = 32, .rounded = cx.theme().radius, .bg = cx.theme().primary };

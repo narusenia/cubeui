@@ -1,5 +1,5 @@
 // The layout overlay: outlines of every element's layout rect and the frame statistics, toggled with Cmd+Option+I.
-module cubeui @feat(SAFE_MODE); // DEBUG_TOOLS
+module qbui @feat(SAFE_MODE); // DEBUG_TOOLS
 import std::collections::list, std::time, flex;
 
 <* With Command and Option held (OVERLAY_MODS), the key that turns the layout overlay on and off. *>

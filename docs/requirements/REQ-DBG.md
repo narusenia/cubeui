@@ -139,7 +139,7 @@
 ### Description
 
 - A window of its own (REQ-CORE-013), opened and closed with a key in debug builds, that shows REQ-DBG-004 to REQ-DBG-006 in tabs (ADR-0024)
-- Written with cubeui itself; left out of release builds (REQ-DBG-008)
+- Written with qbui itself; left out of release builds (REQ-DBG-008)
 
 ### Acceptance criteria
 

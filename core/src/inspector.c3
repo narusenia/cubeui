@@ -1,6 +1,6 @@
 // The inspector's data: the message log, picking an element, and the window that shows them, in debug builds only.
-module cubeui @feat(SAFE_MODE); // DEBUG_TOOLS
-import cubeui::entity, cubeui::message, cubeui::logging;
+module qbui @feat(SAFE_MODE); // DEBUG_TOOLS
+import qbui::entity, qbui::message, qbui::logging;
 
 <* How many delivered messages the log keeps; older ones are dropped. *>
 const sz MESSAGE_LOG_SIZE = 200;

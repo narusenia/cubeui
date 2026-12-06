@@ -1,10 +1,10 @@
-// The default backend on Linux: X11 windows drawn with Vulkan.
-module cubeui @feat(LINUX);
-import cubeui_linux, cubeui_vulkan, std::collections::list;
+// The default backend on Windows: Win32 windows drawn with Vulkan.
+module qbui @feat(WIN32);
+import qbui_windows, qbui_vulkan, std::collections::list;
 
 // A surface of the default backend, which starts with the first one.
 fn Surface? open_surface(App* self, WindowOptions options) @private {
-	if (!self.platform) self.set_platform(cubeui_linux::start(self.allocator)!);
+	if (!self.platform) self.set_platform(qbui_windows::start(self.allocator)!);
 	return self.platform.open_window(options);
 }
 
@@ -15,8 +15,8 @@ fn Surface? open_surface(App* self, WindowOptions options) @private {
  is loaded. Fails when there is no root view or the GPU refuses.
 *>
 fn char[]? App.render_offscreen(&self, uint width, uint height, float scale, Allocator allocator) {
-	cubeui_vulkan::Headless target;
-	cubeui_vulkan::open_headless(&target, width, height, scale)!;
+	qbui_vulkan::Headless target;
+	qbui_vulkan::open_headless(&target, width, height, scale)!;
 	defer target.close();
 	load_default_font(self);
 	self.frame();

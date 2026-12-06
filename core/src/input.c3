@@ -1,5 +1,5 @@
-module cubeui;
-import cubeui::message, cubeui::entity, flex, std::math, std::collections::list;
+module qbui;
+import qbui::message, qbui::entity, flex, std::math, std::collections::list;
 
 <* The topmost element at (x, y): the deepest one, and the last drawn among overlapping siblings. *>
 fn Element* hit_test(Element* e, float x, float y) {

@@ -1,5 +1,5 @@
-module cubeui::window_test @test;
-import cubeui, cubeui::entity;
+module qbui::window_test @test;
+import qbui, qbui::entity;
 
 struct Empty {
 	int unused;
@@ -21,7 +21,7 @@ struct Swatch {
 }
 
 fn void Swatch.render(&self, Cx* cx) {
-	cx.@div({ .bg = cubeui::rgb(0x102030) }) {
+	cx.@div({ .bg = qbui::rgb(0x102030) }) {
 	};
 }
 

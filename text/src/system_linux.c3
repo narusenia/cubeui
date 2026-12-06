@@ -209,7 +209,7 @@ fn bool load() @private {
 		|| !fc.charset_destroy
 		|| !fc.charset_add_char
 		|| !fc.charset_has_char) {
-		logging::warn("libfontconfig lacks a function cubeui uses; installed fonts are not found");
+		logging::warn("libfontconfig lacks a function qbui uses; installed fonts are not found");
 		return false;
 	}
 	fc.config = init();

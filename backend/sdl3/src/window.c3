@@ -1,6 +1,6 @@
-// cubeui's Platform and Surface on SDL3: windows and their events; drawing goes through one shared Renderer.
-module cubeui_sdl3;
-import cubeui, text, cubeui_sdl3::sdl, cubeui_sdl3::cocoa, cubeui_sdl3::logging, std::os::env, std::math;
+// qbui's Platform and Surface on SDL3: windows and their events; drawing goes through one shared Renderer.
+module qbui_sdl3;
+import qbui, text, qbui_sdl3::sdl, qbui_sdl3::cocoa, qbui_sdl3::logging, std::os::env, std::math;
 
 <* Logical pixels per unit of SDL's wheel amounts. *>
 const float SCROLL_UNIT = 10;
@@ -44,7 +44,7 @@ struct Sdl (Platform) {
 	void* device;
 	Renderer renderer; // set up with the first window, whose swapchain format it needs
 	void*[Cursor::len] cursors; // made on first use
-	bool quit_after_frame; // CUBEUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
+	bool quit_after_frame; // QBUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
 	bool drawn;
 }
 
@@ -66,7 +66,7 @@ struct SdlWindow (Surface) {
 fn Sdl*? start(Allocator allocator) {
 	Sdl* self = alloc::new(allocator, Sdl);
 	self.allocator = allocator;
-	self.quit_after_frame = env::tget_var("CUBEUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
+	self.quit_after_frame = env::tget_var("QBUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
 	// SDL turns off macOS's trackpad momentum unless asked; with it, wheel events keep coming after the fingers lift
 	sdl::set_hint("SDL_MAC_SCROLL_MOMENTUM", "1");
 	if (!sdl::init(sdl::INIT_VIDEO)) {
@@ -171,9 +171,9 @@ fn ulong SdlWindow.id(&self) @dynamic => sdl::get_window_id(self.window);
 const int SIGNAL_POLL_MS = 250;
 
 <*
- Take the next SDL event as a cubeui Event; with `wait`, block until one arrives or SIGNAL_POLL_MS pass. False when
+ Take the next SDL event as a qbui Event; with `wait`, block until one arrives or SIGNAL_POLL_MS pass. False when
  there is none.
- Events cubeui does not handle come back with kind NONE. With CUBEUI_QUIT_AFTER_FIRST_FRAME=1 in the environment,
+ Events qbui does not handle come back with kind NONE. With QBUI_QUIT_AFTER_FIRST_FRAME=1 in the environment,
  QUIT comes once a frame was drawn.
 *>
 fn bool Sdl.next_event(&self, Event* event, long wait_ms) @dynamic {

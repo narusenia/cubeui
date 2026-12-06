@@ -1,5 +1,5 @@
-module cubeui::window_test @test;
-import cubeui, cubeui::entity, cubeui::stub;
+module qbui::window_test @test;
+import qbui, qbui::entity, qbui::stub;
 
 struct Pane {
 	int clicks;

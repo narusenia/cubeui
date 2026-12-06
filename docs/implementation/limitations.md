@@ -121,7 +121,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - The wheel amounts are converted with macOS units (SDL gives a tenth of a point for trackpads, lines for wheels); measured again on each OS with its native backend
 - Scroll bar thumbs do not fade out or change on hover, and holding a press on the track pages once, not again and again
 - Keyboard scrolling runs only for keys no handler takes; a handler scrolls by writing `Scroll.x` / `Scroll.y`, the only way to scroll from code
-- Momentum is what macOS sends as wheel events after the fingers lift (SDL needs `SDL_MAC_SCROLL_MOMENTUM` for it); cubeui adds none, so wheels on other OSes will stop dead until it does
+- Momentum is what macOS sends as wheel events after the fingers lift (SDL needs `SDL_MAC_SCROLL_MOMENTUM` for it); qbui adds none, so wheels on other OSes will stop dead until it does
 - No rubber band at the ends: SDL does not pass on whether the fingers are down (the scroll phase); possible with the native macOS backend
 - A wheel event goes to the innermost region under the pointer that can still move that way
 - `Scroll.max_x` / `max_y` are set by layout after render, so render sees the values of the last frame
@@ -200,7 +200,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Shaders are compiled to MSL for Metal and to SPIR-V for Vulkan; a `ShaderSource` carries both, so custom shaders run on every backend
 - A custom shader gets two `float4` parameters and the App time; no textures, no other uniforms
 - The time is taken when the element renders, so a shader that should move needs `animated: true`, which renders its entity every frame
-- Outside this repository, shaders are converted with the `slangc` commands of `mise run shaders`, with `-I` pointing at `shaders/` of the cubeui checkout
+- Outside this repository, shaders are converted with the `slangc` commands of `mise run shaders`, with `-I` pointing at `shaders/` of the qbui checkout
 
 ## No Tailwind class strings (REQ-STYLE-001)
 
@@ -208,7 +208,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Example checks (REQ-OPS-006)
 
-- `mise run test:examples` runs the command in each README with `CUBEUI_QUIT_AFTER_FIRST_FRAME=1`: it checks that the example builds, opens its window, draws a frame and exits with 0, not what the frame shows or how it reacts to input
+- `mise run test:examples` runs the command in each README with `QBUI_QUIT_AFTER_FIRST_FRAME=1`: it checks that the example builds, opens its window, draws a frame and exits with 0, not what the frame shows or how it reacts to input
 
 ## Benchmarks (REQ-OPS-007)
 
@@ -238,8 +238,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Use from other projects (REQ-OPS-005)
 
-- The `cubeui` library picks the macOS backend (Cocoa and Metal); it chooses per target when the Linux and Windows backends exist
-- Checked with a scaffold that adds `github:NaruseNia/cubeui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
+- The `qbui` library picks the macOS backend (Cocoa and Metal); it chooses per target when the Linux and Windows backends exist
+- Checked with a scaffold that adds `github:NaruseNia/qbui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
 - stb_image in the core is compiled for macOS 12 through `MACOSX_DEPLOYMENT_TARGET` in `mise.toml`, since `project.json` has no per-OS `cflags`; builds outside mise (plain c3c with the release zip) get a linker warning about a newer macOS version unless they set it
 - The `.c3l` files from `c3ro package` do not include HarfBuzz; the release zip, made with `--bundle`, does (REQ-OPS-009). Releases up to v0.4 also bundled SDL3
 - The release zip is for macOS on Apple silicon only; Intel Macs need a universal or a second build
@@ -266,16 +266,16 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - File drops (XDND) take only `file://` URIs from `text/uri-list`; other URIs are skipped, and a drop with no file is refused after the window has shown that it accepts it
 - Only UTF-8 and Latin-1 text is read from the clipboard
 - Glyph hinting follows fontconfig's `hinting`, `hintstyle` and `autohint` for the font file only: rules that match a family or a pixel size (such as unhinting small DejaVu) are not applied, `antialias` and subpixel (LCD) rendering are ignored, glyphs are always grayscale, and embedded bitmaps are not used; without libfreetype glyphs are drawn by the HarfBuzz implementation without hinting
-- The composition is drawn by cubeui only when the input method offers on-the-spot (preedit callbacks); otherwise the input method draws it in its own window. Its candidates are placed through the spot location, which some input methods ignore with on-the-spot
+- The composition is drawn by qbui only when the input method offers on-the-spot (preedit callbacks); otherwise the input method draws it in its own window. Its candidates are placed through the spot location, which some input methods ignore with on-the-spot
 - When the input method server stops, text input stays off until the app is started again
 - Frameless windows (`titlebar = NONE`) ask the window manager for no decorations through `_MOTIF_WM_HINTS`; a band of `RESIZE_BORDER` (6 logical pixels) inside their edges resizes them through `_NET_WM_MOVERESIZE`, over the app's elements there
 
 ## CoreText (REQ-TEXT-007)
 
 - CoreText sets a font at the size the text has, with its optical size and tracking; the HarfBuzz implementation uses the font's default instance, so the system interface font (SF) is about 5% wider with CoreText at 16 px
-- When CoreText would take a character from another font, cubeui shapes it with its own fallback chain instead, so fallback fonts are the same with both implementations
+- When CoreText would take a character from another font, qbui shapes it with its own fallback chain instead, so fallback fonts are the same with both implementations
 - Each font chain keeps up to 4096 shaped lines, then starts the cache over; a new weight or fallback font empties it
 
 ## Vendored stb_image (REQ-GFX-005)
 
-- PNG decoding uses stb_image; when it is replaced by cubeui's own decoder is TBD (ADR-0011)
+- PNG decoding uses stb_image; when it is replaced by qbui's own decoder is TBD (ADR-0011)

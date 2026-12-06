@@ -10,7 +10,7 @@ enum Engine {
 	FREETYPE, // Linux: HarfBuzz shapes, FreeType rasterizes with hinting
 }
 
-<* The engine fonts load with unless told: the platform's own where cubeui has one. *>
+<* The engine fonts load with unless told: the platform's own where qbui has one. *>
 const Engine DEFAULT_ENGINE = env::DARWIN ??? CORETEXT : env::LINUX ??? FREETYPE : HARFBUZZ;
 
 <* One shaped glyph in font units. *>

@@ -1,5 +1,5 @@
-module cubeui_sdl3 @test;
-import cubeui, cubeui_sdl3::sdl;
+module qbui_sdl3 @test;
+import qbui, qbui_sdl3::sdl;
 
 fn void union_matches_sdl_size() => test::eq(SdlEvent::size, 128);
 

@@ -1,5 +1,5 @@
-module cubeui::theme_test @test;
-import cubeui, cubeui::entity, cubeui::stub, std::time;
+module qbui::theme_test @test;
+import qbui, qbui::entity, qbui::stub, std::time;
 
 struct Card {
 	int unused;
@@ -20,17 +20,17 @@ fn void replacing_the_theme_changes_the_colors_of_the_same_tree() {
 	app.set_time((Duration)0);
 	entity::create{Card}(&app, { });
 	app.frame();
-	test::@check(app.root_tree().style.bg == cubeui::LIGHT.background);
+	test::@check(app.root_tree().style.bg == qbui::LIGHT.background);
 
-	app.set_theme(cubeui::DARK, (Duration)0);
+	app.set_theme(qbui::DARK, (Duration)0);
 	test::@check(app.needs_frame());
 	app.frame();
 
 	Element* root = app.root_tree();
 	Element* card = root.first_child;
-	test::@check(root.style.bg == cubeui::DARK.background);
-	test::@check(card.style.bg == cubeui::DARK.surface);
-	test::@check(card.style.border_color == cubeui::DARK.border);
+	test::@check(root.style.bg == qbui::DARK.background);
+	test::@check(card.style.bg == qbui::DARK.surface);
+	test::@check(card.style.border_color == qbui::DARK.border);
 	test::eq(card.next, null); // the same tree
 	test::eq(root.style.p, 8);
 }
@@ -43,16 +43,16 @@ fn void theme_colors_move_to_the_new_theme() {
 	entity::create{Card}(&app, { });
 	app.frame();
 
-	app.set_theme(cubeui::DARK);
-	app.set_time(cubeui::THEME_TRANSITION / 2);
+	app.set_theme(qbui::DARK);
+	app.set_time(qbui::THEME_TRANSITION / 2);
 	app.frame();
 	Color mid = app.root_tree().style.bg;
-	test::@check(mid.r < cubeui::LIGHT.background.r && mid.r > cubeui::DARK.background.r, "between: %d", mid.r);
+	test::@check(mid.r < qbui::LIGHT.background.r && mid.r > qbui::DARK.background.r, "between: %d", mid.r);
 	test::@check(app.needs_frame());
 
-	app.set_time(cubeui::THEME_TRANSITION);
+	app.set_time(qbui::THEME_TRANSITION);
 	app.frame();
-	test::@check(app.root_tree().style.bg == cubeui::DARK.background);
+	test::@check(app.root_tree().style.bg == qbui::DARK.background);
 	test::@check(!app.needs_frame(), "the transition ended, so no more frames");
 }
 
@@ -74,9 +74,9 @@ fn void a_new_app_follows_the_system_appearance_until_set_theme_and_fills_the_wi
 	app.add_window(&s, root.index, root.generation);
 	app.run();
 	test::@check(app.theme.dark);
-	test::@check(s.cleared == cubeui::DARK.background); // the root has no bg of its own
+	test::@check(s.cleared == qbui::DARK.background); // the root has no bg of its own
 
-	app.set_theme(cubeui::LIGHT, (Duration)0);
+	app.set_theme(qbui::LIGHT, (Duration)0);
 	s.next = 0;
 	app.run();
 	test::@check(!app.theme.dark); // set_theme stopped following the system
@@ -87,7 +87,7 @@ struct Clear {
 }
 
 fn void Clear.render(&self, Cx* cx) {
-	cx.box({ .w = 10, .h = 10, .bg = cubeui::rgb(0x336699).alpha(0) });
+	cx.box({ .w = 10, .h = 10, .bg = qbui::rgb(0x336699).alpha(0) });
 }
 
 fn void a_root_with_an_invisible_bg_fills_the_window_with_the_theme_background() {
@@ -98,7 +98,7 @@ fn void a_root_with_an_invisible_bg_fills_the_window_with_the_theme_background()
 	Stub s = { .events = { { .kind = POINTER_MOVE, .x = 1, .y = 1 } } };
 	app.set_platform(&s);
 	app.add_window(&s, root.index, root.generation);
-	app.set_theme(cubeui::LIGHT, (Duration)0);
+	app.set_theme(qbui::LIGHT, (Duration)0);
 	app.run();
-	test::@check(s.cleared == cubeui::LIGHT.background);
+	test::@check(s.cleared == qbui::LIGHT.background);
 }

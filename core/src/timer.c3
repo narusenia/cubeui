@@ -1,6 +1,6 @@
 // Timers queue a message for an entity once a delay has passed, or again and again at an interval.
-module cubeui;
-import cubeui::message, std::time, std::collections::list;
+module qbui;
+import qbui::message, std::time, std::collections::list;
 
 <* Names a timer for `cancel_timer`; 0 is no timer. *>
 typedef TimerId = ulong;

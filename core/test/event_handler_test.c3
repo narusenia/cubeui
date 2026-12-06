@@ -1,5 +1,5 @@
-module cubeui::event_handler_test @test;
-import cubeui, cubeui::entity, text;
+module qbui::event_handler_test @test;
+import qbui, qbui::entity, text;
 
 struct Board {
 	PointerEvent[8] got; // pointer events in arrival order
@@ -62,7 +62,7 @@ macro Board* @open(App* app) {
 
 macro void @lay_out(App* app) {
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100, tmem);
 	};
 }
 

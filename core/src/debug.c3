@@ -1,4 +1,4 @@
-module cubeui @feat(SAFE_MODE); // DEBUG_TOOLS
+module qbui @feat(SAFE_MODE); // DEBUG_TOOLS
 
 <*
  The tree under `root` as text: one line per element with its rect, the style fields that are set, and its source line.

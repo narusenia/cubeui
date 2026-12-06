@@ -1,6 +1,6 @@
 // Draws quads into a Metal texture; shared by the windows and headless rendering.
-module cubeui_macos;
-import cubeui, text, std::os::darwin::objc, std::collections::list, cubeui_macos::shaders, cubeui_macos::logging;
+module qbui_macos;
+import qbui, text, std::os::darwin::objc, std::collections::list, qbui_macos::shaders, qbui_macos::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* A Metal call failed; what and why were logged. *>
@@ -203,7 +203,7 @@ fn void Renderer.encode(
 
 	ObjId pass = objc::@class("MTLRenderPassDescriptor").send(ObjId, "renderPassDescriptor");
 	ObjId attachment = pass.send(ObjId, "colorAttachments").send(ObjId, "objectAtIndexedSubscript:", (ulong)0);
-	float[4] color = cubeui::to_float(clear);
+	float[4] color = qbui::to_float(clear);
 	attachment.send_void("setTexture:", target);
 	attachment.send_void("setLoadAction:", LOAD_CLEAR);
 	attachment.send_void("setStoreAction:", STORE_STORE);
@@ -220,8 +220,8 @@ fn void Renderer.encode(
 		encoder.send_void("setFragmentSamplerState:atIndex:", self.sampler, (ulong)0);
 		encoder.send_void("setFragmentSamplerState:atIndex:", self.sampler, (ulong)1);
 		for (sz start = 0; start < quads.len;) {
-			sz end = cubeui::shader_run_end(quads, start);
-			ObjId run = self.pipeline_for(cubeui::quad_shader(&quads[start]), shaders);
+			sz end = qbui::shader_run_end(quads, start);
+			ObjId run = self.pipeline_for(qbui::quad_shader(&quads[start]), shaders);
 			if (run) {
 				encoder.send_void("setRenderPipelineState:", run);
 				encoder.send_void(
@@ -241,7 +241,7 @@ fn void Renderer.encode(
 }
 
 <*
- The pipeline for quads of custom shader `shader` (-1: cubeui's own), compiled from `shaders` on first use; null, with
+ The pipeline for quads of custom shader `shader` (-1: qbui's own), compiled from `shaders` on first use; null, with
  a warning the first time, when it does not compile.
 *>
 fn ObjId Renderer.pipeline_for(&self, int shader, ShaderSource[] shaders) {

@@ -11,12 +11,12 @@
 
 ### Description
 
-- Window, events and HiDPI behind an interface with cubeui's own types (ADR-0006)
+- Window, events and HiDPI behind an interface with qbui's own types (ADR-0006)
 - The interface is shaped for the native backends that come later, not after SDL3
 
 ### Acceptance criteria
 
-- [x] No SDL type appears in the public API of cubeui (a `mise run check:*` task checks imports)
+- [x] No SDL type appears in the public API of qbui (a `mise run check:*` task checks imports)
 
 ### Dependencies
 
@@ -37,7 +37,7 @@
 
 ### Acceptance criteria
 
-- [x] No SDL type appears in the public API of cubeui (same check as REQ-GFX-001)
+- [x] No SDL type appears in the public API of qbui (same check as REQ-GFX-001)
 
 ### Dependencies
 
@@ -141,7 +141,7 @@
 ### Description
 
 - Platform layer on Cocoa and renderer on Metal, without SDL3
-- The Cocoa window layer is cubeui's own, not `std::gfx` (ADR-0026)
+- The Cocoa window layer is qbui's own, not `std::gfx` (ADR-0026)
 
 ### Acceptance criteria
 
@@ -231,7 +231,7 @@
 
 - `cx.icon(icon, style)` draws an icon with `.color` and `.w` / `.h` from its style; icons read a subset of SVG (paths and fills) (ADR-0010)
 - Icons load from a file (`app.load_icon`) or a string (`app.icon($embed(...))`), and an enum whose values hold SVG text names a set of icons (ADR-0025)
-- `cubeui::IconName` holds the few icons cubeui itself uses (check, close, chevrons and similar)
+- `qbui::IconName` holds the few icons qbui itself uses (check, close, chevrons and similar)
 
 ### Acceptance criteria
 
@@ -277,7 +277,7 @@
 
 - Users fill an element with their own fragment shader written in Slang, with parameters (ADR-0009)
 - Users who write shaders need Slang; users who do not, do not
-- A shader includes `shaders/cubeui.slang` and defines `float4 custom(ShaderInput input)`, which gets the element's uv, size, the App time and two `float4` parameters; cubeui rounds the corners and clips around it
+- A shader includes `shaders/qbui.slang` and defines `float4 custom(ShaderInput input)`, which gets the element's uv, size, the App time and two `float4` parameters; qbui rounds the corners and clips around it
 - `mise run shaders` (or the same `slangc` commands) turns it into a `ShaderSource`; `app.shader(source)` adds it and `cx.shader(shader, style, a:, b:, animated:)` draws it
 
 ### Acceptance criteria
@@ -300,7 +300,7 @@
 
 ### Description
 
-- `WindowOptions` in cubeui, written as a struct literal: title, size, minimum size, `fixed_size`, `transparent`, `always_on_top`, `titlebar`
+- `WindowOptions` in qbui, written as a struct literal: title, size, minimum size, `fixed_size`, `transparent`, `always_on_top`, `titlebar`
 - Every field's zero value is the default (C3 has no field defaults), so options are named to be off by default
 
 ### Acceptance criteria

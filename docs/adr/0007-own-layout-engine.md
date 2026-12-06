@@ -5,12 +5,12 @@
 
 ## Context
 
-cubeui needs flex layout. Existing engines (Taffy, Yoga) would add dependencies.
+qbui needs flex layout. Existing engines (Taffy, Yoga) would add dependencies.
 
 ## Decision
 
 - Write the layout engine in this repository, in the member `flex/`
-- `flex/` does not import cubeui, so it can be split out as a library later
+- `flex/` does not import qbui, so it can be split out as a library later
 - Rejected: Taffy, Yoga (dependencies; against ADR-0005)
 
 ## Consequences

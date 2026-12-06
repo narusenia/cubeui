@@ -1,7 +1,7 @@
 // The part of libdbus the backend uses, mirroring dbus/dbus.h. The functions are loaded at run time from libdbus-1, so
 // an app starts where there is none, and only loses what it reads from the desktop over D-Bus.
-module cubeui_linux::dbus;
-import std::os, cubeui_linux::logging;
+module qbui_linux::dbus;
+import std::os, qbui_linux::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* libdbus-1 or one of its functions is missing; what was logged. *>

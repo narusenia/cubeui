@@ -3,7 +3,7 @@ module text;
 import text::hb, text::logging, text::system, std::io, std::math, std::collections::list, std::collections::map;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
-<* The file has no glyphs, so it is not a font cubeui can use. *>
+<* The file has no glyphs, so it is not a font qbui can use. *>
 excuse FONT_INVALID;
 // c3fmt on
 
@@ -70,7 +70,7 @@ fn Font*? Font.load(&self, Allocator allocator, String path, uint index = 0, Eng
 
 <*
  Load the installed font named `name` (see `system::find`), with system fallback on. NOT_FOUND when no installed
- font has that name, which is always so where cubeui cannot look fonts up yet.
+ font has that name, which is always so where qbui cannot look fonts up yet.
 *>
 fn Font*? Font.load_system(&self, Allocator allocator, String name, Engine engine = DEFAULT_ENGINE) => @pool() {
 	SystemFont found = system::find(tmem, name)!;

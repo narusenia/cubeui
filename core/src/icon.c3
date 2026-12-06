@@ -1,9 +1,9 @@
 // Icons: a subset of SVG read into paths, rasterized into the glyph atlas at each size they are drawn at.
-module cubeui;
-import std::collections::list, std::collections::map, std::io::file, std::math, text, cubeui::logging;
+module qbui;
+import std::collections::list, std::collections::map, std::io::file, std::math, text, qbui::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
-<* The file could not be read, or the SVG has no path cubeui reads. *>
+<* The file could not be read, or the SVG has no path qbui reads. *>
 excuse ICON_UNREADABLE;
 // c3fmt on
 
@@ -29,7 +29,7 @@ struct IconData {
 }
 
 <*
- Icons cubeui itself draws, 24 x 24, stroked 2 units wide with round ends: `cx.icon(IconName.CHECK)`. Drawn for cubeui
+ Icons qbui itself draws, 24 x 24, stroked 2 units wide with round ends: `cx.icon(IconName.CHECK)`. Drawn for qbui
  and under its licence.
 *>
 enum IconName : (String svg) {
@@ -98,10 +98,7 @@ fn IconData* icon_of(App* self, typeid set, int ordinal, String svg) @private {
 	ulong key = (ulong)(uptr)set * 1099511628211 ^ (ulong)ordinal;
 	if (try data = self.icon_sets.get(key)) return data;
 	IconData* data = parse_icon(self, svg);
-	if (!data.shapes.len()) logging::warn(
-		"icon %d of an icon enum has no path cubeui reads; it draws nothing",
-		ordinal
-	);
+	if (!data.shapes.len()) logging::warn("icon %d of an icon enum has no path qbui reads; it draws nothing", ordinal);
 	self.icon_sets.set(key, data);
 	return data;
 }

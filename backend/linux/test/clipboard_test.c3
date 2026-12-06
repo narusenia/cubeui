@@ -1,6 +1,6 @@
 // The owner side runs in a section without @test, where functions may take parameters.
-module cubeui_linux_clipboard_owner @feat(LINUX);
-import std::math, cubeui_linux::x11;
+module qbui_linux_clipboard_owner @feat(LINUX);
+import std::math, qbui_linux::x11;
 
 const int SIZE = 600_000;
 const int CHUNK = 100_000;
@@ -66,17 +66,17 @@ fn int serve_in_chunks(void* unused) {
 	return 0;
 }
 
-module cubeui_linux_clipboard_test @test @feat(LINUX);
-import std::os::env, std::thread, cubeui, cubeui_linux, cubeui_linux::x11, cubeui_linux_clipboard_owner;
+module qbui_linux_clipboard_test @test @feat(LINUX);
+import std::os::env, std::thread, qbui, qbui_linux, qbui_linux::x11, qbui_linux_clipboard_owner;
 
 // Needs an X server (a desktop, or Xvfb in CI); passes without a display.
 fn void a_large_clipboard_arrives_in_chunks() {
 	if (catch env::tget_var("DISPLAY")) return;
-	foreach (i, &c : cubeui_linux_clipboard_owner::sent_text) *c = (char)('a' + i % 26);
-	Xlib* platform = cubeui_linux::start(mem)!!;
+	foreach (i, &c : qbui_linux_clipboard_owner::sent_text) *c = (char)('a' + i % 26);
+	Xlib* platform = qbui_linux::start(mem)!!;
 	defer platform.close();
 	Thread owner;
-	owner.create(&cubeui_linux_clipboard_owner::serve_in_chunks, null)!!;
+	owner.create(&qbui_linux_clipboard_owner::serve_in_chunks, null)!!;
 	defer (void)owner.join();
 	for (int i = 0; i < 200 && !x11::get_selection_owner(platform.display, platform.atoms.clipboard); i++) {
 		thread::sleep_ms(10);
@@ -84,9 +84,9 @@ fn void a_large_clipboard_arrives_in_chunks() {
 
 	String text = platform.clipboard(mem);
 	defer text.free(mem);
-	test::eq(text.len, cubeui_linux_clipboard_owner::SIZE);
+	test::eq(text.len, qbui_linux_clipboard_owner::SIZE);
 	test::@check(
-		text == (String)cubeui_linux_clipboard_owner::sent_text[..],
+		text == (String)qbui_linux_clipboard_owner::sent_text[..],
 		"the text differs from what the owner sent"
 	);
 }

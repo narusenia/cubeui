@@ -1,4 +1,4 @@
-module cubeui;
+module qbui;
 import flex;
 
 <* Main axis of a flex container, re-exported so apps need not import flex. *>

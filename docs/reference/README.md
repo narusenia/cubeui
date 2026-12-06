@@ -1,6 +1,6 @@
-# cubeui reference
+# qbui reference
 
-This reference is for people who build applications with cubeui. It explains every part of the public API with examples. For how the library is built and why, see `docs/requirements/` and `docs/adr/`.
+This reference is for people who build applications with qbui. It explains every part of the public API with examples. For how the library is built and why, see `docs/requirements/` and `docs/adr/`.
 
 | Page | What it covers |
 |---|---|
@@ -14,26 +14,26 @@ This reference is for people who build applications with cubeui. It explains eve
 | [Input](input.md) | Pointer, keyboard, focus, key bindings, scrolling, cursors, the clipboard |
 | [Apps, windows and tools](app.md) | `App`, windows, fonts, images, testing without a window, debugging tools |
 
-The code in this reference is C3 for c3c 0.8. Names without a module prefix are in the `cubeui` module (`import cubeui;` brings in its submodules too, such as `cubeui::entity` and `cubeui::ease`).
+The code in this reference is C3 for c3c 0.8. Names without a module prefix are in the `qbui` module (`import qbui;` brings in its submodules too, such as `qbui::entity` and `qbui::ease`).
 
 ## Getting started
 
-### Add cubeui to a project
+### Add qbui to a project
 
 With [c3ro](https://github.com/NaruseNia/c3ro) 0.5.0 or later:
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:NaruseNia/cubeui@v0.5.0"
+c3ro add "github:NaruseNia/qbui@v0.5.0"
 ```
 
-The first build clones and builds HarfBuzz, so it needs `cmake`, a C compiler and network access. c3ro 0.6.0 and later ask before running that build recipe. Without c3ro, use the `cubeui.c3l` library from a release zip (see the repository README).
+The first build clones and builds HarfBuzz, so it needs `cmake`, a C compiler and network access. c3ro 0.6.0 and later ask before running that build recipe. Without c3ro, use the `qbui.c3l` library from a release zip (see the repository README).
 
 ### A first app
 
 ```c3
 module myapp;
-import cubeui;
+import qbui;
 
 struct Counter {
 	int count;
@@ -72,7 +72,7 @@ What happens here:
 
 ### How an app runs
 
-cubeui keeps all state in **entities**: plain structs that the App owns. An entity with a `render` method is a **view**. `render` builds an **element tree** with the element macros (`cx.@div`, `cx.text`, ...) each time it runs; nothing from the last tree needs to be kept or freed.
+qbui keeps all state in **entities**: plain structs that the App owns. An entity with a `render` method is a **view**. `render` builds an **element tree** with the element macros (`cx.@div`, `cx.text`, ...) each time it runs; nothing from the last tree needs to be kept or freed.
 
 Each frame, the App does this in order:
 

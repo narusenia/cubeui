@@ -1,5 +1,5 @@
-module cubeui::entity_test @test;
-import cubeui, cubeui::entity;
+module qbui::entity_test @test;
+import qbui, qbui::entity;
 
 struct Counter {
 	int count;
@@ -85,7 +85,7 @@ fn void a_message_loop_stops_at_the_frame_limit() {
 	h.send(&app, 1);
 	app.frame();
 
-	test::eq(h.get(&app)!!.received, (int)cubeui::MAX_MESSAGES_PER_FRAME);
+	test::eq(h.get(&app)!!.received, (int)qbui::MAX_MESSAGES_PER_FRAME);
 	test::@check(!app.messages.len()); // the rest were dropped, so the next frame is not busy
 	test::@check(app.warned_message_loop);
 }

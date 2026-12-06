@@ -1,5 +1,5 @@
-module cubeui::stub @test;
-import cubeui, text;
+module qbui::stub @test;
+import qbui, text;
 
 // One backend for tests: a 200 x 100 window that hands out `events` one at a time, then QUIT, and records the
 // cursors it is asked to show.

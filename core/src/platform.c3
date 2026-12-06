@@ -1,4 +1,4 @@
-module cubeui;
+module qbui;
 import text;
 
 <* What an Event reports. *>
@@ -21,7 +21,7 @@ enum EventKind {
 	FILE_DROP_END, // the files dropped since the last FILE_DROP_END are complete
 }
 
-<* Platform events in cubeui's own types; backends translate theirs into these. *>
+<* Platform events in qbui's own types; backends translate theirs into these. *>
 struct Event {
 	EventKind kind;
 	ulong window; // `Surface.id` of the window it happened in; 0 = the App's current window
@@ -176,7 +176,7 @@ alias WindowAreaFn = fn WindowArea(void* data, float x, float y);
 <* Renders and draws a frame at once. *>
 alias RedrawFn = fn void(void* data);
 
-<* What the App needs from a platform layer for the whole application. Backends live outside cubeui. *>
+<* What the App needs from a platform layer for the whole application. Backends live outside qbui. *>
 interface Platform {
 	<*
 	 Take the next event of any window. `wait_ms`: 0 returns at once, below 0 blocks until an event arrives, else

@@ -1,7 +1,7 @@
 // The prelude of a custom shader element: include it, then define `custom`, which colors one pixel of the element.
-// cubeui rounds the element's corners and cuts it to its clip around what `custom` returns.
+// qbui rounds the element's corners and cuts it to its clip around what `custom` returns.
 //
-//     #include "cubeui.slang"
+//     #include "qbui.slang"
 //     float4 custom(ShaderInput input) { return float4(input.uv, 0, 1); }
 
 #include "common.slang"
@@ -17,7 +17,7 @@ struct ShaderInput
     float4 b;
 };
 
-// Straight alpha, as everywhere in cubeui.
+// Straight alpha, as everywhere in qbui.
 float4 custom(ShaderInput input);
 
 float4 shade(Varyings v)

@@ -1,5 +1,5 @@
 // The part of the SDL3 C API this backend uses.
-module cubeui_sdl3::sdl;
+module qbui_sdl3::sdl;
 
 const uint INIT_VIDEO = 0x20;
 const ulong WINDOW_RESIZABLE = 0x20;

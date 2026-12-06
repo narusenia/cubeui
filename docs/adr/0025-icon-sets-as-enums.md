@@ -5,13 +5,13 @@
 
 ## Context
 
-ADR-0010 bundled no icons. Loading icons one by one into variables leaves each application to keep a table of them, and cubeui's own parts (check boxes, close buttons, disclosure chevrons) need a few icons of their own.
+ADR-0010 bundled no icons. Loading icons one by one into variables leaves each application to keep a table of them, and qbui's own parts (check boxes, close buttons, disclosure chevrons) need a few icons of their own.
 
 ## Decision
 
 - `app.load_icon(path)` and `app.icon(svg)` load one icon
 - An enum whose values hold SVG text, filled with `$embed`, names a set of icons: `cx.icon(AppIcon.CHECK, style)`. Each icon is parsed on first use and kept
-- cubeui ships `cubeui::IconName` with the few icons it uses itself (check, close, chevrons and similar); a full icon set stays out (REQ-FUT-007)
+- qbui ships `qbui::IconName` with the few icons it uses itself (check, close, chevrons and similar); a full icon set stays out (REQ-FUT-007)
 - Rejected: icons only loaded one by one (every application keeps its own table)
 - Rejected: bundle a full icon set (size and licence notes for what most applications do not use)
 

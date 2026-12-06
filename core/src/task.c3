@@ -1,7 +1,7 @@
 // Background tasks: work runs on a worker thread and its result comes back to an entity as a message. Each task
 // gets a thread of its own, or, once `start_task_pool` was called, waits for one of a fixed set of workers.
-module cubeui;
-import cubeui::message, cubeui::logging, std::thread, std::sort, std::collections::list;
+module qbui;
+import qbui::message, qbui::logging, std::thread, std::sort, std::collections::list;
 
 <* A task started with `Handle.spawn`; the App keeps it until its result is delivered and its thread joined. *>
 struct Task {
@@ -166,8 +166,8 @@ fn void App.end_tasks(&self) {
 	self.task_lock.destroy();
 }
 
-module cubeui::task <Input, Msg>;
-import cubeui;
+module qbui::task <Input, Msg>;
+import qbui;
 
 <* Work for a worker thread: computes the message for the entity from `input`. *>
 alias WorkFn = fn Msg(Input input);

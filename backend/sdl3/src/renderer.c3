@@ -1,6 +1,6 @@
 // Draws quads into a GPU texture; shared by the window and headless rendering.
-module cubeui_sdl3;
-import cubeui, text, std::collections::list, cubeui_sdl3::sdl, cubeui_sdl3::shaders, cubeui_sdl3::logging;
+module qbui_sdl3;
+import qbui, text, std::collections::list, qbui_sdl3::sdl, qbui_sdl3::shaders, qbui_sdl3::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* An SDL call failed; its name and SDL's reason were logged. *>
@@ -179,7 +179,7 @@ fn void Renderer.draw(
 
 	ColorTargetInfo info = {
 		.texture = target,
-		.clear_color = cubeui::to_float(clear),
+		.clear_color = qbui::to_float(clear),
 		.load_op = sdl::LOADOP_CLEAR,
 		.store_op = sdl::STOREOP_STORE,
 	};
@@ -195,8 +195,8 @@ fn void Renderer.draw(
 		sdl::push_gpu_vertex_uniform_data(cmd, 0, &viewport, Viewport::size);
 		sdl::push_gpu_fragment_uniform_data(cmd, 0, &viewport, Viewport::size);
 		for (sz start = 0; start < quads.len;) {
-			sz end = cubeui::shader_run_end(quads, start);
-			void* run = self.pipeline_for(cubeui::quad_shader(&quads[start]), shaders);
+			sz end = qbui::shader_run_end(quads, start);
+			void* run = self.pipeline_for(qbui::quad_shader(&quads[start]), shaders);
 			if (run) {
 				sdl::bind_gpu_graphics_pipeline(pass, run);
 				sdl::draw_gpu_primitives(pass, 4, (uint)(end - start), 0, (uint)start);
@@ -247,7 +247,7 @@ fn bool Renderer.upload_quads(&self, void* cmd, Quad[] quads) {
 }
 
 <*
- The pipeline for quads of custom shader `shader` (-1: cubeui's own), compiled from `shaders` on first use; null, with
+ The pipeline for quads of custom shader `shader` (-1: qbui's own), compiled from `shaders` on first use; null, with
  a warning the first time, when it does not compile.
 *>
 fn void* Renderer.pipeline_for(&self, int shader, ShaderSource[] shaders) {

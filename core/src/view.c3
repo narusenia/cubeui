@@ -1,6 +1,6 @@
 // Nested views: each mount left by cx.view takes the place of its child view's root element.
-module cubeui;
-import cubeui::entity, cubeui::logging;
+module qbui;
+import qbui::entity, qbui::logging;
 
 <*
  Link every mount in the tree of each window to the current tree of its view, after renders. Each view's tree lives

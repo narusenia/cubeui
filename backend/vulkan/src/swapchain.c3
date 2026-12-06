@@ -1,6 +1,6 @@
 // Presenting frames to a window surface: the swapchain of one window, drawn by the Renderer its windows share.
-module cubeui_vulkan;
-import cubeui, text, std::math, cubeui_vulkan::vk, cubeui_vulkan::logging;
+module qbui_vulkan;
+import qbui, text, std::math, qbui_vulkan::vk, qbui_vulkan::logging;
 
 <* Most swapchain images a window uses; drivers give two or three. *>
 const uint MAX_SWAPCHAIN_IMAGES = 8;

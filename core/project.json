@@ -8,8 +8,8 @@
   "test-sources": [ "test/**" ],
   "output": "build",
   "targets": {
-    "cubeui_core": { "type": "source-lib" },
-    "cubeui_core_test": { "type": "test" }
+    "qbui_core": { "type": "source-lib" },
+    "qbui_core_test": { "type": "test" }
   },
   "opt": "O0"
 }

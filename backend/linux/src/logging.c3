@@ -1,5 +1,5 @@
-// Log calls of the Linux backend, through std::core::log under the category "linux"; CUBEUI_LOG sets the level.
-module cubeui_linux::logging;
+// Log calls of the Linux backend, through std::core::log under the category "linux"; QBUI_LOG sets the level.
+module qbui_linux::logging;
 import std::core::log, text::logging;
 
 <* The category of the backend's log calls, registered on first use. *>

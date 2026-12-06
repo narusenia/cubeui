@@ -1,5 +1,5 @@
 module frameless;
-import cubeui;
+import qbui;
 
 struct Frameless {
 	int unused;

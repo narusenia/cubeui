@@ -1,7 +1,7 @@
 // The part of Xlib the backend uses, mirroring X11/Xlib.h, X11/Xutil.h, X11/X.h and X11/XKBlib.h. The functions are
 // loaded at run time from libX11, so an app starts (and reports that Xlib is missing) where there is none.
-module cubeui_linux::x11;
-import std::os, cubeui_linux::logging;
+module qbui_linux::x11;
+import std::os, qbui_linux::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* libX11 or one of its functions is missing; what was logged. *>

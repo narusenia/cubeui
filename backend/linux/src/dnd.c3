@@ -1,7 +1,7 @@
 // Files dropped from other X clients: the target side of the XDND protocol (version 5), which hands the dropped
 // files over as a text/uri-list selection.
-module cubeui_linux;
-import cubeui, std::collections::list, cubeui_linux::x11;
+module qbui_linux;
+import qbui, std::collections::list, qbui_linux::x11;
 
 <* The XDND version the windows announce. *>
 const CLong XDND_VERSION = 5;

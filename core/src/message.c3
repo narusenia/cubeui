@@ -1,6 +1,6 @@
 // Messages are queued and handled in send order at the start of a frame, so an update never runs inside another.
-module cubeui::message;
-import cubeui;
+module qbui::message;
+import qbui;
 
 <* Hands `msg` to the update method of the entity at `entity`. *>
 alias DeliverFn = fn void(void* entity, Cx* cx, void* msg);
@@ -21,8 +21,8 @@ struct Envelope {
 	DescribeFn describe; // writes `msg` for the message log; null when there is nothing to show
 }
 
-module cubeui::message <Type, Msg>;
-import cubeui;
+module qbui::message <Type, Msg>;
+import qbui;
 
 <* The DeliverFn for messages of type `Msg` to entities of type `Type`. *>
 fn void deliver(void* entity, Cx* cx, void* msg) @if($defined(Type.update)) => ((Type*)entity).update(cx, *(Msg*)msg);
@@ -32,8 +32,8 @@ fn void describe(DString* out, void* msg) => out.appendf("%s", *(Msg*)msg);
 
 // Method handlers live in modules of their own: every function of a generic module is compiled for each instance,
 // so a `deliver` for the handler's argument type would call `update` with the wrong type.
-module cubeui::handler <Type>;
-import cubeui;
+module qbui::handler <Type>;
+import qbui;
 
 <* A method of `Type` used as a handler: `cx.on_click(&Demo.toggle)`. *>
 alias Method = fn void(Type*, Cx*);
@@ -41,8 +41,8 @@ alias Method = fn void(Type*, Cx*);
 <* The DeliverFn for a Method: runs it on the entity. *>
 fn void call(void* entity, Cx* cx, void* msg) => (*(Method*)msg)((Type*)entity, cx);
 
-module cubeui::handler <Type, Arg>;
-import cubeui;
+module qbui::handler <Type, Arg>;
+import qbui;
 
 <* A method of `Type` that takes an `Arg`, used as a handler: `cx.on_click(&Demo.move, RIGHT)`. *>
 alias MethodWith = fn void(Type*, Cx*, Arg);

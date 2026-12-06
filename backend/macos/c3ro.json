@@ -1,6 +1,6 @@
 {
   "platforms": [ "macos" ],
   "dependencies": {
-    "cubeui_core": { "path": "../../core" }
+    "qbui_core": { "path": "../../core" }
   }
 }

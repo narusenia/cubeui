@@ -1,5 +1,5 @@
-// Log calls of the SDL3 backend, through std::core::log under the category "sdl3"; CUBEUI_LOG sets the level.
-module cubeui_sdl3::logging;
+// Log calls of the SDL3 backend, through std::core::log under the category "sdl3"; QBUI_LOG sets the level.
+module qbui_sdl3::logging;
 import std::core::log, text::logging;
 
 <* The category of the backend's log calls, registered on first use. *>

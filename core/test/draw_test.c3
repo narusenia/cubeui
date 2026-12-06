@@ -1,17 +1,17 @@
-module cubeui::draw_test @test;
-import cubeui, cubeui::entity, std::collections::list;
+module qbui::draw_test @test;
+import qbui, qbui::entity, std::collections::list;
 
 fn void shadows_come_before_their_element() {
 	Element child = {
 		.style = {
-			.bg = cubeui::rgb(0xffffff),
+			.bg = qbui::rgb(0xffffff),
 			.rounded = 6,
 			.shadow = { .y = 4, .blur = 8, .color = { 0, 0, 0, 255 } }
 		},
 		.rect = { 10, 20, 30, 40 }
 	};
 	Element root = {
-		.style = { .bg = cubeui::rgb(0x000000), .border = 2, .border_color = cubeui::rgb(0xff0000) },
+		.style = { .bg = qbui::rgb(0x000000), .border = 2, .border_color = qbui::rgb(0xff0000) },
 		.rect = { 0, 0, 100, 100 },
 		.first_child = &child
 	};
@@ -19,7 +19,7 @@ fn void shadows_come_before_their_element() {
 	@pool() {
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(&root, &quads);
+		qbui::draw_list(&root, &quads);
 
 		test::eq(quads.len(), 3);
 		test::eq(quads[0].params[1], 2); // root border width
@@ -32,17 +32,17 @@ fn void shadows_come_before_their_element() {
 }
 
 fn void fade_multiplies_down_the_tree() {
-	Element grandchild = { .style = { .bg = cubeui::rgb(0x00ff00) }, .rect = { 0, 0, 5, 5 } };
+	Element grandchild = { .style = { .bg = qbui::rgb(0x00ff00) }, .rect = { 0, 0, 5, 5 } };
 	Element child = {
-		.style = { .bg = cubeui::rgb(0xffffff), .fade = 0.5 },
+		.style = { .bg = qbui::rgb(0xffffff), .fade = 0.5 },
 		.rect = { 0, 0, 10, 10 },
 		.first_child = &grandchild
 	};
 	grandchild.parent = &child;
-	Element gone = { .style = { .bg = cubeui::rgb(0xffffff), .fade = 1 }, .rect = { 0, 0, 10, 10 } };
+	Element gone = { .style = { .bg = qbui::rgb(0xffffff), .fade = 1 }, .rect = { 0, 0, 10, 10 } };
 	child.next = &gone;
 	Element root = {
-		.style = { .bg = cubeui::rgb(0x000000), .border = 2, .border_color = cubeui::rgb(0xff0000), .fade = 0.5 },
+		.style = { .bg = qbui::rgb(0x000000), .border = 2, .border_color = qbui::rgb(0xff0000), .fade = 0.5 },
 		.rect = { 0, 0, 100, 100 },
 		.first_child = &child
 	};
@@ -50,7 +50,7 @@ fn void fade_multiplies_down_the_tree() {
 	@pool() {
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(&root, &quads);
+		qbui::draw_list(&root, &quads);
 
 		test::eq(quads.len(), 3); // a fully faded element draws nothing
 		test::eq(quads[0].background[3], 0.5);
@@ -61,13 +61,13 @@ fn void fade_multiplies_down_the_tree() {
 }
 
 fn void clip_cuts_children_to_the_element() {
-	Element child = { .style = { .bg = cubeui::rgb(0xffffff) }, .rect = { 0, 0, 50, 50 } };
+	Element child = { .style = { .bg = qbui::rgb(0xffffff) }, .rect = { 0, 0, 50, 50 } };
 	Element root = { .style = { .clip = true, .rounded = 4 }, .rect = { 10, 10, 20, 20 }, .first_child = &child };
 
 	@pool() {
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(&root, &quads);
+		qbui::draw_list(&root, &quads);
 		test::eq(quads.len(), 1);
 		test::eq(quads[0].clip[0], 10);
 		test::eq(quads[0].clip[2], 20);
@@ -79,7 +79,7 @@ fn void invisible_elements_draw_nothing() {
 	@pool() {
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(&root, &quads);
+		qbui::draw_list(&root, &quads);
 		test::eq(quads.len(), 0);
 	};
 }
@@ -92,10 +92,10 @@ fn void the_overlay_outlines_every_element_and_skips_hidden_ones() {
 	app.frame();
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100, tmem);
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_outlines(app.root_tree(), &quads);
+		qbui::draw_outlines(app.root_tree(), &quads);
 
 		// the root, the region and its first row; the second row is scrolled out of the 40 px region
 		test::eq(quads.len(), 3);

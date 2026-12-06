@@ -76,7 +76,7 @@ if (try action = self.keys.lookup(event)) {
 
 - A chord is modifiers, then one key, joined with `+`, case ignored. Modifiers: `shift`, `ctrl`, `alt` (or `option`), `cmd`, and `primary` (Cmd on macOS, Ctrl elsewhere). Keys: a character, or `enter`, `tab`, `escape`, `space`, `backspace`, `delete`, `insert`, `home`, `end`, `pageup`, `pagedown`, `left`, `right`, `up`, `down`, `f1` to `f12`.
 - `bind` fails with `BAD_CHORD` for a chord it cannot read. A chord matches only with exactly its modifiers held.
-- When two bindings share a chord, the later one wins, so an app can bind over a widget's defaults. `cubeui::chord("cmd+z")` reads a single chord, and `chord.matches(event)` tests it.
+- When two bindings share a chord, the later one wins, so an app can bind over a widget's defaults. `qbui::chord("cmd+z")` reads a single chord, and `chord.matches(event)` tests it.
 - Free the keymap with `keys.free()`, for example in the entity's `free` method.
 
 ### Text field keys

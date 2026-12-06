@@ -1,5 +1,5 @@
 module views;
-import cubeui;
+import qbui;
 
 fn Style button(Theme* t) {
 	return {
@@ -79,7 +79,7 @@ fn void Board.reset_all(&self, Cx* cx) {
 }
 
 fn void Board.toggle_step(&self, Cx* cx) {
-	cubeui::set_global(cx, (Step) { cx.global(Step)!!.by == 1 ? 10 : 1 });
+	qbui::set_global(cx, (Step) { cx.global(Step)!!.by == 1 ? 10 : 1 });
 	cx.skip_render(); // the counters read the step, not the board
 }
 
@@ -122,7 +122,7 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	cubeui::set_global(&app, (Step) { 1 });
+	qbui::set_global(&app, (Step) { 1 });
 	Board board;
 	foreach (i, name : (String[]) { "apples", "pears", "plums picked before the rain on Sunday" }) {
 		board.counters[i] = entity::create(&app, { .name = name });

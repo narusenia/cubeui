@@ -5,7 +5,7 @@
 
 ## Context
 
-UI state must be easy to manage and to observe. gpui keeps state in entities and handles events with closures. C3 lambdas cannot capture variables, and C3 has no borrow checker. Pain points of gpui that cubeui should avoid: several context types (`App`, `Window`, `Context<T>`), a run-time panic when an entity being updated is leased again, weight around lifetimes and closures, and a library tied to its application with thin documentation.
+UI state must be easy to manage and to observe. gpui keeps state in entities and handles events with closures. C3 lambdas cannot capture variables, and C3 has no borrow checker. Pain points of gpui that qbui should avoid: several context types (`App`, `Window`, `Context<T>`), a run-time panic when an entity being updated is leased again, weight around lifetimes and closures, and a library tied to its application with thin documentation.
 
 ## Decision
 

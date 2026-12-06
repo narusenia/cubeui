@@ -1,5 +1,5 @@
 // Theme tokens: named colors, spacing and radii that render reads through `cx.theme()`.
-module cubeui;
+module qbui;
 import std::time;
 
 <*

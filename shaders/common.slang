@@ -1,4 +1,4 @@
-// What every cubeui fragment shader shares: the quad each instance is, the vertex shader that places it as a 4-vertex
+// What every qbui fragment shader shares: the quad each instance is, the vertex shader that places it as a 4-vertex
 // strip, and the fragment shader that cuts `shade`'s color to the clip. A shader defines `shade` after including this.
 
 struct Viewport

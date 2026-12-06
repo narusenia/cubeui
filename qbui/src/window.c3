@@ -1,6 +1,6 @@
-// Windows of the platform's default backend, so applications depend on cubeui alone.
-module cubeui;
-import cubeui::entity;
+// Windows of the platform's default backend, so applications depend on qbui alone.
+module qbui;
+import qbui::entity;
 
 <*
  Open a window as `options` says that shows `view`, with the default backend: Cocoa and Metal on macOS, X11 and Vulkan
@@ -11,7 +11,7 @@ import cubeui::entity;
 macro void? App.open_window(&self, WindowOptions options, view) {
 	Surface? surface = open_surface(self, options);
 	$if $Typeof(view)::kind == STRUCT &&& $Typeof(view)::qname.len > 23
-		&&& $Typeof(view)::qname[:23] == "cubeui::entity::Handle{":
+		&&& $Typeof(view)::qname[:23] == "qbui::entity::Handle{":
 		Window* w = self.add_window(surface!, view.index, view.generation);
 	$else
 		var value = view;

@@ -1,5 +1,5 @@
-module cubeui::anim_test_support;
-import cubeui, cubeui::entity, std::time;
+module qbui::anim_test_support;
+import qbui, qbui::entity, std::time;
 
 // Fades in over 100 ms when it gets `true`.
 struct Fader {
@@ -26,7 +26,7 @@ struct Mover {
 fn void Mover.update(&self, Cx* cx, bool far) => self.far = far;
 
 fn void Mover.render(&self, Cx* cx) {
-	if (!self.hidden) self.x = cx.tween(self.far ? 100f : 0f, cubeui::ms(100), ease::LINEAR);
+	if (!self.hidden) self.x = cx.tween(self.far ? 100f : 0f, qbui::ms(100), ease::LINEAR);
 	self.s = cx.spring(self.far ? 10f : 0f);
 	cx.box();
 }
@@ -40,12 +40,12 @@ struct Pair {
 fn void Pair.update(&self, Cx* cx, bool on) => self.on = on;
 
 fn void Pair.render(&self, Cx* cx) {
-	foreach (i, &v : self.v) *v = cx.tween(self.on ? 10f * (float)(i + 1) : 0f, cubeui::ms(100), ease::LINEAR);
+	foreach (i, &v : self.v) *v = cx.tween(self.on ? 10f * (float)(i + 1) : 0f, qbui::ms(100), ease::LINEAR);
 	cx.box();
 }
 
-module cubeui::anim_test @test;
-import cubeui, cubeui::entity, cubeui::anim_test_support, std::time, std::math;
+module qbui::anim_test @test;
+import qbui, qbui::entity, qbui::anim_test_support, std::time, std::math;
 
 macro void @near(float got, float want, float within = 1e-4) {
 	test::@check(math::abs(got - want) < within, "got %f, want %f", got, want);
@@ -204,12 +204,12 @@ fn void tween_and_spring_calls_move_toward_a_changed_target() {
 
 	h.send(&app, true);
 	app.frame();
-	app.set_time(cubeui::ms(50));
+	app.set_time(qbui::ms(50));
 	app.frame();
 	@near(h.get(&app)!!.x, 50);
 	float halfway = h.get(&app)!!.s;
 	test::@check(halfway > 0 && halfway < 10, "the spring is on its way: %f", halfway);
-	app.set_time(cubeui::ms(2000));
+	app.set_time(qbui::ms(2000));
 	while (app.needs_frame()) app.frame();
 	@near(h.get(&app)!!.x, 100);
 	@near(h.get(&app)!!.s, 10);
@@ -233,11 +233,11 @@ fn void tweens_sharing_a_line_move_apart_and_settle() {
 	app.frame();
 	h.send(&app, true);
 	app.frame();
-	app.set_time(cubeui::ms(50));
+	app.set_time(qbui::ms(50));
 	app.frame();
 	@near(h.get(&app)!!.v[0], 5);
 	@near(h.get(&app)!!.v[1], 10);
-	app.set_time(cubeui::ms(100));
+	app.set_time(qbui::ms(100));
 	app.frame();
 	test::@check(!app.needs_frame(), "both settled, so no more frames");
 	@near(h.get(&app)!!.v[1], 20);

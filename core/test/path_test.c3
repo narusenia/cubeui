@@ -1,5 +1,5 @@
-module cubeui::path_test @test;
-import cubeui, std::collections::list, std::math, text;
+module qbui::path_test @test;
+import qbui, std::collections::list, std::math, text;
 
 // Twice the signed area of the triangles: the area they cover, when none overlap.
 macro float area(float[<2>][] t) {
@@ -160,7 +160,7 @@ fn void a_line_on_an_empty_path_starts_it_and_circles_are_contours_of_their_own(
 }
 
 fn void alpha_keeps_the_channels() {
-	test::@check(cubeui::rgb(0x102030).alpha(48) == (Color) { 0x10, 0x20, 0x30, 48 });
+	test::@check(qbui::rgb(0x102030).alpha(48) == (Color) { 0x10, 0x20, 0x30, 48 });
 }
 
 fn void a_curve_without_move_to_starts_at_the_offset() {

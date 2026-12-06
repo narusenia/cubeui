@@ -1,6 +1,6 @@
 # Animation
 
-cubeui draws frames only while something moves. There are three ways to animate, from the simplest:
+qbui draws frames only while something moves. There are three ways to animate, from the simplest:
 
 | Way | Use it for |
 |---|---|
@@ -10,7 +10,7 @@ cubeui draws frames only while something moves. There are three ways to animate,
 
 All of them read the App's **frame time**, taken once at the start of each frame, so everything moves in step and tests can fix the time (see [Testing](app.md#testing-without-a-window)).
 
-Durations are `Duration` values (microseconds). Write them with `cubeui::ms(250)`; it works in `const` declarations too.
+Durations are `Duration` values (microseconds). Write them with `qbui::ms(250)`; it works in `const` declarations too.
 
 ## cx.tween and cx.spring
 
@@ -18,7 +18,7 @@ Call them in `render` with the value you want to show. When the value changes, t
 
 ```c3
 fn void Panel.render(&self, Cx* cx) {
-	float open = cx.tween(self.open ? 1f : 0f, cubeui::ms(300));
+	float open = cx.tween(self.open ? 1f : 0f, qbui::ms(300));
 	cx.@div({ .h = 200 * open, .fade = 1 - open, .clip = true }) { ... };
 
 	float x = cx.spring(self.right ? 300f : 0f); // overshoots a little, then settles
@@ -34,7 +34,7 @@ macro Cx.spring(&self, target, float stiffness = 0, float damping = 0, ulong key
 - `target` is a `float`, a `float[<2>]` or a `Color`; the result has the same type. Write float literals as `1f`, not `1`.
 - `tween` moves over `duration` along `ease`. `spring` moves like a weight on a spring and keeps its speed when the target changes in the middle; stiffness 0 and damping 0 take the defaults (170 and 26).
 - The first call shows the target at once. The entity renders again on every frame while the value moves.
-- The App keeps the motion for this entity and this source line. Calls that share a line (in a loop, in a helper called twice) are told apart by their order; when the order can change, as in a list that is reordered or filtered, give each a `key`: `cx.tween(item.open ? 1f : 0f, cubeui::ms(200), key: (ulong)item.id)`. Keys are `ulong`, and C3 does not turn an `int` into one by itself.
+- The App keeps the motion for this entity and this source line. Calls that share a line (in a loop, in a helper called twice) are told apart by their order; when the order can change, as in a list that is reordered or filtered, give each a `key`: `cx.tween(item.open ? 1f : 0f, qbui::ms(200), key: (ulong)item.id)`. Keys are `ulong`, and C3 does not turn an `int` into one by itself.
 - When the entity renders without making the call (the code took another branch), the motion is dropped; the next call starts from its target again.
 
 ## Style transitions
@@ -76,7 +76,7 @@ foreach (item : self.items) {
 }
 ```
 
-- Give list rows a `key` (their item id), so cubeui follows a row when it changes place. Without a key, an element is recognised by its source line and place among its siblings, and one that changes place starts over.
+- Give list rows a `key` (their item id), so qbui follows a row when it changes place. Without a key, an element is recognised by its source line and place among its siblings, and one that changes place starts over.
 - Layout transitions are off by default: an element below a panel that opens with an animation would lag behind the panel on every frame.
 - A size transition does not lay the children out again on each frame; they take their final layout at once.
 
@@ -85,7 +85,7 @@ foreach (item : self.items) {
 `.fade` is 0 for opaque and 1 for invisible. It multiplies down the tree: a child at 0.5 inside a parent at 0.5 shows at a quarter. Combine it with a tween for things that appear:
 
 ```c3
-float shown = cx.tween(self.visible ? 1f : 0f, cubeui::ms(200));
+float shown = cx.tween(self.visible ? 1f : 0f, qbui::ms(200));
 if (shown > 0) cx.@div({ .fade = 1 - shown }) { ... };
 ```
 
@@ -103,12 +103,12 @@ struct Item {
 fn void List.add(&self, Cx* cx) {
 	Item* item = &self.items[self.count++];
 	*item = { .id = ++self.next_id };
-	item.life.to(cx, 1f, cubeui::ms(250));            // grows in from 0
+	item.life.to(cx, 1f, qbui::ms(250));            // grows in from 0
 }
 
 fn void List.remove(&self, Cx* cx, int i) {
 	self.items[i].leaving = true;
-	self.items[i].life.to(cx, 0f, cubeui::ms(250), ease::IN_CUBIC);
+	self.items[i].life.to(cx, 0f, qbui::ms(250), ease::IN_CUBIC);
 }
 
 fn void List.render(&self, Cx* cx) {
@@ -139,10 +139,10 @@ Drop an item once `leaving` is set and `!item.life.running(cx.app.time)`.
 A `Timeline` plays several parts as one: one after another, together, with pauses, repeated, back and forth.
 
 ```c3
-Timeline pulse = { .repeat = cubeui::FOREVER, .alternate = true };
-uint a = pulse.then(cubeui::ms(400), ease::IN_OUT_SINE); // starts at 0
-pulse.wait(cubeui::ms(150));
-uint b = pulse.with(cubeui::ms(400), ease::IN_OUT_SINE); // starts 150 ms after a
+Timeline pulse = { .repeat = qbui::FOREVER, .alternate = true };
+uint a = pulse.then(qbui::ms(400), ease::IN_OUT_SINE); // starts at 0
+pulse.wait(qbui::ms(150));
+uint b = pulse.with(qbui::ms(400), ease::IN_OUT_SINE); // starts 150 ms after a
 pulse.play(&app);
 
 // in render: the eased progress of each part, 0 to 1
@@ -163,7 +163,7 @@ A timeline holds at most `TIMELINE_PARTS` (16) parts. A timeline that repeats fo
 
 ## Easing
 
-An `Ease` maps the progress of a motion (0 to 1) to how far the value has gone. The constants are in `cubeui::ease`:
+An `Ease` maps the progress of a motion (0 to 1) to how far the value has gone. The constants are in `qbui::ease`:
 
 | Family | In (starts slow) | Out (ends slow) | In-out |
 |---|---|---|---|

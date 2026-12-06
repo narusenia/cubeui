@@ -1,6 +1,6 @@
 // Work and an entity for the tests; a module of its own, since every function of a @test module is a test.
-module cubeui::task_test_support;
-import cubeui, cubeui::entity, std::thread;
+module qbui::task_test_support;
+import qbui, qbui::entity, std::thread;
 
 struct Slept {
 	int ms;
@@ -28,8 +28,8 @@ fn void wait_for(App* app, CollectorHandle h, int count) {
 	}
 }
 
-module cubeui::task_test @test;
-import cubeui, cubeui::entity, cubeui::task_test_support;
+module qbui::task_test @test;
+import qbui, qbui::entity, qbui::task_test_support;
 
 fn void results_reach_update_in_the_order_the_tasks_finish() {
 	App app;

@@ -1,8 +1,8 @@
 // Draws quads with Vulkan into a framebuffer; shared by the windows of the Linux and Windows backends and by headless
 // rendering. One frame is in flight at a time: `begin` waits for the last one, so buffers and atlas images can be
 // replaced in place.
-module cubeui_vulkan;
-import cubeui, text, std::collections::list, cubeui_vulkan::vk, cubeui_vulkan::shaders, cubeui_vulkan::logging;
+module qbui_vulkan;
+import qbui, text, std::collections::list, qbui_vulkan::vk, qbui_vulkan::shaders, qbui_vulkan::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* A Vulkan call failed; what and why were logged. *>
@@ -187,7 +187,7 @@ fn void Renderer.draw(
 		write_descriptors(self);
 	}
 
-	VkClearValue clear_value = { cubeui::to_float(clear) };
+	VkClearValue clear_value = { qbui::to_float(clear) };
 	VkRenderPassBeginInfo pass = {
 		.s_type = vk::STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
 		.render_pass = self.render_pass,
@@ -220,8 +220,8 @@ fn void draw_quads(Renderer* self, Quad[] quads, uint width, uint height, Shader
 		null
 	);
 	for (sz start = 0; start < quads.len;) {
-		sz end = cubeui::shader_run_end(quads, start);
-		VkPipeline run = self.pipeline_for(cubeui::quad_shader(&quads[start]), shaders);
+		sz end = qbui::shader_run_end(quads, start);
+		VkPipeline run = self.pipeline_for(qbui::quad_shader(&quads[start]), shaders);
 		if (run) {
 			vk::cmd_bind_pipeline(self.cmd, vk::PIPELINE_BIND_POINT_GRAPHICS, run);
 			vk::cmd_draw(self.cmd, 4, (uint)(end - start), 0, (uint)start);
@@ -285,7 +285,7 @@ fn VkWriteDescriptorSet write(
 }
 
 <*
- The pipeline for quads of custom shader `shader` (-1: cubeui's own), made from `shaders` on first use; 0, with a
+ The pipeline for quads of custom shader `shader` (-1: qbui's own), made from `shaders` on first use; 0, with a
  warning the first time, when it has no SPIR-V or Vulkan refuses it.
 *>
 fn VkPipeline Renderer.pipeline_for(&self, int shader, ShaderSource[] shaders) {
@@ -308,7 +308,7 @@ fn void? create_device(Renderer* self, ZString[] instance_extensions, ZString[] 
 	vk::load_loader()!;
 	VkApplicationInfo app = {
 		.s_type = vk::STRUCTURE_TYPE_APPLICATION_INFO,
-		.engine_name = "cubeui",
+		.engine_name = "qbui",
 		.api_version = vk::API_VERSION_1_1
 	};
 	VkInstanceCreateInfo instance_info = {

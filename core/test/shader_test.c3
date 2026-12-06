@@ -1,5 +1,5 @@
-module cubeui::shader_test @test;
-import cubeui, cubeui::entity, std::collections::list, std::time;
+module qbui::shader_test @test;
+import qbui, qbui::entity, std::collections::list, std::time;
 
 const ShaderSource FLAT = { .vertex = "vertex", .fragment = "fragment" };
 
@@ -27,10 +27,10 @@ fn void shader_elements_become_custom_quads_with_time_and_parameters() {
 	app.frame();
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100, tmem);
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(app.root_tree(), &quads);
+		qbui::draw_list(app.root_tree(), &quads);
 		test::eq(quads.len(), 2);
 		test::eq(quads[0].params, (float[4]) { 4, 0, 0, 5 });
 		test::eq(quads[1].params[1], 1); // the second shader
@@ -53,11 +53,11 @@ fn void runs_split_where_the_shader_changes() {
 	Quad[4] quads;
 	quads[1].params = { 0, 0, 0, 5 };
 	quads[2].params = { 0, 1, 0, 5 };
-	test::eq(cubeui::shader_run_end(&quads, 0), 1);
-	test::eq(cubeui::shader_run_end(&quads, 1), 2);
-	test::eq(cubeui::shader_run_end(&quads, 2), 3);
-	test::eq(cubeui::shader_run_end(&quads, 3), 4);
-	test::eq(cubeui::quad_shader(&quads[2]), 1);
+	test::eq(qbui::shader_run_end(&quads, 0), 1);
+	test::eq(qbui::shader_run_end(&quads, 1), 2);
+	test::eq(qbui::shader_run_end(&quads, 2), 3);
+	test::eq(qbui::shader_run_end(&quads, 3), 4);
+	test::eq(qbui::quad_shader(&quads[2]), 1);
 }
 
 struct Faded {
@@ -79,10 +79,10 @@ fn void fading_dims_a_shader_but_keeps_its_parameters_and_unmade_shaders_draw_no
 	app.frame();
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100, tmem);
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(app.root_tree(), &quads);
+		qbui::draw_list(app.root_tree(), &quads);
 		test::eq(quads.len(), 1);
 		test::eq(quads[0].background[3], 0.8f);
 		test::eq(quads[0].uv[1], 0.5f);

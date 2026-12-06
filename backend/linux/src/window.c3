@@ -1,6 +1,6 @@
-// cubeui's Surface on X11: a top-level window drawn through a Vulkan swapchain, whose X events become cubeui's.
-module cubeui_linux;
-import cubeui, text, std::collections::list, std::math, cubeui_vulkan, cubeui_vulkan::vk, cubeui_linux::x11, cubeui_linux::logging;
+// qbui's Surface on X11: a top-level window drawn through a Vulkan swapchain, whose X events become qbui's.
+module qbui_linux;
+import qbui, text, std::collections::list, std::math, qbui_vulkan, qbui_vulkan::vk, qbui_linux::x11, qbui_linux::logging;
 
 <* Logical pixels per notch of a mouse wheel. *>
 const float SCROLL_UNIT = 10;
@@ -121,7 +121,7 @@ fn void? create(XlibWindow* self) @private {
 		.window = self.window
 	};
 	VkSurfaceKHR surface;
-	cubeui_vulkan::check(
+	qbui_vulkan::check(
 		vk::create_xlib_surface(p.renderer.instance, &surface_info, null, &surface),
 		"vkCreateXlibSurfaceKHR"
 	)!;
@@ -147,7 +147,7 @@ fn void set_properties(XlibWindow* self) @private {
 		title,
 		(int)options.title.len
 	);
-	XClassHint class_hint = { "cubeui", "cubeui" };
+	XClassHint class_hint = { "qbui", "qbui" };
 	x11::set_class_hint(d, self.window, &class_hint);
 	x11::set_wm_protocols(d, self.window, &p.atoms.wm_delete_window, 1);
 
@@ -278,7 +278,7 @@ fn void XlibWindow.draw(
 	p.drawn = true;
 }
 
-<* Translate the X event `e` of this window into cubeui events on the platform's queue. *>
+<* Translate the X event `e` of this window into qbui events on the platform's queue. *>
 fn void XlibWindow.handle(&self, XEvent* e) {
 	Xlib* p = self.platform;
 	switch (e.type) {
@@ -331,7 +331,7 @@ fn Event pointer_event(XlibWindow* self, EventKind kind, int x, int y, uint butt
 	};
 }
 
-// cubeui's button number of X button `button`: 1 left, 2 middle, 3 right, 4 and 5 back and forward; 0 for the wheel.
+// qbui's button number of X button `button`: 1 left, 2 middle, 3 right, 4 and 5 back and forward; 0 for the wheel.
 fn uint button_of(uint button) @private {
 	switch (button) {
 		case 1..3: return button;
@@ -375,7 +375,7 @@ fn void count_click(XlibWindow* self, x11::XButtonEvent* e, uint button) @privat
 // The resize edge at (x, y), in logical pixels, of a resizable frameless window, which has no frame to resize it by.
 fn WindowArea edge_at(XlibWindow* self, float x, float y) @private {
 	if (self.options.titlebar != NONE || self.options.fixed_size) return NORMAL;
-	return cubeui::edge_area(self.size(), x, y);
+	return qbui::edge_area(self.size(), x, y);
 }
 
 // Show a resize arrow while the pointer, at (x, y) in physical pixels, is over an edge, and the app's cursor elsewhere.

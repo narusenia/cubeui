@@ -1,5 +1,5 @@
-// Log calls of the Windows backend, through std::core::log under the category "windows"; CUBEUI_LOG sets the level.
-module cubeui_windows::logging;
+// Log calls of the Windows backend, through std::core::log under the category "windows"; QBUI_LOG sets the level.
+module qbui_windows::logging;
 import std::core::log, text::logging;
 
 <* The category of the backend's log calls, registered on first use. *>

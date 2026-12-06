@@ -1,7 +1,7 @@
 // Light or dark from the desktop portal's org.freedesktop.appearance color-scheme: read over the session bus when the
 // backend starts, then followed through the portal's SettingChanged signal.
-module cubeui_linux;
-import cubeui, cubeui_linux::dbus, cubeui_linux::logging;
+module qbui_linux;
+import qbui, qbui_linux::dbus, qbui_linux::logging;
 
 const ZString PORTAL @private = "org.freedesktop.portal.Desktop";
 const ZString PORTAL_PATH @private = "/org/freedesktop/portal/desktop";

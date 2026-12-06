@@ -1,5 +1,5 @@
-module cubeui::timer_test @test;
-import cubeui, cubeui::entity, std::time;
+module qbui::timer_test @test;
+import qbui, qbui::entity, std::time;
 
 enum Tick {
 	A,

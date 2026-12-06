@@ -1,5 +1,5 @@
 module scroll;
-import cubeui;
+import qbui;
 
 const int ROWS = 200;
 

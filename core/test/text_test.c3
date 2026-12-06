@@ -1,5 +1,5 @@
-module cubeui::text_test @test;
-import cubeui, cubeui::entity, std::io, std::collections::list;
+module qbui::text_test @test;
+import qbui, qbui::entity, std::io, std::collections::list;
 
 const String NOTO = "../assets/fonts/NotoSansJP.ttf";
 
@@ -22,8 +22,8 @@ macro String @dump_at(float width) {
 	entity::create{Note}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
-	cubeui::layout(root, width, 200, tmem, &app.fonts);
-	return cubeui::dump(root, tmem);
+	qbui::layout(root, width, 200, tmem, &app.fonts);
+	return qbui::dump(root, tmem);
 }
 
 fn void narrower_boxes_wrap_into_more_lines() {
@@ -55,10 +55,10 @@ fn void each_inked_glyph_becomes_one_atlas_quad() {
 
 	Element* root = app.root_tree();
 	@pool() {
-		cubeui::layout(root, 200, 200, tmem, &app.fonts);
+		qbui::layout(root, 200, 200, tmem, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+		qbui::draw_list(root, &quads, null, &app.fonts, 2);
 
 		test::@check(quads.len() == 9, "%d quads", quads.len());
 		foreach (q : quads) {
@@ -78,7 +78,7 @@ fn void without_a_font_text_takes_no_room() {
 		app.frame();
 
 		Element* root = app.root_tree();
-		cubeui::layout(root, 200, 200, tmem);
+		qbui::layout(root, 200, 200, tmem);
 
 		test::@check(root.first_child.rect.h == 0);
 	};
@@ -89,10 +89,10 @@ struct Styled {
 }
 
 fn void Styled.render(&self, Cx* cx) {
-	cx.@div({ .flex = COLUMN, .align = START, .color = cubeui::rgb(0xff0000), .font_size = 32, .line_height = 2 }) {
+	cx.@div({ .flex = COLUMN, .align = START, .color = qbui::rgb(0xff0000), .font_size = 32, .line_height = 2 }) {
 		cx.text("あ");
 		cx.@div({ .font_size = 8 }) {
-			cx.text("あ", { .color = cubeui::rgb(0x0000ff), .line_height = 1 });
+			cx.text("あ", { .color = qbui::rgb(0x0000ff), .line_height = 1 });
 		};
 	};
 }
@@ -107,20 +107,20 @@ fn void text_takes_unset_values_from_its_ancestors() {
 
 	@pool() {
 		Element* root = app.root_tree();
-		cubeui::layout(root, 200, 200, tmem, &app.fonts);
+		qbui::layout(root, 200, 200, tmem, &app.fonts);
 		Element* big = root.first_child;
 		Element* small = big.next.first_child;
 
 		test::eq(big.text_size(), 32);
-		test::@check(big.text_color() == cubeui::rgb(0xff0000));
+		test::@check(big.text_color() == qbui::rgb(0xff0000));
 		test::eq(big.rect.h, 64); // two times the font size
 		test::eq(small.text_size(), 8);
-		test::@check(small.text_color() == cubeui::rgb(0x0000ff));
+		test::@check(small.text_color() == qbui::rgb(0x0000ff));
 		test::eq(small.rect.h, 8);
 
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(root, &quads, null, &app.fonts, 1);
+		qbui::draw_list(root, &quads, null, &app.fonts, 1);
 		test::eq(quads[0].background[0], 1); // red, from the root
 		// the glyph sits near the middle of its 64 px line: the extra space is split above and below
 		float center = quads[0].bounds[1] + quads[0].bounds[3] / 2;
@@ -149,7 +149,7 @@ fn void text_that_does_not_fit_ends_with_an_ellipsis() {
 
 	Element* root = app.root_tree();
 	@pool() {
-		cubeui::layout(root, 200, 200, tmem, &app.fonts);
+		qbui::layout(root, 200, 200, tmem, &app.fonts);
 		Element* cut = root.first_child;
 		Element* whole = cut.next;
 		test::eq(cut.rect.w, 72);
@@ -158,7 +158,7 @@ fn void text_that_does_not_fit_ends_with_an_ellipsis() {
 
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(root, &quads, null, &app.fonts, 2);
+		qbui::draw_list(root, &quads, null, &app.fonts, 2);
 		// 72 px holds three 16 px characters and the ellipsis, then the two of the short text
 		test::eq(quads.len(), 4 + 2);
 		foreach (q : quads) test::@check(

@@ -1,5 +1,5 @@
-module cubeui::stats_test @test;
-import cubeui, cubeui::entity, cubeui::stub;
+module qbui::stats_test @test;
+import qbui, qbui::entity, qbui::stub;
 
 // A 100 px wide box on the left that changes color under the pointer.
 struct Page {
@@ -8,7 +8,7 @@ struct Page {
 
 fn void Page.render(&self, Cx* cx) {
 	cx.@div({ }) {
-		cx.@div({ .w = 100, .bg = cubeui::rgb(0x336699), .hover = { .bg = cubeui::rgb(0x6699cc) } }) {
+		cx.@div({ .w = 100, .bg = qbui::rgb(0x336699), .hover = { .bg = qbui::rgb(0x6699cc) } }) {
 		};
 	};
 }

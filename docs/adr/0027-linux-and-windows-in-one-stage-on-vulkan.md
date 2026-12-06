@@ -22,6 +22,6 @@ After v0.5 (ADR-0026), the Linux backend (v0.6) and the Windows backend (v0.7) r
 ## Consequences
 
 - One renderer and one shader target serve two operating systems; the Metal renderer stays for macOS
-- Windows needs a Vulkan driver: GPUs without one (old Intel graphics) cannot run cubeui apps
+- Windows needs a Vulkan driver: GPUs without one (old Intel graphics) cannot run qbui apps
 - HiDPI on Linux follows X11 (`Xft.dpi`), with one scale for the whole screen, until the Wayland layer
 - v0.7 is free; whether the editor stage moves up is decided when v0.6 is released

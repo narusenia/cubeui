@@ -1,5 +1,5 @@
 module shader;
-import cubeui, shader::shaders;
+import qbui, shader::shaders;
 
 fn int main() {
 	App app;

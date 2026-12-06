@@ -184,7 +184,7 @@ fn bool load() @private {
 	ft.set_var_blend_coordinates = (PfnSetVarBlendCoordinates)os::dlsym(library, "FT_Set_Var_Blend_Coordinates");
 	if (!init || !ft.new_face || !ft.done_face || !ft.set_char_size || !ft.load_glyph
 		|| !ft.set_var_blend_coordinates) {
-		logging::warn("libfreetype lacks a function cubeui uses; glyphs are drawn without hinting");
+		logging::warn("libfreetype lacks a function qbui uses; glyphs are drawn without hinting");
 		return false;
 	}
 	if (init(&ft.library)) {

@@ -1,4 +1,4 @@
-// Fonts installed on the system, on platforms where cubeui does not look them up yet.
+// Fonts installed on the system, on platforms where qbui does not look them up yet.
 module text::system @feat(!DARWIN & !LINUX);
 
 <*

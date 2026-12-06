@@ -1,6 +1,6 @@
-// macOS key codes and modifier flags in cubeui's terms.
-module cubeui_macos;
-import cubeui;
+// macOS key codes and modifier flags in qbui's terms.
+module qbui_macos;
+import qbui;
 
 // NSEventModifierFlags bits.
 const ulong FLAG_SHIFT @private = 1 << 17;

@@ -1,5 +1,5 @@
-module cubeui::observe_test @test;
-import cubeui, cubeui::entity;
+module qbui::observe_test @test;
+import qbui, qbui::entity;
 
 // A model without render, shared by views.
 struct Score {

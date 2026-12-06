@@ -20,9 +20,9 @@ jobs:
       - run: mise run package:release
       - uses: actions/upload-artifact@v4
         with:
-          name: cubeui-libraries
-          path: dist/cubeui-*.zip
+          name: qbui-libraries
+          path: dist/qbui-*.zip
       - if: github.event_name == 'release'
-        run: gh release upload "$RELEASE_TAG" dist/cubeui-*.zip --clobber
+        run: gh release upload "$RELEASE_TAG" dist/qbui-*.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}

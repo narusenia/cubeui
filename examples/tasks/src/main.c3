@@ -1,5 +1,5 @@
 module tasks;
-import cubeui, std::time;
+import qbui, std::time;
 
 const int LIMIT = 3_000_000;
 
@@ -45,7 +45,7 @@ struct Primes {
 fn void Primes.count(&self, Cx* cx) {
 	entity::Handle{Primes} me = entity::current(cx);
 	if (catch me.spawn(cx, &count_primes, LIMIT)) return;
-	if (!self.running++) self.ticker = me.send_every(cx, cubeui::ms(30), (PrimesMsg) { .kind = TICK });
+	if (!self.running++) self.ticker = me.send_every(cx, qbui::ms(30), (PrimesMsg) { .kind = TICK });
 }
 
 fn void Primes.bump(&self, Cx* cx) => self.bumps++;

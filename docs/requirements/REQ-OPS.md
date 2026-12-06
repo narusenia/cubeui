@@ -53,7 +53,7 @@
 
 ### Description
 
-- Members meant to be split out (`flex/`, `text/`) do not import cubeui; the dependency direction of ADR-0012 holds
+- Members meant to be split out (`flex/`, `text/`) do not import qbui; the dependency direction of ADR-0012 holds
 
 ### Acceptance criteria
 
@@ -74,7 +74,7 @@
 
 ### Description
 
-- GitHub Actions on macOS, Linux and Windows, on pushes to branches and to main; Windows runs the members below `cubeui` until its backend exists
+- GitHub Actions on macOS, Linux and Windows, on pushes to branches and to main; Windows runs the members below `qbui` until its backend exists
 
 ### Acceptance criteria
 
@@ -95,7 +95,7 @@
 
 ### Description
 
-- Other projects add cubeui as a c3ro git dependency
+- Other projects add qbui as a c3ro git dependency
 
 ### Acceptance criteria
 
@@ -116,7 +116,7 @@
 
 ### Description
 
-- The public API is documented and the examples run on their own, so cubeui is usable as a library without reading its internals (a pain point of gpui)
+- The public API is documented and the examples run on their own, so qbui is usable as a library without reading its internals (a pain point of gpui)
 - A reference for application authors in `docs/reference/`, one page per area, with examples that compile
 
 ### Acceptance criteria
@@ -183,13 +183,13 @@
 
 ### Description
 
-- Publishing a GitHub Release attaches `cubeui-<tag>-<target>.zip`, whose `lib/cubeui.c3l` holds every library, so a project without c3ro builds with c3c alone (`.github/workflows/release.yml`, `mise run package:release`)
-- `c3ro package --bundle` packs the cubeui libraries and the recipe-built SDL3 and HarfBuzz, with their static libraries, into that one library
-- c3c does not load the libraries a library depends on, so one library holding them all lets an app list only `cubeui`
+- Publishing a GitHub Release attaches `qbui-<tag>-<target>.zip`, whose `lib/qbui.c3l` holds every library, so a project without c3ro builds with c3c alone (`.github/workflows/release.yml`, `mise run package:release`)
+- `c3ro package --bundle` packs the qbui libraries and the recipe-built SDL3 and HarfBuzz, with their static libraries, into that one library
+- c3c does not load the libraries a library depends on, so one library holding them all lets an app list only `qbui`
 
 ### Acceptance criteria
 
-- [x] In CI, `examples/hello` builds with c3c alone against the zip's library, listing only `cubeui` and draws a frame
+- [x] In CI, `examples/hello` builds with c3c alone against the zip's library, listing only `qbui` and draws a frame
 - [x] The v0.2.0 release has the zip attached
 
 ### Dependencies

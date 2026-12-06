@@ -5,11 +5,11 @@
 
 ## Context
 
-cubeui aims to be light. Writing everything at once would delay the first usable version.
+qbui aims to be light. Writing everything at once would delay the first usable version.
 
 ## Decision
 
-- Start with a dependency that works, behind cubeui's own interface, and replace it with native or own code stage by stage
+- Start with a dependency that works, behind qbui's own interface, and replace it with native or own code stage by stage
 - Applied to drawing (ADR-0006), text (ADR-0008) and images (ADR-0011)
 - Rejected: no dependencies from the start (the API, layout and text could not be tried until every platform layer exists)
 

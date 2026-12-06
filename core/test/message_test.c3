@@ -1,5 +1,5 @@
-module cubeui::message_test @test;
-import cubeui, cubeui::entity;
+module qbui::message_test @test;
+import qbui, qbui::entity;
 
 enum CounterMsg {
 	INC,
@@ -104,15 +104,15 @@ fn void a_handler_without_a_handle_goes_to_the_entity_rendering() {
 	entity::Handle{Clicker} h = entity::create(&app, { });
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100, tmem);
 	};
 
-	foreach (button : (uint[]) { cubeui::LEFT_BUTTON, 3 }) {
+	foreach (button : (uint[]) { qbui::LEFT_BUTTON, 3 }) {
 		app.pointer({ .kind = POINTER_DOWN, .x = 10, .y = 10, .button = button, .clicks = 1 });
 		app.pointer({ .kind = POINTER_UP, .x = 10, .y = 10, .button = button, .clicks = 1 });
 		app.frame();
 		@pool() {
-			cubeui::layout(app.root_tree(), 100, 100, tmem); // the INC rendered a new tree
+			qbui::layout(app.root_tree(), 100, 100, tmem); // the INC rendered a new tree
 		};
 	}
 	test::eq(h.get(&app)!!.count, 1);
@@ -148,15 +148,15 @@ fn void methods_are_handlers_with_or_without_an_argument() {
 	entity::Handle{Toggle} h = entity::create(&app, { });
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100, tmem);
 	};
 
-	foreach (button : (uint[]) { cubeui::LEFT_BUTTON, 3 }) {
+	foreach (button : (uint[]) { qbui::LEFT_BUTTON, 3 }) {
 		app.pointer({ .kind = POINTER_DOWN, .x = 10, .y = 10, .button = button, .clicks = 1 });
 		app.pointer({ .kind = POINTER_UP, .x = 10, .y = 10, .button = button, .clicks = 1 });
 		app.frame();
 		@pool() {
-			cubeui::layout(app.root_tree(), 100, 100, tmem);
+			qbui::layout(app.root_tree(), 100, 100, tmem);
 		};
 	}
 	Toggle* t = h.get(&app)!!;

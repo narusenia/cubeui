@@ -1,5 +1,5 @@
 // Key bindings: chords such as "primary+c" mapped to the actions of an app or a widget.
-module cubeui;
+module qbui;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* A chord string names an unknown key or modifier. *>
@@ -77,8 +77,8 @@ fn bool Chord.matches(&self, KeyEvent event) {
 		&& m.cmd == want.cmd;
 }
 
-module cubeui::keymap <Action>;
-import cubeui, std::collections::list;
+module qbui::keymap <Action>;
+import qbui, std::collections::list;
 
 <* A chord and the action it stands for. *>
 struct Binding {
@@ -103,9 +103,9 @@ fn Keymap* Keymap.init(&self, Allocator allocator) {
 <* Free the bindings. *>
 fn void Keymap.free(&self) => self.bindings.free();
 
-<* Bind `chord` (see `cubeui::chord`) to `action`. BAD_CHORD when it cannot be read. *>
+<* Bind `chord` (see `qbui::chord`) to `action`. BAD_CHORD when it cannot be read. *>
 fn void? Keymap.bind(&self, String chord, Action action) {
-	self.bindings.push({ cubeui::chord(chord)!, action });
+	self.bindings.push({ qbui::chord(chord)!, action });
 }
 
 <* The action bound to the chord `event` presses, or NOT_FOUND. *>

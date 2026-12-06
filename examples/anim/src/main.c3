@@ -1,5 +1,5 @@
 module anim;
-import cubeui;
+import qbui;
 
 const int MAX_ITEMS = 6;
 const float TRACK = 300;
@@ -33,14 +33,14 @@ fn void Demo.add(&self, Cx* cx) {
 	if (self.count == MAX_ITEMS) return;
 	Item* item = &self.items[self.count++];
 	*item = { .id = ++self.next_id };
-	item.life.to(cx, 1f, cubeui::ms(250));
+	item.life.to(cx, 1f, qbui::ms(250));
 }
 
 fn void Demo.remove(&self, Cx* cx) {
 	for (int i = self.count - 1; i >= 0; i--) {
 		if (self.items[i].leaving) continue;
 		self.items[i].leaving = true;
-		self.items[i].life.to(cx, 0f, cubeui::ms(250), ease::IN_CUBIC);
+		self.items[i].life.to(cx, 0f, qbui::ms(250), ease::IN_CUBIC);
 		return;
 	}
 }
@@ -54,7 +54,7 @@ fn void Demo.shuffle(&self, Cx* cx) {
 }
 
 fn void Demo.toggle_theme(&self, Cx* cx) {
-	cx.app.set_theme(cx.theme().dark ? cubeui::LIGHT : cubeui::DARK);
+	cx.app.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
 }
 
 // Drop the rows whose exit has ended.
@@ -98,7 +98,7 @@ fn void Demo.render(&self, Cx* cx) {
 				button(cx, cx.theme().dark ? "light" : "dark", &Demo.toggle_theme);
 			};
 			// a tween: the room for the panel, its gap included, so nothing jumps when it is gone
-			float open = cx.tween(self.open ? 1f : 0f, cubeui::ms(300));
+			float open = cx.tween(self.open ? 1f : 0f, qbui::ms(300));
 			cx.@div({ .flex = COLUMN, .justify = END, .h = 80 * open }) {
 				if (open > 0) {
 					cx.@div(
@@ -167,11 +167,11 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	Demo demo = { .pulse = { .repeat = cubeui::FOREVER, .alternate = true } };
-	demo.dots[0] = demo.pulse.then(cubeui::ms(400), ease::IN_OUT_SINE);
+	Demo demo = { .pulse = { .repeat = qbui::FOREVER, .alternate = true } };
+	demo.dots[0] = demo.pulse.then(qbui::ms(400), ease::IN_OUT_SINE);
 	for (int i = 1; i < 3; i++) {
-		demo.pulse.wait(cubeui::ms(150));
-		demo.dots[i] = demo.pulse.with(cubeui::ms(400), ease::IN_OUT_SINE);
+		demo.pulse.wait(qbui::ms(150));
+		demo.dots[i] = demo.pulse.with(qbui::ms(400), ease::IN_OUT_SINE);
 	}
 	demo.pulse.play(&app);
 	if (catch app.open_window({ .title = "anim", .width = 480, .height = 560 }, demo)) return 1;

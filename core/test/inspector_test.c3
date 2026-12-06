@@ -1,5 +1,5 @@
-module cubeui::inspector_test @test;
-import cubeui, cubeui::entity, cubeui::stub;
+module qbui::inspector_test @test;
+import qbui, qbui::entity, qbui::stub;
 
 struct Spot {
 	float x, y;
@@ -54,7 +54,7 @@ fn void Clicker.render(&self, Cx* cx) {
 macro void click_at(App* app, float x) {
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100, tmem);
 	};
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 5, .button = 1 });
 	app.pointer({ .kind = POINTER_UP, .x = x, .y = 5, .button = 1 });
@@ -89,11 +89,11 @@ fn void the_log_drops_the_oldest_beyond_its_size() {
 	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
 	app.log_messages(true);
 
-	for (int i = 0; i < cubeui::MESSAGE_LOG_SIZE + 1; i++) h.send(&app, i == 0 ? Tick.TWICE : Tick.ONCE);
+	for (int i = 0; i < qbui::MESSAGE_LOG_SIZE + 1; i++) h.send(&app, i == 0 ? Tick.TWICE : Tick.ONCE);
 	app.frame();
 
-	test::eq(app.logged_count(), cubeui::MESSAGE_LOG_SIZE);
-	test::eq(app.logged(cubeui::MESSAGE_LOG_SIZE - 1).value, "ONCE"); // TWICE was the oldest
+	test::eq(app.logged_count(), qbui::MESSAGE_LOG_SIZE);
+	test::eq(app.logged(qbui::MESSAGE_LOG_SIZE - 1).value, "ONCE"); // TWICE was the oldest
 }
 
 fn void picking_notes_the_element_and_its_ancestors_instead_of_clicking() {
@@ -130,13 +130,13 @@ fn void the_inspector_opens_in_a_window_of_its_own_and_lists_the_entities() {
 	app.set_platform(&one);
 	app.add_window(&one, h.index, h.generation);
 
-	test::@check(app.inspector_key({ .kind = KEY_DOWN, .key = cubeui::INSPECTOR_KEY, .mods = cubeui::OVERLAY_MODS }));
+	test::@check(app.inspector_key({ .kind = KEY_DOWN, .key = qbui::INSPECTOR_KEY, .mods = qbui::OVERLAY_MODS }));
 	test::eq(app.windows.len(), 2);
 	test::@check(app.logging);
 	app.frame();
 	entity::Slot* inspector = &app.entities.slots[app.inspector_index];
 	@pool() {
-		test::@check(cubeui::dump(inspector.tree, tmem).contains("\"Clicker\""));
+		test::@check(qbui::dump(inspector.tree, tmem).contains("\"Clicker\""));
 	};
 
 	h.send(&app, Tick.ONCE);

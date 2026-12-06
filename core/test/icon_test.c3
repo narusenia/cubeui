@@ -1,5 +1,5 @@
-module cubeui::icon_test @test;
-import cubeui, std::collections::list, std::math;
+module qbui::icon_test @test;
+import qbui, std::collections::list, std::math;
 
 const String RING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10">
   <path fill-rule="evenodd" d="M5 0a5 5 0 1 1 0 10A5 5 0 1 1 5 0zm0 2a3 3 0 1 0 0 6 3 3 0 1 0 0-6z"/>
@@ -37,7 +37,7 @@ fn void svg_without_paths_is_unreadable() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	test::@check(@catch(app.icon("<svg viewBox=\"0 0 1 1\"></svg>")) == cubeui::ICON_UNREADABLE);
+	test::@check(@catch(app.icon("<svg viewBox=\"0 0 1 1\"></svg>")) == qbui::ICON_UNREADABLE);
 }
 
 enum Marks : (String svg) {
@@ -64,7 +64,7 @@ fn void icon_elements_take_their_size_from_the_style_or_the_text() {
 	app.frame();
 	Element* root = app.root_tree();
 	@pool() {
-		cubeui::layout(root, 200, 100, tmem, &app.fonts);
+		qbui::layout(root, 200, 100, tmem, &app.fonts);
 	};
 	Element* dot = root.first_child;
 	Element* check = dot.next;

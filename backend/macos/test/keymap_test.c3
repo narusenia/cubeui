@@ -1,5 +1,5 @@
-module cubeui_macos @test;
-import cubeui;
+module qbui_macos @test;
+import qbui;
 
 fn void arrows_and_function_keys_map_by_key_code() {
 	test::eq(key_for(0x7B, 0xF702), Key.LEFT);

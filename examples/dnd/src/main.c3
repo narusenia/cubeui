@@ -1,5 +1,5 @@
 module dnd;
-import cubeui, std::collections::list;
+import qbui, std::collections::list;
 
 // What a dragged card carries; columns take values of this type.
 struct CardId {

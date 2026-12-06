@@ -1,6 +1,6 @@
 // Rendering into an offscreen image and reading the pixels back, for image tests.
-module cubeui_vulkan;
-import cubeui, text, cubeui_vulkan::vk;
+module qbui_vulkan;
+import qbui, text, qbui_vulkan::vk;
 
 <* An offscreen RGBA image, the renderer that draws into it and the buffer its pixels are read back through. *>
 struct Headless {

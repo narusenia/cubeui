@@ -1,5 +1,5 @@
-module cubeui;
-import cubeui::entity, cubeui::message, cubeui::logging, std::core::mem::allocators, std::collections::list, std::collections::map, std::time, std::thread, std::math;
+module qbui;
+import qbui::entity, qbui::message, qbui::logging, std::core::mem::allocators, std::collections::list, std::collections::map, std::time, std::thread, std::math;
 
 <* Page size of each entity's element arena, in bytes. *>
 const sz ELEMENT_ARENA_PAGE = 4096;

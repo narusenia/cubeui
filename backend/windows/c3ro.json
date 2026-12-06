@@ -1,7 +1,7 @@
 {
   "platforms": [ "windows" ],
   "dependencies": {
-    "cubeui_core": { "path": "../../core" },
-    "cubeui_vulkan": { "path": "../vulkan" }
+    "qbui_core": { "path": "../../core" },
+    "qbui_vulkan": { "path": "../vulkan" }
   }
 }

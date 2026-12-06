@@ -1,5 +1,5 @@
-module cubeui::input_test @test;
-import cubeui, cubeui::entity;
+module qbui::input_test @test;
+import qbui, qbui::entity;
 
 enum Target {
 	OUTER,
@@ -36,7 +36,7 @@ macro void setup(App* app, entity::Handle{Clicks}* h) {
 	app.frame();
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100, tmem);
 	};
 }
 
@@ -111,7 +111,7 @@ fn void drag_areas_cover_their_children_except_buttons() {
 	entity::create{Bar}(&app, { });
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 100, 80, tmem);
+		qbui::layout(app.root_tree(), 100, 80, tmem);
 	};
 
 	test::@check(app.window_area(10, 10) == DRAG); // a child of the bar

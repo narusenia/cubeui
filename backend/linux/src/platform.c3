@@ -1,8 +1,8 @@
-// cubeui's Platform on X11: the display connection, its event loop, the input method, the clipboard and the Vulkan
+// qbui's Platform on X11: the display connection, its event loop, the input method, the clipboard and the Vulkan
 // renderer every window shares.
-module cubeui_linux;
-import cubeui, std::os::env, std::collections::list, libc, cubeui_vulkan, cubeui_vulkan::vk;
-import cubeui_linux::x11, cubeui_linux::dbus, cubeui_linux::logging;
+module qbui_linux;
+import qbui, std::os::env, std::collections::list, libc, qbui_vulkan, qbui_vulkan::vk;
+import qbui_linux::x11, qbui_linux::dbus, qbui_linux::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* An Xlib call failed; what and why were logged. *>
@@ -31,7 +31,7 @@ extern fn CInt pipe(CInt* fds) @cname("pipe") @private;
 struct Atoms {
 	Atom wm_protocols, wm_delete_window, net_wm_name, net_wm_state, net_wm_state_above, net_wm_moveresize;
 	Atom net_wm_state_maximized_horz, net_wm_state_maximized_vert, motif_wm_hints, utf8_string;
-	Atom clipboard, targets, text, incr, cubeui_selection;
+	Atom clipboard, targets, text, incr, qbui_selection;
 	Atom xdnd_aware, xdnd_enter, xdnd_position, xdnd_status, xdnd_leave, xdnd_drop, xdnd_finished;
 	Atom xdnd_selection, xdnd_type_list, xdnd_action_copy, uri_list, resource_manager;
 }
@@ -59,7 +59,7 @@ struct Xlib (Platform) {
 	ulong last_window_id;
 	String clip; // what this app put on the clipboard, while it owns it
 	XCursor[Cursor::values.len] cursors; // made on first use
-	bool quit_after_frame; // CUBEUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
+	bool quit_after_frame; // QBUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
 	bool drawn;
 }
 
@@ -84,7 +84,7 @@ fn Xlib*? start(Allocator allocator) {
 	self.display = display;
 	self.screen = x11::default_screen(display);
 	self.root = x11::root_window(display, self.screen);
-	self.quit_after_frame = env::tget_var("CUBEUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
+	self.quit_after_frame = env::tget_var("QBUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
 	self.windows.init(allocator);
 	self.queue.init(allocator);
 	self.texts.init(allocator);
@@ -134,7 +134,7 @@ fn void intern_atoms(Xlib* self) @private {
 		.targets = x11::intern_atom(d, "TARGETS", 0),
 		.text = x11::intern_atom(d, "TEXT", 0),
 		.incr = x11::intern_atom(d, "INCR", 0),
-		.cubeui_selection = x11::intern_atom(d, "CUBEUI_SELECTION", 0),
+		.qbui_selection = x11::intern_atom(d, "QBUI_SELECTION", 0),
 		.xdnd_aware = x11::intern_atom(d, "XdndAware", 0),
 		.xdnd_enter = x11::intern_atom(d, "XdndEnter", 0),
 		.xdnd_position = x11::intern_atom(d, "XdndPosition", 0),
@@ -216,8 +216,8 @@ fn void Xlib.close(&self) @dynamic {
 *>
 fn void? Xlib.init_renderer(&self) {
 	if (self.renderer.device) return;
-	ZString[2] instance_extensions = cubeui_vulkan::XLIB_INSTANCE_EXTENSIONS;
-	ZString[1] device_extensions = cubeui_vulkan::PRESENT_DEVICE_EXTENSIONS;
+	ZString[2] instance_extensions = qbui_vulkan::XLIB_INSTANCE_EXTENSIONS;
+	ZString[1] device_extensions = qbui_vulkan::PRESENT_DEVICE_EXTENSIONS;
 	if (catch err = init_renderer(self, &instance_extensions, &device_extensions)) {
 		self.renderer.free();
 		return err~;
@@ -226,7 +226,7 @@ fn void? Xlib.init_renderer(&self) {
 
 fn void? init_renderer(Xlib* self, ZString[] instance_extensions, ZString[] device_extensions) @private {
 	self.renderer.init(
-		cubeui_vulkan::PRESENT_FORMAT,
+		qbui_vulkan::PRESENT_FORMAT,
 		vk::IMAGE_LAYOUT_PRESENT_SRC_KHR,
 		instance_extensions,
 		device_extensions
@@ -237,7 +237,7 @@ fn void? init_renderer(Xlib* self, ZString[] instance_extensions, ZString[] devi
 
 <*
  Take the next event of any window; with `wait_ms`, block until one arrives, `wake` is called or the wait ends (at
- most SIGNAL_POLL_MS, to notice signals). False when there is none. With CUBEUI_QUIT_AFTER_FIRST_FRAME=1 in the
+ most SIGNAL_POLL_MS, to notice signals). False when there is none. With QBUI_QUIT_AFTER_FIRST_FRAME=1 in the
  environment, QUIT comes once a frame was drawn.
 *>
 fn bool Xlib.next_event(&self, Event* event, long wait_ms) @dynamic {
@@ -344,7 +344,7 @@ fn String Xlib.clipboard(&self, Allocator allocator) @dynamic {
  empty when it does not.
 *>
 fn String convert_selection(Xlib* self, Atom selection, Atom target, Time time, Allocator allocator) @private {
-	Atom property = self.atoms.cubeui_selection;
+	Atom property = self.atoms.qbui_selection;
 	x11::convert_selection(self.display, selection, target, property, self.helper, time);
 	x11::flush(self.display);
 	XEvent e;

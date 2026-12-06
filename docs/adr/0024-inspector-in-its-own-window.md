@@ -9,10 +9,10 @@ REQ-DBG-007 asks for an inspector that shows entities, messages and the source l
 
 ## Decision
 
-- The inspector is a window of its own, opened and closed with a key in debug builds, and written with cubeui
+- The inspector is a window of its own, opened and closed with a key in debug builds, and written with qbui
 - Multiple windows become public API for it (REQ-CORE-013, moved from REQ-FUT-004): `app.open_window(options, root)`; each window has its own root view, focus, hovering and frame, and shares the App's entities and globals
 - The App ends when its last window closes
-- The App opens windows, after creating the root entity: `app.open_window(options, root)` then `app.run()`. The `Window` type and `cubeui::open_window` of the entry library are removed. The first `open_window` starts the default backend
+- The App opens windows, after creating the root entity: `app.open_window(options, root)` then `app.run()`. The `Window` type and `qbui::open_window` of the entry library are removed. The first `open_window` starts the default backend
 - The backend interface splits in two: `Platform` for the application (events of every window, opening windows, clipboard, appearance, waking the loop, closing) and `Surface` for one window (id, size, scale, drawing, cursor, window areas, redraw, text input, closing). `Event.window` names the window an event belongs to
 - All windows share one GPU device and one renderer, so the glyph and image atlases are uploaded once
 - Rejected: the application opens `Window` values and hands them to `run` (each window would need its own `run` or a list the application keeps)

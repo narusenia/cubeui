@@ -33,7 +33,7 @@
 
 ### Description
 
-- Glyph outlines are rasterized by cubeui's own rasterizer into an atlas and drawn on the GPU; no hinting (see limitations)
+- Glyph outlines are rasterized by qbui's own rasterizer into an atlas and drawn on the GPU; no hinting (see limitations)
 
 ### Acceptance criteria
 
@@ -54,7 +54,7 @@
 
 ### Description
 
-- Show Latin and Japanese text and wrap lines, including Japanese line-breaking rules (kinsoku), with cubeui's own line breaker
+- Show Latin and Japanese text and wrap lines, including Japanese line-breaking rules (kinsoku), with qbui's own line breaker
 - `.nowrap` keeps text on one line; `.ellipsis` also keeps it no wider than its parent allows and ends it with "…" where it does not fit
 
 ### Acceptance criteria
@@ -104,7 +104,7 @@
 
 - Caret, selection, copy and paste
 - A press places the caret, a drag or a shift-press selects, two presses select a word and three the whole text; Option+arrows (Ctrl+arrows off macOS) move by word and Option+Backspace deletes one; Cmd+Z undoes and Cmd+Shift+Z redoes, typed text undoing as one step
-- `TextField` is an entity made with `cubeui::text_field` and placed with `cx.view`; it takes the focus when pressed or reached with Tab, and its text is read with `content()`
+- `TextField` is an entity made with `qbui::text_field` and placed with `cx.view`; it takes the focus when pressed or reached with Tab, and its text is read with `content()`
 - Typed text arrives as TEXT events, apart from key events, so Shift, keyboard layouts and input methods decide the characters; editing keys come from the field's keymap (REQ-INPUT-005), which an app can bind over
 - The caret blinks with a timer (REQ-CORE-009) while the field has the focus; the clipboard is the system's through the backend
 

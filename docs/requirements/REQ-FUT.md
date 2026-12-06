@@ -103,7 +103,7 @@ Moved to REQ-CORE-013 (v0.4).
 
 ### Description
 
-- A set of icons shipped with cubeui
+- A set of icons shipped with qbui
 
 ### Acceptance criteria
 
@@ -145,7 +145,7 @@ Moved to REQ-CORE-013 (v0.4).
 
 ### Description
 
-- A general async library (coroutines or an await equivalent), independent of cubeui (ADR-0013)
+- A general async library (coroutines or an await equivalent), independent of qbui (ADR-0013)
 
 ### Acceptance criteria
 

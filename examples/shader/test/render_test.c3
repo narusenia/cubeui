@@ -1,8 +1,8 @@
 module shader::render_test @test;
-import shader, shader::shaders, cubeui, std::time, std::io, std::io::file, std::os::env, std::math;
+import shader, shader::shaders, qbui, std::time, std::io, std::io::file, std::os::env, std::math;
 
 // The panel drawn offscreen at 240 x 160, twice as dense, 1.5 s into the App's time, against test/shader.ppm (binary PPM);
-// CUBEUI_UPDATE_REFERENCE=1 rewrites it.
+// QBUI_UPDATE_REFERENCE=1 rewrites it.
 // Text is rasterized by CoreText on macOS, FreeType on Linux and HarfBuzz on Windows, so each keeps its own image.
 const String REFERENCE = env::DARWIN ? "test/shader.ppm"
 	: env::WIN32 ? "test/shader.windows.ppm"
@@ -25,7 +25,7 @@ fn void the_gradient_at_a_fixed_time_matches_the_reference_image() {
 		for (sz i = 0; i < rgba.len; i += 4) ppm.append(rgba[i:3]);
 		char[] actual = ppm.str_view();
 
-		if (env::tget_var("CUBEUI_UPDATE_REFERENCE") ?? "" == "1" || !file::exists(REFERENCE)) {
+		if (env::tget_var("QBUI_UPDATE_REFERENCE") ?? "" == "1" || !file::exists(REFERENCE)) {
 			file::save(REFERENCE, actual)!!;
 		}
 		char[] expected = file::load_temp(REFERENCE)!!;

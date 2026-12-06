@@ -1,5 +1,5 @@
 module chart;
-import cubeui;
+import qbui;
 
 fn int main() {
 	App app;

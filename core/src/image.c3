@@ -1,5 +1,5 @@
 // Images: PNG files decoded with stb_image into one RGBA atlas that the backend samples.
-module cubeui;
+module qbui;
 import std::io::file, std::math, std::collections::list;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it

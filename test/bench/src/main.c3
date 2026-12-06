@@ -1,6 +1,6 @@
 // Frame time of a long list of text, rendered headless: each step of a frame timed on its own.
 module bench;
-import cubeui, cubeui::entity, cubeui_macos, std::io, std::time, std::collections::list;
+import qbui, qbui::entity, qbui_macos, std::io, std::time, std::collections::list;
 
 const int ROWS = 1000;
 const int FRAMES = 100;
@@ -31,7 +31,7 @@ fn void Rows.render(&self, Cx* cx) {
 
 fn int main() {
 	Headless target;
-	if (catch cubeui_macos::open_headless(&target, WIDTH, HEIGHT, SCALE)) return 1;
+	if (catch qbui_macos::open_headless(&target, WIDTH, HEIGHT, SCALE)) return 1;
 	defer target.close();
 	App app;
 	app.init(mem);
@@ -52,12 +52,12 @@ fn int main() {
 		@pool() {
 			Element* root = app.root_tree();
 			Clock layout_start = clock::now();
-			cubeui::layout(root, WIDTH, HEIGHT, tmem, &app.fonts);
+			qbui::layout(root, WIDTH, HEIGHT, tmem, &app.fonts);
 			NanoDuration layout = layout_start.to_now();
 			Clock draw_start = clock::now();
 			List{Quad} list;
 			list.tinit();
-			cubeui::draw_list(root, &list, null, &app.fonts, SCALE);
+			qbui::draw_list(root, &list, null, &app.fonts, SCALE);
 			NanoDuration draw = draw_start.to_now();
 			Clock gpu_start = clock::now();
 			(void)target.render(root.style.bg, list.array_view(), tmem, &app.fonts.atlas);

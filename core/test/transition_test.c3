@@ -1,5 +1,5 @@
-module cubeui::transition_test_support;
-import cubeui, cubeui::entity, std::time;
+module qbui::transition_test_support;
+import qbui, qbui::entity, std::time;
 
 const Transition LINEAR_100 = { .duration = 100 * time::MS, .ease = ease::LINEAR, .layout = true };
 
@@ -18,8 +18,8 @@ fn void Box.render(&self, Cx* cx) {
 			{
 				.w = self.wide ? 200 : 100,
 				.h = 20,
-				.bg = self.wide ? cubeui::rgb(0xffffff) : cubeui::rgb(0x000000),
-				.hover = { .bg = cubeui::rgb(0xff0000) },
+				.bg = self.wide ? qbui::rgb(0xffffff) : qbui::rgb(0x000000),
+				.hover = { .bg = qbui::rgb(0xff0000) },
 				.transition = LINEAR_100
 			}
 		) {
@@ -57,7 +57,7 @@ fn void Tinted.render(&self, Cx* cx) {
 			{
 				.w = self.wide ? 200 : 100,
 				.h = 20,
-				.bg = self.wide ? cubeui::rgb(0xffffff) : cubeui::rgb(0x000000),
+				.bg = self.wide ? qbui::rgb(0xffffff) : qbui::rgb(0x000000),
 				.transition = { .duration = 100 * time::MS, .ease = ease::LINEAR }
 			}
 		) {
@@ -81,15 +81,15 @@ fn void Nest.render(&self, Cx* cx) {
 		};
 		if (self.twins) {
 			foreach (h : (float[]) { 10, 20 }) {
-				cx.@div({ .w = 10, .h = h, .key = 7, .bg = cubeui::rgb(0xffffff), .transition = LINEAR_100 }) {
+				cx.@div({ .w = 10, .h = h, .key = 7, .bg = qbui::rgb(0xffffff), .transition = LINEAR_100 }) {
 				};
 			}
 		}
 	};
 }
 
-module cubeui::transition_test @test;
-import cubeui, cubeui::entity, cubeui::transition_test_support, cubeui::stub, std::time;
+module qbui::transition_test @test;
+import qbui, qbui::entity, qbui::transition_test_support, qbui::stub, std::time;
 
 // Render, lay out at 300 x 200 and run transitions at `ms`, as a window's draw does; the root element.
 macro Element* @show(App* app, int ms) {
@@ -97,7 +97,7 @@ macro Element* @show(App* app, int ms) {
 	app.set_time(ms * time::MS);
 	app.frame();
 	Element* root = app.root_tree();
-	cubeui::layout(root, 300, 200, tmem);
+	qbui::layout(root, 300, 200, tmem);
 	app.run_transitions(root);
 	return root;
 }
@@ -250,11 +250,11 @@ fn void an_element_seen_once_asks_for_no_more_frames() {
 
 fn void presets_splat_into_a_transition() {
 	Transition t = { ...transition::SMOOTH, .layout = true };
-	test::eq((long)t.duration, (long)cubeui::ms(250));
+	test::eq((long)t.duration, (long)qbui::ms(250));
 	test::@check(t.layout);
 	test::eq((long)transition::QUICK.duration, 150_000);
 	long n = 30;
-	test::eq((long)cubeui::ms(n), 30_000); // a runtime value too
+	test::eq((long)qbui::ms(n), 30_000); // a runtime value too
 }
 
 fn void a_second_window_leaves_the_transitions_of_the_first_running() {

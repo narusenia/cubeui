@@ -1,5 +1,5 @@
-module cubeui::drag_test @test;
-import cubeui, cubeui::entity;
+module qbui::drag_test @test;
+import qbui, qbui::entity;
 
 struct CardId {
 	int id;
@@ -53,7 +53,7 @@ macro Board* @open(App* app) {
 macro void @step(App* app) {
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100, tmem);
 	};
 }
 

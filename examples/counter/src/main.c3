@@ -1,5 +1,5 @@
 module counter;
-import cubeui;
+import qbui;
 
 struct Counter {
 	int count;
@@ -45,7 +45,7 @@ fn void Counter.render(&self, Cx* cx) {
 			};
 		};
 		// the bar moves to its new width over 200 ms whenever the count changes
-		float w = cx.tween(t.space * 2 + self.count * t.space * 4, cubeui::ms(200));
+		float w = cx.tween(t.space * 2 + self.count * t.space * 4, qbui::ms(200));
 		cx.box({ .w = w, .h = t.space * 4, .rounded = t.radius, .bg = t.primary });
 	};
 }

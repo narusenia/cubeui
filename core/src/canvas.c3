@@ -1,6 +1,6 @@
 // Canvas elements: a method of the rendering entity draws paths, rectangles and text into the element after layout.
-module cubeui;
-import std::collections::list, std::math, cubeui::entity, text;
+module qbui;
+import std::collections::list, std::math, qbui::entity, text;
 
 <*
  What a canvas method draws with, in logical pixels from the element's top-left corner. A path is built with
@@ -231,8 +231,8 @@ fn void push_canvas(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip
 	};
 }
 
-module cubeui::canvas_method <Type>;
-import cubeui;
+module qbui::canvas_method <Type>;
+import qbui;
 
 <* A canvas method of `Type`: `fn void Chart.draw(&self, Canvas* c)`. *>
 alias Method = fn void(Type*, Canvas*);
@@ -240,8 +240,8 @@ alias Method = fn void(Type*, Canvas*);
 <* The CanvasFn for a Method. *>
 fn void call(void* entity, Canvas* canvas, void* method) => (*(Method*)method)((Type*)entity, canvas);
 
-module cubeui::canvas_method_with <Type, Arg>;
-import cubeui;
+module qbui::canvas_method_with <Type, Arg>;
+import qbui;
 
 <* A canvas method of `Type` that takes an `Arg`: `fn void Chart.draw(&self, Canvas* c, Series s)`. *>
 alias Method = fn void(Type*, Canvas*, Arg);

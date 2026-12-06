@@ -1,6 +1,6 @@
 // The part of the Win32 API the backend uses that std::os::win32 lacks, mirroring winuser.h, wingdi.h, winbase.h and
 // dwmapi.h.
-module cubeui_windows::winapi @link("user32") @feat(WIN32);
+module qbui_windows::winapi @link("user32") @feat(WIN32);
 import std::os::win32;
 
 const Win32_UINT WM_SETFOCUS = 0x0007;

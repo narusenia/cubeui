@@ -1,5 +1,5 @@
-module cubeui::keymap_test @test;
-import cubeui, cubeui::keymap;
+module qbui::keymap_test @test;
+import qbui, qbui::keymap;
 
 enum Edit {
 	COPY,
@@ -47,11 +47,11 @@ fn void a_later_binding_wins() {
 }
 
 fn void chords_name_keys_and_modifiers() {
-	test::eq(cubeui::chord("shift+tab")!!.key, Key.TAB);
-	test::@check(cubeui::chord("Option+Left")!!.mods.alt);
-	test::eq(cubeui::chord("ctrl++")!!.key, (Key)'+');
-	test::eq(cubeui::chord("A")!!.key, (Key)'a');
-	test::eq(@catch(cubeui::chord("hyper+a")), cubeui::BAD_CHORD);
-	test::eq(@catch(cubeui::chord("cmd+f13")), cubeui::BAD_CHORD);
-	test::eq(@catch(cubeui::chord("")), cubeui::BAD_CHORD);
+	test::eq(qbui::chord("shift+tab")!!.key, Key.TAB);
+	test::@check(qbui::chord("Option+Left")!!.mods.alt);
+	test::eq(qbui::chord("ctrl++")!!.key, (Key)'+');
+	test::eq(qbui::chord("A")!!.key, (Key)'a');
+	test::eq(@catch(qbui::chord("hyper+a")), qbui::BAD_CHORD);
+	test::eq(@catch(qbui::chord("cmd+f13")), qbui::BAD_CHORD);
+	test::eq(@catch(qbui::chord("")), qbui::BAD_CHORD);
 }

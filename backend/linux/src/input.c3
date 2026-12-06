@@ -1,12 +1,12 @@
-// Keys and text input on X11: key symbols in cubeui's terms, and the XIM input method, whose composition the app draws
+// Keys and text input on X11: key symbols in qbui's terms, and the XIM input method, whose composition the app draws
 // itself (on-the-spot) where the input method allows it.
-module cubeui_linux;
-import cubeui, std::collections::list, std::math, cubeui_linux::x11, cubeui_linux::logging;
+module qbui_linux;
+import qbui, std::collections::list, std::math, qbui_linux::x11, qbui_linux::logging;
 
 <* The key of key event `e`: what the key types without modifiers, with letters lowercase, or a special key. *>
 fn Key key_of(x11::XKeyEvent* e) => key_for(x11::lookup_keysym(e, 0));
 
-<* The key that key symbol `sym` names; 0 for keys cubeui does not know. *>
+<* The key that key symbol `sym` names; 0 for keys qbui does not know. *>
 fn Key key_for(KeySym sym) {
 	switch (sym) {
 		case 0xFF08: return BACKSPACE;
@@ -78,7 +78,7 @@ fn void open_input_method(Xlib* self) @private {
 	}
 	logging::info(
 		"input method opened, composition %s",
-		self.im_style == on_the_spot ? "drawn by cubeui" : "drawn by the input method"
+		self.im_style == on_the_spot ? "drawn by qbui" : "drawn by the input method"
 	);
 }
 

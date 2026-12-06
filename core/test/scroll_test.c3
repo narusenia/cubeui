@@ -1,5 +1,5 @@
-module cubeui::scroll_test @test;
-import cubeui, cubeui::entity, std::collections::list;
+module qbui::scroll_test @test;
+import qbui, qbui::entity, std::collections::list;
 
 struct Feed {
 	Scroll scroll;
@@ -11,7 +11,7 @@ fn void Feed.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN }) {
 		cx.@div({ .flex = COLUMN, .h = 100, .scroll = &self.scroll }) {
 			for (int i = 0; i < 10; i++) {
-				cx.@div({ .h = 30, .bg = cubeui::rgb(0x336699) }) {
+				cx.@div({ .h = 30, .bg = qbui::rgb(0x336699) }) {
 				};
 			}
 		};
@@ -31,7 +31,7 @@ fn void layout_moves_the_content_by_the_scroll_position() {
 	Feed* feed = @open(&app, 50);
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 		Element* region = app.root_tree().first_child;
 
 		test::eq(feed.scroll.max_y, 200);
@@ -47,7 +47,7 @@ fn void layout_clamps_the_position_to_the_content() {
 	Feed* feed = @open(&app, 1000);
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 
 		test::eq(feed.scroll.y, 200);
 	};
@@ -59,7 +59,7 @@ fn void wheel_events_scroll_the_region_under_the_pointer() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 	};
 
 	test::@check(app.scroll({ .kind = SCROLL, .x = 10, .y = 10, .dy = 40 }));
@@ -67,7 +67,7 @@ fn void wheel_events_scroll_the_region_under_the_pointer() {
 	test::@check(app.needs_frame()); // the feed renders again, so it can show the new position
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 	};
 
 	test::@check(app.scroll({ .kind = SCROLL, .x = 10, .y = 10, .dy = 500 }));
@@ -85,10 +85,10 @@ fn void rows_are_cut_to_the_region_and_hidden_rows_are_dropped() {
 	@open(&app, 15);
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(app.root_tree(), &quads);
+		qbui::draw_list(app.root_tree(), &quads);
 
 		// rows at -15, 15, 45, 75 overlap 0..100; the row at 105 and later are dropped; the scroll bar comes last
 		test::eq(quads.len(), 5);
@@ -108,10 +108,10 @@ fn void the_scroll_bar_shows_the_visible_part_and_the_position() {
 		@open(&app, scroll_y);
 
 		@pool() {
-			cubeui::layout(app.root_tree(), 200, 400, tmem);
+			qbui::layout(app.root_tree(), 200, 400, tmem);
 			List{Quad} quads;
 			quads.tinit();
-			cubeui::draw_list(app.root_tree(), &quads);
+			qbui::draw_list(app.root_tree(), &quads);
 
 			// a 96 px track (100 less 2 px gaps); 100 of 300 px are visible, so the thumb is a third of it
 			Quad thumb = quads[quads.len() - 1];
@@ -128,11 +128,11 @@ fn void a_region_whose_content_fits_has_no_scroll_bar() {
 	@open(&app, 0);
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 		app.root_tree().first_child.style.scroll.max_y = 0; // as if the rows fit
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(app.root_tree(), &quads);
+		qbui::draw_list(app.root_tree(), &quads);
 
 		test::eq(quads.len(), 4);
 	};
@@ -144,15 +144,15 @@ fn void dragging_the_thumb_scrolls_the_region() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 	};
 
 	// the thumb is 192..198 x 2..34; it travels 64 px for 200 px of content
-	test::@check(app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 195, .y = 10 }));
+	test::@check(app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 195, .y = 10 }));
 	test::@check(app.pointer({ .kind = POINTER_MOVE, .x = 150, .y = 42 })); // off the thumb sideways still drags
 	test::eq(feed.scroll.y, 100);
 	test::@check(app.needs_frame());
-	test::@check(app.pointer({ .kind = POINTER_UP, .button = cubeui::LEFT_BUTTON, .x = 150, .y = 500 }));
+	test::@check(app.pointer({ .kind = POINTER_UP, .button = qbui::LEFT_BUTTON, .x = 150, .y = 500 }));
 	test::eq(feed.scroll.y, 200);
 
 	app.pointer({ .kind = POINTER_MOVE, .x = 150, .y = 10 }); // released: moving no longer scrolls
@@ -165,10 +165,10 @@ fn void a_press_beside_the_thumb_does_not_drag() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 	};
 
-	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 10 });
+	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 100, .y = 10 });
 	app.pointer({ .kind = POINTER_MOVE, .x = 100, .y = 60 });
 	test::eq(feed.scroll.y, 0);
 }
@@ -179,19 +179,19 @@ fn void a_press_on_the_track_scrolls_a_page_toward_it() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 	};
 
 	// a page of the 100 px region is 60 px; the thumb starts at the top, so presses below it page down
-	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 195, .y = 90 });
-	app.pointer({ .kind = POINTER_UP, .button = cubeui::LEFT_BUTTON, .x = 195, .y = 90 });
+	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 195, .y = 90 });
+	app.pointer({ .kind = POINTER_UP, .button = qbui::LEFT_BUTTON, .x = 195, .y = 90 });
 	test::eq(feed.scroll.y, 60);
 	app.pointer({ .kind = POINTER_MOVE, .x = 195, .y = 60 }); // no drag after the release
 	test::eq(feed.scroll.y, 60);
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 	};
-	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 195, .y = 4 });
+	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 195, .y = 4 });
 	test::eq(feed.scroll.y, 0);
 }
 
@@ -201,11 +201,11 @@ fn void keys_no_entity_takes_scroll_the_region() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 	};
 
 	test::@check(app.key({ .kind = KEY_DOWN, .key = DOWN }));
-	test::eq(feed.scroll.y, cubeui::SCROLL_LINE);
+	test::eq(feed.scroll.y, qbui::SCROLL_LINE);
 	app.key({ .kind = KEY_DOWN, .key = END });
 	test::eq(feed.scroll.y, 200);
 	app.key({ .kind = KEY_DOWN, .key = SPACE, .mods = { .shift = true } });
@@ -244,12 +244,12 @@ fn void a_key_scrolls_the_region_around_one_that_cannot_move_that_way() {
 	entity::Handle{Strip} h = entity::create(&app, (Strip) { });
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 	};
 	app.pointer({ .kind = POINTER_MOVE, .x = 50, .y = 10 }); // over the strip
 
 	test::@check(app.key({ .kind = KEY_DOWN, .key = DOWN }));
-	test::eq(h.get(&app)!!.outer.y, cubeui::SCROLL_LINE);
+	test::eq(h.get(&app)!!.outer.y, qbui::SCROLL_LINE);
 	test::eq(h.get(&app)!!.strip.y, 0);
 }
 
@@ -264,7 +264,7 @@ fn void Styled.render(&self, Cx* cx) {
 				.flex = COLUMN,
 				.h = 100,
 				.scroll = &self.scroll,
-				.scroll_bar = { .width = 10, .color = cubeui::rgb(0xff0000) }
+				.scroll_bar = { .width = 10, .color = qbui::rgb(0xff0000) }
 			}
 		) {
 			cx.@div({ .h = 300 }) {
@@ -281,10 +281,10 @@ fn void the_scroll_bar_takes_its_width_and_color_from_the_style() {
 	app.frame();
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(app.root_tree(), &quads);
+		qbui::draw_list(app.root_tree(), &quads);
 
 		Quad thumb = quads[quads.len() - 1];
 		test::eq(thumb.bounds[0], 188);
@@ -306,7 +306,7 @@ fn void Nested.render(&self, Cx* cx) {
 			cx.@div({ .h = 40 }) {
 			};
 			cx.@div({ .flex = COLUMN, .h = 60, .scroll = &self.inner }) {
-				cx.@div({ .h = 60, .bg = cubeui::rgb(0x336699) }) {
+				cx.@div({ .h = 60, .bg = qbui::rgb(0x336699) }) {
 				};
 			};
 		};
@@ -321,10 +321,10 @@ fn void children_take_the_rounded_corners_their_clip_shares_with_the_region() {
 	app.frame();
 
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400, tmem);
 		List{Quad} quads;
 		quads.tinit();
-		cubeui::draw_list(app.root_tree(), &quads);
+		qbui::draw_list(app.root_tree(), &quads);
 
 		test::eq(quads.len(), 1);
 		test::eq(quads[0].clip[1], 40);

@@ -1,7 +1,7 @@
 // Another client's view of the root window's resources, in a section without @test, where functions may take
 // parameters.
-module cubeui_linux_resources @feat(LINUX);
-import cubeui_linux::x11;
+module qbui_linux_resources @feat(LINUX);
+import qbui_linux::x11;
 
 fn String read(x11::Display* d, XWindow root, Atom resources) {
 	Atom type;
@@ -33,20 +33,20 @@ fn void write(x11::Display* d, XWindow root, Atom resources, String text) {
 	x11::flush(d);
 }
 
-module cubeui_linux_scale_test @test @feat(LINUX);
-import std::os::env, cubeui, cubeui_linux, cubeui_linux::x11, cubeui_linux_resources;
+module qbui_linux_scale_test @test @feat(LINUX);
+import std::os::env, qbui, qbui_linux, qbui_linux::x11, qbui_linux_resources;
 
 fn void xft_dpi_sets_the_scale() {
-	test::eq(cubeui_linux::dpi_scale("Xft.antialias:\t1\nXft.dpi:\t192\nXft.hinting:\t1\n"), 2f);
-	test::eq(cubeui_linux::dpi_scale("Xft.dpi: 144"), 1.5f);
-	test::eq(cubeui_linux::dpi_scale("Xft.hinting:\t1\n"), 1f);
-	test::eq(cubeui_linux::dpi_scale("Xft.dpi:\t12\n"), 1f);
+	test::eq(qbui_linux::dpi_scale("Xft.antialias:\t1\nXft.dpi:\t192\nXft.hinting:\t1\n"), 2f);
+	test::eq(qbui_linux::dpi_scale("Xft.dpi: 144"), 1.5f);
+	test::eq(qbui_linux::dpi_scale("Xft.hinting:\t1\n"), 1f);
+	test::eq(qbui_linux::dpi_scale("Xft.dpi:\t12\n"), 1f);
 }
 
 // Needs an X server and a Vulkan driver; passes without a display. Puts the root window's resources back afterwards.
 fn void a_new_xft_dpi_comes_as_resize_with_the_new_scale() {
 	if (catch env::tget_var("DISPLAY")) return;
-	Xlib* platform = cubeui_linux::start(mem)!!;
+	Xlib* platform = qbui_linux::start(mem)!!;
 	defer platform.close();
 	Surface window = platform.open_window({ .title = "scale", .width = 320, .height = 200 })!!;
 	defer window.close();
@@ -57,9 +57,9 @@ fn void a_new_xft_dpi_comes_as_resize_with_the_new_scale() {
 	defer x11::close_display(d);
 	XWindow root = x11::root_window(d, x11::default_screen(d));
 	Atom resources = x11::intern_atom(d, "RESOURCE_MANAGER", 0);
-	String saved = cubeui_linux_resources::read(d, root, resources);
-	cubeui_linux_resources::write(d, root, resources, dpi);
-	defer cubeui_linux_resources::write(d, root, resources, saved);
+	String saved = qbui_linux_resources::read(d, root, resources);
+	qbui_linux_resources::write(d, root, resources, dpi);
+	defer qbui_linux_resources::write(d, root, resources, saved);
 
 	Event e;
 	for (int i = 0; i < 200; i++) {

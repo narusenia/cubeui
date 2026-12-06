@@ -26,7 +26,7 @@ fn void Card.render(&self, Cx* cx) {
 
 The style argument is optional for `@div`, `box`, `text` and `image`: `cx.@div() { ... };`, `cx.text("Hi");`.
 
-Each element remembers the source file and line it was made on. The layout overlay and `dump` show them (see [Debugging](app.md#debugging)), and cubeui uses them, with the element's place among its siblings, to recognise the same element in the next render (for clicks, hovering and transitions).
+Each element remembers the source file and line it was made on. The layout overlay and `dump` show them (see [Debugging](app.md#debugging)), and qbui uses them, with the element's place among its siblings, to recognise the same element in the next render (for clicks, hovering and transitions).
 
 ## div and box
 
@@ -42,7 +42,7 @@ cx.box({ .grow = 1 });                                   // a spacer that takes 
 ## text and textf
 
 ```c3
-cx.text("Hello, cubeui", { .font_size = 24, .color = cx.theme().text });
+cx.text("Hello, qbui", { .font_size = 24, .color = cx.theme().text });
 cx.textf("%d of %d done", done, total, style: { .color = cx.theme().muted });
 ```
 
@@ -66,7 +66,7 @@ cx.image(self.logo, { .w = 64, .h = 32, .rounded = 8 });
 
 ## Text fields
 
-A text field is an entity of its own, made with `cubeui::text_field` and placed with `cx.view`:
+A text field is an entity of its own, made with `qbui::text_field` and placed with `cx.view`:
 
 ```c3
 struct Form {
@@ -74,7 +74,7 @@ struct Form {
 }
 
 // in main
-Form form = { .name = entity::create(&app, cubeui::text_field(mem, "", "Your name")) };
+Form form = { .name = entity::create(&app, qbui::text_field(mem, "", "Your name")) };
 entity::create{Form}(&app, form);
 
 // in Form.render

@@ -1,5 +1,5 @@
-module cubeui::view_test @test;
-import cubeui, cubeui::entity, std::collections::list;
+module qbui::view_test @test;
+import qbui, qbui::entity, std::collections::list;
 
 struct Badge {
 	int clicks;
@@ -12,7 +12,7 @@ fn void Badge.update(&self, Cx* cx, int msg) {
 
 fn void Badge.render(&self, Cx* cx) {
 	self.renders++;
-	cx.@div({ .h = 20, .grow = 1, .bg = cubeui::rgb(0x336699) }, cx.on_click(entity::current{Badge}(cx), 1)) {
+	cx.@div({ .h = 20, .grow = 1, .bg = qbui::rgb(0x336699) }, cx.on_click(entity::current{Badge}(cx), 1)) {
 	};
 }
 
@@ -43,7 +43,7 @@ macro Page* @open(App* app, int mounts = 1) {
 	entity::Handle{Page} page = entity::create(app, { .badge = badge, .mounts = mounts });
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100, tmem);
 	};
 	return page.get(app)!!;
 }
@@ -60,8 +60,8 @@ fn void a_child_view_is_laid_out_and_clicked_inside_the_parent() {
 	test::eq(badge.rect.h, 20);
 	test::eq(badge.rect.w, 170); // its own grow fills the row beside the 30 px box
 
-	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 15 });
-	app.pointer({ .kind = POINTER_UP, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 15 });
+	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 100, .y = 15 });
+	app.pointer({ .kind = POINTER_UP, .button = qbui::LEFT_BUTTON, .x = 100, .y = 15 });
 	app.frame();
 	test::eq(page.badge.get(&app)!!.clicks, 1);
 }
@@ -168,8 +168,8 @@ fn void a_click_message_is_copied_out_of_the_element_arena_when_queued() {
 	defer app.free();
 	Page* page = @open(&app);
 
-	app.pointer({ .kind = POINTER_DOWN, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 15 });
-	app.pointer({ .kind = POINTER_UP, .button = cubeui::LEFT_BUTTON, .x = 100, .y = 15 });
+	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 100, .y = 15 });
+	app.pointer({ .kind = POINTER_UP, .button = qbui::LEFT_BUTTON, .x = 100, .y = 15 });
 	test::eq(app.messages.len(), 1);
 	test::@check(app.messages[0].msg != mount(&app).on.click.msg);
 	test::eq(*(int*)app.messages[0].msg, 1);

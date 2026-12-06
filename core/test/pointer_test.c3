@@ -1,5 +1,5 @@
-module cubeui::pointer_test @test;
-import cubeui, cubeui::entity, cubeui::stub, text;
+module qbui::pointer_test @test;
+import qbui, qbui::entity, qbui::stub, text;
 
 enum Act {
 	CLICK,
@@ -45,7 +45,7 @@ macro Pad* @open(App* app) {
 
 macro void @lay_out(App* app) {
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100, tmem);
 	};
 }
 
@@ -158,7 +158,7 @@ fn void Pressable.update(&self, Cx* cx, Act act) => self.clicks++;
 fn void Pressable.render(&self, Cx* cx) {
 	cx.@div({ .align = START }) {
 		cx.@div(
-			{ .w = 50, .h = 50, .bg = cubeui::rgb(0x000000), .pressed = { .bg = cubeui::rgb(0xff0000) } },
+			{ .w = 50, .h = 50, .bg = qbui::rgb(0x000000), .pressed = { .bg = qbui::rgb(0xff0000) } },
 			cx.on_click(Act.CLICK)
 		) {
 		};
@@ -172,7 +172,7 @@ fn void a_held_press_shows_pressed_colors_while_over_the_element() {
 	entity::create{Pressable}(&app, { });
 	@step(&app);
 
-	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
 	Element* pressed = app.pressed_element();
 	test::@check(pressed != null);
 	test::eq(pressed.state_colors(app.window.hovered, pressed).bg.r, 255);
@@ -180,7 +180,7 @@ fn void a_held_press_shows_pressed_colors_while_over_the_element() {
 	test::eq(app.pressed_element(), null);
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
 	test::@check(app.pressed_element() != null);
-	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
 	test::eq(app.pressed_element(), null);
 }
 
@@ -204,7 +204,7 @@ fn void a_child_outside_its_parent_is_hit_unless_the_parent_clips() {
 		defer app.free();
 		entity::create{Spill}(&app, { .clip = clip });
 		@step(&app);
-		Element* hit = cubeui::hit_test(app.root_tree(), 40, 5);
+		Element* hit = qbui::hit_test(app.root_tree(), 40, 5);
 		Element* spill = app.root_tree().first_child.first_child;
 		test::eq(hit == spill, !clip);
 	}
@@ -217,7 +217,7 @@ struct Plain {
 
 fn void Plain.render(&self, Cx* cx) {
 	cx.@div({ .align = START }) {
-		cx.box({ .w = 50, .h = 50, .pressed = { .bg = cubeui::rgb(0xff0000) } });
+		cx.box({ .w = 50, .h = 50, .pressed = { .bg = qbui::rgb(0xff0000) } });
 	};
 }
 
@@ -228,12 +228,12 @@ fn void pressed_colors_need_no_handler_and_survive_other_buttons() {
 	entity::create{Plain}(&app, { });
 	@step(&app);
 
-	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
 	Element* pressed = app.pressed_element();
 	test::@check(pressed == app.root_tree().first_child);
-	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = cubeui::RIGHT_BUTTON });
-	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = cubeui::RIGHT_BUTTON });
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::RIGHT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::RIGHT_BUTTON });
 	test::@check(app.pressed_element() == pressed, "the right button leaves the left press alone");
-	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = cubeui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
 	test::eq(app.pressed_element(), null);
 }

@@ -1,6 +1,6 @@
 // A diagonal gradient between the element's two colors, swaying with time.
 
-#include "cubeui.slang"
+#include "qbui.slang"
 
 float4 custom(ShaderInput input)
 {

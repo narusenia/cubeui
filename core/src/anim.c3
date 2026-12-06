@@ -1,10 +1,10 @@
 // Animations held in entities: an entity keeps a Tween, Spring or Timeline as a field, starts it in `update`, and
 // reads it in `render` with `cx.animate`, which renders the entity again on the next frame while it moves.
-module cubeui;
+module qbui;
 import std::math, std::time, std::collections::map, std::collections::list;
 
 <*
- `n` milliseconds as a Duration: `cubeui::ms(250)`. A constant `n` gives a constant, so it also works in `const`
+ `n` milliseconds as a Duration: `qbui::ms(250)`. A constant `n` gives a constant, so it also works in `const`
  declarations, which `time::ms` does not.
 *>
 macro Duration ms(long #n) @safemacro => #n * time::MS;
@@ -178,7 +178,7 @@ fn uint add_part(Timeline* self, Duration start, Duration duration, Ease ease) @
 
 <* Play from the start at the frame time of `ctx` (the App or a Cx); a Cx renders its entity again. *>
 macro void Timeline.play(&self, ctx) {
-	self.started = cubeui::app_of(ctx).time;
+	self.started = qbui::app_of(ctx).time;
 	self.playing = true;
 	$if $defined(ctx.notify):
 		ctx.notify();
@@ -214,8 +214,8 @@ fn float Timeline.at(&self, uint part, Duration now) {
 	return p.ease.at((float)(local - (long)p.start) / (float)(long)p.duration);
 }
 
-module cubeui::anim <Value>;
-import cubeui, std::math, std::time;
+module qbui::anim <Value>;
+import qbui, std::math, std::time;
 
 <*
  A value moving from where it was to `target` over a duration, along an easing curve. Start it with `to`, read it
@@ -241,7 +241,7 @@ fn void Tween.set(&self, Value value) {
  its entity again.
 *>
 macro void Tween.to(&self, ctx, Value target, Duration duration, Ease ease = ease::OUT_CUBIC) {
-	Duration now = cubeui::app_of(ctx).time;
+	Duration now = qbui::app_of(ctx).time;
 	self.from = self.at(now);
 	self.target = target;
 	self.start = now;
@@ -293,7 +293,7 @@ fn void Spring.set(&self, Value value) {
 
 <* Pull toward `target` from the frame time of `ctx` (the App or a Cx); a Cx renders its entity again. *>
 macro void Spring.to(&self, ctx, Value target) {
-	Duration now = cubeui::app_of(ctx).time;
+	Duration now = qbui::app_of(ctx).time;
 	advance(self, now);
 	if (!self.moving) self.time = now;
 	self.target = target;

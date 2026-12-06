@@ -5,7 +5,7 @@
 
 ## Context
 
-Element trees are rebuilt on every render and live in a per-view arena (ADR-0003), so an element has no state of its own to animate. gpui keeps animation state on the view and passes the progress to a closure (`with_animation`); CSS keeps it on the element and starts a transition when a styled value changes. cubeui has no closures (ADR-0002), but it has entities and a key per element that stays the same across renders while the tree keeps its shape (`Element.key`, used for clicks and hovering).
+Element trees are rebuilt on every render and live in a per-view arena (ADR-0003), so an element has no state of its own to animate. gpui keeps animation state on the view and passes the progress to a closure (`with_animation`); CSS keeps it on the element and starts a transition when a styled value changes. qbui has no closures (ADR-0002), but it has entities and a key per element that stays the same across renders while the tree keeps its shape (`Element.key`, used for clicks and hovering).
 
 ## Decision
 

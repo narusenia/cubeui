@@ -1,6 +1,6 @@
 // Vector paths: lines, curves and arcs, flattened into polylines that icons rasterize into the atlas and canvases cut
 // into triangles.
-module cubeui;
+module qbui;
 import std::collections::list, std::math, std::sort, text;
 
 <* Which parts of a path count as inside where its contours overlap or nest. *>
@@ -26,7 +26,7 @@ struct Segment {
 
 <*
  Contours of lines, curves and arcs, in any units; `flatten` turns them into a polyline in pixels.
- `cubeui::Path p; p.init(mem); p.move_to(0, 0); p.line_to(10, 0); ... p.free();`
+ `qbui::Path p; p.init(mem); p.move_to(0, 0); p.line_to(10, 0); ... p.free();`
 *>
 struct Path {
 	List{Segment} segments;

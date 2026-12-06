@@ -1,14 +1,14 @@
-// Log calls of text, through std::core::log under the category "text"; CUBEUI_LOG sets the level.
+// Log calls of text, through std::core::log under the category "text"; QBUI_LOG sets the level.
 module text::logging;
 import std::core::log, std::os::env;
 
 <*
- The level that the CUBEUI_LOG environment variable names: verbose, debug, info, warn or error.
+ The level that the QBUI_LOG environment variable names: verbose, debug, info, warn or error.
  WARN when it is unset or names something else.
 *>
 fn LogPriority level_from_env() {
 	@pool() {
-		String? name = env::tget_var("CUBEUI_LOG");
+		String? name = env::tget_var("QBUI_LOG");
 		if (catch name) return WARN;
 		switch (name) {
 			case "verbose": return VERBOSE;

@@ -1,4 +1,4 @@
-# cubeui_sdl3
+# qbui_sdl3
 
 A C3 project managed with [c3ro](https://github.com/NaruseNia/c3ro).
 

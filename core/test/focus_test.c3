@@ -1,5 +1,5 @@
-module cubeui::focus_test @test;
-import cubeui, cubeui::entity, cubeui::stub;
+module qbui::focus_test @test;
+import qbui, qbui::entity, qbui::stub;
 
 struct Field {
 	int keys;
@@ -54,13 +54,13 @@ macro FormHandle @open(App* app) {
 macro void @settle(App* app) {
 	app.frame();
 	@pool() {
-		cubeui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100, tmem);
 	};
 }
 
 macro void press(App* app, float x) {
-	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 5, .button = cubeui::LEFT_BUTTON });
-	app.pointer({ .kind = POINTER_UP, .x = x, .y = 5, .button = cubeui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 5, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = 5, .button = qbui::LEFT_BUTTON });
 }
 
 macro void type(App* app, Key key = (Key)'x', Modifiers mods = { }) {

@@ -37,7 +37,7 @@
 
 - Elements are written with trailing-body macro methods on `Cx`, `cx.@div({ ... }) { children };`, so nesting in code matches nesting on screen
 - Leaves without children: `cx.box({ ... });`, `cx.text(s, { ... });`, and formatted text `cx.textf("%d", n, style: { ... });`
-- They are methods on `Cx` because C3 requires a module prefix (`cubeui::@div`) for macros from other modules, but not for methods
+- They are methods on `Cx` because C3 requires a module prefix (`qbui::@div`) for macros from other modules, but not for methods
 
 ### Acceptance criteria
 
@@ -60,7 +60,7 @@
 
 - Row and column, gap, align, justify, grow
 - `overlay` children take no room along the main axis: the next sibling starts where they do, under them (a text field's caret and selection)
-- The layout engine is written in this repository as its own member, `flex/`, and does not import cubeui (ADR-0007)
+- The layout engine is written in this repository as its own member, `flex/`, and does not import qbui (ADR-0007)
 
 ### Acceptance criteria
 

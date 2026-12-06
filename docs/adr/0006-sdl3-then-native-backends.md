@@ -5,11 +5,11 @@
 
 ## Context
 
-cubeui needs windows, input, IME, HiDPI and a GPU API on macOS, Linux and Windows. The final goal is a native platform layer and GPU API per OS, as in gpui. Building that first would take three platform layers and three renderers before any UI is drawn.
+qbui needs windows, input, IME, HiDPI and a GPU API on macOS, Linux and Windows. The final goal is a native platform layer and GPU API per OS, as in gpui. Building that first would take three platform layers and three renderers before any UI is drawn.
 
 ## Decision
 
-- v0.1 uses SDL3 (windows, input, IME, SDL_GPU) behind cubeui's own platform and renderer interfaces; no SDL type appears in the public API
+- v0.1 uses SDL3 (windows, input, IME, SDL_GPU) behind qbui's own platform and renderer interfaces; no SDL type appears in the public API
 - The renderer interface takes batches of primitives (quads, shadows, glyphs, images, paths), shaped for the native backends
 - Native backends replace SDL3 per OS: macOS (Cocoa, Metal) in v0.5, Linux (Wayland / X11, Vulkan) in v0.6, Windows (Win32, Direct3D 11) in v0.7
 - macOS goes native first to check that the interfaces hold

@@ -1,10 +1,10 @@
 // The default backend on macOS: Cocoa and Metal.
-module cubeui @feat(DARWIN);
-import cubeui_macos, std::collections::list;
+module qbui @feat(DARWIN);
+import qbui_macos, std::collections::list;
 
 // A surface of the default backend, which starts with the first one.
 fn Surface? open_surface(App* self, WindowOptions options) @private {
-	if (!self.platform) self.set_platform(cubeui_macos::start(self.allocator)!);
+	if (!self.platform) self.set_platform(qbui_macos::start(self.allocator)!);
 	return self.platform.open_window(options);
 }
 
@@ -15,8 +15,8 @@ fn Surface? open_surface(App* self, WindowOptions options) @private {
  is loaded. Fails when there is no root view or the GPU refuses.
 *>
 fn char[]? App.render_offscreen(&self, uint width, uint height, float scale, Allocator allocator) {
-	cubeui_macos::Headless target;
-	cubeui_macos::open_headless(&target, width, height, scale)!;
+	qbui_macos::Headless target;
+	qbui_macos::open_headless(&target, width, height, scale)!;
 	defer target.close();
 	load_default_font(self);
 	self.frame();

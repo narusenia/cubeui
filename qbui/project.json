@@ -1,5 +1,5 @@
 {
-  "dependencies": [ "cubeui_core", "cubeui_macos", "flex", "harfbuzz", "text" ],
+  "dependencies": [ "flex", "harfbuzz", "qbui_core", "qbui_macos", "text" ],
   "dependency-search-paths": [ "../.c3ro/deps" ],
   "langrev": "1",
   "version": "0.5.0",
@@ -7,8 +7,8 @@
   "test-sources": [ "test/**" ],
   "output": "build",
   "targets": {
-    "cubeui": { "type": "source-lib" },
-    "cubeui_test": { "type": "test" }
+    "qbui": { "type": "source-lib" },
+    "qbui_test": { "type": "test" }
   },
   "opt": "O0"
 }

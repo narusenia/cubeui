@@ -1,6 +1,6 @@
 // Element handlers: the on_* macros that make them, and how elements keep them.
-module cubeui;
-import cubeui::message, cubeui::entity, cubeui::event_handler, cubeui::event_handler_with;
+module qbui;
+import qbui::message, qbui::entity, qbui::event_handler, qbui::event_handler_with;
 
 <* Messages an element sends when the pointer acts on it; they live in the view's element arena. *>
 struct Handlers {
@@ -359,8 +359,8 @@ macro EventHandler* event_handler(Cx* cx, $Event, String label, method, ...) @pr
 	return alloc::new(cx.elements, EventHandler, h);
 }
 
-module cubeui::event_handler <Type, Event>;
-import cubeui;
+module qbui::event_handler <Type, Event>;
+import qbui;
 
 <* A method of `Type` that gets an `Event`: `fn void Paint.stroke(&self, Cx* cx, PointerEvent e)`. *>
 alias Method = fn void(Type*, Cx*, Event);
@@ -382,8 +382,8 @@ fn void* bind(Allocator allocator, void* method, void* event) {
 	return alloc::clone(allocator, (Call) { *(Method*)method, *(Event*)event });
 }
 
-module cubeui::event_handler_with <Type, Arg, Event>;
-import cubeui;
+module qbui::event_handler_with <Type, Arg, Event>;
+import qbui;
 
 <*
  A method of `Type` that takes an `Arg` and gets an `Event`: `fn void List.drag(&self, Cx* cx, int i, PointerEvent e)`.

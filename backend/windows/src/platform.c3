@@ -1,16 +1,16 @@
-// cubeui's Platform on Win32: the message loop of the app's thread, the clipboard and the system theme, with the
+// qbui's Platform on Win32: the message loop of the app's thread, the clipboard and the system theme, with the
 // Vulkan renderer its windows share.
-module cubeui_windows @feat(WIN32);
-import cubeui, std::collections::list, std::os::env, std::os::win32, cubeui_vulkan, cubeui_vulkan::vk;
-import cubeui_windows::winapi, cubeui_windows::logging;
+module qbui_windows @feat(WIN32);
+import qbui, std::collections::list, std::os::env, std::os::win32, qbui_vulkan, qbui_vulkan::vk;
+import qbui_windows::winapi, qbui_windows::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* A Win32 call failed; the log says which. *>
 excuse WIN32_FAILED;
 // c3fmt on
 
-<* The window class of every cubeui window. *>
-const String CLASS_NAME = "cubeui";
+<* The window class of every qbui window. *>
+const String CLASS_NAME = "qbui";
 <* The message `wake` posts to the helper window. *>
 const Win32_UINT WM_WAKE = winapi::WM_APP + 1;
 
@@ -26,12 +26,12 @@ struct Win32 (Platform) {
 	List{String} texts; // copies of the queued events' text, freed once the queue is taken
 	bool prefers_dark; // the apps theme in Settings is dark
 	ulong last_window_id;
-	bool quit_after_frame; // CUBEUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
+	bool quit_after_frame; // QBUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
 	bool drawn;
 }
 
 <*
- Register cubeui's window class and make the process aware of each monitor's pixel density, in a new Win32 allocated
+ Register qbui's window class and make the process aware of each monitor's pixel density, in a new Win32 allocated
  with `allocator`; `close` frees it. Fails, after logging why, when Win32 refuses.
 *>
 fn Win32*? start(Allocator allocator) {
@@ -40,7 +40,7 @@ fn Win32*? start(Allocator allocator) {
 	Win32* self = alloc::new(allocator, Win32);
 	self.allocator = allocator;
 	self.instance = (Win32_HINSTANCE)win32::getModuleHandleW(null);
-	self.quit_after_frame = env::tget_var("CUBEUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
+	self.quit_after_frame = env::tget_var("QBUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
 	self.windows.init(allocator);
 	self.queue.init(allocator);
 	self.texts.init(allocator);
@@ -99,8 +99,8 @@ fn void Win32.close(&self) @dynamic {
 <* Set up the renderer the windows share, once. *>
 fn void? Win32.init_renderer(&self) {
 	if (self.renderer.device) return;
-	ZString[2] instance_extensions = cubeui_vulkan::WIN32_INSTANCE_EXTENSIONS;
-	ZString[1] device_extensions = cubeui_vulkan::PRESENT_DEVICE_EXTENSIONS;
+	ZString[2] instance_extensions = qbui_vulkan::WIN32_INSTANCE_EXTENSIONS;
+	ZString[1] device_extensions = qbui_vulkan::PRESENT_DEVICE_EXTENSIONS;
 	if (catch err = init_renderer(self, &instance_extensions, &device_extensions)) {
 		self.renderer.free();
 		return err~;
@@ -109,7 +109,7 @@ fn void? Win32.init_renderer(&self) {
 
 fn void? init_renderer(Win32* self, ZString[] instance_extensions, ZString[] device_extensions) @private {
 	self.renderer.init(
-		cubeui_vulkan::PRESENT_FORMAT,
+		qbui_vulkan::PRESENT_FORMAT,
 		vk::IMAGE_LAYOUT_PRESENT_SRC_KHR,
 		instance_extensions,
 		device_extensions
@@ -120,7 +120,7 @@ fn void? init_renderer(Win32* self, ZString[] instance_extensions, ZString[] dev
 
 <*
  Take the next event of any window; with `wait_ms`, block until one arrives, `wake` is called or the wait ends. False
- when there is none. With CUBEUI_QUIT_AFTER_FIRST_FRAME=1 in the environment, QUIT comes once a frame was drawn.
+ when there is none. With QBUI_QUIT_AFTER_FIRST_FRAME=1 in the environment, QUIT comes once a frame was drawn.
 *>
 fn bool Win32.next_event(&self, Event* event, long wait_ms) @dynamic {
 	if (self.quit_after_frame && self.drawn) {

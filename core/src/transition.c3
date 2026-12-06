@@ -1,7 +1,7 @@
 // Style transitions: an element with `Style.transition` moves its colors, fade and laid-out rect toward new values
 // over the transition instead of jumping. The App remembers what each such element showed by its key.
-module cubeui;
-import flex, cubeui::logging, std::math, std::time, std::collections::map, std::collections::list;
+module qbui;
+import flex, qbui::logging, std::math, std::time, std::collections::map, std::collections::list;
 
 <*
  How an element moves to new colors and fade: over `duration` along `ease`; with `layout`, its position and size
@@ -205,10 +205,10 @@ fn Color mix_color(Color a, Color b, float t) @private {
 	};
 }
 
-module cubeui::transition;
-import cubeui;
+module qbui::transition;
+import qbui;
 
 <* For small changes such as hover colors: 150 ms, ending slow. *>
-const Transition QUICK = { .duration = cubeui::ms(150), .ease = ease::OUT_QUAD };
+const Transition QUICK = { .duration = qbui::ms(150), .ease = ease::OUT_QUAD };
 <* For larger changes: 250 ms, ending slow. Add `.layout = true` with a splat to move the rect too. *>
-const Transition SMOOTH = { .duration = cubeui::ms(250), .ease = ease::OUT_CUBIC };
+const Transition SMOOTH = { .duration = qbui::ms(250), .ease = ease::OUT_CUBIC };

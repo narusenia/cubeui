@@ -1,5 +1,5 @@
 // The macOS title bar: transparent, with the content under it, and the traffic lights where the app wants them.
-module cubeui_sdl3::cocoa @feat(DARWIN);
+module qbui_sdl3::cocoa @feat(DARWIN);
 
 <* AppKit's NSWindowStyleMaskFullSizeContentView: the content view extends under the title bar. *>
 const ulong STYLE_FULL_SIZE_CONTENT_VIEW = 1 << 15;

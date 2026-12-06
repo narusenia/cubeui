@@ -1,7 +1,7 @@
-// cubeui's Surface on AppKit: an NSWindow whose view draws through a CAMetalLayer and turns AppKit's events into
-// cubeui's.
-module cubeui_macos;
-import cubeui, text, std::os::darwin::objc, std::math, cubeui_macos::logging;
+// qbui's Surface on AppKit: an NSWindow whose view draws through a CAMetalLayer and turns AppKit's events into
+// qbui's.
+module qbui_macos;
+import qbui, text, std::os::darwin::objc, std::math, qbui_macos::logging;
 
 <* Logical pixels per line of a mouse wheel without precise deltas. *>
 const float SCROLL_UNIT = 10;
@@ -22,8 +22,8 @@ const ZString PASTEBOARD_TYPE_FILE_URL @private = "public.file-url";
 <* An NSWindow and its view, drawn by its platform's Renderer. *>
 struct MacWindow (Surface) {
 	Mac* mac;
-	ObjId window; // CubeuiWindow, owned
-	ObjId view; // CubeuiView, owned by the window
+	ObjId window; // QbuiWindow, owned
+	ObjId view; // QbuiView, owned by the window
 	ObjId layer; // CAMetalLayer, owned by the view
 	WindowOptions options;
 	ulong window_id;
@@ -70,7 +70,7 @@ fn void create(MacWindow* self) @private {
 	if (options.titlebar == TRANSPARENT) style |= STYLE_FULL_SIZE_CONTENT_VIEW;
 	NSRect rect = { 0, 0, options.width ? options.width : 800, options.height ? options.height : 600 };
 
-	self.window = objc::@class("CubeuiWindow").alloc()
+	self.window = objc::@class("QbuiWindow").alloc()
 		.send(ObjId, "initWithContentRect:styleMask:backing:defer:", rect, style, BACKING_BUFFERED, false);
 	ObjId window = self.window;
 	window.send_void("setReleasedWhenClosed:", false);
@@ -99,8 +99,8 @@ fn void create(MacWindow* self) @private {
 
 // The content view, a layer-hosting view whose CAMetalLayer the renderer draws into.
 fn void create_view(MacWindow* self, NSRect rect) @private {
-	self.view = objc::@class("CubeuiView").alloc().send(ObjId, "initWithFrame:", rect);
-	self.view.set_ivar("cubeui_window", self);
+	self.view = objc::@class("QbuiView").alloc().send(ObjId, "initWithFrame:", rect);
+	self.view.set_ivar("qbui_window", self);
 
 	self.layer = objc::@class("CAMetalLayer").send(ObjId, "layer");
 	self.layer.send_void("setDevice:", self.mac.renderer.device);
@@ -123,7 +123,7 @@ fn void MacWindow.close(&self) @dynamic {
 	defer objc::pool_pop(pool);
 	if (self.window) {
 		// AppKit may still call the view while the window goes away
-		self.view.set_ivar("cubeui_window", null);
+		self.view.set_ivar("qbui_window", null);
 		self.window.send_void("setDelegate:", (ObjId)null);
 		self.window.send_void("orderOut:", (ObjId)null);
 		self.window.send_void("close");
@@ -262,11 +262,11 @@ fn void place_traffic_lights(ObjId window, double x, double y) {
 	}
 }
 
-// The MacWindow of a CubeuiView; null once the window closed.
+// The MacWindow of a QbuiView; null once the window closed.
 fn MacWindow* window_of(ObjId view) @private {
 	if (!view) return null;
 	void* w;
-	view.get_ivar("cubeui_window", &w);
+	view.get_ivar("qbui_window", &w);
 	return w;
 }
 

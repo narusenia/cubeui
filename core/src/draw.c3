@@ -1,4 +1,4 @@
-module cubeui;
+module qbui;
 import std::collections::list, std::math, flex;
 
 <* One instance for the backend's quad shader; the layout matches its vertex attributes. *>

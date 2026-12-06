@@ -1,6 +1,6 @@
 // The smallest app, built as debug and as release; `mise run check:release` compares their symbols.
 module release_check;
-import cubeui, cubeui::entity;
+import qbui, qbui::entity;
 
 struct View {
 	int unused;

@@ -3,7 +3,7 @@
 A style is a `Style` struct literal with named fields, in the spirit of Tailwind classes:
 
 ```c3
-cx.@div({ .flex = COLUMN, .gap = 8, .p = 16, .rounded = 12, .bg = cubeui::rgb(0x313244) }) { ... };
+cx.@div({ .flex = COLUMN, .gap = 8, .p = 16, .rounded = 12, .bg = qbui::rgb(0x313244) }) { ... };
 ```
 
 Fields you leave out are zero, and zero always means "not set": no padding, no color, a size that comes from the content. Lengths are in **logical pixels**; on a Retina display one logical pixel is two physical ones.
@@ -71,7 +71,7 @@ These apply to `cx.text` and `cx.textf`. `color`, `font_size` and `line_height` 
 `Color` is 8-bit RGBA with straight alpha: `{ r, g, b, a }`.
 
 ```c3
-Color a = cubeui::rgb(0x1e66f5);        // opaque, from 0xRRGGBB
+Color a = qbui::rgb(0x1e66f5);        // opaque, from 0xRRGGBB
 Color b = { 0x1e, 0x66, 0xf5, 128 };    // half transparent
 Color c = cx.theme().primary;           // from the theme (see themes.md)
 Color d = cx.theme().primary.alpha(48); // the same color, mostly transparent
@@ -81,7 +81,7 @@ A color with alpha 0 is "not set": the element draws no background, and a `hover
 
 ## Layout
 
-cubeui lays elements out with its own flex layout, a subset of CSS flexbox.
+qbui lays elements out with its own flex layout, a subset of CSS flexbox.
 
 - A `@div` places its children in a row (`ROW`, the default) or a column (`COLUMN`), with `gap` between them and its padding around them.
 - An element's size along the main axis comes from `w` / `h`, else its content. `grow` hands out the room left: two children with `.grow = 1` share it equally.

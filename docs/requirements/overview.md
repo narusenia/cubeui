@@ -1,8 +1,8 @@
-# Requirements: cubeui
+# Requirements: qbui
 
 ## Overview
 
-cubeui is a GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of gpui. It aims to be fast and lightweight, run on several platforms, and be easy to write, maintain and debug. Application state lives in entities reached through handles, views build an element tree each time they render, and styles are written in a Tailwind-like way with C3 macros.
+qbui is a GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of gpui. It aims to be fast and lightweight, run on several platforms, and be easy to write, maintain and debug. Application state lives in entities reached through handles, views build an element tree each time they render, and styles are written in a Tailwind-like way with C3 macros.
 
 - **Easy to write**: little code to declare a UI; Tailwind-like styles and element macros
 - **Easy to maintain**: the flow from state to drawing is easy to follow; one-way dependencies between modules
@@ -23,7 +23,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Platform and renderer interfaces, SDL3 backend then native backends, images, paths, icons, canvas, custom shaders (`REQ-GFX`)
 - Animation (`REQ-ANIM`)
 - Debugging and inspection (`REQ-DBG`)
-- Building blocks for a text editor, toward a code editor written with cubeui (`REQ-EDIT`)
+- Building blocks for a text editor, toward a code editor written with qbui (`REQ-EDIT`)
 - Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
 - C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
 - Platforms: macOS first; Linux and Windows x64 with their native backends (v0.6)

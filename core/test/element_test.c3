@@ -1,14 +1,14 @@
-module cubeui::element_test @test;
-import cubeui, cubeui::entity, flex, std::io;
+module qbui::element_test @test;
+import qbui, qbui::entity, flex, std::io;
 
 struct Panel {
 	int unused;
 }
 fn void Panel.render(&self, Cx* cx) {
-	cx.@div({ .flex = ROW, .gap = 10, .p = 5, .align = START, .bg = cubeui::rgb(0x202020) }) {
+	cx.@div({ .flex = ROW, .gap = 10, .p = 5, .align = START, .bg = qbui::rgb(0x202020) }) {
 		cx.@div({ .w = 20, .h = 10, .rounded = 4 }) {
 		};
-		cx.@div({ .grow = 1, .h = 15, .border = 1, .hover = { .bg = cubeui::rgb(0xff0000) } }) {
+		cx.@div({ .grow = 1, .h = 15, .border = 1, .hover = { .bg = qbui::rgb(0xff0000) } }) {
 		};
 	};
 }
@@ -22,7 +22,7 @@ fn void macros_build_a_tree_that_lays_out() {
 
 	Element* root = app.entities.slots[h.index].tree;
 	@pool() {
-		cubeui::layout(root, 200, 100, tmem);
+		qbui::layout(root, 200, 100, tmem);
 	};
 
 	Element* a = root.first_child;
@@ -45,12 +45,12 @@ fn void dump_matches_snapshot() {
 
 	Element* root = app.entities.slots[h.index].tree;
 	@pool() {
-		cubeui::layout(root, 200, 100, tmem);
+		qbui::layout(root, 200, 100, tmem);
 
 		String expected = "div 0,0 200x100 align=START gap=10 p=5 bg=#202020ff  @element_test.c3:8\n"
 			"  div 5,5 20x10 w=20 h=10 rounded=4  @element_test.c3:9\n"
 			"  div 35,5 160x15 h=15 grow=1 border=1 hover.bg=#ff0000ff  @element_test.c3:11\n";
-		String actual = cubeui::dump(root, tmem);
+		String actual = qbui::dump(root, tmem);
 		if (actual != expected) io::printn(actual);
 		test::eq(actual, expected);
 	};
@@ -102,7 +102,7 @@ fn void an_offset_moves_the_element_and_its_children_only() {
 
 	Element* root = app.root_tree();
 	@pool() {
-		cubeui::layout(root, 100, 100, tmem);
+		qbui::layout(root, 100, 100, tmem);
 	};
 	Element* nudged = root.first_child;
 	test::eq(nudged.rect.x, 3);

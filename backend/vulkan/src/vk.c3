@@ -1,8 +1,8 @@
 // The part of the Vulkan 1.1 API the renderer uses, with the surface and swapchain extensions, mirroring vulkan_core.h
 // vulkan_xlib.h and vulkan_win32.h. The functions are loaded at run time from the system's Vulkan loader, so an app starts (and
 // reports that Vulkan is missing) where there is none.
-module cubeui_vulkan::vk;
-import std::os, cubeui_vulkan::logging;
+module qbui_vulkan::vk;
+import std::os, qbui_vulkan::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* The Vulkan loader or one of its functions is missing; what was logged. *>

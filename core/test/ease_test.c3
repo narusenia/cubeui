@@ -1,5 +1,5 @@
-module cubeui::ease_test @test;
-import cubeui, std::math;
+module qbui::ease_test @test;
+import qbui, std::math;
 
 macro void @near(float got, float want) {
 	test::@check(math::abs(got - want) < 1e-4, "got %f, want %f", got, want);

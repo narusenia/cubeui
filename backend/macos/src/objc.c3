@@ -1,5 +1,5 @@
 // Helpers over the Objective-C runtime, and the frameworks the backend links.
-module cubeui_macos @link("Metal.framework", "QuartzCore.framework", "AppKit.framework");
+module qbui_macos @link("Metal.framework", "QuartzCore.framework", "AppKit.framework");
 import std::os::darwin::objc;
 
 <* NSUTF8StringEncoding. *>
