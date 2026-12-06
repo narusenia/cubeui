@@ -161,7 +161,7 @@ fn void Board.move(&self, Cx* cx, int column, CardId card) => self.cards[card.in
 ```
 
 - A drag starts when the pointer moves 4 px (`DRAG_THRESHOLD`) with the left button down on the element; a press that hardly moves stays a click.
-- While dragging, a translucent copy of the element follows the pointer, and the element under it whose `on_drop` takes the value's type shows its `.drop_over` colors.
+- While dragging, a translucent copy of the element follows the pointer, and the element under it whose `on_drop` takes the value's type shows its `.drop_over` colors. Escape cancels the drag.
 - On the release, the innermost element under the pointer that takes the type gets the value; elsewhere the drag ends with nothing.
 - The value is copied byte for byte when the press starts; pointers inside it must stay valid until the drop. Give a small struct type of its own, so targets take only what they expect.
 

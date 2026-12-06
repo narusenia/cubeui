@@ -116,6 +116,26 @@ fn void escape_closes_a_dialog_and_its_scrim_takes_presses() {
 	test::@check(!f.confirming);
 }
 
+fn void tab_keeps_the_focus_inside_an_open_dialog() {
+	App app;
+	entity::Handle{Form} h = @form(&app);
+	defer app.free();
+	Form* f = h.get(&app)!!;
+	f.confirming = true;
+	(void)h.notify(&app);
+	@step(&app);
+
+	for (int i = 0; i < 3; i++) {
+		press(&app, TAB);
+		Element* focused = app.focused_element(app.root_tree());
+		test::@check(
+			focused && focused.first_child && focused.first_child.text == "Cancel",
+			"Tab %d stays on Cancel",
+			i
+		);
+	}
+}
+
 fn void a_tooltip_shows_once_the_pointer_rests_and_hides_when_it_leaves() {
 	App app;
 	entity::Handle{Form} h = @form(&app);

@@ -446,6 +446,10 @@ fn bool App.key(&self, Event event) {
 	}
 
 	Element* root = self.root_tree();
+	if (event.kind == KEY_DOWN && event.key == ESCAPE && self.drag.moving) {
+		self.end_drag(); // the dragged value goes nowhere
+		return true;
+	}
 	if (root && event.kind == KEY_DOWN && event.key == ESCAPE) {
 		Element* popup = top_dismissible(root);
 		if (popup) {

@@ -115,6 +115,16 @@ fn Element* top_dismissible(Element* e) @private {
 	return top;
 }
 
+// The last popup under `e`, in drawing order, that covers the window (PopupSide.COVER); null when there is none.
+fn Element* top_cover(Element* e) @private {
+	Element* top = null;
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (c.popup && c.popup.side == COVER) top = c;
+		top = top_cover(c) ?: top;
+	}
+	return top;
+}
+
 // Sends `on_dismiss` of every popup under `e` that `hit`, the element a press landed on, is not inside; whether it
 // sent any.
 fn bool dismiss_outside(App* app, Element* e, Element* hit) @private {

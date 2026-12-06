@@ -130,3 +130,19 @@ fn void dropped_files_reach_the_handler_that_takes_paths() {
 	test::eq(b.files, 2);
 	test::eq(b.first_file, "/tmp/a.txt");
 }
+
+fn void escape_cancels_a_moving_drag() {
+	App app;
+	defer app.free();
+	Board* b = @open(&app);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 10, .y = 10, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_MOVE, .x = 80, .y = 50 });
+	test::@check(app.drag.moving);
+	app.key({ .kind = KEY_DOWN, .key = ESCAPE });
+	test::@check(!app.drag.source);
+	app.pointer({ .kind = POINTER_UP, .x = 80, .y = 50, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(b.drops, 0);
+	test::eq(b.clicks, 0);
+}

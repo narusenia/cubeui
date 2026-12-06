@@ -120,7 +120,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Components (REQ-EDIT-015)
 
-- A dialog does not keep the focus inside it: Tab can reach elements behind the scrim, though presses cannot
 - A tooltip shows below its element only, and only after the pointer rests on it; the keyboard focus does not show it
 - A select's list is as wide as the select, and its options are one line each
 
@@ -179,7 +178,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Drag and drop (REQ-INPUT-006)
 
 - Files dragged over the window show no `.drop_over` colors before they are dropped; only values dragged inside the app do
-- A drag does not scroll a scroll region when it reaches its edge, and Escape does not cancel it
+- A drag does not scroll a scroll region when it reaches its edge
 - The dragged value is copied byte for byte; pointers inside it are not followed
 - Files only: text dragged from other apps is not taken
 

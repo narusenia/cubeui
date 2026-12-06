@@ -109,7 +109,9 @@ fn bool App.focus_next(&self, bool back) {
 	@pool() {
 		List{Element*} order;
 		order.tinit();
-		collect_focusable(root, &order);
+		// a popup that covers the window, such as a dialog, keeps the focus inside it
+		Element* modal = top_cover(root);
+		collect_focusable(modal ?: root, &order);
 		sz n = order.len();
 		if (!n) return false;
 		Element* focused = self.focused_element(root);
