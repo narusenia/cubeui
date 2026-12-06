@@ -2,7 +2,7 @@
 // renderer every window shares.
 module cubeui_linux;
 import cubeui, std::os::env, std::collections::list, libc, cubeui_vulkan, cubeui_vulkan::vk;
-import cubeui_linux::x11, cubeui_linux::logging;
+import cubeui_linux::x11, cubeui_linux::dbus, cubeui_linux::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* An Xlib call failed; what and why were logged. *>
@@ -53,6 +53,9 @@ struct Xlib (Platform) {
 	sz next; // index of the next event to take in `queue`
 	List{String} texts; // copies of the queued events' text, freed once the queue is taken
 	CInt[2] wake_pipe; // `wake` writes a byte to [1]; the loop polls [0]
+	dbus::Connection* bus; // the session bus, for the desktop portal's color scheme; null without one
+	CInt bus_fd; // -1 without a bus
+	bool prefers_dark; // the portal's color scheme prefers dark
 	ulong last_window_id;
 	String clip; // what this app put on the clipboard, while it owns it
 	XCursor[Cursor::values.len] cursors; // made on first use
@@ -94,6 +97,8 @@ fn Xlib*? start(Allocator allocator) {
 	x11::select_input(display, self.helper, x11::PROPERTY_CHANGE_MASK);
 	x11::xkb_set_detectable_auto_repeat(display, 1, null);
 	open_input_method(self);
+	self.bus_fd = -1;
+	watch_appearance(self);
 
 	signalled = false;
 	libc::signal(libc::SIGINT, &on_signal);
@@ -160,6 +165,7 @@ fn void Xlib.close(&self) @dynamic {
 	if (self.im) x11::close_im(self.im);
 	x11::destroy_window(self.display, self.helper);
 	x11::close_display(self.display);
+	close_bus(self);
 	foreach (fd : self.wake_pipe) if (fd >= 0) libc::close(fd);
 	if (self.clip.len) self.clip.free(self.allocator);
 	free_texts(self);
@@ -218,21 +224,25 @@ fn bool Xlib.next_event(&self, Event* event, long wait_ms) @dynamic {
 
 // Translate the X events already received; when there are none, wait up to `wait_ms` for more or a wake.
 fn void pump(Xlib* self, long wait_ms) @private {
+	read_bus(self);
 	dispatch_pending(self);
 	if (self.queue.len() || !wait_ms) return;
 
 	x11::flush(self.display);
-	PollFd[2] fds = {
+	// poll skips the negative descriptors of a missing pipe or bus
+	PollFd[3] fds = {
 		{ .fd = x11::connection_number(self.display), .events = POLL_IN },
-		{ .fd = self.wake_pipe[0], .events = POLL_IN }
+		{ .fd = self.wake_pipe[0], .events = POLL_IN },
+		{ .fd = self.bus_fd, .events = POLL_IN }
 	};
 	long wait = wait_ms < 0 || wait_ms > SIGNAL_POLL_MS ? SIGNAL_POLL_MS : wait_ms;
-	poll(&fds, self.wake_pipe[0] >= 0 ? 2 : 1, (CInt)wait);
+	poll(&fds, fds.len, (CInt)wait);
 	if (fds[1].revents & POLL_IN) {
 		char[64] drained;
 		libc::read(self.wake_pipe[0], &drained, drained.len);
 		self.push({ .kind = NONE });
 	}
+	read_bus(self);
 	dispatch_pending(self);
 }
 
@@ -270,11 +280,8 @@ fn void Xlib.wake(&self) @dynamic {
 	if (self.wake_pipe[1] >= 0) libc::write(self.wake_pipe[1], &byte, 1);
 }
 
-<* Whether the system shows dark windows; Xlib has no common setting, so false. *>
-fn bool Xlib.dark(&self) @dynamic {
-	// shortcut: always light, read org.freedesktop.appearance color-scheme over D-Bus when someone asks for dark mode
-	return false;
-}
+<* Whether the desktop portal's color scheme prefers dark; false without a session bus or portal. *>
+fn bool Xlib.dark(&self) @dynamic => self.prefers_dark;
 
 <* Own the CLIPBOARD selection with `text`, which other clients then ask the helper window for. *>
 fn void Xlib.set_clipboard(&self, String text) @dynamic {
