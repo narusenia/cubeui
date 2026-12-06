@@ -22,6 +22,7 @@ struct Handlers {
 	EventHandler* text;
 	Payload* drag; // the value a drag of this element carries
 	EventHandler* drop; // takes dropped values of its `event_type`
+	Envelope* dismiss; // a popup: a press outside it or Escape
 }
 
 <* A value carried by a drag, as bytes of its type. *>
@@ -95,6 +96,7 @@ enum HandlerKind {
 	TEXT,
 	DRAG,
 	DROP,
+	DISMISS,
 }
 
 <* A handler made by an `on_*` macro, passed to an element macro after its style. *>
@@ -170,6 +172,11 @@ macro On Cx.on_scroll(&self, ...) @nodiscard {
 
 <* As `on_click`, when the element takes the focus: pressed, reached with Tab, or given it with `cx.focus`. *>
 macro On Cx.on_focus(&self, ...) @nodiscard => { .kind = FOCUS, .envelope = new_envelope(self, ...$vaarg) };
+
+<*
+ As `on_click`, for a popup (`cx.@popup`): when a press lands outside it, or Escape is pressed while it is the top one.
+*>
+macro On Cx.on_dismiss(&self, ...) @nodiscard => { .kind = DISMISS, .envelope = new_envelope(self, ...$vaarg) };
 
 <* As `on_click`, when the element loses the focus. *>
 macro On Cx.on_blur(&self, ...) @nodiscard => { .kind = BLUR, .envelope = new_envelope(self, ...$vaarg) };
@@ -260,6 +267,7 @@ fn void Cx.attach(&self, On on) {
 		case TEXT: h.text = on.event;
 		case DRAG: h.drag = on.payload;
 		case DROP: h.drop = on.event;
+		case DISMISS: h.dismiss = on.envelope;
 	}
 }
 

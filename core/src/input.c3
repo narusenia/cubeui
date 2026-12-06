@@ -1,13 +1,20 @@
 module qbui;
 import qbui::message, qbui::entity, flex, std::math, std::collections::list;
 
-<* The topmost element at (x, y): the deepest one, and the last drawn among overlapping siblings. *>
-fn Element* hit_test(Element* e, float x, float y) {
+<*
+ The topmost element at (x, y) of the tree under `root`: in the popups first, then the deepest one, and the last drawn
+ among overlapping siblings.
+*>
+fn Element* hit_test(Element* root, float x, float y) => hit_popups(root, x, y) ?: hit_tree(root, x, y);
+
+// As hit_test, leaving popups out.
+fn Element* hit_tree(Element* e, float x, float y) @private {
 	bool inside = e.rect.contains(x, y);
 	if (!inside && (e.style.clip || e.style.scroll)) return null; // its children are cut to it
 	Element* hit = null;
 	for (Element* c = e.first_child; c; c = c.next) {
-		Element* child_hit = hit_test(c, x, y);
+		if (c.popup) continue;
+		Element* child_hit = hit_tree(c, x, y);
 		if (child_hit) hit = child_hit; // later siblings are drawn on top
 	}
 	return hit ? hit : inside ? e : null;
@@ -114,6 +121,7 @@ fn bool App.pointer(&self, Event event) {
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
+			if (root) dismiss_outside(self, root, hit);
 			if (event.button == LEFT_BUTTON) {
 				self.focus_at(hit);
 				self.window.press_hit = hit ? hit.key() : 0;
@@ -425,6 +433,13 @@ fn bool App.key(&self, Event event) {
 	}
 
 	Element* root = self.root_tree();
+	if (root && event.kind == KEY_DOWN && event.key == ESCAPE) {
+		Element* popup = top_dismissible(root);
+		if (popup) {
+			self.queue(*popup.on.dismiss);
+			return true;
+		}
+	}
 	Element* start = self.focused_element(root);
 	KeyEvent key = { .key = event.key, .mods = event.mods, .down = event.kind == KEY_DOWN, .repeat = event.repeat };
 	Chain chain = { .arena = &self.message_arena };

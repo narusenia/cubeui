@@ -1,0 +1,123 @@
+// The popup layer: elements laid out on their own, placed next to an anchor, drawn and hit above the tree.
+module qbui;
+import flex, std::math, std::collections::list;
+
+<* Where a popup goes next to its anchor. *>
+enum PopupSide {
+	BELOW, // under the anchor, from its left edge; above it when there is no room below
+	RIGHT, // beside the anchor, from its top edge; on its left when there is no room on the right
+}
+
+<* How a popup is placed: next to its anchor, a box in the element it is made in. *>
+struct Popup {
+	float x, y, w, h; // the anchor, from the top-left corner of the element the popup is made in; w and h 0 = all of it
+	PopupSide side;
+	float gap; // logical pixels between the anchor and the popup
+}
+
+<*
+ A popup inside the current element: laid out as large as its content, outside the flow, placed next to its anchor
+ and kept inside the window, drawn above the whole tree and hit before it, and not cut by scroll regions around it.
+ With `cx.on_dismiss` among the handlers, a press outside it or Escape sends that message, for completion lists,
+ hover information, context menus and tooltips:
+ `cx.@popup({ .side = BELOW, .gap = 4 }, MENU, cx.on_dismiss(&Editor.close_menu)) { ... };`
+*>
+macro void Cx.@popup(&self, Popup popup, Style style = { }, ...; @body()) {
+	self.open(style, $$FILE, $$LINE);
+	self.parent.popup = alloc::new(self.elements, Popup, popup);
+	attach_all(self, ...$vaarg);
+	@body();
+	self.close();
+}
+
+// Lays out and places the popups under `e`, after the tree they are made in, in a `width` x `height` window.
+fn void place_popups(Element* e, float width, float height, Allocator scratch, Fonts* fonts) @private {
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (c.popup) place_popup(c, width, height, scratch, fonts);
+		place_popups(c, width, height, scratch, fonts);
+	}
+}
+
+fn void place_popup(Element* p, float width, float height, Allocator scratch, Fonts* fonts) @private {
+	// a top-left aligned box the size of the window holds the popup, so it takes the size of its content
+	uint count = 1;
+	count_elements(p, &count);
+	flex::Node[] nodes = alloc::new_array(scratch, flex::Node, count);
+	flex::Rect[] rects = alloc::new_array(scratch, flex::Rect, count);
+	Element*[] order = alloc::new_array(scratch, Element*, count);
+	uint next = 1;
+	uint[] child = { to_nodes(p, nodes, order, &next, scratch, fonts) };
+	nodes[0] = { .style = { .direction = COLUMN, .align = START, .justify = START }, .children = child };
+	flex::compute(nodes, 0, width, height, rects);
+	for (uint i = 1; i < count; i++) order[i].rect = rects[i];
+
+	Popup* at = p.popup;
+	flex::Rect a = p.parent.rect;
+	a = { a.x + at.x, a.y + at.y, at.w ?: a.w - at.x, at.h ?: a.h - at.y };
+	float w = p.rect.w;
+	float h = p.rect.h;
+	float x;
+	float y;
+	if (at.side == RIGHT) {
+		x = a.x + a.w + at.gap;
+		if (x + w > width && a.x - at.gap - w >= 0) x = a.x - at.gap - w;
+		y = a.y;
+	} else {
+		x = a.x;
+		y = a.y + a.h + at.gap;
+		if (y + h > height && a.y - at.gap - h >= 0) y = a.y - at.gap - h;
+	}
+	x = math::max(0f, math::min(x, width - w));
+	y = math::max(0f, math::min(y, height - h));
+	move(p, x - p.rect.x, y - p.rect.y);
+	apply_moves(p);
+}
+
+// Draws the popups under `e` above everything drawn before, each after the popup it is made in.
+fn void draw_popups(
+	Element* e,
+	List{Quad}* out,
+	Element* hovered,
+	Fonts* fonts,
+	float scale,
+	Element* pressed,
+	Element* drop
+) @private {
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (c.popup) draw_list(c, out, hovered, fonts, scale, { }, pressed, drop);
+		draw_popups(c, out, hovered, fonts, scale, pressed, drop);
+	}
+}
+
+// The topmost element at (x, y) in the popups under `e`, or null: popups drawn later are on top.
+fn Element* hit_popups(Element* e, float x, float y) @private {
+	Element* hit = null;
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (c.popup) hit = hit_tree(c, x, y) ?: hit;
+		hit = hit_popups(c, x, y) ?: hit;
+	}
+	return hit;
+}
+
+// The last popup under `e`, in drawing order, with an `on_dismiss` handler: the one Escape closes.
+fn Element* top_dismissible(Element* e) @private {
+	Element* top = null;
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (c.popup && c.on && c.on.dismiss) top = c;
+		top = top_dismissible(c) ?: top;
+	}
+	return top;
+}
+
+// Sends `on_dismiss` of every popup under `e` that `hit`, the element a press landed on, is not inside.
+fn void dismiss_outside(App* app, Element* e, Element* hit) @private {
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (c.popup && c.on && c.on.dismiss && !is_inside(hit, c)) app.queue(*c.on.dismiss);
+		dismiss_outside(app, c, hit);
+	}
+}
+
+fn bool is_inside(Element* e, Element* ancestor) @private {
+	for (; e; e = e.parent) if (e == ancestor) return true;
+	return false;
+}

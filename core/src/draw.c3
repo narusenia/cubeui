@@ -94,9 +94,10 @@ fn void draw_list(
 		if (child_clip.rect[2] <= 0 || child_clip.rect[3] <= 0) return;
 	}
 	for (Element* c = root.first_child; c; c = c.next) {
-		draw_list(c, out, hovered, fonts, scale, child_clip, pressed, drop);
+		if (!c.popup) draw_list(c, out, hovered, fonts, scale, child_clip, pressed, drop);
 	}
 	if (s.scroll) push_scroll_bars(root, out, child_clip);
+	if (!root.parent) draw_popups(root, out, hovered, fonts, scale, pressed, drop);
 }
 
 <* Default width of a scroll bar thumb, in logical pixels. *>

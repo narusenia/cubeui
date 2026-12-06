@@ -1,0 +1,128 @@
+module qbui::popup_test @test;
+import qbui, qbui::entity, flex, std::collections::list;
+
+enum PopupMsg {
+	CLOSE,
+	CLICK,
+}
+
+// A 200 x 100 window; a 40 x 20 anchor at `anchor_y` holds a 60 x 30 popup, and a button fills the window under it.
+struct Menu {
+	float anchor_y;
+	PopupSide side;
+	bool open;
+	int closed;
+	int clicked;
+}
+
+fn void Menu.update(&self, Cx* cx, PopupMsg msg) {
+	switch (msg) {
+		case CLOSE:
+			self.open = false;
+			self.closed++;
+		case CLICK: self.clicked++;
+	}
+}
+
+fn void Menu.render(&self, Cx* cx) {
+	entity::Handle{Menu} me = entity::current(cx);
+	cx.@div({ .flex = COLUMN, .align = START }) {
+		cx.@div({ .w = 40, .h = 20, .y = self.anchor_y, .overlay = true }) {
+			if (self.open) {
+				cx.@popup(
+					{ .side = self.side, .gap = 2 },
+					{ .bg = qbui::rgb(0xffffff) },
+					cx.on_dismiss(me, PopupMsg.CLOSE)
+				) {
+					cx.box({ .w = 60, .h = 30 }, cx.on_click(me, PopupMsg.CLICK));
+				};
+			}
+		};
+		cx.box({ .w = 200, .h = 100, .bg = qbui::rgb(0x336699) }, cx.on_click(me, PopupMsg.CLICK));
+	};
+}
+
+macro Element* @popup_of(App* app) => app.root_tree().first_child.first_child;
+
+macro Menu* @open(App* app, float anchor_y, PopupSide side = BELOW) {
+	app.init(mem);
+	entity::Handle{Menu} h = entity::create(app, { .anchor_y = anchor_y, .side = side, .open = true });
+	@step(app);
+	return h.get(app)!!;
+}
+
+macro void @step(App* app) {
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 100, tmem);
+	};
+}
+
+fn void a_popup_takes_its_content_size_under_its_anchor() {
+	App app;
+	defer app.free();
+	@open(&app, 10);
+
+	flex::Rect r = @popup_of(&app).rect;
+	test::eq(r.x, 0f);
+	test::eq(r.y, 32f); // under the anchor at 10..30, 2 apart
+	test::eq(r.w, 60f);
+	test::eq(r.h, 30f);
+	// it takes no room: the button still starts at the top
+	test::eq(app.root_tree().first_child.next.rect.y, 0f);
+}
+
+fn void a_popup_flips_above_its_anchor_near_the_bottom_edge() {
+	App app;
+	defer app.free();
+	@open(&app, 70);
+
+	test::eq(@popup_of(&app).rect.y, 70f - 2 - 30);
+}
+
+fn void a_popup_beside_its_anchor_stays_inside_the_window() {
+	App app;
+	defer app.free();
+	@open(&app, 90, RIGHT);
+
+	flex::Rect r = @popup_of(&app).rect;
+	test::eq(r.x, 42f);
+	test::eq(r.y, 70f); // moved up from 90 so it fits
+}
+
+fn void the_popup_is_hit_and_drawn_above_the_tree() {
+	App app;
+	defer app.free();
+	Menu* menu = @open(&app, 10);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 40, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 40, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(menu.clicked, 1);
+	test::eq(menu.closed, 0);
+
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(app.root_tree(), &quads);
+		test::eq(quads[^1].bounds[1], 32f); // the popup's background comes last
+	};
+}
+
+fn void a_press_outside_or_escape_dismisses_the_popup() {
+	App app;
+	defer app.free();
+	Menu* menu = @open(&app, 10);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 150, .y = 80, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(menu.closed, 1);
+	test::eq(menu.open, false);
+
+	menu.open = true;
+	app.entities.slots[0].dirty = true;
+	@step(&app);
+	app.key({ .kind = KEY_DOWN, .key = ESCAPE });
+	@step(&app);
+	test::eq(menu.closed, 2);
+}

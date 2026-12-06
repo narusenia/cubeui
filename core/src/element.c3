@@ -18,6 +18,7 @@ struct Element {
 	CanvasDraw* canvas; // set for canvas elements
 	IconData* icon; // set for icon elements
 	ShaderFill* shader; // set for shader elements
+	Popup* popup; // set for popups: laid out, drawn and hit apart from the tree they are made in
 	uint entity; // slot index of the entity whose render made the element
 	uint view_index; // set by cx.view: the slot of the child view that takes this element's place
 	uint view_generation; // 0 = not a mount
@@ -151,6 +152,7 @@ fn void layout(Element* root, float width, float height, Allocator scratch, Font
 	flex::compute(nodes, 0, width, height, rects);
 	foreach (i, e : order) e.rect = rects[i];
 	apply_moves(root);
+	place_popups(root, width, height, scratch, fonts);
 }
 
 // Top-down: move each element with an x or y offset, with its children; then clamp each scroll region's position
@@ -187,7 +189,7 @@ fn void move(Element* e, float dx, float dy) @private {
 
 fn void count_elements(Element* e, uint* count) @private {
 	(*count)++;
-	for (Element* c = e.first_child; c; c = c.next) count_elements(c, count);
+	for (Element* c = e.first_child; c; c = c.next) if (!c.popup) count_elements(c, count);
 }
 
 // Pre-order: the node index of an element is its position in `order`.
@@ -203,10 +205,10 @@ fn uint to_nodes(
 	order[index] = e;
 
 	uint children = 0;
-	for (Element* c = e.first_child; c; c = c.next) children++;
+	for (Element* c = e.first_child; c; c = c.next) if (!c.popup) children++;
 	uint[] child_indexes = alloc::new_array(scratch, uint, children);
 	uint k = 0;
-	for (Element* c = e.first_child; c; c = c.next) child_indexes[k++] = to_nodes(
+	for (Element* c = e.first_child; c; c = c.next) if (!c.popup) child_indexes[k++] = to_nodes(
 		c,
 		nodes,
 		order,
