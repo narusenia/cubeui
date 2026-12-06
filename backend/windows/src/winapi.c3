@@ -98,6 +98,7 @@ struct MinMaxInfo {
 extern fn Win32_BOOL set_process_dpi_awareness_context(Win32_HANDLE context) @cname("SetProcessDpiAwarenessContext");
 extern fn Win32_UINT get_dpi_for_window(Win32_HWND window) @cname("GetDpiForWindow");
 extern fn Win32_UINT get_dpi_for_system() @cname("GetDpiForSystem");
+extern fn CInt get_system_metrics_for_dpi(CInt index, Win32_UINT dpi) @cname("GetSystemMetricsForDpi");
 extern fn Win32_BOOL adjust_window_rect_ex_for_dpi(
 	Win32_RECT* rect,
 	Win32_DWORD style,

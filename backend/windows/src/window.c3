@@ -290,6 +290,8 @@ fn bool handle(
 		case winapi::WM_NCCALCSIZE:
 			// a frameless window's client area covers the whole window, which keeps snapping and the shadow
 			if (self.options.titlebar != NONE || !wparam) return false;
+			// maximized, Windows makes the window larger than the monitor by its hidden frame; keep the client area on it
+			if (win32::isZoomed(self.hwnd)) inset_by_frame(self, (Win32_RECT*)lparam);
 			*result = 0;
 			return true;
 		case win32::WM_NCHITTEST:
@@ -398,6 +400,18 @@ fn void limit_size(Win32Window* self, MinMaxInfo* info) @private {
 	if (options.min_height) info.min_track_size.y = outer.cy;
 }
 
+// Shrink the proposed client area of a maximized frameless window by the resize frame Windows hides off the monitor.
+fn void inset_by_frame(Win32Window* self, Win32_RECT* area) @private {
+	Win32_UINT dpi = winapi::get_dpi_for_window(self.hwnd);
+	CInt padding = winapi::get_system_metrics_for_dpi(win32::SM_CXPADDEDBORDER, dpi);
+	CInt x = winapi::get_system_metrics_for_dpi(win32::SM_CXFRAME, dpi) + padding;
+	CInt y = winapi::get_system_metrics_for_dpi(win32::SM_CYFRAME, dpi) + padding;
+	area.left += x;
+	area.right -= x;
+	area.top += y;
+	area.bottom -= y;
+}
+
 // What a point does for Win32: the edges of a resizable frameless window resize it, and the window's area function
 // answers for the rest of the client area.
 fn bool hit_test(Win32Window* self, Win32_LPARAM lparam, Win32_LRESULT* result) @private {
@@ -407,7 +421,8 @@ fn bool hit_test(Win32Window* self, Win32_LPARAM lparam, Win32_LRESULT* result) 
 	float x = at.x / self.pixel_scale;
 	float y = at.y / self.pixel_scale;
 	WindowArea area = NORMAL;
-	if (self.options.titlebar == NONE && !self.options.fixed_size) area = qbui::edge_area(self.size(), x, y);
+	bool resizable = self.options.titlebar == NONE && !self.options.fixed_size && !win32::isZoomed(self.hwnd);
+	if (resizable) area = qbui::edge_area(self.size(), x, y);
 	if (area == NORMAL && self.area) area = self.area(self.area_data, x, y);
 	switch (area) {
 		case NORMAL: return false;
