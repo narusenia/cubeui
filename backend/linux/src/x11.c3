@@ -405,6 +405,7 @@ alias PfnUtf8ResetIC = fn char*(Xic);
 alias PfnUtf8SetWMProperties = fn void(Display*, XWindow, ZString, ZString, ZString*, int, void*, void*, void*);
 
 DylibHandle library @private;
+bool loaded @private; // every function was found; a load that failed halfway is tried again
 PfnOpenDisplay open_display;
 PfnCloseDisplay close_display;
 PfnDefaultScreen default_screen;
@@ -460,7 +461,7 @@ PfnUtf8SetWMProperties utf8_set_wm_properties;
 
 <* Open libX11 and get its functions, once per process. Logs and fails when it or a function is missing. *>
 fn void? load() {
-	if (library) return;
+	if (loaded) return;
 	DylibHandle? handle = os::dlopen_try("libX11.so.6");
 	if (catch handle) {
 		logging::error("no libX11.so.6 on this system");
@@ -519,6 +520,7 @@ fn void? load() {
 	@load(utf8_lookup_string, "Xutf8LookupString")!;
 	@load(utf8_reset_ic, "Xutf8ResetIC")!;
 	@load(utf8_set_wm_properties, "Xutf8SetWMProperties")!;
+	loaded = true;
 }
 
 macro void? @load(#function, ZString name) @private {

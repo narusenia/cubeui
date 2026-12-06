@@ -924,6 +924,7 @@ alias PfnCreateXlibSurfaceKHR = fn VkResult(VkInstance, VkXlibSurfaceCreateInfoK
 alias PfnCreateWin32SurfaceKHR = fn VkResult(VkInstance, VkWin32SurfaceCreateInfoKHR*, void*, VkSurfaceKHR*);
 
 DylibHandle library @private;
+bool loaded @private; // every function was found; a load that failed halfway is tried again
 PfnGetInstanceProcAddr get_instance_proc_addr;
 PfnCreateInstance create_instance;
 PfnDestroyInstance destroy_instance;
@@ -1005,7 +1006,7 @@ PfnCreateWin32SurfaceKHR create_win32_surface;
 
 <* Open the system's Vulkan loader and get vkCreateInstance, once per process. Logs and fails when there is none. *>
 fn void? load_loader() {
-	if (library) return;
+	if (loaded) return;
 	DylibHandle? handle;
 	$switch:
 		$case $feat(WIN32):
@@ -1026,6 +1027,7 @@ fn void? load_loader() {
 		return MISSING_VULKAN~;
 	}
 	@load(create_instance, null, "vkCreateInstance")!;
+	loaded = true;
 }
 
 <* Get every other function through `instance`; device functions dispatch through the loader's trampolines. *>

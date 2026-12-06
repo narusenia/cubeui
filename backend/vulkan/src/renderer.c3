@@ -111,7 +111,8 @@ fn void Renderer.free(&self) {
 		vk::destroy_device(self.device, null);
 	}
 	self.custom.free();
-	if (self.instance) vk::destroy_instance(self.instance, null);
+	// null when loading the instance functions failed
+	if (self.instance && vk::destroy_instance) vk::destroy_instance(self.instance, null);
 	*self = { };
 }
 

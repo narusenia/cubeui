@@ -65,6 +65,7 @@ alias PfnMessageIterOpenContainer = fn Bool(MessageIter*, CInt, ZString, Message
 alias PfnMessageIterCloseContainer = fn Bool(MessageIter*, MessageIter*);
 
 DylibHandle library @private;
+bool loaded @private; // every function was found; a load that failed halfway is tried again
 PfnErrorInit error_init;
 PfnErrorFree error_free;
 PfnBusGetPrivate bus_get_private;
@@ -98,7 +99,7 @@ PfnMessageIterCloseContainer message_iter_close_container;
 
 <* Open libdbus-1 and get its functions, once per process. Fails when it or a function is missing. *>
 fn void? load() {
-	if (library) return;
+	if (loaded) return;
 	DylibHandle? handle = os::dlopen_try("libdbus-1.so.3");
 	if (catch handle) {
 		logging::info("no libdbus-1.so.3 on this system");
@@ -135,6 +136,7 @@ fn void? load() {
 	@load(message_iter_append_basic, "dbus_message_iter_append_basic")!;
 	@load(message_iter_open_container, "dbus_message_iter_open_container")!;
 	@load(message_iter_close_container, "dbus_message_iter_close_container")!;
+	loaded = true;
 }
 
 macro void? @load(#function, ZString name) @private {
