@@ -1,5 +1,5 @@
-// The part of the Win32 API the backend uses that std::os::win32 lacks, mirroring winuser.h, wingdi.h, winbase.h and
-// dwmapi.h.
+// The part of the Win32 API the backend uses that std::os::win32 lacks, mirroring winuser.h, wingdi.h, winbase.h,
+// shellapi.h and dwmapi.h.
 module qbui_windows::winapi @link("user32") @feat(WIN32);
 import std::os::win32;
 
@@ -197,3 +197,19 @@ extern fn Win32_BOOL notify_ime(
 	Win32_DWORD index,
 	Win32_DWORD value
 ) @cname("ImmNotifyIME");
+
+module qbui_windows::shell @link("shell32") @feat(WIN32);
+import std::os::win32;
+
+const Win32_UINT WM_DROPFILES = 0x0233;
+const Win32_UINT ALL_FILES = 0xFFFFFFFF; // DragQueryFileW's index for the number of files
+
+extern fn void drag_accept_files(Win32_HWND window, Win32_BOOL accept) @cname("DragAcceptFiles");
+extern fn Win32_UINT drag_query_file_w(
+	Win32_HANDLE drop,
+	Win32_UINT index,
+	Char16* file,
+	Win32_UINT length
+) @cname("DragQueryFileW");
+extern fn Win32_BOOL drag_query_point(Win32_HANDLE drop, Win32_POINT* point) @cname("DragQueryPoint");
+extern fn void drag_finish(Win32_HANDLE drop) @cname("DragFinish");

@@ -1,6 +1,6 @@
 // qbui's Surface on Win32: a top-level window drawn through a Vulkan swapchain, whose messages become qbui's events.
 module qbui_windows @feat(WIN32);
-import qbui, text, std::math, std::os::win32, qbui_windows::imm, qbui_vulkan, qbui_vulkan::vk, qbui_windows::winapi, qbui_windows::logging;
+import qbui, text, std::math, std::os::win32, qbui_windows::imm, qbui_vulkan, qbui_vulkan::vk, qbui_windows::winapi, qbui_windows::shell, qbui_windows::logging;
 
 <* Logical pixels per notch of a mouse wheel. *>
 const float SCROLL_UNIT = 10;
@@ -86,6 +86,7 @@ fn void? create(Win32Window* self) @private {
 	}
 	win32::setWindowLongPtrW(self.hwnd, win32::GWLP_USERDATA, (iptr)self);
 	attach_menu_bar(self);
+	shell::drag_accept_files(self.hwnd, 1);
 
 	// sized once the monitor's pixel density is known; the frame grows around the client area
 	self.pixel_scale = (float)winapi::get_dpi_for_window(self.hwnd) / winapi::USER_DEFAULT_SCREEN_DPI;
@@ -253,6 +254,9 @@ fn bool handle(
 ) @private {
 	Win32* p = self.platform;
 	switch (msg) {
+		case shell::WM_DROPFILES:
+			take_drop(self, (Win32_HANDLE)wparam);
+			return true;
 		case winapi::WM_COMMAND:
 			// a menu sends 0 in the high word and no control
 			if ((wparam >> 16) & 0xFFFF || lparam) return false;

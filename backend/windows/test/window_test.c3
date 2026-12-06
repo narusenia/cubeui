@@ -1,5 +1,5 @@
 module qbui_windows_test @test @feat(WIN32);
-import qbui, qbui_windows;
+import qbui, qbui_windows, std::os::win32;
 
 // Needs a desktop session and a Vulkan driver (lavapipe in CI).
 fn void a_window_opens_draws_and_closes() {
@@ -49,4 +49,38 @@ fn void the_converted_part_of_a_composition_is_its_selection_in_utf8_bytes() {
 	test::eq(qbui_windows::selection_of(text, { 0, 0, 0, 0 }), (int[2]) { -1, 0 });
 	Char16[] emoji = { 'a', 0xD83C, 0xDF89 }; // a🎉
 	test::eq(qbui_windows::selection_of(emoji, { 0, 1, 1 }), (int[2]) { 1, 4 });
+}
+
+fn void dropped_files_come_as_file_drops_then_an_end() {
+	Win32* platform = qbui_windows::start(mem)!!;
+	defer platform.close();
+	Surface window = platform.open_window({ .title = "test", .width = 320, .height = 200 })!!;
+	defer window.close();
+	Win32Window* w = (Win32Window*)window.ptr;
+	Event e;
+	while (platform.next_event(&e, 50)) {
+	}
+
+	// what Explorer hands over: a DROPFILES header, then the paths in UTF-16, each ending in 0, and a final 0
+	Char16[] names = { 'C', ':', '\\', 'a', 0, 'C', ':', '\\', 0x3042, 0, 0 };
+	uint header = 20;
+	Win32_HGLOBAL drop = win32::globalAlloc(0x0042, (Win32_SIZE_T)(header + names.len * Char16::size));
+	char* data = win32::globalLock(drop);
+	*(uint*)data = header; // where the paths start
+	*(int*)(data + 4) = 10; // the drop point in client pixels
+	*(int*)(data + 8) = 20;
+	*(int*)(data + 16) = 1; // the paths are UTF-16
+	mem::copy(data + header, names.ptr, names.len * Char16::size);
+	win32::globalUnlock(drop);
+	qbui_windows::take_drop(w, (Win32_HANDLE)drop);
+
+	assert(platform.next_event(&e, 0));
+	test::eq(e.kind, EventKind.FILE_DROP);
+	test::eq(e.text, "C:\\a");
+	test::eq(e.x, 10 / w.pixel_scale);
+	test::eq(e.y, 20 / w.pixel_scale);
+	assert(platform.next_event(&e, 0));
+	test::eq(e.text, "C:\\あ");
+	assert(platform.next_event(&e, 0));
+	test::eq(e.kind, EventKind.FILE_DROP_END);
 }
