@@ -3,8 +3,10 @@ import chart, cubeui, std::io, std::io::file, std::os::env, std::math;
 
 // The chart drawn offscreen at 360 x 220, twice as dense, against test/chart.ppm (binary PPM);
 // CUBEUI_UPDATE_REFERENCE=1 rewrites it.
-// Text is rasterized by CoreText on macOS and by HarfBuzz elsewhere, so Linux keeps its own image.
-const String REFERENCE = env::DARWIN ? "test/chart.ppm" : "test/chart.linux.ppm";
+// Text is rasterized by CoreText on macOS, FreeType on Linux and HarfBuzz on Windows, so each keeps its own image.
+const String REFERENCE = env::DARWIN ? "test/chart.ppm"
+	: env::WIN32 ? "test/chart.windows.ppm"
+	: "test/chart.linux.ppm";
 const int TOLERANCE = 2; // per channel, for differences between GPUs
 
 fn void the_chart_matches_the_reference_image() {
