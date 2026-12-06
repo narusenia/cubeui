@@ -10,6 +10,10 @@ const ZString FULLNAME @private = "fullname";
 const ZString POSTSCRIPT_NAME @private = "postscriptname";
 const ZString FILE @private = "file";
 const ZString CHARSET @private = "charset";
+const ZString HINTING @private = "hinting";
+const ZString HINT_STYLE @private = "hintstyle";
+const ZString AUTOHINT @private = "autohint";
+const int HINT_SLIGHT @private = 1; // FC_HINT_SLIGHT
 
 alias PfnInitLoadConfigAndFonts @private = fn void*();
 alias PfnPatternCreate @private = fn void*();
@@ -17,6 +21,7 @@ alias PfnPatternDestroy @private = fn void(void*);
 alias PfnPatternAddString @private = fn int(void*, ZString, ZString);
 alias PfnPatternAddCharSet @private = fn int(void*, ZString, void*);
 alias PfnPatternGetString @private = fn int(void*, ZString, int, ZString*);
+alias PfnPatternGetInteger @private = fn int(void*, ZString, int, int*);
 alias PfnPatternGetCharSet @private = fn int(void*, ZString, int, void**);
 alias PfnConfigSubstitute @private = fn int(void*, void*, int);
 alias PfnDefaultSubstitute @private = fn void(void*);
@@ -35,6 +40,8 @@ struct Fontconfig @private {
 	PfnPatternAddCharSet pattern_add_charset;
 	PfnPatternGetString pattern_get_string;
 	PfnPatternGetCharSet pattern_get_charset;
+	PfnPatternGetInteger pattern_get_integer;
+	PfnPatternGetInteger pattern_get_bool; // FcBool is an int
 	PfnConfigSubstitute config_substitute;
 	PfnDefaultSubstitute default_substitute;
 	PfnFontMatch font_match;
@@ -103,6 +110,37 @@ fn text::SystemFont? ui(Allocator allocator) {
 	return describe(allocator, font);
 }
 
+<* How fontconfig asks glyphs to be hinted: a style from 0 (none) to 3 (full), and whether by the auto-hinter. *>
+struct Hinting {
+	int style;
+	bool autohint;
+}
+
+<*
+ How fontconfig's configuration hints the font file at `path`; slight without fontconfig.
+ shortcut: rules on family or pixel size (such as unhinting small DejaVu) are not matched, add them when someone
+ needs them
+*>
+fn Hinting hinting(String path) {
+	if (!load()) return { HINT_SLIGHT, false };
+	void* pattern = fc.pattern_create();
+	defer fc.pattern_destroy(pattern);
+	@pool() {
+		fc.pattern_add_string(pattern, FILE, path.zstr_tcopy());
+	};
+	fc.config_substitute(fc.config, pattern, MATCH_PATTERN);
+	fc.default_substitute(pattern);
+	int hinting = 1;
+	int autohint = 0;
+	Hinting h = { HINT_SLIGHT, false };
+	fc.pattern_get_bool(pattern, HINTING, 0, &hinting);
+	fc.pattern_get_integer(pattern, HINT_STYLE, 0, &h.style);
+	fc.pattern_get_bool(pattern, AUTOHINT, 0, &autohint);
+	if (!hinting) h.style = 0;
+	h.autohint = autohint != 0;
+	return h;
+}
+
 // The best installed font for `pattern`, which this destroys; the caller destroys the result. Null when none.
 fn void* match(void* pattern) @private {
 	defer fc.pattern_destroy(pattern);
@@ -150,6 +188,8 @@ fn bool load() @private {
 	fc.pattern_add_charset = (PfnPatternAddCharSet)os::dlsym(library, "FcPatternAddCharSet");
 	fc.pattern_get_string = (PfnPatternGetString)os::dlsym(library, "FcPatternGetString");
 	fc.pattern_get_charset = (PfnPatternGetCharSet)os::dlsym(library, "FcPatternGetCharSet");
+	fc.pattern_get_integer = (PfnPatternGetInteger)os::dlsym(library, "FcPatternGetInteger");
+	fc.pattern_get_bool = (PfnPatternGetInteger)os::dlsym(library, "FcPatternGetBool");
 	fc.config_substitute = (PfnConfigSubstitute)os::dlsym(library, "FcConfigSubstitute");
 	fc.default_substitute = (PfnDefaultSubstitute)os::dlsym(library, "FcDefaultSubstitute");
 	fc.font_match = (PfnFontMatch)os::dlsym(library, "FcFontMatch");
@@ -160,6 +200,8 @@ fn bool load() @private {
 	if (!init || !fc.pattern_create || !fc.pattern_destroy || !fc.pattern_add_string || !fc.pattern_add_charset
 		|| !fc.pattern_get_string
 		|| !fc.pattern_get_charset
+		|| !fc.pattern_get_integer
+		|| !fc.pattern_get_bool
 		|| !fc.config_substitute
 		|| !fc.default_substitute
 		|| !fc.font_match
