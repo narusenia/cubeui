@@ -7,7 +7,7 @@ fn void Card.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .p = t.space * 2, .rounded = t.radius, .bg = t.surface, .border = 1, .border_color = t.border }) {
 		cx.text(self.title, { .color = t.text });
-		cx.text(self.note, { .color = t.muted, .font_size = t.font_size * 0.875f });
+		cx.text(self.note, { .color = t.muted, .font_size = t.font_size_small });
 	};
 }
 ```
@@ -18,14 +18,24 @@ fn void Card.render(&self, Cx* cx) {
 |---|---|
 | `background` | The window |
 | `surface` | Panels and cards on the background |
+| `popover` | Menus, popups and tooltips above the rest |
 | `text` | Body text |
 | `muted` | Secondary text |
 | `primary` | Accents and primary buttons |
 | `on_primary` | Text on `primary` |
 | `border` | Borders and dividers |
+| `hover` | The background of a row or button under the pointer |
+| `selection` | Selected text, translucent over it |
+| `focus` | The ring around the focused control |
+| `danger` | Errors and destructive actions |
+| `on_danger` | Text on `danger` |
+| `warning` | Warnings |
+| `success` | Success |
+| `shadow` | The `Shadow` under menus, popups and tooltips; its color moves with the others |
 | `space` | The spacing unit in logical pixels (4); multiply it for larger gaps |
 | `radius` | Corner radius of controls (4) |
 | `font_size` | Body text size (13) |
+| `font_size_small` | Captions, tooltips and line numbers (11) |
 | `dark` | Light text on dark colors; true in `DARK` |
 
 `qbui::LIGHT` (dark text on light surfaces) and `qbui::DARK` (light text on dark surfaces) are built in. A new App shows `LIGHT` or `DARK` as the system appearance asks (see below). A theme of your own is a `Theme` literal, or one of these with changes: `{ ...qbui::DARK, .primary = qbui::rgb(0xf38ba8) }`.
