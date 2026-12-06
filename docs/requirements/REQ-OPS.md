@@ -160,7 +160,7 @@
 
 ### Description
 
-- Targets on the reference Mac (Apple silicon): smallest app at most 6 MiB, start-up to the first frame at most 300 ms in a release build, peak memory of `examples/style` at most 100 MiB, CPU time of a frame with 1000 rows of text at most 8 ms
+- Targets on the reference Mac (Apple silicon): smallest app at most 6 MiB, start-up to the first frame at most 300 ms in a release build, peak memory of `examples/style` at most 100 MiB, CPU time of a frame with 1000 rows of text at most 8 ms, and of a frame of a uniform list of 100 000 rows scrolled to a new place
 - `mise run bench` fails when a target is missed; CI runs it and only warns, as shared runners vary
 - The 300 ms start-up target is confirmed after finding where the current second goes: it is the first launch of a new binary, which macOS checks; later launches of `examples/style` reach their first frame in about 150 ms in its debug build
 

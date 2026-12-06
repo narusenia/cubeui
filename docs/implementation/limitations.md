@@ -80,6 +80,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Runs set the color, a background and an underline; weight and italic per run come later in v0.7, since a second weight needs its own font chain and the atlas keys glyphs by their place in one chain
 - The underline sits at a tenth of the font size below the baseline, size / 16 thick, not where the font's own metrics put it
 
+## Lists of visible rows (REQ-EDIT-003)
+
+- `cx.@uniform_list` takes rows of one height; rows of known but different heights come when the editor needs them (soft-wrapped lines)
+- It learns its height from the layout of the frame before, so its first frame renders the rows of a view `LIST_FIRST_VIEW` (2000 logical pixels) high
+
 ## Nested views (REQ-CORE-010)
 
 - A view whose root element is itself a `cx.view` mount is not linked, and draws nothing there

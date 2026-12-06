@@ -60,7 +60,7 @@
 
 ### Acceptance criteria
 
-- [ ] A benchmark scrolls 100 000 rows of text within the frame target
+- [x] A benchmark scrolls 100 000 rows of text within the frame target (`cx.@uniform_list`, `mise run bench`)
 
 ### Dependencies
 
