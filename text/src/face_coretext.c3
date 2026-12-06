@@ -148,7 +148,9 @@ fn Metrics CtFace.metrics(&self, float size) @dynamic {
 	return {
 		(float)math::round(ct_font_get_ascent(self.base)),
 		(float)-math::round(ct_font_get_descent(self.base)),
-		(float)math::round(ct_font_get_leading(self.base))
+		(float)math::round(ct_font_get_leading(self.base)),
+		(float)math::round(ct_font_get_underline_position(self.base)),
+		(float)math::round(ct_font_get_underline_thickness(self.base))
 	};
 }
 
@@ -453,6 +455,8 @@ extern fn double ct_font_get_descent(void* font) @cname("CTFontGetDescent");
 extern fn double ct_font_get_leading(void* font) @cname("CTFontGetLeading");
 const uint TRAIT_COLOR_GLYPHS = 1 << 13; // kCTFontTraitColorGlyphs
 const uint PREMULTIPLIED_LAST = 1; // kCGImageAlphaPremultipliedLast
+extern fn double ct_font_get_underline_position(void* font) @cname("CTFontGetUnderlinePosition");
+extern fn double ct_font_get_underline_thickness(void* font) @cname("CTFontGetUnderlineThickness");
 extern fn uint ct_font_get_symbolic_traits(void* font) @cname("CTFontGetSymbolicTraits");
 extern fn void ct_font_draw_glyphs(
 	void* font,

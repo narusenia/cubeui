@@ -39,6 +39,8 @@ const sz SHAPE_CACHE_LIMIT = 4096;
 <* Vertical metrics in pixels. The descender is negative, as in the font. *>
 struct Metrics {
 	float ascender, descender, line_gap;
+	float underline_position; // the top of the underline from the baseline, negative below it
+	float underline_thickness;
 }
 
 <* One shaped glyph. Advance and offsets are in pixels. *>
@@ -200,7 +202,7 @@ fn void Font.free(&self) {
 fn Metrics Font.metrics(&self, float size) {
 	Metrics m = self.face.metrics(size);
 	float k = size / self.units_per_em;
-	return { m.ascender * k, m.descender * k, m.line_gap * k };
+	return { m.ascender * k, m.descender * k, m.line_gap * k, m.underline_position * k, m.underline_thickness * k };
 }
 
 <*

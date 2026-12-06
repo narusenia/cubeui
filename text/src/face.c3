@@ -68,7 +68,7 @@ interface Face {
 	fn void set_weight(float weight);
 	<* OpenType features for the text shaped from now on, replacing those set before; the face copies them. *>
 	fn void set_features(FontFeature[] features);
-	<* Ascender, descender (negative) and line gap. *>
+	<* Ascender, descender (negative), line gap, and where the underline goes and how thick it is. *>
 	fn Metrics metrics(float size);
 	<* Append the glyphs of `s` in visual order; characters the face lacks get glyph 0. *>
 	fn void shape(String s, float size, List{Shaped}* out);

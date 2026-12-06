@@ -58,7 +58,12 @@ fn void HbFace.set_features(&self, FontFeature[] features) @dynamic {
 fn Metrics HbFace.metrics(&self, float size) @dynamic {
 	FontExtents e;
 	hb::font_get_h_extents(self.font, &e);
-	return { e.ascender, e.descender, e.line_gap };
+	// the post table's values, or HarfBuzz's guesses from the font's size where it has none
+	int position;
+	int thickness;
+	hb::ot_metrics_get_position_with_fallback(self.font, hb::METRICS_UNDERLINE_OFFSET, &position);
+	hb::ot_metrics_get_position_with_fallback(self.font, hb::METRICS_UNDERLINE_SIZE, &thickness);
+	return { e.ascender, e.descender, e.line_gap, position, thickness };
 }
 
 fn void HbFace.shape(&self, String s, float size, List{Shaped}* out) @dynamic {

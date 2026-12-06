@@ -130,3 +130,23 @@ fn void tabs_reach_the_next_stop_every_four_spaces() {
 		};
 	}
 }
+
+fn void every_engine_reads_the_underline_from_the_font() {
+	Font hb;
+	hb.load(mem, NOTO, engine: HARFBUZZ)!!;
+	defer hb.free();
+	Font native;
+	native.load(mem, NOTO)!!;
+	defer native.free();
+
+	text::Metrics a = hb.metrics(1000);
+	text::Metrics b = native.metrics(1000);
+	test::@check(a.underline_position < 0 && a.underline_thickness > 0, "below the baseline: %s", a.underline_position);
+	test::@check(
+		math::abs(a.underline_position - b.underline_position) <= 1,
+		"%s against %s",
+		a.underline_position,
+		b.underline_position
+	);
+	test::@check(math::abs(a.underline_thickness - b.underline_thickness) <= 1);
+}

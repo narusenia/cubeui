@@ -90,7 +90,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Styled text runs (REQ-EDIT-001)
 
 - Runs set the color, a background and an underline, not the weight or italic: a second weight needs its own font chain, and a line is shaped and measured in one chain; until runs can change the font, bold or italic text is a separate element in another `FontId`
-- The underline sits at a tenth of the font size below the baseline, size / 16 thick, not where the font's own metrics put it
 
 ## Lists of visible rows (REQ-EDIT-003)
 

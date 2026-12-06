@@ -54,6 +54,13 @@ struct ColorLayer {
 	uint color_index; // 0xFFFF: the text color
 }
 
+const uint METRICS_UNDERLINE_SIZE = 0x756E6473; // 'unds'
+const uint METRICS_UNDERLINE_OFFSET = 0x756E646F; // 'undo'
+extern fn void ot_metrics_get_position_with_fallback(
+	void* font,
+	uint tag,
+	int* position
+) @cname("hb_ot_metrics_get_position_with_fallback");
 extern fn bool ot_color_has_layers(void* face) @cname("hb_ot_color_has_layers");
 extern fn bool ot_color_has_png(void* face) @cname("hb_ot_color_has_png");
 extern fn uint ot_color_glyph_get_layers(

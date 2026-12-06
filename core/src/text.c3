@@ -450,9 +450,9 @@ fn void push_underlines(
 	float[4] color,
 	Clip clip
 ) @private {
-	// shortcut: a fixed place and thickness instead of the font's underline metrics, until a font needs its own
-	float thickness = math::max(1f, size / 16);
-	float y = baseline + size / 10;
+	text::Metrics m = font.metrics(size);
+	float thickness = math::max(1f, m.underline_thickness);
+	float y = baseline - m.underline_position;
 	@each_run_span(font, s, runs, offset, x, size ; TextRun run, float left, float right) {
 		if (run.underline) {
 			float[4] paint = run.color.a ? to_float(run.color) : color;
