@@ -251,6 +251,16 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Each frame allocates a new Metal buffer for its quads, and a changed atlas is uploaded to a new texture, so nothing the GPU still reads is overwritten
 - Frameless windows (`titlebar = NONE`) are borderless AppKit windows; resizing them from their edges is left to AppKit
 
+## Linux native backend (REQ-GFX-008)
+
+- One pixel density for the whole screen, read from `Xft.dpi` when the backend starts; a change while the app runs is not followed (ADR-0027)
+- `Platform.dark` is always false and no APPEARANCE event comes: X11 has no common dark-mode setting; the desktop portal's `color-scheme` over D-Bus would give it
+- No file drops yet: the XDND protocol is not implemented, so FILE_DROP never comes
+- Clipboard text that another client hands over in INCR chunks (about 256 KiB and more) comes back empty, and only UTF-8 and Latin-1 text is read
+- The composition is drawn by cubeui only when the input method offers on-the-spot (preedit callbacks); otherwise the input method draws it in its own window. Its candidates are placed through the spot location, which some input methods ignore with on-the-spot
+- When the input method server stops, text input stays off until the app is started again
+- Frameless windows (`titlebar = NONE`) ask the window manager for no decorations through `_MOTIF_WM_HINTS`; resizing them from their edges needs `.drag`-style resize areas
+
 ## CoreText (REQ-TEXT-007)
 
 - CoreText sets a font at the size the text has, with its optical size and tracking; the HarfBuzz implementation uses the font's default instance, so the system interface font (SF) is about 5% wider with CoreText at 16 px

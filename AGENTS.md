@@ -9,7 +9,7 @@ cubeui is a GPU-accelerated UI library for C3 (c3c 0.8.x), in the spirit of gpui
 - Decisions: `docs/adr/`
 - Session handoffs: `docs/handoff/` as `handoff_YYYY-MM-DD.md` (never at the repository root)
 - Agent skills and rules: `.agents/skills/`, `.agents/rules/` (`.claude/` only holds symlinks into `.agents/`). The `c3` skill and rule are copied from c3ro; keep them in sync by hand until the skill moves to its own repository
-- Source layout (ADR-0001): workspace members `cubeui/` (the library applications add: core plus the default backend, ADR-0015), `core/` (core, library `cubeui_core`), `flex/` (layout engine), `text/` (fonts and shaping), `backend/macos/` (Cocoa and Metal, the default on macOS), `backend/vulkan/` (the Vulkan renderer shared by the Linux and Windows backends), `backend/sdl3/` (the backend up to v0.4; later `backend/<os>/`), `examples/*`; `test/` and `recipes/` (c3ro Lua recipes, such as SDL3) at the root
+- Source layout (ADR-0001): workspace members `cubeui/` (the library applications add: core plus the default backend, ADR-0015), `core/` (core, library `cubeui_core`), `flex/` (layout engine), `text/` (fonts and shaping), `backend/macos/` (Cocoa and Metal, the default on macOS), `backend/vulkan/` (the Vulkan renderer shared by the Linux and Windows backends), `backend/linux/` (X11 with XIM on the Vulkan renderer), `backend/sdl3/` (the backend up to v0.4; later `backend/<os>/`), `examples/*`; `test/` and `recipes/` (c3ro Lua recipes, such as SDL3) at the root
 
 ## Rules
 
