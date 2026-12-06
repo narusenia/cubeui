@@ -133,11 +133,14 @@ fn void pump(Mac* self, long wait_ms) @private {
 		if (type == EVENT_TYPE_APPLICATION_DEFINED && e.send(short, "subtype") == WAKE_SUBTYPE) {
 			self.push({ .kind = NONE });
 		} else if (type == EVENT_TYPE_KEY_DOWN || type == EVENT_TYPE_KEY_UP) {
-			handle_key(e, type == EVENT_TYPE_KEY_DOWN);
-			// Command shortcuts still go to the menu, such as Quit
-			if (type == EVENT_TYPE_KEY_DOWN && (e.send(ulong, "modifierFlags") & FLAG_COMMAND)) {
-				self.app.send_void("sendEvent:", e);
+			bool command = type == EVENT_TYPE_KEY_DOWN && (e.send(ulong, "modifierFlags") & FLAG_COMMAND);
+			// Command shortcuts go to the menus first, such as Quit; one a menu takes is not a key for the app
+			if (command && self.app.send(ObjId, "mainMenu").send(bool, "performKeyEquivalent:", e)) {
+				until = date_class.send(ObjId, "distantPast");
+				continue;
 			}
+			handle_key(e, type == EVENT_TYPE_KEY_DOWN);
+			if (command) self.app.send_void("sendEvent:", e);
 		} else {
 			self.app.send_void("sendEvent:", e);
 		}
@@ -234,5 +237,3 @@ fn ulong should_terminate(ObjId self, ObjSel cmd, ObjId sender) @private {
 	if (platform) platform.push({ .kind = QUIT });
 	return TERMINATE_CANCEL;
 }
-
-fn MenuSupport Mac.set_menu_bar(&self, MenuItem[] menus) @dynamic => NONE;
