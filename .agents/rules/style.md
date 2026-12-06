@@ -40,6 +40,6 @@ The C3 language rules are in `c3.md`. This file covers what the formatter does n
 
 ## Names
 
-- Beyond what the compiler enforces: whole words, except common short names (`x`, `y`, `w`, `h`, `i`, `n`, `e` for an element, `rect`, `msg`).
+- Beyond what the compiler enforces: whole words, except common short names (`x`, `y`, `w`, `h`, `i`, `n`, `e` for an element, `rect`, `msg`), the CSS-like shorthands of `Style` (`bg`, `p`, `px`, `mx`) and the steps of a theme `Scale` (`sm`, `md`, `lg`), which styles write many times in a line.
 - Booleans read as a fact: `loaded`, `dirty`, `has_text`.
 - Tests are named as the behavior they check: `narrower_boxes_wrap_into_more_lines`.
