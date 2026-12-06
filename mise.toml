@@ -33,10 +33,12 @@ run = '''
 set -eu
 dir=assets/fonts
 base=https://raw.githubusercontent.com/google/fonts/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp
+# Git Bash on Windows has sha256sum but no shasum
+check() { if command -v shasum >/dev/null; then shasum -a 256 -c --status; else sha256sum -c --status; fi; }
 fetch() { # name, url, sha256
-	if [ -f "$dir/$1" ] && echo "$3  $dir/$1" | shasum -a 256 -c --status; then return; fi
+	if [ -f "$dir/$1" ] && echo "$3  $dir/$1" | check; then return; fi
 	curl -fsSL -o "$dir/$1.part" "$2"
-	echo "$3  $dir/$1.part" | shasum -a 256 -c --status || { echo "hash mismatch: $1"; rm -f "$dir/$1.part"; exit 1; }
+	echo "$3  $dir/$1.part" | check || { echo "hash mismatch: $1"; rm -f "$dir/$1.part"; exit 1; }
 	mv "$dir/$1.part" "$dir/$1"
 }
 mkdir -p "$dir"
