@@ -122,7 +122,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - A dialog does not keep the focus inside it: Tab can reach elements behind the scrim, though presses cannot
 - A tooltip shows below its element only, and only after the pointer rests on it; the keyboard focus does not show it
-- A select's list is as wide as the select and does not scroll, so very long lists of options go past the window's edge
+- A select's list is as wide as the select, and its options are one line each
 
 ## Completion and syntax colors in the code editor
 

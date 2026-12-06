@@ -193,6 +193,27 @@ fn void a_select_steps_while_closed_and_chooses_from_its_open_list() {
 	test::eq(s.selected, (usz)2);
 }
 
+fn void a_long_select_list_scrolls_to_the_highlighted_option() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	app.set_time((Duration)0);
+	String[] options = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
+	entity::Handle{kit::Select} h = entity::create(&app, kit::select(mem, options));
+	app.set_root(h);
+	@step(&app);
+	kit::Select* s = h.get(&app)!!;
+	app.set_focus(h.index, h.generation);
+
+	press(&app, ENTER);
+	test::@check(s.open && s.list.y == 0);
+	for (int i = 0; i < 15; i++) press(&app, DOWN);
+	test::eq(s.highlighted, (usz)15);
+	test::@check(s.list.max_y > 0, "the list is taller than its window");
+	test::@check(s.list.y > 0, "the list scrolled down to the last option");
+}
+
 // Places a list box at its own size; the root element takes the window's.
 struct Holder {
 	entity::Handle{kit::ListBox} list;
