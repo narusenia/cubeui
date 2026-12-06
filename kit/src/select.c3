@@ -96,11 +96,24 @@ fn void Select.render(&self, Cx* cx) {
 			// rows of one height, so the list knows how tall it is before layout
 			self.row_height = math::round(t.font_size.md * 1.5f) + t.space * 2;
 			float content = self.options.len * self.row_height + t.space * 2;
+			// a scroll region takes no width from its content, so the widest option is measured here
+			float widest = 0;
+			if (cx.app.fonts.loaded) {
+				foreach (option : self.options) {
+					@pool() {
+						widest = math::max(
+							widest,
+							cx.app.layout_text(option, float::inf, { .nowrap = true }).lines[0].width
+						);
+					};
+				}
+			}
+			float row = math::ceil(widest) + t.space * 5 + 14 + 2; // padding, gap, check mark, border
 			cx.@popup(
 				{ .side = BELOW, .gap = 4 },
 				{
 					.flex = COLUMN,
-					.w = self.width,
+					.w = math::max(self.width, row),
 					.h = math::min(content, self.max_height),
 					.scroll = &self.list,
 					.py = t.space,

@@ -58,7 +58,7 @@ entity::Handle{kit::Select} color = entity::create(&app, kit::select(mem, { "Red
 
 - A click, Enter or Space opens the list under it; Up and Down move through it, Enter or a click chooses, Escape or a press outside closes it. While it is closed, Up and Down change the choice at once.
 - `select.selected` is the index of the chosen option. The select keeps copies of the options.
-- The open list is at most `select.max_height` (240) tall and scrolls past it, keeping the highlighted option in view.
+- The open list is as wide as the select, or its widest option, and at most `select.max_height` (240) tall; it scrolls past that, keeping the highlighted option in view.
 
 ## List boxes
 

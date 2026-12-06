@@ -268,6 +268,25 @@ fn void a_long_select_list_scrolls_to_the_highlighted_option() {
 	test::@check(s.list.y > 0, "the list scrolled down to the last option");
 }
 
+fn void a_select_list_is_as_wide_as_its_widest_option() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	String[] options = { "a", "a much longer option than the select" };
+	entity::Handle{kit::Select} h = entity::create(&app, kit::select(mem, options));
+	app.set_root(h);
+	@step(&app);
+	kit::Select* s = h.get(&app)!!;
+	app.set_focus(h.index, h.generation);
+
+	press(&app, ENTER);
+	Element* list = app.root_tree().first_child;
+	while (list && !list.popup) list = list.next;
+	test::@check(list != null);
+	test::gt(list.rect.w, s.width);
+}
+
 // Places a list box at its own size; the root element takes the window's.
 struct Holder {
 	entity::Handle{kit::ListBox} list;
