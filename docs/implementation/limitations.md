@@ -9,7 +9,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Glyph atlas (REQ-TEXT-002)
 
-- One atlas serves one fallback chain: its key is the font's place in the chain, the glyph and the size
+- One atlas serves every font of the App: its key is the chain's number, the font's place in it, the glyph and the size; chains past 127 or longer than 256 fonts would share keys
 - The atlas starts at 1024 x 1024 and doubles its height when full, up to 8192; it never evicts, so past that a glyph returns `ATLAS_FULL`
 - Variable fonts load at weight 400; `Font.set_weight` changes it for the font and its fallbacks, and the atlas key does not include the weight, so change it before drawing
 

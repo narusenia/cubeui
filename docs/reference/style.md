@@ -44,12 +44,13 @@ Fields you leave out are zero, and zero always means "not set": no padding, no c
 
 ### Text
 
-These apply to `cx.text` and `cx.textf`. `color`, `font_size` and `line_height` are inherited: a text that does not set them takes them from the nearest ancestor that does.
+These apply to `cx.text` and `cx.textf`. `color`, `font`, `font_size` and `line_height` are inherited: a text that does not set them takes them from the nearest ancestor that does.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `color` | `Color` | Text color; default the theme's `text` |
 | `font_size` | `float` | Font size; default the theme's `font_size` |
+| `font` | `FontId` | A font from `app.add_font`; default 0, the font `load_font` sets |
 | `line_height` | `float` | Distance between lines, as a multiple of the font size; default: the font's own |
 | `nowrap` | `bool` | One line that never wraps; spaces count in its width |
 | `ellipsis` | `bool` | One line, no wider than the parent allows, cut with "…" |

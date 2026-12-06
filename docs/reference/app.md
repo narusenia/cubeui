@@ -73,6 +73,7 @@ Without a font loaded, `run` sets text in the font the system shows its own inte
 | `app.load_font(path)` | Sets text in a font file (TrueType or OpenType) |
 | `app.load_system_font(name)` | Sets text in an installed font, by family ("Hiragino Sans"), full name or PostScript name; `NOT_FOUND` when none has that name. Only macOS looks installed fonts up for now |
 | `app.add_fallback_font(path)`, `app.add_system_fallback_font(name)` | Fonts tried in order for characters the main font lacks |
+| `app.add_font(path, weight)`, `app.add_system_font(name, weight)` | Another font, such as a monospace font for code or a bold weight of the main font, for text whose style sets the returned `FontId` as its `font` |
 | `app.set_system_fallback(on)` | Whether a character no loaded font has is drawn with an installed font that has it, found through the system; on by default |
 
 Text is shaped with HarfBuzz, so ligatures, combining marks and complex scripts come out right, and drawn from a glyph atlas at the display's pixel density.
