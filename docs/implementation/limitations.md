@@ -208,7 +208,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Entity fields are written with `%s`: a struct field shows its own fields one level down, but structs inside arrays and deeper show as `<struct ...>` unless their type has `to_format`
 - Messages are logged only while the inspector is open, and handlers that get an event (`on_key_down`, `on_pointer_move`, ...) are logged without the event
 - The inspector draws with the App's font; an app without a loaded font shows empty rows
-- Picking does not highlight the element under the pointer before the click
 
 ## Debugging tools in release builds (REQ-DBG-008)
 

@@ -429,6 +429,7 @@ fn void draw_window(App* self, Window* w) @private {
 			);
 			self.draw_drag(root, &quads, surface.scale());
 			$if DEBUG_TOOLS:
+				self.draw_pick(w, &quads);
 				if (self.overlay) {
 					draw_outlines(root, &quads);
 					self.draw_stats(&quads, surface.scale());

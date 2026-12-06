@@ -1,5 +1,5 @@
 module qbui::inspector_test @test;
-import qbui, qbui::entity, qbui::stub;
+import qbui, qbui::entity, qbui::stub, std::collections::list;
 
 struct Spot {
 	float x, y;
@@ -118,6 +118,29 @@ fn void picking_notes_the_element_and_its_ancestors_instead_of_clicking() {
 	click_at(&app, 5); // picked once: the next press clicks
 	app.frame();
 	test::eq(h.get(&app)!!.clicks, 1);
+}
+
+fn void picking_outlines_the_element_under_the_pointer() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 100, 100, tmem);
+	};
+	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
+
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		app.draw_pick(app.window, &quads);
+		test::eq(quads.len(), 0); // not picking
+		app.start_picking();
+		app.draw_pick(app.window, &quads);
+		test::eq(quads.len(), 1);
+		test::@check(quads[0].bounds == (float[4]) { 0, 0, 10, 10 });
+	};
 }
 
 fn void the_inspector_opens_in_a_window_of_its_own_and_lists_the_entities() {

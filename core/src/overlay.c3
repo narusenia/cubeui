@@ -32,6 +32,23 @@ fn void draw_outlines(Element* root, List{Quad}* out, Clip clip = { }) {
 	for (Element* c = root.first_child; c; c = c.next) draw_outlines(c, out, child_clip);
 }
 
+<* While the inspector picks, a tint and an outline over the element a press would pick in window `w`. *>
+fn void App.draw_pick(&self, Window* w, List{Quad}* out) {
+	if (!self.picking || !w.hovered) return;
+	if (self.inspector_generation && w.root_index == self.inspector_index) return;
+	flex::Rect r = w.hovered.rect;
+	Color tint = OVERLAY_COLOR;
+	tint.a = 0x30;
+	out.push(
+		{
+			.bounds = { r.x, r.y, r.w, r.h },
+			.background = to_float(tint),
+			.border_color = to_float(OVERLAY_COLOR),
+			.params = { 0, 2, 0, 0 }
+		}
+	);
+}
+
 <* The frame statistics in the top-left corner; needs a loaded font. Shows the values of the frame before. *>
 fn void App.draw_stats(&self, List{Quad}* out, float scale) {
 	if (!self.fonts.loaded) return;
