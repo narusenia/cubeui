@@ -88,3 +88,45 @@ fn void a_new_weight_shapes_the_text_again() {
 	f.set_weight(900);
 	test::@check(f.width("Weight", 32) > regular, "bolder glyphs advance further");
 }
+
+fn void turning_ligatures_off_shapes_fi_as_two_glyphs() {
+	foreach (engine : (Engine[]) { HARFBUZZ, text::DEFAULT_ENGINE }) {
+		Font f;
+		f.load(mem, NOTO, engine: engine)!!;
+		defer f.free();
+
+		@pool() {
+			test::@check(f.shape("fi", 32, tmem).len == 1);
+			f.set_features({ text::feature("liga", 0) });
+			test::@check(f.shape("fi", 32, tmem).len == 2);
+			f.set_features({ });
+			test::@check(f.shape("fi", 32, tmem).len == 1);
+		};
+	}
+}
+
+fn void features_are_four_letter_tags() {
+	test::@check(text::feature("liga", 0).tag == 0x6c696761);
+	test::@check(text::feature("tnum").value == 1);
+}
+
+fn void tabs_reach_the_next_stop_every_four_spaces() {
+	foreach (engine : (Engine[]) { HARFBUZZ, text::DEFAULT_ENGINE }) {
+		Font f;
+		f.load(mem, NOTO, engine: engine)!!;
+		defer f.free();
+
+		float space = f.width(" ", 20);
+		test::@check(math::abs(f.width("\t", 20) - space * 4) < 0.01f, "a tab at the start fills one stop");
+		test::@check(math::abs(f.width("a\t", 20) - space * 4) < 0.01f, "a tab after a letter ends at the same stop");
+		float stop = space * 4;
+		float word = f.width("abcde", 20);
+		float tabbed = f.width("abcde\t", 20);
+		test::@check(tabbed > word && tabbed <= word + stop + 0.01f, "past the first stop, the next one");
+		test::@check(math::abs(tabbed / stop - math::round(tabbed / stop)) < 0.001f, "a tab ends on a stop");
+		@pool() {
+			Glyph[] glyphs = f.shape("a\tb", 20, tmem);
+			test::@check(glyphs.len == 3 && glyphs[1].font == &f, "a tab takes no fallback font");
+		};
+	}
+}

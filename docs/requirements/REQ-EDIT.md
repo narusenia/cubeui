@@ -239,7 +239,7 @@
 
 ### Acceptance criteria
 
-- [ ] Headless renders with ligatures on and off match reference images
+- [x] Headless renders with ligatures on and off match reference images
 
 ### Dependencies
 

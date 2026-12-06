@@ -45,6 +45,14 @@ extern fn GlyphInfo* buffer_get_glyph_infos(void* buffer, uint* length) @cname("
 extern fn GlyphPosition* buffer_get_glyph_positions(void* buffer, uint* length) @cname("hb_buffer_get_glyph_positions");
 extern fn void shape(void* font, void* buffer, void* features, uint count) @cname("hb_shape");
 
+<* hb_feature_t *>
+struct Feature {
+	uint tag;
+	uint value;
+	uint start;
+	uint end;
+}
+
 struct GlyphExtents {
 	int x_bearing, y_bearing, width, height;
 }

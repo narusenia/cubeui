@@ -19,6 +19,8 @@ struct Font {
 	Face face;
 	float units_per_em;
 	float weight; // of a variable font; the fallbacks follow the first font's
+	FontFeature[FONT_FEATURES] features; // the fallbacks follow the first font's
+	usz feature_count;
 	ushort id; // place in the fallback chain, 0 for the first font; part of the atlas key
 	ushort chain; // which chain this is among those sharing an atlas, below 128; part of the atlas key
 	Font* fallback; // the next font in the chain
@@ -26,6 +28,9 @@ struct Font {
 	HashMap{String, Glyph[]} shaped; // on the first font: what `shape` gave, by size and text
 	ulong shapes; // on the first font: texts shaped because the cache did not have them
 }
+
+<* Tab stops are this many spaces apart. *>
+const float TAB_STOP = 4;
 
 <* Lines a font chain keeps shaped before its cache starts over. *>
 const sz SHAPE_CACHE_LIMIT = 4096;
@@ -110,6 +115,7 @@ fn void append(Font* self, Font* f) @private {
 	f.chain = self.chain;
 	f.system_fallback = false;
 	f.set_weight(self.weight);
+	f.set_features(self.features[:self.feature_count]);
 	last.fallback = f;
 }
 
@@ -147,6 +153,20 @@ fn void Font.set_weight(&self, float weight) {
 	for (Font* f = self; f; f = f.fallback) {
 		f.weight = weight;
 		f.face.set_weight(weight);
+		forget_shapes(f);
+	}
+}
+
+<*
+ OpenType features, such as `text::feature("liga", 0)`, for this font and the fallbacks after it, including those
+ added later; they replace those set before, and past FONT_FEATURES are ignored. Loading sets none.
+*>
+fn void Font.set_features(&self, FontFeature[] features) {
+	usz count = (usz)math::min(features.len, (sz)FONT_FEATURES);
+	for (Font* f = self; f; f = f.fallback) {
+		f.features[:count] = features[:count];
+		f.feature_count = count;
+		f.face.set_features(features[:count]);
 		forget_shapes(f);
 	}
 }
@@ -202,10 +222,38 @@ fn Glyph[] cached_shape(Font* self, String s, float size) @private {
 	self.shapes++;
 	List{Glyph} glyphs;
 	glyphs.init(self.allocator);
-	shape_into(self, &glyphs, s, 0, size, self);
+	if (s.contains_char('\t')) {
+		@pool() {
+			// a tab shapes as a space, whose glyph every font has and draws as nothing, and then widens
+			String spaced = s.treplace("\t", " ");
+			shape_into(self, &glyphs, spaced, 0, size, self);
+			set_tab_stops(self, glyphs.array_view(), s, size);
+		};
+	} else {
+		shape_into(self, &glyphs, s, 0, size, self);
+	}
 	Glyph[] owned = glyphs.array_view();
 	self.shaped.set((String)key, owned);
 	return owned;
+}
+
+// Widen the glyph of each tab in `s` to the next tab stop, every TAB_STOP spaces from the start of `s` or from its
+// last newline.
+fn void set_tab_stops(Font* self, Glyph[] glyphs, String s, float size) @private {
+	float stop = self.width(" ", size) * TAB_STOP;
+	if (stop <= 0) return;
+	float pen = 0;
+	foreach (&g : glyphs) {
+		switch (s[g.cluster]) {
+			case '\t':
+				g.advance = (math::floor(pen / stop + 0.001f) + 1) * stop - pen;
+				pen += g.advance;
+			case '\n':
+				pen = 0;
+			default:
+				pen += g.advance;
+		}
+	}
 }
 
 fn void forget_shapes(Font* self) @private {

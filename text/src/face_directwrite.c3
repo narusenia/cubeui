@@ -140,6 +140,8 @@ fn void DwFace.set_weight(&self, float weight) @dynamic {
 	self.instance = instance;
 }
 
+fn void DwFace.set_features(&self, FontFeature[] features) @dynamic => self.hb.set_features(features);
+
 fn Metrics DwFace.metrics(&self, float size) @dynamic => self.hb.metrics(size);
 
 fn void DwFace.shape(&self, String s, float size, List{Shaped}* out) @dynamic => self.hb.shape(s, size, out);

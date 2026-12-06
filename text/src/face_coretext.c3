@@ -6,7 +6,10 @@ import text::logging, std::io, std::math, std::collections::list;
 <* A face opened by CoreText. *>
 struct CtFace (Face) {
 	Allocator allocator;
-	void* base; // CTFont at the weight asked for
+	void* weighted; // CTFont at the weight asked for
+	void* base; // `weighted` with the features asked for
+	FontFeature[FONT_FEATURES] features;
+	usz feature_count;
 	float upem;
 	SizedFont[4] sized; // `base` at the sizes asked for lately
 	uint next; // the entry of `sized` replaced next
@@ -46,7 +49,8 @@ fn Face? open_coretext(Allocator allocator, String path, uint index) {
 	self.allocator = allocator;
 	self.upem = ct_font_get_units_per_em(probe);
 	// at its units per em, so the size-independent values (vertical metrics) come in font units
-	self.base = ct_font_create_copy_with_attributes(probe, self.upem, null, null);
+	self.weighted = ct_font_create_copy_with_attributes(probe, self.upem, null, null);
+	self.base = cf_retain(self.weighted);
 	return self;
 }
 
@@ -85,8 +89,54 @@ fn void CtFace.set_weight(&self, float weight) @dynamic {
 	void* variation = dictionary(axis, number);
 	void* attributes = dictionary(variation_attribute, variation);
 	void* descriptor = ct_font_descriptor_create_with_attributes(attributes);
-	void* font = ct_font_create_copy_with_attributes(self.base, self.upem, null, descriptor);
+	void* font = ct_font_create_copy_with_attributes(self.weighted, self.upem, null, descriptor);
 	foreach (object : (void*[]) { axis, number, variation, attributes, descriptor }) cf_release(object);
+	if (!font) return;
+	cf_release(self.weighted);
+	self.weighted = font;
+	apply_features(self);
+}
+
+fn void CtFace.set_features(&self, FontFeature[] features) @dynamic {
+	self.feature_count = (usz)math::min(features.len, (sz)FONT_FEATURES);
+	self.features[:self.feature_count] = features[:self.feature_count];
+	apply_features(self);
+}
+
+// Remake `base` from `weighted` with the features; settings added to a font cannot be taken off it again.
+fn void apply_features(CtFace* self) @private {
+	FontFeature[] features = self.features[:self.feature_count];
+	void*[FONT_FEATURES] settings;
+	usz count = features.len;
+	for (usz i = 0; i < count; i++) {
+		char[4] tag = {
+			(char)(features[i].tag >> 24),
+			(char)(features[i].tag >> 16),
+			(char)(features[i].tag >> 8),
+			(char)features[i].tag
+		};
+		int value = (int)features[i].value;
+		void*[2] keys = { open_type_feature_tag, open_type_feature_value };
+		void*[2] values = {
+			cf_string_create_with_bytes(null, &tag, 4, UTF8_ENCODING, false),
+			cf_number_create(null, NUMBER_SINT32, &value)
+		};
+		settings[i] = cf_dictionary_create(
+			null,
+			&keys,
+			&values,
+			2,
+			&cf_type_dictionary_key_callbacks,
+			&cf_type_dictionary_value_callbacks
+		);
+		foreach (object : values) cf_release(object);
+	}
+	void* array = cf_array_create(null, &settings, (long)count, &cf_type_array_callbacks);
+	for (usz i = 0; i < count; i++) cf_release(settings[i]);
+	void* attributes = dictionary(feature_settings_attribute, array);
+	void* descriptor = ct_font_descriptor_create_with_attributes(attributes);
+	void* font = ct_font_create_copy_with_attributes(self.weighted, self.upem, null, descriptor);
+	foreach (object : (void*[]) { array, attributes, descriptor }) cf_release(object);
 	if (!font) return;
 	cf_release(self.base);
 	self.base = font;
@@ -243,6 +293,7 @@ fn void draw_element(void* data, CGPathElement* e) @private {
 fn void CtFace.free(&self) @dynamic {
 	forget_sizes(self);
 	cf_release(self.base);
+	cf_release(self.weighted);
 	alloc::free(self.allocator, self);
 }
 
@@ -289,6 +340,11 @@ extern char[64] cf_type_dictionary_key_callbacks @cname("kCFTypeDictionaryKeyCal
 extern char[64] cf_type_dictionary_value_callbacks @cname("kCFTypeDictionaryValueCallBacks");
 extern void* font_attribute @cname("kCTFontAttributeName");
 extern void* variation_attribute @cname("kCTFontVariationAttribute");
+extern void* feature_settings_attribute @cname("kCTFontFeatureSettingsAttribute");
+extern void* open_type_feature_tag @cname("kCTFontOpenTypeFeatureTag");
+extern void* open_type_feature_value @cname("kCTFontOpenTypeFeatureValue");
+extern char[64] cf_type_array_callbacks @cname("kCFTypeArrayCallBacks");
+extern fn void* cf_array_create(void* allocator, void** values, long count, void* callbacks) @cname("CFArrayCreate");
 
 extern fn void cf_release(void* object) @cname("CFRelease");
 extern fn void* cf_retain(void* object) @cname("CFRetain");

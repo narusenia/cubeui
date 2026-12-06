@@ -1,6 +1,6 @@
 // The text interface on HarfBuzz: loading, shaping and glyph outlines, everywhere.
 module text;
-import text::hb, text::logging, std::io, std::collections::list;
+import text::hb, text::logging, std::io, std::math, std::collections::list;
 
 <* A face opened by HarfBuzz. *>
 struct HbFace (Face) {
@@ -9,6 +9,8 @@ struct HbFace (Face) {
 	void* face;
 	void* font;
 	void* draw_funcs;
+	hb::Feature[FONT_FEATURES] features;
+	uint feature_count;
 }
 
 <* Open face `index` of the file at `path` with HarfBuzz; see `open_face`. *>
@@ -43,6 +45,16 @@ fn void HbFace.set_weight(&self, float weight) @dynamic {
 	hb::font_set_variations(self.font, &v, 1);
 }
 
+fn void HbFace.set_features(&self, FontFeature[] features) @dynamic {
+	self.feature_count = (uint)math::min(features.len, (sz)FONT_FEATURES);
+	for (uint i = 0; i < self.feature_count; i++) self.features[i] = {
+		features[i].tag,
+		features[i].value,
+		0,
+		uint::max
+	};
+}
+
 fn Metrics HbFace.metrics(&self, float size) @dynamic {
 	FontExtents e;
 	hb::font_get_h_extents(self.font, &e);
@@ -54,7 +66,7 @@ fn void HbFace.shape(&self, String s, float size, List{Shaped}* out) @dynamic {
 	defer hb::buffer_destroy(buffer);
 	hb::buffer_add_utf8(buffer, s.ptr, (CInt)s.len, 0, (CInt)s.len);
 	hb::buffer_guess_segment_properties(buffer);
-	hb::shape(self.font, buffer, null, 0);
+	hb::shape(self.font, buffer, &self.features, self.feature_count);
 
 	uint count;
 	GlyphInfo* infos = hb::buffer_get_glyph_infos(buffer, &count);

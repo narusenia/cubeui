@@ -17,6 +17,24 @@ const Engine DEFAULT_ENGINE = env::DARWIN ??? CORETEXT
 	: env::WIN32 ??? DIRECTWRITE
 	: HARFBUZZ;
 
+<* An OpenType feature for the whole text: its four-letter tag as a number and its value, 0 for off, 1 for on. *>
+struct FontFeature {
+	uint tag;
+	uint value;
+}
+
+<* Features a font chain keeps; more are ignored. *>
+const int FONT_FEATURES = 8;
+
+<*
+ The feature `tag` set to `value`: `text::feature("liga", 0)` turns standard ligatures off, `text::feature("tnum", 1)`
+ makes digits one width.
+ @require tag.len == 4 : "an OpenType tag has four letters"
+*>
+fn FontFeature feature(String tag, uint value = 1) {
+	return { (uint)tag[0] << 24 | (uint)tag[1] << 16 | (uint)tag[2] << 8 | (uint)tag[3], value };
+}
+
 <* One shaped glyph in font units. *>
 struct Shaped {
 	uint id; // glyph index; 0 when the face lacks the character
@@ -48,6 +66,8 @@ interface Face {
 	fn uint glyph_count();
 	<* Weight of a variable font, 100 to 900; faces without a weight axis ignore it. *>
 	fn void set_weight(float weight);
+	<* OpenType features for the text shaped from now on, replacing those set before; the face copies them. *>
+	fn void set_features(FontFeature[] features);
 	<* Ascender, descender (negative) and line gap. *>
 	fn Metrics metrics(float size);
 	<* Append the glyphs of `s` in visual order; characters the face lacks get glyph 0. *>

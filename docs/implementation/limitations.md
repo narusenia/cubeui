@@ -25,6 +25,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A word longer than the line breaks between code points, which can split a combining mark from its letter
 - When the atlas is at its largest, the rest of the line is not drawn
 - `.ellipsis` cuts one line at its end only; there is no `max_lines` for wrapped text and no cut in the middle, and the cut falls between code points, so it can split a combining mark from its letter
+- Tab stops are every four spaces of the font, counted from the start of the text or its last newline, not from the start of a wrapped line; the distance cannot be set
+- OpenType features apply to a whole font id, up to eight, not to runs of a text
 - The example is `examples/text_demo`, since a member named `text` would clash with the `text` library
 
 ## No hinting (REQ-TEXT-002)

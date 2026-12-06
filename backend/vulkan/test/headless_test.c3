@@ -104,6 +104,44 @@ fn void linear_and_radial_gradients_match_reference() {
 	};
 }
 
+// The same words with ligatures, then from a second id of the font with them off; a tab moves "fit" to a stop.
+struct Ligatures {
+	FontId plain;
+}
+
+fn void Ligatures.render(&self, Cx* cx) {
+	cx.@div({ .bg = qbui::rgb(0xffffff), .p = 6, .flex = COLUMN, .gap = 2 }) {
+		cx.text("office\tfit", { .font_size = 16 });
+		cx.text("office\tfit", { .font_size = 16, .font = self.plain });
+	};
+}
+
+fn void ligatures_on_and_off_match_reference() {
+	Headless target;
+	open_headless(&target, 120, 56, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.fonts.color = qbui::DEFAULT_TEXT_COLOR;
+	FontId plain = app.add_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.set_font_features(plain, { qbui::font_feature("liga", 0) });
+
+	entity::create{Ligatures}(&app, { plain });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		qbui::layout(root, 120, 56, tmem, &app.fonts);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads, null, &app.fonts, 2);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas)!!;
+		reference::check("ligatures", pixels, target.width, target.height);
+	};
+}
+
 // A box sliding right while its color moves, beside a half faded one.
 struct Sliding {
 	anim::Tween{float} slide;

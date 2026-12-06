@@ -14,6 +14,16 @@ alias TextLayout = text::Layout;
 <* A rectangle in a `TextLayout`, in logical pixels from the text's top-left corner. *>
 alias TextBox = text::TextBox;
 
+<* An OpenType feature for a font's text; see `font_feature`. *>
+alias FontFeature = text::FontFeature;
+
+<*
+ The OpenType feature `tag` set to `value`: `qbui::font_feature("liga", 0)` turns standard ligatures off,
+ `qbui::font_feature("tnum")` makes digits one width.
+ @require tag.len == 4 : "an OpenType tag has four letters"
+*>
+fn FontFeature font_feature(String tag, uint value = 1) => text::feature(tag, value);
+
 <*
  `s` laid out as a text element with `style` lays it out in `width` logical pixels (`float::inf` for one line), for
  placing carets and selections and finding the byte under the pointer. Memory comes from `allocator`; free it with
@@ -91,6 +101,13 @@ fn void? App.add_system_fallback_font(&self, String name) => (void)self.fonts.fo
  @require self.fonts.loaded : "load a font first"
 *>
 fn void App.set_system_fallback(&self, bool on) => self.fonts.font.set_system_fallback(on);
+
+<*
+ OpenType features for the text in font `id` (0 for the loaded font) and its fallbacks, replacing those set before;
+ past text::FONT_FEATURES (8) are ignored. A font file added twice can carry different features under two ids.
+ @require self.fonts.loaded : "load a font first"
+*>
+fn void App.set_font_features(&self, FontId id, FontFeature[] features) => self.fonts.get(id).set_features(features);
 
 <* The font chain of `id`; the loaded font for 0 and for an id the app does not have. *>
 fn text::Font* Fonts.get(&self, FontId id) => id > 0 && id <= self.more.len() ? self.more[(sz)id - 1] : &self.font;
