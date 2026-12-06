@@ -104,7 +104,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/editor` shows a completion list under the caret that flips above it near the bottom edge
+- [x] `examples/editor` shows a completion list under the caret that flips above it near the bottom edge
 
 ### Dependencies
 

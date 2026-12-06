@@ -95,6 +95,9 @@ String name = self.name.get(cx)!!.content(); // also renders the form again when
 - Several carets: Alt-click, or Cmd+Alt+Up and Down (Ctrl+Alt off macOS), add one; Escape keeps the primary one. Typing, Enter, Tab and Backspace act at each.
 - Undo and redo take back or make again what one key did at all the carets, and put the carets back.
 - Its keys come from `editor.keymap`, bound to `EditorAction`s like a text field's.
+- `editor.set_text(text)` replaces everything (as when opening a file), `editor.modified()` tells whether the text differs from where `editor.mark_saved()` was last called, and undoing back to that point counts as unmodified.
+- Syntax colors: `editor.highlight` is a function that appends the runs of one line (`fn void(String line, List{TextRun}* runs)`), as `examples/editor` does for C3.
+- Word completion: Ctrl+Space, or typing a word when `editor.complete_words` is set, opens a list under the primary caret of the words near it that start the same way (above the caret near the bottom of the window). Up and Down choose, Enter or Tab puts the rest of the word in at every caret, Escape closes it.
 
 ## Popups
 

@@ -113,6 +113,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A tooltip shows below its element only, and only after the pointer rests on it; the keyboard focus does not show it
 - A select's list is as wide as the select and does not scroll, so very long lists of options go past the window's edge
 
+## Completion and syntax colors in the code editor
+
+- Completion offers words of the text within 512 KiB of the caret, at most 20, in the order they come; it knows nothing of the language
+- A highlighter colors one line at a time; constructs over several lines, such as block comments, need state the highlighter keeps itself
+
 ## Split panes and docked panels (REQ-EDIT-017)
 
 - Tabs move only by code: dragging a tab to another panel and detaching a panel into a window come later (REQ-FUT-010)
