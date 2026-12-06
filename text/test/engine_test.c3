@@ -114,3 +114,46 @@ fn void freetype_snaps_the_top_of_a_stem_to_the_pixel_grid() {
 		test::eq(hinted.pixels[0], 0); // the empty ring
 	};
 }
+
+module text::engine_test_windows @test @feat(WIN32);
+import text;
+
+// The DirectWrite face shapes with HarfBuzz and rasterizes with DirectWrite, in grayscale.
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+
+fn void directwrite_shapes_and_measures_like_harfbuzz() {
+	Font hb;
+	Font dw;
+	hb.load(mem, NOTO, engine: HARFBUZZ)!!;
+	defer hb.free();
+	dw.load(mem, NOTO, engine: DIRECTWRITE)!!;
+	defer dw.free();
+
+	test::eq(dw.metrics(16).ascender, hb.metrics(16).ascender);
+	test::eq(dw.width("AVA Wave 日本語", 16), hb.width("AVA Wave 日本語", 16));
+}
+
+macro uint ink_of(Font* f, uint id) {
+	uint ink;
+	@pool() {
+		Bitmap b = f.rasterize(id, 32, tmem);
+		test::eq(b.pixels[0], 0); // the empty ring
+		foreach (c : b.pixels) ink += c;
+	};
+	return ink;
+}
+
+fn void directwrite_rasterizes_a_variable_font_at_its_weight() {
+	Font dw;
+	dw.load(mem, NOTO, engine: DIRECTWRITE)!!;
+	defer dw.free();
+
+	uint id;
+	@pool() {
+		id = dw.shape("日", 32, tmem)[0].id;
+	};
+	uint regular = ink_of(&dw, id);
+	dw.set_weight(800);
+	uint heavy = ink_of(&dw, id);
+	test::@check(regular > 0 && heavy > regular * 5 / 4, "ink at 400 %d, at 800 %d", regular, heavy);
+}
