@@ -1,0 +1,7 @@
+# editor
+
+A code editor on the kit's `Editor`: a rope buffer with line numbers in a monospace font, several carets, selections and undo. It shows a sample, or the file given as its argument. Click to place the caret, Shift-click to select and Alt-click to add a caret; Cmd+Alt+Up and Down add carets above and below (Ctrl+Alt off macOS) and Escape keeps one. Arrows, Home and End move every caret, Shift selects, Enter, Tab and Backspace edit at each, and Cmd+Z and Cmd+Shift+Z undo and redo what one key did (Ctrl off macOS).
+
+```sh
+c3ro run -p editor   # from the repository root
+```

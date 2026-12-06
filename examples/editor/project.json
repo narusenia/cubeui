@@ -1,0 +1,12 @@
+{
+  "dependencies": [ "flex", "harfbuzz", "qbui", "qbui_core", "qbui_kit", "qbui_macos", "rope", "text" ],
+  "dependency-search-paths": [ "../../.c3ro/deps" ],
+  "langrev": "1",
+  "version": "0.5.0",
+  "sources": [ "src/**" ],
+  "output": "build",
+  "targets": {
+    "editor": { "type": "executable" }
+  },
+  "opt": "O0"
+}
