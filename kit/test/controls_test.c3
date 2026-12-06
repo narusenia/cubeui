@@ -1,0 +1,229 @@
+module qbui::kit::controls_test @test;
+import qbui, qbui::kit, qbui::entity, std::time;
+
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+
+// A form with one of each stateless control, and the values they change.
+struct Form {
+	int pressed;
+	bool checked;
+	usz choice;
+	bool on;
+	usz tab;
+	bool confirming;
+}
+
+fn void Form.press(&self, Cx* cx) => self.pressed++;
+
+fn void Form.check(&self, Cx* cx) => self.checked = !self.checked;
+
+fn void Form.choose(&self, Cx* cx, usz index) => self.choice = index;
+
+fn void Form.flip(&self, Cx* cx) => self.on = !self.on;
+
+fn void Form.show(&self, Cx* cx, usz index) => self.tab = index;
+
+fn void Form.cancel(&self, Cx* cx) => self.confirming = false;
+
+fn void Form.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .align = START, .gap = 4 }) {
+		kit::button(cx, "Press", cx.on_click(&Form.press), PRIMARY);
+		kit::checkbox(cx, "Check", self.checked, cx.on_click(&Form.check));
+		kit::@radio_group(cx, { "a", "b", "c" }, self.choice, &Form.choose);
+		kit::toggle_switch(cx, "Switch", self.on, cx.on_click(&Form.flip));
+		kit::@tabs(cx, { "one", "two" }, self.tab, &Form.show);
+		kit::@tooltip(cx, "a tip") {
+			cx.text("hover me");
+		};
+		if (self.confirming) {
+			kit::@dialog(cx, "Sure?", cx.on_click(&Form.cancel)) {
+				kit::button(cx, "Cancel", cx.on_click(&Form.cancel));
+			};
+		}
+	};
+}
+
+macro void @step(App* app) {
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 400, 600, tmem, &app.fonts);
+	};
+}
+
+macro void press(App* app, Key key) {
+	app.key({ .kind = KEY_DOWN, .key = key });
+	app.key({ .kind = KEY_UP, .key = key });
+	@step(app);
+}
+
+macro entity::Handle{Form} @form(App* app) {
+	app.init(mem);
+	app.load_font(NOTO)!!;
+	app.set_time((Duration)0);
+	entity::Handle{Form} h = entity::create(app, (Form) { });
+	app.set_root(h);
+	@step(app);
+	return h;
+}
+
+fn void each_control_answers_its_keys_once_tab_reaches_it() {
+	App app;
+	entity::Handle{Form} h = @form(&app);
+	defer app.free();
+	Form* f = h.get(&app)!!;
+
+	press(&app, TAB); // the button
+	press(&app, ENTER);
+	press(&app, SPACE);
+	test::eq(f.pressed, 2);
+
+	press(&app, TAB); // the checkbox
+	press(&app, SPACE);
+	test::@check(f.checked);
+
+	press(&app, TAB); // the first radio button
+	press(&app, DOWN);
+	test::eq(f.choice, (usz)1);
+	press(&app, UP);
+	press(&app, UP);
+	test::@check(f.choice == 2, "up from the first wraps to the last");
+
+	for (int i = 0; i < 3; i++) press(&app, TAB); // past the other radio buttons to the switch
+	press(&app, SPACE);
+	test::@check(f.on);
+
+	press(&app, TAB); // the first tab
+	press(&app, RIGHT);
+	test::eq(f.tab, (usz)1);
+}
+
+fn void escape_closes_a_dialog_and_its_scrim_takes_presses() {
+	App app;
+	entity::Handle{Form} h = @form(&app);
+	defer app.free();
+	Form* f = h.get(&app)!!;
+	f.confirming = true;
+	(void)h.notify(&app);
+	@step(&app);
+
+	Element* button = app.root_tree().first_child;
+	app.pointer({ .kind = POINTER_DOWN, .x = button.rect.x + 4, .y = button.rect.y + 4, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = button.rect.x + 4, .y = button.rect.y + 4, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::@check(f.pressed == 0, "the scrim covers the button");
+
+	press(&app, ESCAPE);
+	test::@check(!f.confirming);
+}
+
+fn void a_tooltip_shows_once_the_pointer_rests_and_hides_when_it_leaves() {
+	App app;
+	entity::Handle{Form} h = @form(&app);
+	defer app.free();
+	@step(&app); // the tooltip's global renders the view again
+
+	Element* tip = app.root_tree().first_child;
+	while (tip && (!tip.first_child || tip.first_child.text != "hover me")) tip = tip.next;
+	test::@check(tip != null);
+	app.pointer({ .kind = POINTER_MOVE, .x = tip.rect.x + 2, .y = tip.rect.y + 2 });
+	@step(&app);
+	kit::Tips* tips = qbui::global_handle(&app, kit::Tips)!!.get(&app)!!;
+	test::@check(tips.shown == 0, "not before the delay");
+
+	app.set_time(kit::TOOLTIP_DELAY + qbui::ms(10));
+	@step(&app);
+	test::ne(tips.shown, (usz)0);
+
+	app.pointer({ .kind = POINTER_MOVE, .x = 390, .y = 590 });
+	@step(&app);
+	test::eq(tips.shown, (usz)0);
+}
+
+fn void a_slider_moves_by_steps_and_to_its_ends_and_follows_the_pointer() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time((Duration)0);
+	entity::Handle{kit::Slider} h = entity::create(&app, kit::slider(0.5, 0, 10, 1, width: 116));
+	app.set_root(h);
+	@step(&app);
+	kit::Slider* s = h.get(&app)!!;
+	test::@check(s.value == 1f, "set on a step");
+	app.set_focus(h.index, h.generation);
+	press(&app, RIGHT);
+	test::eq(s.value, 2f);
+	press(&app, END);
+	test::eq(s.value, 10f);
+	press(&app, HOME);
+	test::eq(s.value, 0f);
+
+	// the track is 116 - 16 = 100 pixels; x = 8 + 50 is halfway
+	app.pointer({ .kind = POINTER_DOWN, .x = 58, .y = 8, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(s.value, 5f);
+	app.pointer({ .kind = POINTER_MOVE, .x = 300, .y = 8 });
+	app.pointer({ .kind = POINTER_UP, .x = 300, .y = 8, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::@check(s.value == 10f, "dragged past the end");
+}
+
+fn void a_select_steps_while_closed_and_chooses_from_its_open_list() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	app.set_time((Duration)0);
+	entity::Handle{kit::Select} h = entity::create(&app, kit::select(mem, { "red", "green", "blue" }));
+	app.set_root(h);
+	@step(&app);
+	kit::Select* s = h.get(&app)!!;
+	app.set_focus(h.index, h.generation);
+
+	press(&app, DOWN);
+	test::eq(s.selected, (usz)1);
+	press(&app, ENTER);
+	test::@check(s.open);
+	press(&app, DOWN);
+	press(&app, ENTER);
+	test::@check(!s.open);
+	test::eq(s.selected, (usz)2);
+	press(&app, SPACE);
+	press(&app, ESCAPE);
+	test::@check(!s.open);
+	test::eq(s.selected, (usz)2);
+}
+
+// Places a list box at its own size; the root element takes the window's.
+struct Holder {
+	entity::Handle{kit::ListBox} list;
+}
+
+fn void Holder.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.view(self.list);
+	};
+}
+
+fn void a_list_box_keeps_its_selection_in_view() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	app.set_time((Duration)0);
+	String[] items = { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j" };
+	entity::Handle{kit::ListBox} h = entity::create(&app, kit::list_box(mem, items, width: 100, height: 60));
+	entity::Handle{Holder} holder = entity::create(&app, (Holder) { h });
+	app.set_root(holder);
+	@step(&app);
+	kit::ListBox* list = h.get(&app)!!;
+	app.set_focus(h.index, h.generation);
+
+	press(&app, END);
+	test::eq(list.selected, (usz)9);
+	test::@check(list.scroll.y > 0, "scrolled to the last item");
+	press(&app, UP);
+	test::eq(list.selected, (usz)8);
+	press(&app, HOME);
+	test::eq(list.selected, (usz)0);
+	test::eq(list.scroll.y, 0f);
+}

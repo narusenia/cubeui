@@ -1,0 +1,252 @@
+// Controls without state of their own: the app keeps the value and passes it in, and each control sends the app's
+// message when the user changes it. Buttons, checkboxes, radio groups, switches and tabs.
+module qbui::kit;
+import qbui, std::time;
+
+<* How a button looks: what it does next to the others. *>
+enum ButtonKind {
+	DEFAULT,
+	PRIMARY, // the main action of a form or dialog
+	DANGER, // an action that destroys something
+	GHOST, // no background until the pointer is over it, for toolbars
+}
+
+<* Room around the label of a button, a tab or a row, in steps of the theme's `space`. *>
+const float CONTROL_PADDING @private = 3;
+
+<* How long a control takes to move to its hover, pressed or checked look. *>
+const Duration CONTROL_TRANSITION @private = qbui::ms(120);
+
+<*
+ A button that sends the message of `on` (a handler from `cx.on_click`) when clicked, or with Enter or Space while it
+ has the focus. A disabled one is faded and sends nothing.
+*>
+fn void button(Cx* cx, String label, On on, ButtonKind kind = DEFAULT, bool disabled = false) {
+	Theme* t = cx.theme();
+	Color bg;
+	Color fg = t.text;
+	Color border = t.border;
+	switch (kind) {
+		case DEFAULT: bg = t.surface;
+		case PRIMARY:
+			bg = t.primary;
+			fg = t.on_primary;
+			border = t.primary;
+		case DANGER:
+			bg = t.danger;
+			fg = t.on_danger;
+			border = t.danger;
+		case GHOST: border = { };
+	}
+	Color hover = bg.a ? qbui::mix_color(bg, t.text, 0.08) : t.hover;
+	Style style = {
+		.px = t.space * CONTROL_PADDING,
+		.py = t.space * 1.5f,
+		.align = CENTER,
+		.justify = CENTER,
+		.rounded = t.radius.md,
+		.bg = bg,
+		.border = 1,
+		.border_color = border,
+		.hover = { .bg = hover },
+		.pressed = { .bg = qbui::mix_color(hover, t.text, 0.08) },
+		.focused = { .border_color = t.focus },
+		.cursor = POINTER,
+		.focusable = !disabled,
+		.fade = disabled ? 0.5f : 0,
+		.transition = { .duration = CONTROL_TRANSITION },
+	};
+	if (disabled) {
+		style.hover = { };
+		style.pressed = { };
+		style.cursor = DEFAULT;
+		cx.@div(style) {
+			cx.text(label, { .color = fg, .nowrap = true });
+		};
+		return;
+	}
+	cx.@div(style, on, cx.key_sends("enter", on), cx.key_sends("space", on)) {
+		cx.text(label, { .color = fg, .nowrap = true });
+	};
+}
+
+<*
+ A checkbox with `label` beside it, sending the message of `on` when clicked or with Space; the app flips `checked`.
+*>
+fn void checkbox(Cx* cx, String label, bool checked, On on, bool disabled = false) {
+	Theme* t = cx.theme();
+	@choice_row(cx, disabled, on) {
+		cx.@div(
+			{
+				.w = 16,
+				.h = 16,
+				.align = CENTER,
+				.justify = CENTER,
+				.rounded = t.radius.sm,
+				.border = 1,
+				.border_color = checked ? t.primary : t.border,
+				.bg = checked ? t.primary : t.surface,
+				.transition = { .duration = CONTROL_TRANSITION },
+			}
+		) {
+			if (checked) cx.icon(IconName.CHECK, { .w = 12, .color = t.on_primary });
+		};
+		cx.text(label, { .color = t.text, .nowrap = true });
+	};
+}
+
+<*
+ One radio button for each of `labels`, the one at `selected` chosen. Choosing one, by clicking it or with Up and Down
+ while one has the focus, runs `method` of the rendering entity with its index: `fn void T.choose(&self, Cx* cx, usz
+ index)`.
+*>
+macro void @radio_group(Cx* cx, String[] labels, usz selected, method, bool disabled = false) {
+	Theme* t = cx.theme();
+	cx.@div({ .flex = COLUMN, .gap = t.space }) {
+		foreach (usz i, label : labels) {
+			usz before = i ? i - 1 : (usz)labels.len - 1;
+			usz after = i + 1 < (usz)labels.len ? i + 1 : 0;
+			On choose = cx.on_click(method, i);
+			Style row = choice_style(cx, disabled);
+			if (disabled) {
+				cx.@div(row) {
+					radio_mark(cx, i == selected, label);
+				};
+				continue;
+			}
+			cx.@div(
+				row,
+				choose,
+				cx.key_sends("space", choose),
+				cx.on_key("up", method, before),
+				cx.on_key("down", method, after)
+			) {
+				radio_mark(cx, i == selected, label);
+			};
+		}
+	};
+}
+
+fn void radio_mark(Cx* cx, bool selected, String label) @private {
+	Theme* t = cx.theme();
+	cx.@div(
+		{
+			.w = 16,
+			.h = 16,
+			.align = CENTER,
+			.justify = CENTER,
+			.rounded = 8,
+			.border = selected ? 5 : 1,
+			.border_color = selected ? t.primary : t.border,
+			.bg = t.surface,
+			.transition = { .duration = CONTROL_TRANSITION },
+		}
+	) {
+	};
+	cx.text(label, { .color = t.text, .nowrap = true });
+}
+
+<* A switch with `label` beside it, on or off, sending the message of `on` when clicked or with Space. *>
+fn void toggle_switch(Cx* cx, String label, bool is_on, On on, bool disabled = false) {
+	Theme* t = cx.theme();
+	@choice_row(cx, disabled, on) {
+		cx.@div(
+			{
+				.w = 32,
+				.h = 18,
+				.p = 2,
+				.justify = is_on ? END : START,
+				.rounded = 9,
+				.bg = is_on ? t.primary : t.border,
+				.transition = { .duration = CONTROL_TRANSITION },
+			}
+		) {
+			cx.box(
+				{
+					.w = 14,
+					.h = 14,
+					.rounded = 7,
+					.bg = is_on ? t.on_primary : t.surface,
+					.shadow = { .y = 1, .blur = 2, .color = { 0, 0, 0, 64 } },
+					.transition = { .duration = CONTROL_TRANSITION, .layout = true }, // the knob slides
+				}
+			);
+		};
+		cx.text(label, { .color = t.text, .nowrap = true });
+	};
+}
+
+<*
+ A row of tabs, the one at `selected` underlined. Choosing one, by clicking it or with Left and Right while one has the
+ focus, runs `method` of the rendering entity with its index: `fn void T.show(&self, Cx* cx, usz index)`.
+*>
+macro void @tabs(Cx* cx, String[] labels, usz selected, method) {
+	Theme* t = cx.theme();
+	cx.@div({ .flex = ROW }) {
+		foreach (usz i, label : labels) {
+			usz before = i ? i - 1 : (usz)labels.len - 1;
+			usz after = i + 1 < (usz)labels.len ? i + 1 : 0;
+			On choose = cx.on_click(method, i);
+			cx.@div(
+				{
+					.flex = COLUMN,
+					.border = 1,
+					.border_color = { },
+					.rounded = t.radius.sm,
+					.hover = { .bg = t.hover },
+					.focused = { .border_color = t.focus },
+					.cursor = POINTER,
+					.focusable = true,
+				},
+				choose,
+				cx.on_key("left", method, before),
+				cx.on_key("right", method, after)
+			) {
+				cx.text(
+					label,
+					{
+						.px = t.space * CONTROL_PADDING,
+						.py = t.space * 1.5f,
+						.color = i == selected ? t.text : t.muted,
+						.nowrap = true,
+					}
+				);
+				cx.box(
+					{ .h = 2, .bg = i == selected ? t.primary : { }, .transition = { .duration = CONTROL_TRANSITION } }
+				);
+			};
+		}
+	};
+}
+
+// A focusable row for a checkbox or a switch: its mark, then its label.
+macro void @choice_row(Cx* cx, bool disabled, On on; @body()) @private {
+	Style row = choice_style(cx, disabled);
+	if (disabled) {
+		cx.@div(row) {
+			@body();
+		};
+	} else {
+		cx.@div(row, on, cx.key_sends("space", on)) {
+			@body();
+		};
+	}
+}
+
+fn Style choice_style(Cx* cx, bool disabled) @private {
+	Theme* t = cx.theme();
+	return {
+		.flex = ROW,
+		.align = CENTER,
+		.gap = t.space * 2,
+		.px = t.space,
+		.py = t.space / 2,
+		.rounded = t.radius.sm,
+		.border = 1,
+		.border_color = { },
+		.focused = { .border_color = t.focus },
+		.cursor = disabled ? DEFAULT : POINTER,
+		.focusable = !disabled,
+		.fade = disabled ? 0.5f : 0,
+	};
+}
