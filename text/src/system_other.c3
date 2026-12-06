@@ -1,5 +1,5 @@
 // Fonts installed on the system, on platforms where qbui does not look them up yet.
-module text::system @feat(!DARWIN & !LINUX);
+module text::system @feat(!DARWIN & !LINUX & !WIN32);
 
 <*
  The installed font named `name`; NOT_FOUND here.
