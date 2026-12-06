@@ -175,7 +175,7 @@
 ### Description
 
 - A DirectWrite implementation behind the same text interface
-- Installed fonts are found through DirectWrite (family names, the interface font, the system fallback); glyphs are drawn by HarfBuzz until the DirectWrite rasterizer
+- Installed fonts are found through DirectWrite (family names, the interface font, the system fallback); HarfBuzz shapes and measures, DirectWrite rasterizes glyphs in grayscale, variable fonts at the weight set
 
 ### Acceptance criteria
 

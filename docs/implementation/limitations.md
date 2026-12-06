@@ -255,7 +255,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Windows native backend (REQ-GFX-009)
 
 - Input methods go through IMM, not the Text Services Framework: qbui draws the composition from WM_IME_COMPOSITION, with the first target run as its selection, and places the candidates below the caret; the input method is off while no element takes text. Checked by unit tests in CI and by hand with the Japanese input method on a Windows machine (2026-12-07)
-- No file drops, glyphs are drawn by HarfBuzz rather than DirectWrite, and `transparent` windows are opaque
+- No file drops, and `transparent` windows are opaque
+- Glyphs are rasterized by DirectWrite in grayscale (natural symmetric, default grid fitting), not ClearType, because the atlas holds one coverage value a pixel
 - The examples are not yet run on Windows in CI; only the unit and image tests are
 - Frameless windows have no frame from Windows: a band of `RESIZE_BORDER` (6 logical pixels) inside their edges resizes them, over the app's elements there
 
