@@ -102,7 +102,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Menus (REQ-EDIT-008)
 
-- The kit's `MenuBar` draws one level of items; a submenu shows only where the OS draws the menus
+- The kit's `MenuBar` opens submenus with the pointer only; arrow keys do not move through its menus
 - On macOS a menu shows the key equivalents of chords on a printable key; other chords still work but do not show
 - Menu items have no icons
 - On Windows a menu item's id must fit 16 bits, so a menu bar holds fewer than 65536 items
