@@ -29,6 +29,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - OpenType features apply to a whole font id, up to eight, not to runs of a text
 - The example is `examples/text_demo`, since a member named `text` would clash with the `text` library
 
+## Bidirectional text (REQ-EDIT-013)
+
+- Right-to-left runs are drawn in visual order, but carets, selection and hit testing still walk the text in logical order, so a caret in Hebrew or Arabic moves the wrong way on screen
+- Each line is its own paragraph, its direction taken from its first strong character; there are no explicit embeddings or isolates (U+202A to U+2069), and the alignment does not follow the direction
+- Character classes come from Unicode blocks, not the full UnicodeData.txt table, so rare characters can get the wrong class
+
 ## No hinting (REQ-TEXT-002)
 
 - The HarfBuzz-only implementation rasterizes without hinting, so small text on 1x monitors is slightly blurry; fixed by the native text implementations (REQ-TEXT-007 to 009, v0.5 and v0.6)

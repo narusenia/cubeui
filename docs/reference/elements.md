@@ -46,7 +46,7 @@ cx.text("Hello, qbui", { .font_size = 24, .color = cx.theme().text });
 cx.textf("%d of %d done", done, total, style: { .color = cx.theme().muted });
 ```
 
-- Text wraps at spaces to the width its parent gives it, and at any character in scripts without spaces (Japanese, Chinese). Line breaks (`\n`) start a new line. A tab (`\t`) moves to the next stop, every four spaces of the font.
+- Text wraps at spaces to the width its parent gives it, and at any character in scripts without spaces (Japanese, Chinese). Line breaks (`\n`) start a new line. A tab (`\t`) moves to the next stop, every four spaces of the font. Right-to-left scripts (Hebrew, Arabic) are reordered as the Unicode bidirectional algorithm says.
 - `font_size`, `color` and `line_height` that a text does not set come from the nearest ancestor that sets them, then from the theme (`font_size`, `text`) and the font's own line height. So a container can set the color of all the text in it.
 - `.nowrap = true` keeps it on one line, as wide as the text. `.ellipsis = true` keeps it on one line, no wider than its parent allows, and ends it with "…" where it does not fit.
 - `text` copies the string into the render's arena, so a temporary string is fine. `textf` formats into the same arena.

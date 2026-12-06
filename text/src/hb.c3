@@ -40,6 +40,9 @@ extern fn void buffer_add_utf8(
 	uint offset,
 	CInt item_length
 ) @cname("hb_buffer_add_utf8");
+const uint DIRECTION_LTR = 4;
+const uint DIRECTION_RTL = 5;
+extern fn void buffer_set_direction(void* buffer, uint direction) @cname("hb_buffer_set_direction");
 extern fn void buffer_guess_segment_properties(void* buffer) @cname("hb_buffer_guess_segment_properties");
 extern fn GlyphInfo* buffer_get_glyph_infos(void* buffer, uint* length) @cname("hb_buffer_get_glyph_infos");
 extern fn GlyphPosition* buffer_get_glyph_positions(void* buffer, uint* length) @cname("hb_buffer_get_glyph_positions");

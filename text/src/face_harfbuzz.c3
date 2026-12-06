@@ -62,9 +62,21 @@ fn Metrics HbFace.metrics(&self, float size) @dynamic {
 }
 
 fn void HbFace.shape(&self, String s, float size, List{Shaped}* out) @dynamic {
+	if (!has_rtl(s)) {
+		shape_hb_run(self, s, { 0, s.len, 0 }, out);
+		return;
+	}
+	@pool() {
+		foreach (run : bidi_runs(s, tmem)) shape_hb_run(self, s, run, out);
+	};
+}
+
+// Append the glyphs of `run` of `s`, in visual order, with the rest of `s` as context; clusters are offsets in `s`.
+fn void shape_hb_run(HbFace* self, String s, BidiRun run, List{Shaped}* out) @private {
 	void* buffer = hb::buffer_create();
 	defer hb::buffer_destroy(buffer);
-	hb::buffer_add_utf8(buffer, s.ptr, (CInt)s.len, 0, (CInt)s.len);
+	hb::buffer_add_utf8(buffer, s.ptr, (CInt)s.len, (uint)run.start, (CInt)(run.end - run.start));
+	hb::buffer_set_direction(buffer, run.rtl() ? hb::DIRECTION_RTL : hb::DIRECTION_LTR);
 	hb::buffer_guess_segment_properties(buffer);
 	hb::shape(self.font, buffer, &self.features, self.feature_count);
 

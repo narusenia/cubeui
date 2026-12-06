@@ -282,7 +282,7 @@
 
 ### Acceptance criteria
 
-- [ ] Unit test: mixed Hebrew and Latin lines are reordered as the algorithm says
+- [x] Unit test: mixed Hebrew and Latin lines are reordered as the algorithm says
 
 ### Dependencies
 
