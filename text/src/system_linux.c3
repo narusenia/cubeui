@@ -61,6 +61,7 @@ Fontconfig fc @private;
 *>
 fn text::SystemFont? find(Allocator allocator, String name) {
 	if (!load()) return NOT_FOUND~;
+	void* found;
 	@pool() {
 		ZString z = name.zstr_tcopy();
 		// fontconfig always matches some font, so the match has to carry the name
@@ -69,11 +70,17 @@ fn text::SystemFont? find(Allocator allocator, String name) {
 			fc.pattern_add_string(pattern, property, z);
 			void* font = match(pattern);
 			if (!font) continue;
-			defer fc.pattern_destroy(font);
-			if (has_name(font, property, name)) return describe(allocator, font);
+			if (has_name(font, property, name)) {
+				found = font;
+				break;
+			}
+			fc.pattern_destroy(font);
 		}
 	};
-	return NOT_FOUND~;
+	if (!found) return NOT_FOUND~;
+	// outside the pool: `allocator` may be `tmem`
+	defer fc.pattern_destroy(found);
+	return describe(allocator, found);
 }
 
 <* An installed sans-serif font that draws the first character of `chars`, as fontconfig ranks them, or NOT_FOUND. *>

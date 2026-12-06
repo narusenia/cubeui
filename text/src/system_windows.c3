@@ -84,17 +84,21 @@ bool tried @private;
 
 <*
  The installed font whose family is `name` ("Yu Gothic", its regular face), case ignored. NOT_FOUND when no installed
- family has that name. The strings come from `allocator`.
+ family has that name. The strings come from `allocator`; scratch memory comes from `tmem`, so call it inside a
+ `@pool` that outlives the result when `allocator` is `tmem`.
  shortcut: family names only, not full or PostScript names; match those through the font set API when an app asks
 *>
-fn text::SystemFont? find(Allocator allocator, String name) => @pool() {
+fn text::SystemFont? find(Allocator allocator, String name) {
 	Com* font = matching_font(name)!;
 	defer release(font);
 	return describe(allocator, font);
 }
 
-<* An installed font that draws the first character of `chars`, as DirectWrite falls back for the user's locale. *>
-fn text::SystemFont? for_text(Allocator allocator, String chars) => @pool() {
+<*
+ An installed font that draws the first character of `chars`, as DirectWrite falls back for the user's locale. Memory
+ as in `find`.
+*>
+fn text::SystemFont? for_text(Allocator allocator, String chars) {
 	if (!load() || !chars.len) return NOT_FOUND~;
 	sz length = chars.len;
 	if (!(conv::utf8_to_char32(chars.ptr, &length) ?? 0)) return NOT_FOUND~;
