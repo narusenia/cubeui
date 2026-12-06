@@ -351,3 +351,43 @@ fn void revealing_a_box_scrolls_by_the_least_needed() {
 	feed.scroll.reveal(0, 0, 1, 300); // taller than the region: its top shows
 	test::eq(feed.scroll.y, 0f);
 }
+
+struct LongList {
+	Scroll scroll;
+}
+
+fn void LongList.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		cx.@uniform_list(&self.scroll, 100_000, 20, { .h = 100 } ; sz row) {
+			cx.box({ .key = (ulong)row });
+		};
+	};
+}
+
+fn void a_uniform_list_renders_only_the_rows_in_view() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{LongList} h = entity::create(&app, { .scroll = { .y = 50_010 } });
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 400, tmem);
+	};
+	(void)h.notify(&app);
+	app.frame();
+
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 400, tmem);
+		Element* list = app.root_tree().first_child;
+		LongList* l = h.get(&app)!!;
+		test::eq(l.scroll.max_y, 100_000 * 20f - 100);
+		test::eq(l.scroll.y, 50_010f);
+		// a spacer, rows 2500 to 2505 (the first and last cut), and a spacer
+		sz children = 0;
+		for (Element* c = list.first_child; c; c = c.next) children++;
+		test::eq(children, 8);
+		Element* first = list.first_child.next;
+		test::eq(first.first_child.style.key, (ulong)2500);
+		test::eq(first.rect.y, -10f);
+	};
+}
