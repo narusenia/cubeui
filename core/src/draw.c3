@@ -121,7 +121,7 @@ fn void draw_list(
 	}
 	if (s.scroll) push_scroll_bars(root, out, child_clip);
 	if (layer) push_layer_end(root, out, clip);
-	if (!root.parent) draw_popups(root, out, hovered, fonts, scale, pressed, drop, focused);
+	if (!root.parent) draw_popups(root, out, hovered, fonts, scale, pressed, drop, focused, clip.fade);
 }
 
 <* Default width of a scroll bar thumb, in logical pixels. *>

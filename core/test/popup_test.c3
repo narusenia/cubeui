@@ -1,5 +1,5 @@
 module qbui::popup_test @test;
-import qbui, qbui::entity, flex, std::collections::list;
+import qbui, qbui::entity, flex, std::math, std::collections::list;
 
 enum PopupMsg {
 	CLOSE,
@@ -106,6 +106,20 @@ fn void the_popup_is_hit_and_drawn_above_the_tree() {
 		quads.tinit();
 		qbui::draw_list(app.root_tree(), &quads);
 		test::eq(quads[^1].bounds[1], 32f); // the popup's background comes last
+	};
+}
+
+fn void a_popup_fades_with_its_ancestors() {
+	App app;
+	defer app.free();
+	@open(&app, 10);
+	app.root_tree().first_child.style.fade = 0.5; // the anchor
+
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(app.root_tree(), &quads);
+		test::@check(math::abs(quads[^1].background[3] - 0.5f) < 0.01f, "%s", quads[^1].background[3]);
 	};
 }
 

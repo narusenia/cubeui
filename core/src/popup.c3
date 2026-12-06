@@ -87,11 +87,13 @@ fn void draw_popups(
 	float scale,
 	Element* pressed,
 	Element* drop,
-	Element* focused
+	Element* focused,
+	float fade = 0 // of `e` and its ancestors, which popups under it fade with
 ) @private {
 	for (Element* c = e.first_child; c; c = c.next) {
-		if (c.popup) draw_list(c, out, hovered, fonts, scale, { }, pressed, drop, focused);
-		draw_popups(c, out, hovered, fonts, scale, pressed, drop, focused);
+		if (c.popup) draw_list(c, out, hovered, fonts, scale, { .fade = fade }, pressed, drop, focused);
+		float own = math::clamp(c.looked ? c.look.fade : c.style.fade, 0f, 1f);
+		draw_popups(c, out, hovered, fonts, scale, pressed, drop, focused, 1 - (1 - fade) * (1 - own));
 	}
 }
 
