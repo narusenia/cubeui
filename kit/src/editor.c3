@@ -135,6 +135,27 @@ fn void Editor.free(&self) {
 	self.rows.free();
 }
 
+<* Put `text` in place of everything, with no undo history, the caret at the start and the text saved. *>
+fn void Editor.set_text(&self, String text) {
+	self.buffer.free();
+	self.buffer = rope::buffer(self.allocator, text);
+	clear_carets(self, &self.undo_carets);
+	clear_carets(self, &self.redo_carets);
+	self.selections.clear();
+	self.selections.push({ 0, 0 });
+	self.primary = 0;
+	self.typing = false;
+	self.rows.reset(0, self.row_height); // every line is measured again
+	self.scroll.x = 0;
+	self.scroll.y = 0;
+}
+
+<* Whether the text differs from when it was last marked saved, or set. *>
+fn bool Editor.modified(&self) => self.buffer.modified();
+
+<* Remember the text as it is now as saved, such as when it was written to its file. *>
+fn void Editor.mark_saved(&self) => self.buffer.mark_saved();
+
 <* A copy of the whole text; free it with `allocator`. *>
 fn String Editor.text(&self, Allocator allocator) => self.buffer.text.to_string(allocator);
 

@@ -155,3 +155,27 @@ fn void a_long_line_wraps_and_a_press_finds_its_second_row() {
 	test::lt(caret, 200);
 	test::eq(caret % 5, 0); // at the start of a word, where the row begins
 }
+
+fn void setting_the_text_starts_over_saved_with_no_history() {
+	App app;
+	EditorHandle h = @open(&app, "abc");
+	defer app.free();
+	kit::Editor* e = h.get(&app)!!;
+	type(&app, "x");
+	test::@check(e.modified());
+
+	e.set_text("new\nfile");
+	test::@check(!e.modified());
+	@step(&app);
+	@expect(&app, h, "new\nfile");
+	$if env::DARWIN:
+		press(&app, (Key)'z', { .cmd = true });
+	$else
+		press(&app, (Key)'z', { .ctrl = true });
+	$endif
+	@expect(&app, h, "new\nfile"); // nothing to undo
+	type(&app, "y");
+	@expect(&app, h, "ynew\nfile");
+	e.mark_saved();
+	test::@check(!e.modified());
+}

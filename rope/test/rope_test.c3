@@ -180,3 +180,23 @@ fn void an_edit_drops_what_could_be_redone() {
 	test::eq(b.redo(), false);
 	@expect(&b, "abcd");
 }
+
+fn void undoing_back_to_the_saved_text_is_not_a_modification() {
+	Buffer b = rope::buffer(mem, "abc");
+	defer b.free();
+	assert(!b.modified());
+	b.replace(3, 3, "d");
+	assert(b.modified());
+	b.mark_saved();
+	assert(!b.modified());
+	b.checkpoint();
+	b.replace(4, 4, "e");
+	assert(b.modified());
+	b.undo();
+	assert(!b.modified());
+	b.undo();
+	assert(b.modified(), "before the save");
+	b.redo();
+	b.replace(4, 4, "f"); // the same length as the undone edit, but another one
+	assert(b.modified());
+}
