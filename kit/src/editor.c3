@@ -29,7 +29,15 @@ enum EditorAction {
 	PASTE,
 	UNDO,
 	REDO,
+	COMPLETE, // open the completion list of the word before the caret
 }
+
+<*
+ Colors one line of an editor's text: append to `runs` the runs of `line` (offsets in the line, sorted and apart),
+ in the temp allocator, such as syntax colors. Runs on one line only: a construct over several lines, such as a block
+ comment, needs the highlighter to keep state of its own.
+*>
+alias Highlighter = fn void(String line, List{TextRun}* runs);
 
 <* One caret and the selection it ends: bytes between `anchor` and `caret`, either way round. *>
 struct Selection {
@@ -67,6 +75,11 @@ struct Editor {
 	float text_left; // where the text starts in a row, after the line numbers
 	float wrap_width; // the width the rows were measured at
 	RowHeights rows; // of each line, wrapped; measured as lines come into view
+	Highlighter highlight; // colors the lines; null = plain text
+	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE
+	bool completing; // the completion list is open
+	List{String} matches; // its words, owned
+	sz chosen; // the word Enter or Tab puts in
 }
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
@@ -79,6 +92,7 @@ fn Editor editor(Allocator allocator, String text = "", FontId font = 0, float f
 	e.undo_carets.init(allocator);
 	e.redo_carets.init(allocator);
 	e.keymap.init(allocator);
+	e.matches.init(allocator);
 	foreach (binding : DEFAULT_EDITOR_KEYS) e.keymap.bind(binding.chord, binding.action)!!;
 	return e;
 }
@@ -121,6 +135,7 @@ const EditorKey[*] DEFAULT_EDITOR_KEYS @private = {
 	{ "primary+z", UNDO },
 	{ "primary+shift+z", REDO },
 	{ "ctrl+y", REDO },
+	{ "ctrl+space", COMPLETE },
 };
 
 <* Free the buffer, the selections, the undo history and the keymap. *>
@@ -133,6 +148,8 @@ fn void Editor.free(&self) {
 	self.redo_carets.free();
 	self.keymap.free();
 	self.rows.free();
+	close_completion(self);
+	self.matches.free();
 }
 
 <* Put `text` in place of everything, with no undo history, the caret at the start and the text saved. *>
@@ -161,6 +178,7 @@ fn String Editor.text(&self, Allocator allocator) => self.buffer.text.to_string(
 
 <* The editor's `on_key_down`: runs the action its keymap binds the key to; other keys go on up the tree. *>
 fn void Editor.press_key(&self, Cx* cx, KeyEvent event) {
+	if (self.completing && completion_key(self, cx, event)) return;
 	EditorAction? action = self.keymap.lookup(event);
 	if (catch action) {
 		cx.propagate();
@@ -168,6 +186,7 @@ fn void Editor.press_key(&self, Cx* cx, KeyEvent event) {
 		return;
 	}
 	if (action != UNDO && action != REDO) self.typing = false;
+	if (action != COMPLETE) close_completion(self);
 	self.act(cx, action);
 	self.caret_hidden = false;
 	reveal_primary(self, cx);
@@ -180,6 +199,7 @@ fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
 	if (!self.typing) self.begin_edit();
 	self.typing = true;
 	self.insert(event.text);
+	if (self.completing || self.complete_words) self.complete();
 	self.caret_hidden = false;
 	reveal_primary(self, cx);
 }
@@ -227,6 +247,7 @@ fn void Editor.act(&self, Cx* cx, EditorAction action) {
 			};
 		case UNDO: step_history(self, true);
 		case REDO: step_history(self, false);
+		case COMPLETE: self.complete();
 	}
 }
 
@@ -454,6 +475,7 @@ fn void reveal_primary(Editor* self, Cx* cx) @private {
 fn void Editor.press(&self, Cx* cx, PointerEvent event) {
 	rope::Rope* r = &self.buffer.text;
 	if (event.button != qbui::LEFT_BUTTON || self.rows.len() != r.line_count()) return cx.skip_render();
+	close_completion(self);
 	float y = event.y + self.scroll.y;
 	sz line = self.rows.row_at(y);
 	sz at;
@@ -550,14 +572,28 @@ fn void Editor.render(&self, Cx* cx) {
 								.y = p.y
 							};
 							bar.text_caret = i == self.primary; // input method candidates go to the primary caret
-							cx.box(bar);
+							if (i == self.primary && self.completing) {
+								cx.@div(bar) {
+									completion_popup(self, cx);
+								};
+							} else {
+								cx.box(bar);
+							}
 						}
 					}
 					// as wide as the rows were measured at, so it wraps where they did
-					cx.text(
-						layout.text,
-						{ .nowrap = !self.wrap, .w = self.wrap && self.wrap_width < float::inf ? self.wrap_width : 0 }
-					);
+					Style line = {
+						.nowrap = !self.wrap,
+						.w = self.wrap && self.wrap_width < float::inf ? self.wrap_width : 0
+					};
+					if (self.highlight) {
+						List{TextRun} runs;
+						runs.tinit();
+						self.highlight(layout.text, &runs);
+						cx.styled_text(layout.text, runs.array_view(), line);
+					} else {
+						cx.text(layout.text, line);
+					}
 				};
 			};
 		};

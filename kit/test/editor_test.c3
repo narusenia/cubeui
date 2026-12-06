@@ -48,6 +48,16 @@ macro void add_caret_below(App* app) {
 	$endif
 }
 
+// The first popup in the tree under `e`.
+fn Element* find_popup(Element* e) {
+	if (e.popup) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = find_popup(c);
+		if (found) return found;
+	}
+	return null;
+}
+
 module qbui::kit::editor_test @test;
 import qbui, qbui::kit, qbui::entity, std::time;
 
@@ -178,4 +188,40 @@ fn void setting_the_text_starts_over_saved_with_no_history() {
 	@expect(&app, h, "ynew\nfile");
 	e.mark_saved();
 	test::@check(!e.modified());
+}
+
+fn void completion_lists_the_words_that_start_as_the_word_before_the_caret() {
+	App app;
+	EditorHandle h = @open(&app, "alpha alphabet beta al");
+	defer app.free();
+	kit::Editor* e = h.get(&app)!!;
+	press(&app, END);
+	press(&app, SPACE, { .ctrl = true });
+	test::@check(e.completing);
+	test::eq(e.matches.len(), 2);
+	test::eq(e.matches[0], "alpha");
+	press(&app, DOWN);
+	press(&app, ENTER);
+	test::@check(!e.completing);
+	@expect(&app, h, "alpha alphabet beta alphabet");
+	press(&app, BACKSPACE);
+	press(&app, SPACE, { .ctrl = true });
+	test::eq(e.matches.len(), 1); // only alphabet starts with alphabe
+	press(&app, ESCAPE);
+	test::@check(!e.completing);
+}
+
+fn void the_completion_list_flips_above_the_caret_near_the_bottom() {
+	App app;
+	EditorHandle h = @open(&app, "alpha alps\n\n\n\n\n\n\n\n\n\n\n\n\nal");
+	defer app.free();
+	h.get(&app)!!.wrap = false;
+	@step(&app);
+	for (int i = 0; i < 14; i++) press(&app, DOWN);
+	press(&app, END);
+	press(&app, SPACE, { .ctrl = true });
+	Element* popup = find_popup(app.root_tree());
+	test::@check(popup != null);
+	Element* caret = popup.parent;
+	test::@check(popup.rect.y + popup.rect.h <= caret.rect.y, "above the caret: %s over %s", popup.rect, caret.rect);
 }
