@@ -8,8 +8,7 @@
 | v0.4 | Element handlers, drag and drop, multiple windows, the inspector, vector drawing and performance targets: REQ-INPUT-006, REQ-INPUT-007, REQ-CORE-013, REQ-DBG-004 to 007, REQ-GFX-006, REQ-GFX-011, REQ-GFX-012, REQ-OPS-008 | The acceptance criteria of these requirements are met, and `mise run bench` checks the targets |
 | v0.5 | macOS native: REQ-GFX-007, REQ-GFX-013, REQ-TEXT-007 | Every example runs on macOS without SDL3 |
 | v0.6 | Linux and Windows native, on one Vulkan renderer: REQ-GFX-008, REQ-GFX-009, REQ-TEXT-008, REQ-TEXT-009 | Every test passes in Linux and Windows CI, and the examples run on both without SDL3 |
-| v0.7 | Free (Windows moved into v0.6, ADR-0027); whether the editor stage moves up is decided at the v0.6 release | - |
-| v0.8 | Building blocks for a text editor, shader effects, richer styles and the basic components: REQ-EDIT-001 to 016 | `examples/editor` edits files with syntax colors, several carets, completion popups, menus and file dialogs, and a gallery shows the components |
+| v0.7 | Building blocks for a text editor, shader effects, richer styles and the basic components: REQ-EDIT-001 to 016 | `examples/editor` edits files with syntax colors, several carets, completion popups, menus and file dialogs, and a gallery shows the components |
 | Later | REQ-FUT-001 to 009 | Decided when work starts |
 
 ## Notes
@@ -21,11 +20,12 @@
   - With that split: one stub backend shared by the core tests, in place of the two copies that each implement every method
   - Icon sets use enums with associated values (ADR-0025)
   - Not changed: `EaseCurve` stays a `switch` (BEZIER needs its control points); the text implementation gets an interface in v0.5, with CoreText (ADR-0008)
-- Goal beyond v0.6: qbui can carry a good code editor. The editor stage (v0.8) comes after the native backends so its menus, dialogs and text measure on the native layers.
+- Goal beyond v0.6: qbui can carry a good code editor. The editor stage (v0.7) comes after the native backends so its menus, dialogs and text measure on the native layers; it moved up from v0.8 into the stage Windows left free (decided at the v0.6 release, 2026-12-07).
 - Gaps accepted for each stage are listed in [limitations.md](limitations.md).
 - v0.1: the acceptance criteria are met and `mise run test` passed in macOS CI on 2026-12-05 (commit 5b96a6d); released as v0.1.0.
 - v0.4: `mise run test` and `mise run bench` passed in macOS CI on 2026-12-06 (commit d754e3d); released as v0.4.0. The dnd example (REQ-INPUT-006) and the inspector (REQ-DBG-004 to 007) were checked by hand.
 - v0.5: `mise run test` and `mise run bench` passed in macOS CI on 2026-12-06 (commit b74e48d); released as v0.5.0. The macOS backend, CoreText and the shader example were checked by hand; SDL3 stays as a second backend.
+- v0.6: every test and example passed in macOS, Ubuntu and Windows CI on 2026-12-07; released as v0.6.0. Windows input methods and DirectWrite font lookup were checked by hand on a Windows machine; the SDL3 backend was removed.
 - Linux and Windows are not run on SDL3 before their native backends (ADR-0006).
 - `backend/sdl3/` stayed in the workspace, with its tests, after the macOS backend became the default (decided 2026-12-06), and was removed in v0.6 once the Windows backend worked (decided 2026-12-06, done 2026-12-07).
 - Window layer of the native backends: each OS has its own (Cocoa, X11, Win32); `std::gfx` (c3c 0.8.6) cannot show the text an input method composes on any of them (ADR-0026, ADR-0027).

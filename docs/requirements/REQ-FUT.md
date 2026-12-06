@@ -44,7 +44,7 @@
 
 ## REQ-FUT-003: Widget library
 
-Moved to REQ-EDIT-015 (v0.8).
+Moved to REQ-EDIT-015 (v0.7).
 
 ## REQ-FUT-004: Multiple windows
 

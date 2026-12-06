@@ -113,22 +113,22 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled
 | REQ-OPS-007 | Benchmarks | Should | v0.1 | Draft |
 | REQ-OPS-008 | Performance targets | Should | v0.4 | Draft |
 | REQ-OPS-009 | Libraries for plain c3c in releases | Should | v0.2 | Draft |
-| REQ-EDIT-001 | Styled text runs | Must | v0.8 | Draft |
-| REQ-EDIT-002 | Text layout queries | Must | v0.8 | Draft |
-| REQ-EDIT-003 | Rendering only the visible rows | Must | v0.8 | Draft |
-| REQ-EDIT-004 | Scroll position control | Must | v0.8 | Draft |
-| REQ-EDIT-005 | Popup layer | Must | v0.8 | Draft |
-| REQ-EDIT-006 | Multi-line text editing | Must | v0.8 | Draft |
-| REQ-EDIT-007 | Text buffer | Must | v0.8 | Draft |
-| REQ-EDIT-008 | Native menus | Must | v0.8 | Draft |
-| REQ-EDIT-009 | File dialogs and closing windows | Must | v0.8 | Draft |
-| REQ-EDIT-010 | Color emoji | Should | v0.8 | Draft |
-| REQ-EDIT-011 | Font features | Should | v0.8 | Draft |
-| REQ-EDIT-012 | Shaping cache | Should | v0.8 | Draft |
-| REQ-EDIT-013 | Bidirectional text | Should | v0.8 | Draft |
-| REQ-EDIT-014 | Shader effects over a subtree | Should | v0.8 | Draft |
-| REQ-EDIT-015 | Basic component library | Should | v0.8 | Draft |
-| REQ-EDIT-016 | Richer style properties (gradients) | Should | v0.8 | Draft |
+| REQ-EDIT-001 | Styled text runs | Must | v0.7 | Draft |
+| REQ-EDIT-002 | Text layout queries | Must | v0.7 | Draft |
+| REQ-EDIT-003 | Rendering only the visible rows | Must | v0.7 | Draft |
+| REQ-EDIT-004 | Scroll position control | Must | v0.7 | Draft |
+| REQ-EDIT-005 | Popup layer | Must | v0.7 | Draft |
+| REQ-EDIT-006 | Multi-line text editing | Must | v0.7 | Draft |
+| REQ-EDIT-007 | Text buffer | Must | v0.7 | Draft |
+| REQ-EDIT-008 | Native menus | Must | v0.7 | Draft |
+| REQ-EDIT-009 | File dialogs and closing windows | Must | v0.7 | Draft |
+| REQ-EDIT-010 | Color emoji | Should | v0.7 | Draft |
+| REQ-EDIT-011 | Font features | Should | v0.7 | Draft |
+| REQ-EDIT-012 | Shaping cache | Should | v0.7 | Draft |
+| REQ-EDIT-013 | Bidirectional text | Should | v0.7 | Draft |
+| REQ-EDIT-014 | Shader effects over a subtree | Should | v0.7 | Draft |
+| REQ-EDIT-015 | Basic component library | Should | v0.7 | Draft |
+| REQ-EDIT-016 | Richer style properties (gradients) | Should | v0.7 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |

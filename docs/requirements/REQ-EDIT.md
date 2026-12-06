@@ -6,7 +6,7 @@
 |------|-------|
 | ID | REQ-EDIT-001 |
 | Priority | Must |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -28,7 +28,7 @@
 |------|-------|
 | ID | REQ-EDIT-002 |
 | Priority | Must |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -50,7 +50,7 @@
 |------|-------|
 | ID | REQ-EDIT-003 |
 | Priority | Must |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -73,7 +73,7 @@
 |------|-------|
 | ID | REQ-EDIT-004 |
 | Priority | Must |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -94,7 +94,7 @@
 |------|-------|
 | ID | REQ-EDIT-005 |
 | Priority | Must |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -117,7 +117,7 @@
 |------|-------|
 | ID | REQ-EDIT-006 |
 | Priority | Must |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -143,7 +143,7 @@
 |------|-------|
 | ID | REQ-EDIT-007 |
 | Priority | Must |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -165,7 +165,7 @@
 |------|-------|
 | ID | REQ-EDIT-008 |
 | Priority | Must |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -186,7 +186,7 @@
 |------|-------|
 | ID | REQ-EDIT-009 |
 | Priority | Must |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -208,7 +208,7 @@
 |------|-------|
 | ID | REQ-EDIT-010 |
 | Priority | Should |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -229,7 +229,7 @@
 |------|-------|
 | ID | REQ-EDIT-011 |
 | Priority | Should |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -250,7 +250,7 @@
 |------|-------|
 | ID | REQ-EDIT-012 |
 | Priority | Should |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -272,7 +272,7 @@
 |------|-------|
 | ID | REQ-EDIT-013 |
 | Priority | Should |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -293,7 +293,7 @@
 |------|-------|
 | ID | REQ-EDIT-014 |
 | Priority | Should |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -317,7 +317,7 @@
 |------|-------|
 | ID | REQ-EDIT-015 |
 | Priority | Should |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description
@@ -340,7 +340,7 @@
 |------|-------|
 | ID | REQ-EDIT-016 |
 | Priority | Should |
-| Stage | v0.8 |
+| Stage | v0.7 |
 | Status | Draft |
 
 ### Description

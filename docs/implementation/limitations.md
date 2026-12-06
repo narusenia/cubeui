@@ -1,4 +1,4 @@
-# Known limitations (v0.1 to v0.8)
+# Known limitations (v0.1 to v0.7)
 
 Gaps accepted for the stages in the roadmap. Each entry names where it would be fixed.
 
@@ -16,9 +16,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Fallback and installed fonts (REQ-TEXT-004)
 
 - macOS (CoreText), Linux (fontconfig, opened at run time) and Windows (DirectWrite) find installed fonts. On Windows `load_system_font` takes family names only, not full or PostScript names; the interface font is Segoe UI, and the fallback for a character is the font DirectWrite's system fallback picks for the user's locale. On Linux the interface font is what fontconfig gives for `sans-serif`, and the fallback for a character is the sans-serif font fontconfig ranks first among those that have it
-- Color emoji fonts (Apple Color Emoji) have no outlines, so emoji take their width but draw nothing; color glyphs need an RGBA atlas (REQ-EDIT-010, v0.8)
+- Color emoji fonts (Apple Color Emoji) have no outlines, so emoji take their width but draw nothing; color glyphs need an RGBA atlas (REQ-EDIT-010, v0.7)
 - Line height and the baseline come from the first font; a taller fallback glyph can reach past the line
-- There is no bidirectional reordering: a right-to-left run is in the right order only when a fallback font shapes it alone, as in mixed Latin and Hebrew text with a Latin font; reordering comes with REQ-EDIT-013 (v0.8)
+- There is no bidirectional reordering: a right-to-left run is in the right order only when a fallback font shapes it alone, as in mixed Latin and Hebrew text with a Latin font; reordering comes with REQ-EDIT-013 (v0.7)
 
 ## Text layout (REQ-TEXT-003)
 
