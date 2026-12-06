@@ -31,7 +31,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 
 ### Out of scope
 
-Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled icon set, chart widgets, a general async library.
+Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled icon set, chart widgets, a general async library, docking by drag.
 
 ## Requirements
 
@@ -129,6 +129,7 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled
 | REQ-EDIT-014 | Shader effects over a subtree | Should | v0.7 | Draft |
 | REQ-EDIT-015 | Basic component library | Should | v0.7 | Draft |
 | REQ-EDIT-016 | Richer style properties (gradients) | Should | v0.7 | Draft |
+| REQ-EDIT-017 | Split panes and docked panels | Should | v0.7 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |
@@ -138,6 +139,7 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled
 | REQ-FUT-007 | Bundled icon set | Could | later | Draft |
 | REQ-FUT-008 | Chart widgets | Could | later | Draft |
 | REQ-FUT-009 | General async library | Could | later | Draft |
+| REQ-FUT-010 | Docking by drag | Could | later | Draft |
 
 ## Open questions
 

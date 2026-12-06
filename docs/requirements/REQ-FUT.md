@@ -154,3 +154,25 @@ Moved to REQ-CORE-013 (v0.4).
 ### Dependencies
 
 - None
+
+## REQ-FUT-010: Docking by drag
+
+| Item | Value |
+|------|-------|
+| ID | REQ-FUT-010 |
+| Priority | Could |
+| Stage | later |
+| Status | Draft |
+
+### Description
+
+- Tabs of docked panels (REQ-EDIT-017) dragged to other places or new splits, with the drop target shown, and the layout saved and restored
+- Panels detached into windows of their own (REQ-CORE-013)
+
+### Acceptance criteria
+
+- [ ] Written when work starts
+
+### Dependencies
+
+- REQ-EDIT-017

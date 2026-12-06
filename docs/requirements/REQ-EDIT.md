@@ -357,3 +357,28 @@
 ### Dependencies
 
 - REQ-STYLE-001, REQ-GFX-004
+
+## REQ-EDIT-017: Split panes and docked panels
+
+| Item | Value |
+|------|-------|
+| ID | REQ-EDIT-017 |
+| Priority | Should |
+| Stage | v0.7 |
+| Status | Draft |
+
+### Description
+
+- Split panes in rows and columns, with splitters dragged to resize them between minimum sizes
+- Docked panels at places the application sets in code (left, right, bottom), each with tabs, that can be collapsed and opened again
+- Components like `TextField`, built from qbui's own elements and the theme
+- Moving tabs between places by dragging and detaching panels into windows are left for later (REQ-FUT-010)
+
+### Acceptance criteria
+
+- [ ] `examples/editor` has a sidebar, the editor and a bottom panel, resized by dragging the splitters, with the sidebar collapsed and opened again
+- [ ] Unit test: dragging a splitter keeps both panes at or above their minimum sizes
+
+### Dependencies
+
+- REQ-EDIT-015

@@ -8,7 +8,7 @@
 | v0.4 | Element handlers, drag and drop, multiple windows, the inspector, vector drawing and performance targets: REQ-INPUT-006, REQ-INPUT-007, REQ-CORE-013, REQ-DBG-004 to 007, REQ-GFX-006, REQ-GFX-011, REQ-GFX-012, REQ-OPS-008 | The acceptance criteria of these requirements are met, and `mise run bench` checks the targets |
 | v0.5 | macOS native: REQ-GFX-007, REQ-GFX-013, REQ-TEXT-007 | Every example runs on macOS without SDL3 |
 | v0.6 | Linux and Windows native, on one Vulkan renderer: REQ-GFX-008, REQ-GFX-009, REQ-TEXT-008, REQ-TEXT-009 | Every test passes in Linux and Windows CI, and the examples run on both without SDL3 |
-| v0.7 | Building blocks for a text editor, shader effects, richer styles and the basic components: REQ-EDIT-001 to 016 | `examples/editor` edits files with syntax colors, several carets, completion popups, menus and file dialogs, and a gallery shows the components |
+| v0.7 | Building blocks for a text editor, shader effects, richer styles and the basic components: REQ-EDIT-001 to 017 | `examples/editor` edits files with syntax colors, several carets, completion popups, menus, file dialogs and resizable docked panels, and a gallery shows the components |
 | Later | REQ-FUT-001 to 009 | Decided when work starts |
 
 ## Notes
