@@ -1,5 +1,6 @@
-// The part of the Vulkan 1.1 API the renderer uses, mirroring vulkan_core.h. The functions are loaded at run time from
-// the system's Vulkan loader, so an app starts (and reports that Vulkan is missing) where there is none.
+// The part of the Vulkan 1.1 API the renderer uses, with the surface and swapchain extensions, mirroring vulkan_core.h
+// and vulkan_xlib.h. The functions are loaded at run time from the system's Vulkan loader, so an app starts (and
+// reports that Vulkan is missing) where there is none.
 module cubeui_vulkan::vk;
 import std::os, cubeui_vulkan::logging;
 
@@ -33,8 +34,12 @@ alias VkPipeline = ulong;
 alias VkRenderPass = ulong;
 alias VkFramebuffer = ulong;
 alias VkShaderModule = ulong;
+alias VkSurfaceKHR = ulong;
+alias VkSwapchainKHR = ulong;
 
 const VkResult SUCCESS = 0;
+const VkResult SUBOPTIMAL_KHR = 1000001003;
+const VkResult ERROR_OUT_OF_DATE_KHR = -1000001004;
 const uint API_VERSION_1_1 = (1 << 22) | (1 << 12);
 const uint QUEUE_FAMILY_IGNORED = ~0u;
 const uint SUBPASS_EXTERNAL = ~0u;
@@ -75,6 +80,10 @@ const int STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO = 42;
 const int STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO = 43;
 const int STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER = 45;
 const int STRUCTURE_TYPE_MEMORY_BARRIER = 46;
+const int STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO = 9;
+const int STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR = 1000001000;
+const int STRUCTURE_TYPE_PRESENT_INFO_KHR = 1000001001;
+const int STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR = 1000004000;
 
 // VkFormat
 const int FORMAT_R8_UNORM = 9;
@@ -162,6 +171,13 @@ const int DYNAMIC_STATE_VIEWPORT = 0;
 const int DYNAMIC_STATE_SCISSOR = 1;
 const int COMMAND_BUFFER_LEVEL_PRIMARY = 0;
 const int SUBPASS_CONTENTS_INLINE = 0;
+const int COLOR_SPACE_SRGB_NONLINEAR_KHR = 0;
+const int PRESENT_MODE_FIFO_KHR = 2;
+// VkCompositeAlphaFlagBitsKHR
+const VkFlags COMPOSITE_ALPHA_OPAQUE_KHR = 0x1;
+const VkFlags COMPOSITE_ALPHA_PRE_MULTIPLIED_KHR = 0x2;
+const VkFlags COMPOSITE_ALPHA_POST_MULTIPLIED_KHR = 0x4;
+const VkFlags COMPOSITE_ALPHA_INHERIT_KHR = 0x8;
 
 struct VkExtent2D {
 	uint width, height;
@@ -683,6 +699,71 @@ struct VkRenderPassBeginInfo {
 	VkClearValue* clear_values;
 }
 
+struct VkSemaphoreCreateInfo {
+	int s_type;
+	void* next;
+	VkFlags flags;
+}
+
+struct VkSurfaceCapabilitiesKHR {
+	uint min_image_count;
+	uint max_image_count;
+	VkExtent2D current_extent;
+	VkExtent2D min_image_extent;
+	VkExtent2D max_image_extent;
+	uint max_image_array_layers;
+	VkFlags supported_transforms;
+	VkFlags current_transform;
+	VkFlags supported_composite_alpha;
+	VkFlags supported_usage_flags;
+}
+
+struct VkSurfaceFormatKHR {
+	int format;
+	int color_space;
+}
+
+struct VkSwapchainCreateInfoKHR {
+	int s_type;
+	void* next;
+	VkFlags flags;
+	VkSurfaceKHR surface;
+	uint min_image_count;
+	int image_format;
+	int image_color_space;
+	VkExtent2D image_extent;
+	uint image_array_layers;
+	VkFlags image_usage;
+	int image_sharing_mode;
+	uint queue_family_index_count;
+	uint* queue_family_indices;
+	VkFlags pre_transform;
+	VkFlags composite_alpha;
+	int present_mode;
+	VkBool32 clipped;
+	VkSwapchainKHR old_swapchain;
+}
+
+struct VkPresentInfoKHR {
+	int s_type;
+	void* next;
+	uint wait_semaphore_count;
+	VkSemaphore* wait_semaphores;
+	uint swapchain_count;
+	VkSwapchainKHR* swapchains;
+	uint* image_indices;
+	VkResult* results;
+}
+
+<* From vulkan_xlib.h; `display` is an Xlib Display*, `window` an X11 Window. *>
+struct VkXlibSurfaceCreateInfoKHR {
+	int s_type;
+	void* next;
+	VkFlags flags;
+	void* display;
+	CULong window;
+}
+
 struct VkViewport {
 	float x, y, width, height;
 	float min_depth, max_depth;
@@ -814,6 +895,22 @@ alias PfnCmdPipelineBarrier = fn void(
 );
 alias PfnCmdCopyBufferToImage = fn void(VkCommandBuffer, VkBuffer, VkImage, int, uint, VkBufferImageCopy*);
 alias PfnCmdCopyImageToBuffer = fn void(VkCommandBuffer, VkImage, int, VkBuffer, uint, VkBufferImageCopy*);
+alias PfnCreateSemaphore = fn VkResult(VkDevice, VkSemaphoreCreateInfo*, void*, VkSemaphore*);
+alias PfnDestroySemaphore = fn void(VkDevice, VkSemaphore, void*);
+alias PfnDestroySurfaceKHR = fn void(VkInstance, VkSurfaceKHR, void*);
+alias PfnGetPhysicalDeviceSurfaceSupportKHR = fn VkResult(VkPhysicalDevice, uint, VkSurfaceKHR, VkBool32*);
+alias PfnGetPhysicalDeviceSurfaceCapabilitiesKHR = fn VkResult(
+	VkPhysicalDevice,
+	VkSurfaceKHR,
+	VkSurfaceCapabilitiesKHR*
+);
+alias PfnGetPhysicalDeviceSurfaceFormatsKHR = fn VkResult(VkPhysicalDevice, VkSurfaceKHR, uint*, VkSurfaceFormatKHR*);
+alias PfnCreateSwapchainKHR = fn VkResult(VkDevice, VkSwapchainCreateInfoKHR*, void*, VkSwapchainKHR*);
+alias PfnDestroySwapchainKHR = fn void(VkDevice, VkSwapchainKHR, void*);
+alias PfnGetSwapchainImagesKHR = fn VkResult(VkDevice, VkSwapchainKHR, uint*, VkImage*);
+alias PfnAcquireNextImageKHR = fn VkResult(VkDevice, VkSwapchainKHR, ulong, VkSemaphore, VkFence, uint*);
+alias PfnQueuePresentKHR = fn VkResult(VkQueue, VkPresentInfoKHR*);
+alias PfnCreateXlibSurfaceKHR = fn VkResult(VkInstance, VkXlibSurfaceCreateInfoKHR*, void*, VkSurfaceKHR*);
 
 DylibHandle library @private;
 PfnGetInstanceProcAddr get_instance_proc_addr;
@@ -881,6 +978,18 @@ PfnCmdDraw cmd_draw;
 PfnCmdPipelineBarrier cmd_pipeline_barrier;
 PfnCmdCopyBufferToImage cmd_copy_buffer_to_image;
 PfnCmdCopyImageToBuffer cmd_copy_image_to_buffer;
+PfnCreateSemaphore create_semaphore;
+PfnDestroySemaphore destroy_semaphore;
+PfnDestroySurfaceKHR destroy_surface;
+PfnGetPhysicalDeviceSurfaceSupportKHR get_physical_device_surface_support;
+PfnGetPhysicalDeviceSurfaceCapabilitiesKHR get_physical_device_surface_capabilities;
+PfnGetPhysicalDeviceSurfaceFormatsKHR get_physical_device_surface_formats;
+PfnCreateSwapchainKHR create_swapchain;
+PfnDestroySwapchainKHR destroy_swapchain;
+PfnGetSwapchainImagesKHR get_swapchain_images;
+PfnAcquireNextImageKHR acquire_next_image;
+PfnQueuePresentKHR queue_present;
+PfnCreateXlibSurfaceKHR create_xlib_surface;
 
 <* Open the system's Vulkan loader and get vkCreateInstance, once per process. Logs and fails when there is none. *>
 fn void? load_loader() {
@@ -972,6 +1081,29 @@ fn void? load_functions(VkInstance instance) {
 	@load(cmd_pipeline_barrier, instance, "vkCmdPipelineBarrier")!;
 	@load(cmd_copy_buffer_to_image, instance, "vkCmdCopyBufferToImage")!;
 	@load(cmd_copy_image_to_buffer, instance, "vkCmdCopyImageToBuffer")!;
+	@load(create_semaphore, instance, "vkCreateSemaphore")!;
+	@load(destroy_semaphore, instance, "vkDestroySemaphore")!;
+}
+
+<*
+ Get the functions of VK_KHR_surface and VK_KHR_swapchain through `instance`, created with those extensions; fails,
+ after logging which one, when the loader lacks one.
+*>
+fn void? load_presentation(VkInstance instance) {
+	@load(destroy_surface, instance, "vkDestroySurfaceKHR")!;
+	@load(get_physical_device_surface_support, instance, "vkGetPhysicalDeviceSurfaceSupportKHR")!;
+	@load(get_physical_device_surface_capabilities, instance, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR")!;
+	@load(get_physical_device_surface_formats, instance, "vkGetPhysicalDeviceSurfaceFormatsKHR")!;
+	@load(create_swapchain, instance, "vkCreateSwapchainKHR")!;
+	@load(destroy_swapchain, instance, "vkDestroySwapchainKHR")!;
+	@load(get_swapchain_images, instance, "vkGetSwapchainImagesKHR")!;
+	@load(acquire_next_image, instance, "vkAcquireNextImageKHR")!;
+	@load(queue_present, instance, "vkQueuePresentKHR")!;
+}
+
+<* Get vkCreateXlibSurfaceKHR through `instance`, created with VK_KHR_xlib_surface. *>
+fn void? load_xlib_surface(VkInstance instance) {
+	@load(create_xlib_surface, instance, "vkCreateXlibSurfaceKHR")!;
 }
 
 macro void? @load(#function, VkInstance instance, ZString name) @private {
