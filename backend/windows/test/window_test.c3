@@ -84,3 +84,16 @@ fn void dropped_files_come_as_file_drops_then_an_end() {
 	assert(platform.next_event(&e, 0));
 	test::eq(e.kind, EventKind.FILE_DROP_END);
 }
+
+fn void the_paths_of_a_dialog_are_one_path_or_a_folder_and_names() {
+	Char16[] one = { 'C', ':', '\\', 'a', 0, 0 };
+	String[] paths = qbui_windows::paths_of(one, tmem);
+	test::eq(paths.len, 1);
+	test::eq(paths[0], "C:\\a");
+	Char16[] several = { 'C', ':', '\\', 'd', 0, 'x', 0, 0x3042, 0, 0 };
+	paths = qbui_windows::paths_of(several, tmem);
+	test::eq(paths.len, 2);
+	test::eq(paths[0], "C:\\d\\x");
+	test::eq(paths[1], "C:\\d\\あ");
+	test::eq(qbui_windows::paths_of((Char16[]) { 0, 0 }, tmem).len, 0);
+}

@@ -1,5 +1,5 @@
 // The part of the Win32 API the backend uses that std::os::win32 lacks, mirroring winuser.h, wingdi.h, winbase.h,
-// shellapi.h and dwmapi.h.
+// shellapi.h, commdlg.h and dwmapi.h.
 module qbui_windows::winapi @link("user32") @feat(WIN32);
 import std::os::win32;
 
@@ -213,3 +213,42 @@ extern fn Win32_UINT drag_query_file_w(
 ) @cname("DragQueryFileW");
 extern fn Win32_BOOL drag_query_point(Win32_HANDLE drop, Win32_POINT* point) @cname("DragQueryPoint");
 extern fn void drag_finish(Win32_HANDLE drop) @cname("DragFinish");
+
+module qbui_windows::comdlg @link("comdlg32") @feat(WIN32);
+import std::os::win32;
+
+const Win32_DWORD OFN_OVERWRITEPROMPT = 0x00000002;
+const Win32_DWORD OFN_NOCHANGEDIR = 0x00000008;
+const Win32_DWORD OFN_ALLOWMULTISELECT = 0x00000200;
+const Win32_DWORD OFN_PATHMUSTEXIST = 0x00000800;
+const Win32_DWORD OFN_FILEMUSTEXIST = 0x00001000;
+const Win32_DWORD OFN_EXPLORER = 0x00080000;
+
+struct OpenFileName {
+	Win32_DWORD struct_size;
+	Win32_HWND owner;
+	Win32_HINSTANCE instance;
+	Char16* filter;
+	Char16* custom_filter;
+	Win32_DWORD max_custom_filter;
+	Win32_DWORD filter_index;
+	Char16* file;
+	Win32_DWORD max_file;
+	Char16* file_title;
+	Win32_DWORD max_file_title;
+	Char16* initial_dir;
+	Char16* title;
+	Win32_DWORD flags;
+	ushort file_offset;
+	ushort file_extension;
+	Char16* default_extension;
+	Win32_LPARAM custom_data;
+	void* hook;
+	Char16* template_name;
+	void* reserved;
+	Win32_DWORD reserved_2;
+	Win32_DWORD flags_ex;
+}
+
+extern fn Win32_BOOL get_open_file_name_w(OpenFileName* dialog) @cname("GetOpenFileNameW");
+extern fn Win32_BOOL get_save_file_name_w(OpenFileName* dialog) @cname("GetSaveFileNameW");
