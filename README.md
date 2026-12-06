@@ -114,7 +114,7 @@ Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https:/
 ## Development
 
 ```sh
-mise install          # c3c 0.8.6 and c3ro 0.7.1
+mise install          # c3c 0.8.6 and c3ro 0.7.2
 mise run build        # build every member
 mise run fonts        # download the bundled font (also run by `mise run test`)
 mise run test         # unit tests, then the format, boundary, shader and release checks
