@@ -16,6 +16,7 @@ const int SELECTION_TIMEOUT_MS = 1000;
 
 const CShort POLL_IN @private = 0x1;
 const CInt LC_CTYPE @private = 0; // glibc
+const CInt O_NONBLOCK @private = 0x800; // Linux
 
 struct PollFd @private {
 	CInt fd;
@@ -25,7 +26,7 @@ struct PollFd @private {
 
 extern fn CInt poll(PollFd* fds, CULong count, CInt timeout_ms) @cname("poll") @private;
 extern fn ZString setlocale(CInt category, ZString locale) @cname("setlocale") @private;
-extern fn CInt pipe(CInt* fds) @cname("pipe") @private;
+extern fn CInt pipe2(CInt* fds, CInt flags) @cname("pipe2") @private;
 
 <* Atoms the backend uses, interned once. *>
 struct Atoms {
@@ -88,7 +89,8 @@ fn Xlib*? start(Allocator allocator) {
 	self.windows.init(allocator);
 	self.queue.init(allocator);
 	self.texts.init(allocator);
-	if (pipe(&self.wake_pipe) != 0) self.wake_pipe = { -1, -1 };
+	// non-blocking: a full pipe already wakes the loop, so `wake` drops the byte instead of blocking its thread
+	if (pipe2(&self.wake_pipe, O_NONBLOCK) != 0) self.wake_pipe = { -1, -1 };
 	x11::set_error_handler(&on_x_error);
 	intern_atoms(self);
 	self.scale = read_scale(self);
@@ -274,7 +276,8 @@ fn void pump(Xlib* self, long wait_ms) @private {
 	poll(&fds, fds.len, (CInt)wait);
 	if (fds[1].revents & POLL_IN) {
 		char[64] drained;
-		libc::read(self.wake_pipe[0], &drained, drained.len);
+		while (libc::read(self.wake_pipe[0], &drained, drained.len) > 0) {
+		}
 		self.push({ .kind = NONE });
 	}
 	read_bus(self);
