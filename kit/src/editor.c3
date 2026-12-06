@@ -87,6 +87,8 @@ struct Editor {
 	bool completing; // the completion list is open
 	List{String} matches; // its words, owned
 	sz chosen; // the word Enter or Tab puts in
+	DString composition; // an input method's text not yet committed, shown at the primary caret
+	sz[2] composition_target; // the part of it the input method converts now, as byte offsets in it
 }
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
@@ -100,6 +102,7 @@ fn Editor editor(Allocator allocator, String text = "", FontId font = 0, float f
 	e.redo_carets.init(allocator);
 	e.keymap.init(allocator);
 	e.matches.init(allocator);
+	e.composition.init(allocator);
 	foreach (binding : DEFAULT_EDITOR_KEYS) e.keymap.bind(binding.chord, binding.action)!!;
 	return e;
 }
@@ -169,6 +172,7 @@ fn void Editor.free(&self) {
 	self.rows.free();
 	close_completion(self);
 	self.matches.free();
+	self.composition.free();
 }
 
 <* Put `text` in place of everything, with no undo history, the caret at the start and the text saved. *>
@@ -197,6 +201,7 @@ fn String Editor.text(&self, Allocator allocator) => self.buffer.text.to_string(
 
 <* The editor's `on_key_down`: runs the action its keymap binds the key to; other keys go on up the tree. *>
 fn void Editor.press_key(&self, Cx* cx, KeyEvent event) {
+	if (self.composition.len()) return cx.skip_render(); // the input method has the keys
 	if (self.completing && completion_key(self, cx, event)) return;
 	EditorAction? action = self.keymap.lookup(event);
 	if (catch action) {
@@ -211,10 +216,18 @@ fn void Editor.press_key(&self, Cx* cx, KeyEvent event) {
 	reveal_primary(self, cx);
 }
 
-<* The editor's `on_text`: inserts typed text at every caret. *>
+<* The editor's `on_text`: inserts typed text at every caret, or shows an input method's composition. *>
 fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
-	// shortcut: an input method's composition is not shown until it is committed, until the editor needs it
-	if (event.composing) return cx.skip_render();
+	self.composition.clear();
+	if (event.composing) {
+		self.composition.append(event.text);
+		self.composition_target = { 0, 0 };
+		sz start = event.selection_start;
+		sz end = start + (sz)event.selection_length;
+		if (start >= 0 && end <= event.text.len) self.composition_target = { start, end };
+		self.caret_hidden = false;
+		return reveal_primary(self, cx);
+	}
 	if (!self.typing) self.begin_edit();
 	self.typing = true;
 	self.insert(event.text);
@@ -530,11 +543,31 @@ fn Style text_style(Editor* self, Cx* cx) @private {
 	return { .font = self.font, .font_size = self.font_size ?: cx.theme().font_size.md };
 }
 
-// Line `line` laid out as the editor shows it, wrapped to `wrap_width`; it lives in the temp allocator.
+<*
+ Line `line` laid out as the editor shows it, wrapped to `wrap_width`, with the composition in it when it holds the
+ primary caret; it lives in the temp allocator.
+*>
 fn TextLayout line_layout(Editor* self, Cx* cx, sz line) @private {
 	rope::Rope* r = &self.buffer.text;
 	String s = r.copy(tmem, r.line_start(line), line_end(self, line));
+	sz at = composition_at(self, line);
+	if (at >= 0) s = s[:at].tconcat(self.composition.str_view()).tconcat(s[at..]);
 	return cx.app.layout_text(s, self.wrap_width, text_style(self, cx));
+}
+
+// Where the composition shows in line `line`, as an offset in it, or -1 when it does not show there.
+fn sz composition_at(Editor* self, sz line) @private {
+	if (!self.composition.len()) return -1;
+	sz caret = self.selections[self.primary].caret;
+	rope::Rope* r = &self.buffer.text;
+	return r.line_of(caret) == line ? caret - r.line_start(line) : -1;
+}
+
+// Selection `s` moved to where it shows in a line whose composition starts at `at` in the text, `len` bytes long.
+fn Selection past_composition(Selection s, sz at, sz len) @private {
+	if (s.anchor > at) s.anchor += len;
+	if (s.caret > at) s.caret += len;
+	return s;
 }
 
 // Scrolls so the primary caret shows.
@@ -663,11 +696,21 @@ fn void Editor.render(&self, Cx* cx) {
 			sz start = r.line_start(row);
 			sz end = line_end(self, row);
 			TextLayout layout = line_layout(self, cx, row);
+			sz composed = composition_at(self, row);
+			sz added = composed >= 0 ? self.composition.len() : 0;
+			end += added;
 			cx.@div({ .flex = ROW, .align = START, .h = self.rows.height(row) }) {
 				cx.text(string::tformat("%d", row + 1), { .w = gutter, .color = theme.muted, .nowrap = true });
 				cx.box({ .w = GUTTER_GAP });
 				cx.@div({ .flex = COLUMN, .align = START, .grow = 1 }) {
 					foreach (i, s : self.selections) {
+						if (composed >= 0) {
+							s = past_composition(s, start + composed, added);
+							if (i == self.primary) {
+								sz[2] t = self.composition_target;
+								s.caret = s.anchor = start + composed + (t[1] > t[0] ? t[1] : added);
+							}
+						}
 						if (high(s) < start || low(s) > end) continue;
 						push_selection(self, cx, &layout, s, start, end, highlight);
 						if (s.caret >= start && s.caret <= end) {
@@ -690,6 +733,12 @@ fn void Editor.render(&self, Cx* cx) {
 							}
 						}
 					}
+					if (composed >= 0) {
+						// underlined as input methods show it: thin under all of it, thick under the part converted now
+						push_underline(self, cx, &layout, composed, composed + added, 1);
+						sz[2] t = self.composition_target;
+						if (t[1] > t[0]) push_underline(self, cx, &layout, composed + t[0], composed + t[1], 2);
+					}
 					// as wide as the rows were measured at, so it wraps where they did
 					Style line = {
 						.nowrap = !self.wrap,
@@ -707,6 +756,25 @@ fn void Editor.render(&self, Cx* cx) {
 			};
 		};
 	};
+}
+
+// Lines `thickness` high under bytes [a, b) of the wrapped line laid out as `layout`, one per row they cover.
+fn void push_underline(Editor* self, Cx* cx, TextLayout* layout, sz a, sz b, float thickness) @private {
+	foreach (k, l : layout.lines) {
+		if (b <= l.start || a >= l.end) continue;
+		float left = layout.prefix[math::max(a, l.start)] - layout.prefix[l.start];
+		float right = layout.prefix[math::min(b, l.end)] - layout.prefix[l.start];
+		cx.box(
+			{
+				.w = right - left,
+				.h = thickness,
+				.bg = cx.theme().text,
+				.overlay = true,
+				.x = left,
+				.y = (float)(k + 1) * self.row_height - thickness
+			}
+		);
+	}
 }
 
 // The boxes of selection `s` on the wrapped line from `start` to `end` laid out as `layout`, one per row it covers.

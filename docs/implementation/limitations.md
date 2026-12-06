@@ -135,7 +135,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Code editor (REQ-EDIT-006)
 
 - `kit::Editor` measures wrapped lines as they come into view; an edit that adds or removes lines, and a new width, start every height over at one row
-- An input method's composition shows only once committed
+- An input method's composition shows at the primary caret only, not at the other carets it is committed to
 - A drag past the editor's edge scrolls only as the pointer moves, not while it rests there, and a drag after a double press selects characters, not words
 
 ## Nested views (REQ-CORE-010)

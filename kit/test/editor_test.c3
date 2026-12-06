@@ -58,6 +58,15 @@ fn Element* find_popup(Element* e) {
 	return null;
 }
 
+// Whether an element under `e` shows `text`.
+fn bool shows_text(Element* e, String text) {
+	if (e.text == text) return true;
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (shows_text(c, text)) return true;
+	}
+	return false;
+}
+
 module qbui::kit::editor_test @test;
 import qbui, qbui::kit, qbui::entity, std::time, std::os::env;
 
@@ -118,6 +127,24 @@ fn void up_and_down_move_by_the_rows_of_a_wrapped_line() {
 	press(&app, END);
 	press(&app, DOWN);
 	test::eq(h.get(&app)!!.selections[0].caret, 206); // the end of "short"
+}
+
+fn void a_composition_shows_at_the_caret_until_it_is_committed() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "ab\ncd");
+
+	press(&app, RIGHT);
+	app.text({ .kind = COMPOSE, .text = "かな", .selection_start = -1 });
+	@step(&app);
+	kit::Editor* e = h.get(&app)!!;
+	test::eq(e.composition.str_view(), "かな");
+	press(&app, BACKSPACE); // the input method's, not the editor's
+	@expect(&app, h, "ab\ncd");
+	test::@check(shows_text(app.root_tree(), "aかなb"));
+	type(&app, "仮名");
+	@expect(&app, h, "a仮名b\ncd");
+	test::eq(e.composition.len(), 0);
 }
 
 fn void backspace_deletes_at_every_caret_and_joins_lines() {
