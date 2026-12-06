@@ -496,3 +496,5 @@ fn void dispatch(Xlib* self, XEvent* e) @private {
 	XlibWindow* w = self.window_of(e.xany.window);
 	if (w) w.handle(e);
 }
+
+fn MenuSupport Xlib.set_menu_bar(&self, MenuItem[] menus) @dynamic => NONE;

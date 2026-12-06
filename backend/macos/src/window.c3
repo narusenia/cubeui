@@ -293,3 +293,5 @@ fn ObjId ns_cursor(Cursor cursor) @private {
 	if (!cursors.send(bool, "respondsToSelector:", sel)) sel = objc::sel_registerName("arrowCursor");
 	return ((objc::SendId)&objc::msgSend)((ObjId)cursors, sel);
 }
+
+fn bool MacWindow.show_menu(&self, MenuItem[] items, float x, float y) @dynamic => false;

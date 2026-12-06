@@ -540,3 +540,5 @@ fn Key key_of(CInt vk) {
 	uint c = win32::mapVirtualKeyW((Win32_UINT)vk, winapi::MAPVK_VK_TO_CHAR) & 0x7FFFFFFF;
 	return c >= 0x20 && c < 0x7F ? (Key)c : (Key)0;
 }
+
+fn bool Win32Window.show_menu(&self, MenuItem[] items, float x, float y) @dynamic => false;

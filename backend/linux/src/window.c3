@@ -456,3 +456,5 @@ fn void key_press(XlibWindow* self, x11::XKeyEvent* e) @private {
 	);
 	if (self.text_input) type_text(self, e);
 }
+
+fn bool XlibWindow.show_menu(&self, MenuItem[] items, float x, float y) @dynamic => false;

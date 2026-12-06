@@ -234,3 +234,5 @@ fn ulong should_terminate(ObjId self, ObjSel cmd, ObjId sender) @private {
 	if (platform) platform.push({ .kind = QUIT });
 	return TERMINATE_CANCEL;
 }
+
+fn MenuSupport Mac.set_menu_bar(&self, MenuItem[] menus) @dynamic => NONE;

@@ -19,6 +19,7 @@ enum EventKind {
 	APPEARANCE, // the system switched between light and dark; `Platform.dark` tells which
 	FILE_DROP, // a file was dropped on the window: `text` is its path, `x`, `y` where; more may follow
 	FILE_DROP_END, // the files dropped since the last FILE_DROP_END are complete
+	MENU, // an item of a native menu was chosen: `menu` is its id
 }
 
 <* Platform events in qbui's own types; backends translate theirs into these. *>
@@ -35,6 +36,7 @@ struct Event {
 	String text; // TEXT, COMPOSE: UTF-8, valid until the next call of next_event
 	int selection_start; // COMPOSE: byte offset of the selected part of the composition; -1 = none
 	int selection_length; // COMPOSE: its length in bytes
+	ulong menu; // MENU: the id of the chosen item, as `Menus.id_of` gives it
 }
 
 <*
@@ -195,6 +197,12 @@ interface Platform {
 	fn void wake();
 	<* Whether the system shows dark windows (dark mode); false when it cannot tell. *>
 	fn bool dark();
+	<*
+	 Show `menus` as the application's menu bar, with the chords of their items; choosing an item sends a MENU event
+	 with
+	 the item's id (`App.menus.id_of`). The items live until the next call. NONE when the platform has no menu bar.
+	*>
+	fn MenuSupport set_menu_bar(MenuItem[] menus);
 	<* Release the platform; its windows are closed before. *>
 	fn void close();
 }
@@ -217,6 +225,11 @@ interface Surface {
 	fn void set_window_area(WindowAreaFn area, void* data);
 	<* Show `cursor` while the pointer is over the window. *>
 	fn void set_cursor(Cursor cursor);
+	<*
+	 Open `items` as a context menu at `x`, `y` in logical pixels; choosing one sends a MENU event as the menu bar does.
+	 False when the platform has no context menus, so the kit draws it.
+	*>
+	fn bool show_menu(MenuItem[] items, float x, float y);
 	<*
 	 Ask `redraw` for a frame when the OS needs one at once, such as during a live resize, while `next_event` waits.
 	*>

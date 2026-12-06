@@ -71,3 +71,7 @@ fn void Stub.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
 
 fn void Stub.set_text_input(&self, bool on, float[4] caret) @dynamic {
 }
+
+fn MenuSupport Stub.set_menu_bar(&self, MenuItem[] menus) @dynamic => NONE;
+
+fn bool Stub.show_menu(&self, MenuItem[] items, float x, float y) @dynamic => false;

@@ -258,3 +258,5 @@ fn Win32Window* Win32.window_of(&self, Win32_HWND hwnd) {
 	foreach (w : self.windows) if (w.hwnd == hwnd) return w;
 	return null;
 }
+
+fn MenuSupport Win32.set_menu_bar(&self, MenuItem[] menus) @dynamic => NONE;

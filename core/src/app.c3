@@ -73,6 +73,7 @@ struct App {
 	List{IconData*} icons; // every icon read, by id - 1; the List is set up with the first
 	HashMap{ulong, IconData*} icon_sets; // icons of icon enums, by enum and value
 	Platform platform; // set when the first window opens
+	Menus menus; // the menu bar and the open context menu
 	List{Window*} windows; // in `allocator`; the first one stays after its surface closes
 	Window* window; // the window the current event, draw or layout is for
 	Stats stats;
@@ -174,6 +175,7 @@ fn void App.free(&self) {
 	self.windows.free();
 	if (self.platform) self.platform.close();
 	self.message_arena.free();
+	free_menus(self);
 	foreach (t : self.timers) alloc::free(self.allocator, t.envelope.msg);
 	self.timers.free();
 	self.globals.free();
@@ -235,7 +237,8 @@ fn bool App.deliver(&self, Envelope e) {
 	$if DEBUG_TOOLS:
 		if (self.logging) log_message(self, &e, slot);
 	$endif
-	Cx cx = { .app = self, .entity = e.index };
+	// handlers that make messages, such as the items of a context menu, make them in the message arena
+	Cx cx = { .app = self, .entity = e.index, .elements = &self.message_arena };
 	e.deliver(slot.value.ptr, &cx, e.msg);
 	// the slot list may have grown, so look again
 	if (!cx.skip) self.entities.slots[e.index].dirty = true;
@@ -333,6 +336,9 @@ fn void handle_event(App* self, Event event) @private {
 		case SCROLL: if (self.scroll(event)) w.redraw = true;
 		case FILE_DROP:
 		case FILE_DROP_END: self.drop_file(event);
+		case MENU:
+			self.choose_menu(event.menu);
+			w.redraw = true;
 		case TEXT:
 		case COMPOSE: self.text(event);
 		case KEY_DOWN:

@@ -426,6 +426,7 @@ fn bool App.scroll(&self, Event event) {
  Tab and Shift+Tab move the focus instead while the window has focusable elements. True when something changed.
 *>
 fn bool App.key(&self, Event event) {
+	if (menu_key(self, event)) return true;
 	Modifiers m = event.mods;
 	if (event.key == TAB && !m.ctrl && !m.alt && !m.cmd) {
 		if (event.kind == KEY_DOWN && self.focus_next(m.shift)) return true;
