@@ -1,6 +1,6 @@
 # ADR-0006: SDL3 first, then native backends per OS
 
-- Status: Accepted
+- Status: Accepted; the Windows renderer and the stages of Linux and Windows are superseded by ADR-0027
 - Date: 2026-12-04
 
 ## Context

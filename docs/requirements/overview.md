@@ -26,7 +26,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Building blocks for a text editor, toward a code editor written with cubeui (`REQ-EDIT`)
 - Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
 - C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
-- Platforms: macOS first; Linux and Windows x64 with their native backends (v0.6, v0.7)
+- Platforms: macOS first; Linux and Windows x64 with their native backends (v0.6)
 - Reference environment for testing: macOS on Apple Silicon (aarch64)
 
 ### Out of scope
@@ -63,7 +63,7 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled
 | REQ-TEXT-005 | Text input field | Must | v0.2 | Draft |
 | REQ-TEXT-006 | IME | Must | v0.2 | Draft |
 | REQ-TEXT-007 | macOS native text (CoreText) | Should | v0.5 | Draft |
-| REQ-TEXT-008 | Windows native text (DirectWrite) | Should | v0.7 | Draft |
+| REQ-TEXT-008 | Windows native text (DirectWrite) | Should | v0.6 | Draft |
 | REQ-TEXT-009 | Linux native text (HarfBuzz, FreeType, fontconfig) | Should | v0.6 | Draft |
 | REQ-INPUT-001 | Pointer hit testing | Must | v0.1 | Draft |
 | REQ-INPUT-002 | Scrolling | Must | v0.1 | Draft |
@@ -79,8 +79,8 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled
 | REQ-GFX-005 | PNG images | Must | v0.1 | Draft |
 | REQ-GFX-006 | Vector paths | Should | v0.4 | Draft |
 | REQ-GFX-007 | macOS native backend (Cocoa, Metal) | Must | v0.5 | Draft |
-| REQ-GFX-008 | Linux native backend (Wayland / X11, Vulkan) | Should | v0.6 | Draft |
-| REQ-GFX-009 | Windows native backend (Win32, D3D11) | Should | v0.7 | Draft |
+| REQ-GFX-008 | Linux native backend (X11, Vulkan) | Should | v0.6 | Draft |
+| REQ-GFX-009 | Windows native backend (Win32, Vulkan) | Should | v0.6 | Draft |
 | REQ-GFX-010 | Headless rendering | Should | v0.1 | Draft |
 | REQ-GFX-011 | Icons | Should | v0.4 | Draft |
 | REQ-GFX-012 | Canvas element | Should | v0.4 | Draft |

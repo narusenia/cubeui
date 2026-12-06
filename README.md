@@ -98,7 +98,7 @@ app.set_platform(cubeui_sdl3::start(mem)!!);
 app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.generation);
 ```
 
-The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. The default backend on macOS is the native one, `cubeui_macos` (Cocoa and Metal); `cubeui_sdl3` needs the SDL3 recipe as well. Linux and Windows follow in v0.6 and v0.7.
+The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. The default backend on macOS is the native one, `cubeui_macos` (Cocoa and Metal); `cubeui_sdl3` needs the SDL3 recipe as well. Linux and Windows follow in v0.6, on Vulkan.
 
 Without c3ro, take `cubeui-<version>-macos-aarch64.zip` from a [release](https://github.com/NaruseNia/cubeui/releases) (from v0.2.0). Its `lib/cubeui.c3l` holds every cubeui library with HarfBuzz built in, so it is the only dependency:
 

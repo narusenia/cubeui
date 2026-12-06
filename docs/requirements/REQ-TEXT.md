@@ -169,7 +169,7 @@
 |------|-------|
 | ID | REQ-TEXT-008 |
 | Priority | Should |
-| Stage | v0.7 |
+| Stage | v0.6 |
 | Status | Draft |
 
 ### Description

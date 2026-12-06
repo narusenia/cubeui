@@ -152,7 +152,7 @@
 - REQ-GFX-001
 - REQ-GFX-002
 
-## REQ-GFX-008: Linux native backend (Wayland / X11, Vulkan)
+## REQ-GFX-008: Linux native backend (X11, Vulkan)
 
 | Item | Value |
 |------|-------|
@@ -163,7 +163,8 @@
 
 ### Description
 
-- Platform layer on Wayland and X11, renderer on Vulkan, without SDL3; which display server comes first is TBD
+- Platform layer on X11 with XIM for input methods, renderer on Vulkan shared with Windows, without SDL3 (ADR-0027)
+- Runs on Wayland desktops through XWayland; a native Wayland layer comes later
 
 ### Acceptance criteria
 
@@ -173,18 +174,18 @@
 
 - REQ-GFX-007
 
-## REQ-GFX-009: Windows native backend (Win32, D3D11)
+## REQ-GFX-009: Windows native backend (Win32, Vulkan)
 
 | Item | Value |
 |------|-------|
 | ID | REQ-GFX-009 |
 | Priority | Should |
-| Stage | v0.7 |
+| Stage | v0.6 |
 | Status | Draft |
 
 ### Description
 
-- Platform layer on Win32, renderer on Direct3D 11, without SDL3
+- Platform layer on Win32 with IMM for input methods, renderer on the Vulkan renderer shared with Linux, without SDL3 (ADR-0027)
 
 ### Acceptance criteria
 
