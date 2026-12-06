@@ -13,6 +13,7 @@ struct Element {
 	int line;
 	Handlers* on; // messages sent when the pointer acts on the element; null when there are none
 	String text; // set for text elements; lives in the view's element arena
+	TextRun[] runs; // set for styled text; lives in the view's element arena
 	Image image; // set for image elements; width 0 = none
 	CanvasDraw* canvas; // set for canvas elements
 	IconData* icon; // set for icon elements
@@ -73,6 +74,19 @@ macro void Cx.text(&self, String s, Style style = { }, ...) {
 	self.open(style, $$FILE, $$LINE);
 	attach_all(self, ...$vaarg);
 	self.parent.text = s.copy(self.elements);
+	self.close();
+}
+
+<*
+ Text with runs painted their own way, as for syntax colors: `cx.styled_text(code, runs, { .font_size = 13 });`, with
+ handlers after the style. Bytes outside every run look as in `text`.
+ @require is_sorted(runs) : "runs are sorted by start and do not overlap"
+*>
+macro void Cx.styled_text(&self, String s, TextRun[] runs, Style style = { }, ...) {
+	self.open(style, $$FILE, $$LINE);
+	attach_all(self, ...$vaarg);
+	self.parent.text = s.copy(self.elements);
+	self.parent.runs = alloc::clone_slice(self.elements, runs);
 	self.close();
 }
 

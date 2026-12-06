@@ -140,6 +140,47 @@ fn void text_matches_reference_at_two_widths() {
 	}
 }
 
+struct Highlighted {
+	int unused;
+}
+
+fn void Highlighted.render(&self, Cx* cx) {
+	TextRun[] runs = {
+		{ .start = 0, .end = 2, .color = qbui::rgb(0x8839ef) },
+		{ .start = 3, .end = 7, .color = qbui::rgb(0x1e66f5), .underline = true },
+		{ .start = 10, .end = 17, .color = qbui::rgb(0x40a02b), .background = qbui::rgb(0xeff1f5) },
+		{ .start = 18, .end = 25, .background = qbui::rgb(0xfe640b) },
+	};
+	cx.@div({ .bg = qbui::rgb(0xffffff), .p = 6 }) {
+		cx.styled_text("fn main() \"hello\" // comment", runs, { .font_size = 14 });
+	};
+}
+
+// Runs paint colors, an underline and backgrounds over one shaped line, which wraps where it would without runs.
+fn void styled_text_runs_match_reference() {
+	Headless target;
+	open_headless(&target, 160, 60, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.fonts.color = qbui::DEFAULT_TEXT_COLOR;
+
+	entity::create{Highlighted}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		qbui::layout(root, 160, 60, tmem, &app.fonts);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads, null, &app.fonts, 2);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, &app.fonts.atlas)!!;
+		reference::check("styled_text", pixels, target.width, target.height);
+	};
+}
+
 fn void the_layout_overlay_matches_reference() {
 	Headless target;
 	open_headless(&target, 320, 80, 2)!!;
