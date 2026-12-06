@@ -1,7 +1,7 @@
 // qbui's Platform on X11: the display connection, its event loop, the input method, the clipboard and the Vulkan
 // renderer every window shares.
 module qbui_linux;
-import qbui, std::os::env, std::collections::list, libc, qbui_vulkan, qbui_vulkan::vk;
+import qbui, std::os::env, std::collections::list, std::time, libc, qbui_vulkan, qbui_vulkan::vk;
 import qbui_linux::x11, qbui_linux::dbus, qbui_linux::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
@@ -343,8 +343,12 @@ fn String Xlib.clipboard(&self, Allocator allocator) @dynamic {
  The text that the owner of `selection` hands over as `target` within SELECTION_TIMEOUT_MS, copied into `allocator`;
  empty when it does not.
 *>
-fn String convert_selection(Xlib* self, Atom selection, Atom target, Time time, Allocator allocator) @private {
+fn String convert_selection(Xlib* self, Atom selection, Atom target, x11::Time time, Allocator allocator) @private {
 	Atom property = self.atoms.qbui_selection;
+	// an answer that came after an earlier request gave up is not this one's
+	XEvent stale;
+	while (x11::check_typed_window_event(self.display, self.helper, x11::SELECTION_NOTIFY, &stale)) {
+	}
 	x11::convert_selection(self.display, selection, target, property, self.helper, time);
 	x11::flush(self.display);
 	XEvent e;
@@ -358,13 +362,16 @@ fn String convert_selection(Xlib* self, Atom selection, Atom target, Time time, 
 
 // Take the next `type` event of the helper window into `e`; false after SELECTION_TIMEOUT_MS without one.
 fn bool wait_for(Xlib* self, int type, XEvent* e) @private {
-	for (int waited = 0; !x11::check_typed_window_event(self.display, self.helper, type, e); waited += 20) {
-		if (waited >= SELECTION_TIMEOUT_MS) {
+	// other events wake the poll too, so the time is measured, not counted in polls
+	Clock start = clock::now();
+	while (!x11::check_typed_window_event(self.display, self.helper, type, e)) {
+		long left = SELECTION_TIMEOUT_MS - start.to_now().to_ms();
+		if (left <= 0) {
 			logging::warn("the selection owner did not answer within %d ms", SELECTION_TIMEOUT_MS);
 			return false;
 		}
 		PollFd fd = { .fd = x11::connection_number(self.display), .events = POLL_IN };
-		poll(&fd, 1, 20);
+		poll(&fd, 1, (CInt)min(left, 20));
 	}
 	return true;
 }
