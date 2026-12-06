@@ -198,10 +198,11 @@
 
 - On Linux the native stack is HarfBuzz for shaping, FreeType for rasterizing with hinting, and fontconfig for finding system fonts
 - The HarfBuzz-only implementation stays as the default where no native implementation exists and for headless tests
+- `text::Engine.FREETYPE`, the default on Linux, keeps HarfBuzz for opening, shaping and metrics, so they equal the HarfBuzz implementation's; FreeType (libfreetype opened at run time) draws glyph bitmaps with the hint style and auto-hinter fontconfig sets for the font file; checked by `text/test/engine_test.c3`
 
 ### Acceptance criteria
 
-- [ ] `examples/text_demo` is shown with this implementation on Linux, within the same threshold as REQ-TEXT-007
+- [x] `examples/text_demo` is shown with this implementation on Linux, within the same threshold as REQ-TEXT-007
 
 ### Dependencies
 

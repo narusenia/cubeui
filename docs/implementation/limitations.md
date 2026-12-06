@@ -30,6 +30,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## No hinting (REQ-TEXT-002)
 
 - The HarfBuzz-only implementation rasterizes without hinting, so small text on 1x monitors is slightly blurry; fixed by the native text implementations (REQ-TEXT-007 to 009, v0.5 and v0.6)
+- Linux (FreeType) hints glyph bitmaps but places them with HarfBuzz's unhinted advances, so with medium or full hinting a glyph's width can differ from its advance by a fraction of a pixel
 
 ## Flex layout gaps (REQ-STYLE-003)
 
@@ -257,6 +258,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Light or dark comes only from the desktop portal's `color-scheme` (org.freedesktop.appearance) over the session bus, through libdbus-1 loaded at run time: without a session bus, libdbus or a portal, `Platform.dark` is false and no APPEARANCE event comes. The portal's "no preference" counts as light; GTK and other toolkit theme names are not read
 - File drops (XDND) take only `file://` URIs from `text/uri-list`; other URIs are skipped, and a drop with no file is refused after the window has shown that it accepts it
 - Only UTF-8 and Latin-1 text is read from the clipboard
+- Glyph hinting follows fontconfig's `hinting`, `hintstyle` and `autohint` for the font file only: rules that match a family or a pixel size (such as unhinting small DejaVu) are not applied, `antialias` and subpixel (LCD) rendering are ignored, glyphs are always grayscale, and embedded bitmaps are not used; without libfreetype glyphs are drawn by the HarfBuzz implementation without hinting
 - The composition is drawn by cubeui only when the input method offers on-the-spot (preedit callbacks); otherwise the input method draws it in its own window. Its candidates are placed through the spot location, which some input methods ignore with on-the-spot
 - When the input method server stops, text input stays off until the app is started again
 - Frameless windows (`titlebar = NONE`) ask the window manager for no decorations through `_MOTIF_WM_HINTS`; resizing them from their edges needs `.drag`-style resize areas
