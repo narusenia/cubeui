@@ -82,7 +82,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Lists of visible rows (REQ-EDIT-003)
 
-- `cx.@uniform_list` takes rows of one height; rows of known but different heights come when the editor needs them (soft-wrapped lines)
+- `cx.@uniform_list` takes rows of one height; `cx.@list` takes the heights in a `RowHeights` the caller keeps, so rows not yet measured count at an estimate and the scroll bar moves as they are
 - It learns its height from the layout of the frame before, so its first frame renders the rows of a view `LIST_FIRST_VIEW` (2000 logical pixels) high
 
 ## Popups (REQ-EDIT-005)
@@ -93,8 +93,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Code editor (REQ-EDIT-006)
 
-- `kit::Editor` does not wrap lines yet; soft wrapping needs a list of rows of known heights
-- Up and Down keep the column in characters, which matches the text only in monospace text without wide characters
+- `kit::Editor` measures wrapped lines as they come into view; an edit that adds or removes lines, and a new width, start every height over at one row
+- Up and Down move by lines of the text, not by wrapped rows, and keep the column in characters, which matches the text only in monospace text without wide characters
 - There is no moving by word, no drag to select, and an input method's composition shows only once committed
 - A paste puts the whole clipboard at every caret, rather than one line at each when the counts match
 

@@ -91,7 +91,7 @@ String name = self.name.get(cx)!!.content(); // also renders the form again when
 
 `kit::editor(allocator, text, font, font_size)` makes a multi-line editor for code, placed with `cx.view` like a text field. Its text is a `rope::Buffer` (`editor.buffer.text`); `editor.text(allocator)` copies it out.
 
-- Line numbers, a monospace font from `app.add_font` or `app.add_system_font`, and only the lines in view rendered.
+- Line numbers, a monospace font from `app.add_font` or `app.add_system_font`, lines that wrap at its width (`editor.wrap = false` keeps them whole), and only the lines in view rendered.
 - Several carets: Alt-click, or Cmd+Alt+Up and Down (Ctrl+Alt off macOS), add one; Escape keeps the primary one. Typing, Enter, Tab and Backspace act at each.
 - Undo and redo take back or make again what one key did at all the carets, and put the carets back.
 - Its keys come from `editor.keymap`, bound to `EditorAction`s like a text field's.

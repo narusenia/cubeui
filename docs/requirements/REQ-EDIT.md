@@ -127,7 +127,7 @@
 
 ### Acceptance criteria
 
-- [ ] `examples/editor` edits a file with several carets, soft wrapping and undo
+- [x] `examples/editor` edits a file with several carets, soft wrapping and undo (`kit::Editor`)
 
 ### Dependencies
 
