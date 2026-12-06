@@ -2,6 +2,7 @@
   "dependencies": {
     "cubeui_core": { "path": "../core" },
     "cubeui_macos": { "path": "../backend/macos", "platforms": [ "macos" ] },
-    "cubeui_linux": { "path": "../backend/linux", "platforms": [ "linux" ] }
+    "cubeui_linux": { "path": "../backend/linux", "platforms": [ "linux" ] },
+    "cubeui_windows": { "path": "../backend/windows", "platforms": [ "windows" ] }
   }
 }
