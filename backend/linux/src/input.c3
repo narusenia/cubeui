@@ -248,7 +248,13 @@ fn void insert_text(XlibWindow* self, sz at, XimText* text) @private {
 	sz i;
 	for (sz offset = 0; offset < utf8.len && i < text.length; i++) {
 		sz length = utf8.len - offset;
-		Char32 c = conv::utf8_to_char32(&utf8[offset], &length) ?? '?';
+		Char32? decoded = conv::utf8_to_char32(&utf8[offset], &length);
+		Char32 c = '?';
+		if (try decoded) {
+			c = decoded;
+		} else {
+			length = 1; // a malformed byte becomes one '?' and the rest still decodes
+		}
 		offset += length;
 		self.preedit.insert_at(at + i, c);
 		self.feedback.insert_at(at + i, text.feedback ? text.feedback[i] : 0);
