@@ -41,3 +41,12 @@ fn void virtual_keys_map_to_qbui_keys() {
 	test::eq(qbui_windows::key_of(0x71), Key.F2);
 	test::eq(qbui_windows::key_of(0x25), Key.LEFT);
 }
+
+fn void the_converted_part_of_a_composition_is_its_selection_in_utf8_bytes() {
+	Char16[] text = { 0x304D, 0x3087, 0x3046, 0x306F }; // きょうは
+	test::eq(qbui_windows::selection_of(text, { 1, 1, 1, 0 }), (int[2]) { 0, 9 });
+	test::eq(qbui_windows::selection_of(text, { 2, 3, 3, 2 }), (int[2]) { 3, 6 });
+	test::eq(qbui_windows::selection_of(text, { 0, 0, 0, 0 }), (int[2]) { -1, 0 });
+	Char16[] emoji = { 'a', 0xD83C, 0xDF89 }; // a🎉
+	test::eq(qbui_windows::selection_of(emoji, { 0, 1, 1 }), (int[2]) { 1, 4 });
+}
