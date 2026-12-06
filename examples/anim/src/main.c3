@@ -75,7 +75,7 @@ macro void button(Cx* cx, String label, ...) {
 			.px = 12,
 			.h = 32,
 			.align = CENTER,
-			.rounded = t.radius,
+			.rounded = t.radius.md,
 			.bg = t.surface,
 			.border = 1,
 			.border_color = t.border,
@@ -109,7 +109,7 @@ fn void Demo.render(&self, Cx* cx) {
 							.px = 12,
 							.align = CENTER,
 							.bg = t.surface,
-							.rounded = t.radius
+							.rounded = t.radius.md
 						}
 					) {
 						cx.text("A panel that opens with a tween", { .nowrap = true });

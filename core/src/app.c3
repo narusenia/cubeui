@@ -154,7 +154,7 @@ fn App* App.init(&self, Allocator allocator) {
 	self.follow_system = true;
 	self.system_themes = { LIGHT, DARK };
 	self.fonts.atlas.init(allocator); // glyphs and icons
-	self.fonts.size = LIGHT.font_size;
+	self.fonts.size = LIGHT.font_size.md;
 	self.fonts.color = LIGHT.text;
 	return self;
 }

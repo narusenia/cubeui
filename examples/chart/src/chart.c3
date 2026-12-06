@@ -12,9 +12,16 @@ struct Chart {
 fn void Chart.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = t.space * 2, .p = t.space * 4 }) {
-		cx.text(self.title, { .font_size = t.font_size * 1.25f });
+		cx.text(self.title, { .font_size = t.font_size.md * 1.25f });
 		cx.@div(
-			{ .grow = 1, .p = t.space * 2, .bg = t.surface, .border = 1, .border_color = t.border, .rounded = t.radius }
+			{
+				.grow = 1,
+				.p = t.space * 2,
+				.bg = t.surface,
+				.border = 1,
+				.border_color = t.border,
+				.rounded = t.radius.md
+			}
 		) {
 			cx.canvas({ .grow = 1 }, &Chart.draw);
 		};
@@ -31,7 +38,7 @@ fn void Chart.draw(&self, Canvas* c) {
 	float w = c.width - LEFT - RIGHT;
 	float h = c.height - TOP - BOTTOM;
 	if (w <= 0 || h <= 0) return;
-	float label = t.font_size * 0.85f;
+	float label = t.font_size.md * 0.85f;
 
 	float top = 0;
 	foreach (v : self.values) top = math::max(top, v);

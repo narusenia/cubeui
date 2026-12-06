@@ -41,7 +41,7 @@ fn Style lane(Theme* t) {
 		.p = t.space * 2,
 		.w = 180,
 		.h = 300,
-		.rounded = t.radius,
+		.rounded = t.radius.md,
 		.bg = t.surface,
 		.border = 1,
 		.border_color = t.border,
@@ -54,7 +54,7 @@ fn Style card(Theme* t) {
 	return {
 		.px = t.space * 2,
 		.py = t.space * 1.5f,
-		.rounded = t.radius,
+		.rounded = t.radius.md,
 		.bg = t.background,
 		.border = 1,
 		.border_color = t.border,

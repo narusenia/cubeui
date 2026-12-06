@@ -15,7 +15,7 @@ fn void Gallery.toggle_theme(&self, Cx* cx) {
 	cx.app.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
 }
 
-fn Style box(Cx* cx) => { .w = 32, .h = 32, .rounded = cx.theme().radius, .bg = cx.theme().primary };
+fn Style box(Cx* cx) => { .w = 32, .h = 32, .rounded = cx.theme().radius.md, .bg = cx.theme().primary };
 
 fn void Gallery.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
@@ -29,7 +29,7 @@ fn void Gallery.render(&self, Cx* cx) {
 				);
 			};
 			cx.@div(
-				{ .px = t.space * 2, .py = t.space, .rounded = t.radius, .bg = t.primary, .cursor = POINTER },
+				{ .px = t.space * 2, .py = t.space, .rounded = t.radius.md, .bg = t.primary, .cursor = POINTER },
 				cx.on_click(&Gallery.toggle_theme)
 			) {
 				cx.text(t.dark ? "light theme" : "dark theme", { .color = t.on_primary });
@@ -115,7 +115,7 @@ fn void size_section(Cx* cx) {
 	};
 	@section(cx, "shrink: text in a row wraps instead of overflowing") {
 		cx.@div({ .gap = 8, .align = START }) {
-			cx.box({ .w = 48, .h = 48, .rounded = cx.theme().radius, .bg = cx.theme().primary });
+			cx.box({ .w = 48, .h = 48, .rounded = cx.theme().radius.md, .bg = cx.theme().primary });
 			cx.text(
 				"A long line of text next to a fixed box. When the window is narrower than the text, the row shrinks it and the text wraps.",
 				{ .color = cx.theme().text }
@@ -198,7 +198,7 @@ fn void text_section(Cx* cx) {
 	@section(cx, "nowrap, ellipsis: buttons 120 px wide") {
 		cx.@div({ .gap = 16 }) {
 			foreach (label : (String[]) { "Save", "Save and close", "Save a copy to another folder" }) {
-				cx.@div({ .w = 120, .px = 12, .py = 8, .rounded = cx.theme().radius, .bg = cx.theme().primary }) {
+				cx.@div({ .w = 120, .px = 12, .py = 8, .rounded = cx.theme().radius.md, .bg = cx.theme().primary }) {
 					cx.text(label, { .color = cx.theme().on_primary, .ellipsis = true });
 				};
 			}

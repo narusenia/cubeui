@@ -8,7 +8,7 @@ struct Card {
 fn void Card.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	cx.@div({ .bg = t.background, .p = t.space * 2 }) {
-		cx.@div({ .bg = t.surface, .rounded = t.radius, .border = 1, .border_color = t.border }) {
+		cx.@div({ .bg = t.surface, .rounded = t.radius.md, .border = 1, .border_color = t.border }) {
 		};
 	};
 }

@@ -330,7 +330,7 @@ fn sz TextField.offset_at(&self, Cx* cx, float x) {
 	String s = self.content();
 	x -= cx.theme().space; // the border is drawn over the padding
 	@pool() {
-		return app.layout_text(s, float::inf, { .font_size = cx.theme().font_size }).offset_at(x, 0);
+		return app.layout_text(s, float::inf, { .font_size = cx.theme().font_size.md }).offset_at(x, 0);
 	};
 }
 
@@ -361,19 +361,19 @@ fn void TextField.render(&self, Cx* cx) {
 			caret = sel[1];
 		}
 		float[] x = cx.app.fonts.loaded ? cx.app.fonts.get(0)
-			.prefix_widths(s, theme.font_size) : mem::temp_array(float, s.len + 1);
+			.prefix_widths(s, theme.font_size.md) : mem::temp_array(float, s.len + 1);
 
 		cx.@div(
 			{
 				.flex = ROW,
 				.align = CENTER,
-				.h = theme.font_size * 2,
+				.h = theme.font_size.md * 2,
 				.px = theme.space,
 				.bg = theme.surface,
 				.border = FIELD_BORDER, // one width whether focused or not
 				.border_color = focused ? theme.primary : theme.border,
-				.font_size = theme.font_size,
-				.rounded = theme.radius,
+				.font_size = theme.font_size.md,
+				.rounded = theme.radius.md,
 				.cursor = TEXT,
 				.focusable = true,
 			},
@@ -388,7 +388,7 @@ fn void TextField.render(&self, Cx* cx) {
 				if (composing) highlight.a /= 2;
 				Style box = {
 					.w = x[sel[1]] - x[sel[0]],
-					.h = theme.font_size * 1.4f,
+					.h = theme.font_size.md * 1.4f,
 					.bg = highlight,
 					.overlay = true
 				};
@@ -398,7 +398,7 @@ fn void TextField.render(&self, Cx* cx) {
 			}
 			Color color = focused && !self.caret_hidden ? theme.text : { 0, 0, 0, 0 };
 			// the element text input and input method candidates are placed by
-			Style bar = { .w = 1, .h = theme.font_size * 1.2f, .bg = color, .text_caret = true, .overlay = true };
+			Style bar = { .w = 1, .h = theme.font_size.md * 1.2f, .bg = color, .text_caret = true, .overlay = true };
 			bar.mx = x[caret];
 			cx.@div(bar) {
 			};

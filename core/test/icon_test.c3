@@ -70,7 +70,7 @@ fn void icon_elements_take_their_size_from_the_style_or_the_text() {
 	Element* check = dot.next;
 	test::eq(dot.rect.w, 20); // the view box is twice as wide as high
 	test::eq(dot.rect.h, 10);
-	test::eq(check.rect.w, app.theme.font_size);
+	test::eq(check.rect.w, app.theme.font_size.md);
 	test::eq(app.icons.len(), 2); // each enum value is read once
 	app.frame();
 	test::eq(app.icons.len(), 2);

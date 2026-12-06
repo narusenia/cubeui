@@ -41,7 +41,7 @@ fn void MenuBar.render(&self, Cx* cx) {
 		if (bar) {
 			foreach (i, &menu : m.bar) {
 				cx.@div(
-					{ .px = t.space, .py = t.space / 2, .rounded = t.radius, .hover = { .bg = t.hover } },
+					{ .px = t.space, .py = t.space / 2, .rounded = t.radius.md, .hover = { .bg = t.hover } },
 					cx.on_click(&MenuBar.toggle, (int)i)
 				) {
 					cx.text(menu.label, { .nowrap = true });
@@ -71,7 +71,7 @@ fn void draw_items(Cx* cx, Menus* m, MenuItem[] items) @private {
 			.bg = t.popover,
 			.border = 1,
 			.border_color = t.border,
-			.rounded = t.radius,
+			.rounded = t.radius.md,
 			.py = t.space / 2,
 			.shadow = t.shadow,
 		}

@@ -17,7 +17,7 @@ fn Style button(Theme* t) {
 	return {
 		.w = t.space * 10,
 		.h = t.space * 10,
-		.rounded = t.radius,
+		.rounded = t.radius.md,
 		.align = CENTER,
 		.justify = CENTER,
 		.bg = t.surface,
@@ -35,18 +35,18 @@ fn void Counter.render(&self, Cx* cx) {
 		cx.box({ .h = 40, .drag = true }); // the transparent title bar; the traffic lights are centered in it
 		cx.@div({ .gap = t.space * 2 }) {
 			cx.@div(button(t), cx.on_click(&Counter.dec)) {
-				cx.text("−", { .font_size = t.font_size * 1.5f });
+				cx.text("−", { .font_size = t.font_size.md * 1.5f });
 			};
 			cx.@div({ .w = t.space * 16, .align = CENTER, .justify = CENTER }) {
-				cx.textf("%d", self.count, style: { .font_size = t.font_size * 2 });
+				cx.textf("%d", self.count, style: { .font_size = t.font_size.md * 2 });
 			};
 			cx.@div(button(t), cx.on_click(&Counter.inc)) {
-				cx.text("+", { .font_size = t.font_size * 1.5f });
+				cx.text("+", { .font_size = t.font_size.md * 1.5f });
 			};
 		};
 		// the bar moves to its new width over 200 ms whenever the count changes
 		float w = cx.tween(t.space * 2 + self.count * t.space * 4, qbui::ms(200));
-		cx.box({ .w = w, .h = t.space * 4, .rounded = t.radius, .bg = t.primary });
+		cx.box({ .w = w, .h = t.space * 4, .rounded = t.radius.md, .bg = t.primary });
 	};
 }
 

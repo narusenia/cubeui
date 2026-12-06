@@ -4,7 +4,7 @@ import std::time;
 
 <*
  Named values that styles refer to, so replacing the theme changes the look without changing render code:
- `cx.@div({ .bg = cx.theme().surface, .p = cx.theme().space * 2, .rounded = cx.theme().radius })`.
+ `cx.@div({ .bg = cx.theme().surface, .p = cx.theme().space * 2, .rounded = cx.theme().radius.md })`.
 *>
 struct Theme {
 	Color background; // the window
@@ -24,13 +24,14 @@ struct Theme {
 	Color success;
 	Shadow shadow; // under menus, popups and tooltips
 	float space; // spacing unit in logical pixels; multiply it for larger gaps
-	float radius_small; // corner radius of small parts: badges, checkboxes, scroll thumbs
-	float radius; // corner radius of controls
-	float radius_large; // corner radius of panels, cards and dialogs
-	float font_size_small; // captions, tooltips and line numbers
-	float font_size; // body text
-	float font_size_large; // headings and titles
+	Scale radius; // corners: sm for badges and scroll thumbs, md for controls, lg for panels and dialogs
+	Scale font_size; // sm for captions, tooltips and line numbers, md for body text, lg for headings
 	bool dark; // light text on dark colors
+}
+
+<* A size in three steps; md is the one controls and body text take. *>
+struct Scale {
+	float sm, md, lg;
 }
 
 <* Neutral grays with dark text, a blue accent, compact sizes and small radii. The theme a new App starts with. *>
@@ -52,12 +53,8 @@ const Theme LIGHT = {
 	.success = { 0x16, 0xa3, 0x4a, 255 },
 	.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 48 } },
 	.space = 4,
-	.radius_small = 2,
-	.radius = 4,
-	.radius_large = 8,
-	.font_size_small = 11,
-	.font_size = 13,
-	.font_size_large = 17,
+	.radius = { .sm = 2, .md = 4, .lg = 8 },
+	.font_size = { .sm = 11, .md = 13, .lg = 17 },
 };
 
 <* The same neutral grays with light text. *>
@@ -79,12 +76,8 @@ const Theme DARK = {
 	.success = { 0x4a, 0xde, 0x80, 255 },
 	.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 128 } },
 	.space = 4,
-	.radius_small = 2,
-	.radius = 4,
-	.radius_large = 8,
-	.font_size_small = 11,
-	.font_size = 13,
-	.font_size_large = 17,
+	.radius = { .sm = 2, .md = 4, .lg = 8 },
+	.font_size = { .sm = 11, .md = 13, .lg = 17 },
 	.dark = true,
 };
 
@@ -165,7 +158,7 @@ fn void App.step_theme(&self) {
 		self.theme = to;
 		mix_colors(&self.theme, from, to, k);
 	}
-	self.fonts.size = self.theme.font_size;
+	self.fonts.size = self.theme.font_size.md;
 	self.fonts.color = self.theme.text;
 	foreach (&slot : self.entities.slots) if (slot.live) slot.dirty = true;
 }

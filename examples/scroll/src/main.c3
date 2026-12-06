@@ -21,7 +21,7 @@ fn void List.render(&self, Cx* cx) {
 				.grow = 1,
 				.m = t.space * 2,
 				.gap = 1,
-				.rounded = t.radius,
+				.rounded = t.radius.md,
 				.bg = t.border,
 				.border = 1,
 				.border_color = t.border,

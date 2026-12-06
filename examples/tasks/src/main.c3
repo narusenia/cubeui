@@ -63,7 +63,7 @@ fn Style button(Theme* t) {
 	return {
 		.px = t.space * 3,
 		.h = t.space * 7,
-		.rounded = t.radius,
+		.rounded = t.radius.md,
 		.align = CENTER,
 		.bg = t.surface,
 		.border = 1,
@@ -85,9 +85,9 @@ fn void Primes.render(&self, Cx* cx) {
 				cx.textf("Clicked %d times", self.bumps);
 			};
 		};
-		cx.@div({ .w = 400, .h = 8, .rounded = t.radius, .bg = t.border }) {
+		cx.@div({ .w = 400, .h = 8, .rounded = t.radius.md, .bg = t.border }) {
 			if (self.running) {
-				cx.box({ .w = 80, .h = 8, .rounded = t.radius, .x = self.phase * 8.0f, .bg = t.primary });
+				cx.box({ .w = 80, .h = 8, .rounded = t.radius.md, .x = self.phase * 8.0f, .bg = t.primary });
 			}
 		};
 		String status = self.running ? string::tformat(

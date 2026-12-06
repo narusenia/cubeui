@@ -408,7 +408,7 @@ const float WRAP_MARGIN @private = 16;
 
 // How text in the editor is set, for measuring it as it is drawn.
 fn Style text_style(Editor* self, Cx* cx) @private {
-	return { .font = self.font, .font_size = self.font_size ?: cx.theme().font_size };
+	return { .font = self.font, .font_size = self.font_size ?: cx.theme().font_size.md };
 }
 
 // Line `line` laid out as the editor shows it, wrapped to `wrap_width`; it lives in the temp allocator.
@@ -557,7 +557,7 @@ fn void push_selection(Editor* self, Cx* cx, TextLayout* layout, Selection s, sz
 		if (high(
 			s
 		) > end && k + 1
-			== layout.lines.len || b > l.end && k + 1 < layout.lines.len) right += cx.theme().font_size / 2;
+			== layout.lines.len || b > l.end && k + 1 < layout.lines.len) right += cx.theme().font_size.md / 2;
 		if (right <= left) continue;
 		cx.box(
 			{

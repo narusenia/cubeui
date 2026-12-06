@@ -11,7 +11,7 @@ fn void Frameless.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .border = 1, .border_color = t.border }) {
 		cx.box({ .h = t.space * 8, .bg = t.surface, .border = 1, .border_color = t.border, .drag = true });
 		cx.@div({ .grow = 1, .p = t.space * 4 }) {
-			cx.box({ .w = 120, .h = 80, .rounded = t.radius, .bg = t.primary });
+			cx.box({ .w = 120, .h = 80, .rounded = t.radius.md, .bg = t.primary });
 		};
 	};
 }
