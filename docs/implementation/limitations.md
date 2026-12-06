@@ -16,9 +16,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Fallback and installed fonts (REQ-TEXT-004)
 
 - macOS (CoreText), Linux (fontconfig, opened at run time) and Windows (DirectWrite) find installed fonts. On Windows `load_system_font` takes family names only, not full or PostScript names; the interface font is Segoe UI, and the fallback for a character is the font DirectWrite's system fallback picks for the user's locale. On Linux the interface font is what fontconfig gives for `sans-serif`, and the fallback for a character is the sans-serif font fontconfig ranks first among those that have it
-- Color emoji fonts (Apple Color Emoji) have no outlines, so emoji take their width but draw nothing; color glyphs need an RGBA atlas (REQ-EDIT-010, v0.7)
 - Line height and the baseline come from the first font; a taller fallback glyph can reach past the line
-- There is no bidirectional reordering: a right-to-left run is in the right order only when a fallback font shapes it alone, as in mixed Latin and Hebrew text with a Latin font; reordering comes with REQ-EDIT-013 (v0.7)
 
 ## Text layout (REQ-TEXT-003)
 
@@ -44,7 +42,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## No hinting (REQ-TEXT-002)
 
-- The HarfBuzz-only implementation rasterizes without hinting, so small text on 1x monitors is slightly blurry; fixed by the native text implementations (REQ-TEXT-007 to 009, v0.5 and v0.6)
+- The HarfBuzz engine, which tests ask for by name, rasterizes without hinting; the default engines of each OS hint, or rasterize as the OS does
 - Linux (FreeType) hints glyph bitmaps but places them with HarfBuzz's unhinted advances, so with medium or full hinting a glyph's width can differ from its advance by a fraction of a pixel
 
 ## Flex layout gaps (REQ-STYLE-003)
@@ -57,7 +55,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Styles and elements (REQ-STYLE-001, REQ-STYLE-002)
 
 - No per-side padding or margin beyond `p`, `px`, `py` and `m`, `mx`, `my`
-- Only `div` (with `box` for leaves), `text` and `image`
 - `x` and `y` do not move siblings, and the scrolled content of a scroll region does not count them
 - No default values in struct literals beyond zero; presets are constants to splat (ADR-0020)
 
@@ -72,7 +69,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Theme tokens (REQ-STYLE-005)
 
-- `Theme` has a fixed set of tokens (colors, one spacing unit, one radius, the body font size); an app that needs more keeps its own values next to it
 - Styles take the token's value when render runs, so `set_theme` renders every entity again, on every frame while the colors move (REQ-STYLE-006)
 - A theme change moves the colors; spacing, radius and font size change at once
 - The App follows the OS appearance until `set_theme` picks a theme; `app.follow_system_theme()` follows it again
@@ -93,7 +89,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Styled text runs (REQ-EDIT-001)
 
-- Runs set the color, a background and an underline; weight and italic per run come later in v0.7, since a second weight needs its own font chain and the atlas keys glyphs by their place in one chain
+- Runs set the color, a background and an underline, not the weight or italic: a second weight needs its own font chain, and a line is shaped and measured in one chain; until runs can change the font, bold or italic text is a separate element in another `FontId`
 - The underline sits at a tenth of the font size below the baseline, size / 16 thick, not where the font's own metrics put it
 
 ## Lists of visible rows (REQ-EDIT-003)
@@ -197,7 +193,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - No rubber band at the ends: the backends do not read whether the fingers are down (the scroll phase) yet
 - A wheel event goes to the innermost region under the pointer that can still move that way
 - `Scroll.max_x` / `max_y` are set by layout after render, so render sees the values of the last frame
-- Only scroll regions clip their children; the clip is the region's outer edge with its corner radius, not the inside of its border
+- A scroll region clips its children to its outer edge with its corner radius, not to the inside of its border
 - Every scroll event renders the entity that made the region again, even when its render does not read the position
 
 ## Keyboard (REQ-INPUT-003)
@@ -238,9 +234,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - The input and the result are copied by value; memory they point to has to stay valid across threads, and `mem` is per thread (the test runner tracks only the test thread's)
 - The result type is the entity's one message type, so an entity that also gets clicks or ticks puts them in the same type
 
-## macOS only (REQ-GFX-008, REQ-GFX-009)
+## Linux window layer (REQ-GFX-008)
 
-- v0.1 to v0.5 ran on macOS only; v0.6 adds Linux (X11, so XWayland on Wayland desktops) and Windows, both on Vulkan
+- Linux runs on X11, so on Wayland desktops through XWayland
 
 ## Text fields (REQ-TEXT-005, REQ-TEXT-006)
 
