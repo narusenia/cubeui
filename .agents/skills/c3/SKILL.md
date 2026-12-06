@@ -119,7 +119,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 ### Memory
 
 - Allocation functions take an allocator: `string::format(mem, ...)`, `s.split(mem, ",")`, `file::load(mem, path)`. `mem` is the heap. The `t`-prefixed versions use the temp allocator: `tformat`, `tsplit`, `tconcat`, `treadline`, `file::load_temp`
-- `int x = @pool() => f();` does not exist: assign inside `@pool() { ... };`. `fn T f() => @pool() { ... };` is fine
+- `int x = @pool() => f();` does not exist: assign inside `@pool() { ... };`. `fn T f() => @pool() { ... }` is fine, with no `;` after the body
 - Temp allocations must happen inside `@pool() { ... };` (note the `;`) or they live until program exit. Do not return temp memory out of its `@pool`
 - `mem::new(Foo)` returns `Foo*`; free with `free(p)`. Heap `String`s are freed with `s.free(mem)` or `free(s)`. Containers: `.free()`; `defer` it
 
