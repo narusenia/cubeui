@@ -329,15 +329,9 @@ fn sz TextField.offset_at(&self, Cx* cx, float x) {
 	if (!app.fonts.loaded) return self.caret;
 	String s = self.content();
 	x -= cx.theme().space; // the border is drawn over the padding
-	sz best = 0;
 	@pool() {
-		float[] prefix = app.fonts.font.prefix_widths(s, cx.theme().font_size);
-		for (sz at = 0; at <= s.len; at = next_char(s, at)) {
-			if (math::abs(prefix[at] - x) < math::abs(prefix[best] - x)) best = at;
-			if (at == s.len) break;
-		}
+		return app.layout_text(s, float::inf, { .font_size = cx.theme().font_size }).offset_at(x, 0);
 	};
-	return best;
 }
 
 const float FIELD_BORDER @private = 1;

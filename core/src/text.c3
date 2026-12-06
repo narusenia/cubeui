@@ -8,6 +8,24 @@ const float DEFAULT_FONT_SIZE = 16;
 <* Color of text whose style sets none. *>
 const Color DEFAULT_TEXT_COLOR = { 0x1f, 0x23, 0x28, 255 };
 
+<* Wrapped text, for mapping points to bytes and back: see `App.layout_text`. *>
+alias TextLayout = text::Layout;
+
+<* A rectangle in a `TextLayout`, in logical pixels from the text's top-left corner. *>
+alias TextBox = text::TextBox;
+
+<*
+ `s` laid out as a text element with `style` lays it out in `width` logical pixels (`float::inf` for one line), for
+ placing carets and selections and finding the byte under the pointer. Memory comes from `allocator`; free it with
+ `free`. Needs a loaded font.
+*>
+fn TextLayout App.layout_text(&self, String s, float width, Style style = { }, Allocator allocator = tmem) {
+	Element e = { .style = style };
+	float size = e.text_size(default_size(&self.fonts));
+	float max_width = style.nowrap || style.ellipsis ? float::inf : width;
+	return self.fonts.font.layout(s, size, max_width, e.line_spacing(&self.fonts.font, size), allocator);
+}
+
 <* The font text is set in, and the atlas its glyphs are drawn from. *>
 struct Fonts {
 	text::Font font;
