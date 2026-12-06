@@ -277,6 +277,7 @@ fn void App.frame(&self) {
 			slot.render(slot.value.ptr, &cx);
 		}; // temp strings in render are freed here; elements copy what they keep
 		self.stats.renders++;
+		slot = &store.slots[i]; // render may create entities, which can move the slots
 		slot.tree = cx.root;
 		if (i != self.inspector_index || !self.inspector_generation) others_rendered = true;
 	}
@@ -413,7 +414,8 @@ fn void draw_window(App* self, Window* w) @private {
 				&self.fonts,
 				surface.scale(),
 				pressed: self.pressed_element(),
-				drop: self.drop_element(root)
+				drop: self.drop_element(root),
+				focused: self.focused_element(root)
 			);
 			self.draw_drag(root, &quads, surface.scale());
 			$if DEBUG_TOOLS:

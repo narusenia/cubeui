@@ -48,7 +48,14 @@ fn void App.run_transitions(&self, Element* root) {
 	self.window.transitions_running = false;
 	layout_tree(self, root, 0, 0, 0, 0);
 	self.window.hovered = hit_test(root, self.window.pointer_x, self.window.pointer_y);
-	look_tree(self, root, self.window.hovered, self.pressed_element(), self.drop_element(root));
+	look_tree(
+		self,
+		root,
+		self.window.hovered,
+		self.pressed_element(),
+		self.drop_element(root),
+		self.focused_element(root)
+	);
 	@pool() {
 		List{ulong} gone;
 		gone.tinit();
@@ -114,14 +121,14 @@ fn void layout_tree(App* self, Element* e, float sx, float sy, float ox, float o
 	e.rect.h = shown.h;
 }
 
-fn void look_tree(App* self, Element* e, Element* hovered, Element* pressed, Element* drop) @private {
-	for (Element* c = e.first_child; c; c = c.next) look_tree(self, c, hovered, pressed, drop);
+fn void look_tree(App* self, Element* e, Element* hovered, Element* pressed, Element* drop, Element* focused) @private {
+	for (Element* c = e.first_child; c; c = c.next) look_tree(self, c, hovered, pressed, drop, focused);
 	Transition t = e.style.transition;
 	e.looked = false; // a retained mount may have shown a transition before
 	if ((long)t.duration <= 0) return;
 
 	Style* s = &e.style;
-	Hover colors = e.state_colors(hovered, pressed, drop);
+	Hover colors = e.state_colors(hovered, pressed, drop, focused);
 	Look target = { colors.bg, colors.border_color, s.color, s.fade };
 	Moving* m = entry(self, e.key(), false);
 	if (!m) return;
@@ -193,8 +200,11 @@ fn bool same_color(Color a, Color b) @private => bitcast(a, uint) == bitcast(b, 
 
 fn float mix(float a, float b, float t) @private => a + (b - a) * t;
 
-// `a` moved toward `b` by `t`. A color with alpha 0 is unset, so it takes the other's color, fading only its alpha.
-fn Color mix_color(Color a, Color b, float t) @private {
+<*
+ `a` moved toward `b` by `t` (0 to 1). A color with alpha 0 is unset, so it takes the other's color, fading only its
+ alpha.
+*>
+fn Color mix_color(Color a, Color b, float t) {
 	if (!a.a) a = { b.r, b.g, b.b, 0 };
 	if (!b.a) b = { a.r, a.g, a.b, 0 };
 	return {

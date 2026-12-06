@@ -197,6 +197,16 @@ macro On Cx.on_key(&self, String keys, ...) @nodiscard {
 }
 
 <*
+ A handler for an element's arguments: as `on_key`, sending the message of `on`, a handler made by `on_click` or the
+ like, so a component given one handler answers both the pointer and the keyboard:
+ `cx.@div(style, on, cx.key_sends("enter", on)) { ... };`. A string that is not a chord stops the app.
+*>
+fn On Cx.key_sends(&self, String keys, On on) {
+	KeyBinding* b = alloc::new(self.elements, KeyBinding, { .chord = chord(keys)!!, .envelope = on.envelope });
+	return { .kind = KEY, .binding = b };
+}
+
+<*
  A handler for an element's arguments: when a key goes down while the element or one inside it has the focus, run a
  method of the rendering entity with the KeyEvent. The innermost element with a handler for the key takes it; the
  method calls `cx.propagate()` to pass it to the next one up, and keys no one takes scroll the window.

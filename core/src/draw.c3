@@ -28,7 +28,8 @@ struct Clip {
 <*
  Quads for the laid-out tree under `root`, back to front: each element's shadow, the element, its image, then its text.
  `hovered` is the topmost element under the pointer; it and its ancestors use their hover colors, and `pressed` and
- its ancestors their pressed colors (see `App.pressed_element`), and `drop` its drop colors. Quads fade by
+ its ancestors their pressed colors (see `App.pressed_element`), `drop` its drop colors and `focused` its focus colors.
+ Quads fade by
  the `fade` of their element and its ancestors.
  Text is drawn only with `fonts`, at `scale` physical pixels per logical pixel. Quads are cut to `clip`
  (no clip by default), and the children of scroll regions and of clipping elements to them, rounded corners included.
@@ -41,7 +42,8 @@ fn void draw_list(
 	float scale = 1,
 	Clip clip = { },
 	Element* pressed = null,
-	Element* drop = null
+	Element* drop = null,
+	Element* focused = null
 ) {
 	Style style = root.style;
 	if (root.looked) {
@@ -49,7 +51,7 @@ fn void draw_list(
 		style.border_color = root.look.border_color;
 		style.fade = root.look.fade;
 	} else {
-		Hover colors = root.state_colors(hovered, pressed, drop);
+		Hover colors = root.state_colors(hovered, pressed, drop, focused);
 		style.bg = colors.bg;
 		style.border_color = colors.border_color;
 	}
@@ -94,10 +96,10 @@ fn void draw_list(
 		if (child_clip.rect[2] <= 0 || child_clip.rect[3] <= 0) return;
 	}
 	for (Element* c = root.first_child; c; c = c.next) {
-		if (!c.popup) draw_list(c, out, hovered, fonts, scale, child_clip, pressed, drop);
+		if (!c.popup) draw_list(c, out, hovered, fonts, scale, child_clip, pressed, drop, focused);
 	}
 	if (s.scroll) push_scroll_bars(root, out, child_clip);
-	if (!root.parent) draw_popups(root, out, hovered, fonts, scale, pressed, drop);
+	if (!root.parent) draw_popups(root, out, hovered, fonts, scale, pressed, drop, focused);
 }
 
 <* Default width of a scroll bar thumb, in logical pixels. *>

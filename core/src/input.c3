@@ -39,7 +39,13 @@ fn Element* App.pressed_element(&self) {
  The background and border colors of this element with its hover and pressed colors applied where they hold, or its
  drop colors when it is `drop`, the target of a drag.
 *>
-fn Hover Element.state_colors(&self, Element* hovered, Element* pressed, Element* drop = null) {
+fn Hover Element.state_colors(
+	&self,
+	Element* hovered,
+	Element* pressed,
+	Element* drop = null,
+	Element* focused = null
+) {
 	Hover colors = { self.style.bg, self.style.border_color };
 	if (self == drop) {
 		if (self.style.drop_over.bg.a) colors.bg = self.style.drop_over.bg;
@@ -52,6 +58,10 @@ fn Hover Element.state_colors(&self, Element* hovered, Element* pressed, Element
 		if (!at[i] || !self.contains(at[i])) continue;
 		if (states[i].bg.a) colors.bg = states[i].bg;
 		if (states[i].border_color.a) colors.border_color = states[i].border_color;
+	}
+	if (self == focused) {
+		if (self.style.focused.bg.a) colors.bg = self.style.focused.bg;
+		if (self.style.focused.border_color.a) colors.border_color = self.style.focused.border_color;
 	}
 	return colors;
 }

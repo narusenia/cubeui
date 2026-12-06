@@ -6,6 +6,7 @@ import flex, std::math, std::collections::list;
 enum PopupSide {
 	BELOW, // under the anchor, from its left edge; above it when there is no room below
 	RIGHT, // beside the anchor, from its top edge; on its left when there is no room on the right
+	COVER, // over the whole window, as large as it, for dialogs and the scrim behind them; the anchor is not used
 }
 
 <* How a popup is placed: next to its anchor, a box in the element it is made in. *>
@@ -46,6 +47,10 @@ fn void place_popup(Element* p, float width, float height, Allocator scratch, Fo
 	flex::Rect[] rects = alloc::new_array(scratch, flex::Rect, count);
 	Element*[] order = alloc::new_array(scratch, Element*, count);
 	uint next = 1;
+	if (p.popup.side == COVER) {
+		p.style.w = width;
+		p.style.h = height;
+	}
 	uint[] child = { to_nodes(p, nodes, order, &next, scratch, fonts) };
 	nodes[0] = { .style = { .direction = COLUMN, .align = START, .justify = START }, .children = child };
 	flex::compute(nodes, 0, width, height, rects);
@@ -81,11 +86,12 @@ fn void draw_popups(
 	Fonts* fonts,
 	float scale,
 	Element* pressed,
-	Element* drop
+	Element* drop,
+	Element* focused
 ) @private {
 	for (Element* c = e.first_child; c; c = c.next) {
-		if (c.popup) draw_list(c, out, hovered, fonts, scale, { }, pressed, drop);
-		draw_popups(c, out, hovered, fonts, scale, pressed, drop);
+		if (c.popup) draw_list(c, out, hovered, fonts, scale, { }, pressed, drop, focused);
+		draw_popups(c, out, hovered, fonts, scale, pressed, drop, focused);
 	}
 }
 
