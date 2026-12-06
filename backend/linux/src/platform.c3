@@ -385,22 +385,22 @@ fn String read_property(Xlib* self, Atom property, Allocator allocator) @private
  next chunk and an empty one ends it. Deleting the property, which reading does, asks for the next chunk.
 *>
 fn String read_chunks(Xlib* self, Atom property, Allocator allocator) @private {
-	@pool() {
-		DString text;
-		text.tinit();
-		while (true) {
-			XEvent e;
-			if (!wait_for(self, x11::PROPERTY_NOTIFY, &e)) return "";
-			if (e.xproperty.atom != property || e.xproperty.state != x11::PROPERTY_NEW_VALUE) continue;
-			Atom type;
-			int format;
-			char[] chunk = take_property(self, property, &type, &format);
-			defer if (chunk.ptr) x11::free(chunk.ptr);
-			if (!chunk.len) return text.copy_str(allocator);
-			if (!is_text(self, type, format)) return "";
-			text.append_bytes(chunk);
-		}
-	};
+	// on the heap, not in a pool: `allocator` may be `tmem`, which a pool here would rewind under the result
+	DString text;
+	text.init(mem);
+	defer text.free();
+	while (true) {
+		XEvent e;
+		if (!wait_for(self, x11::PROPERTY_NOTIFY, &e)) return "";
+		if (e.xproperty.atom != property || e.xproperty.state != x11::PROPERTY_NEW_VALUE) continue;
+		Atom type;
+		int format;
+		char[] chunk = take_property(self, property, &type, &format);
+		defer if (chunk.ptr) x11::free(chunk.ptr);
+		if (!chunk.len) return text.copy_str(allocator);
+		if (!is_text(self, type, format)) return "";
+		text.append_bytes(chunk);
+	}
 }
 
 // The helper window's `property`, deleted as it is read, with its type and format; the bytes are freed with x11::free.
