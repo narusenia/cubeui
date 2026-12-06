@@ -365,6 +365,19 @@ fn void App.draw(&self) {
 	self.stats.frame_time = start.to_now();
 }
 
+// Marks the entities of the scroll regions under `e` whose size layout changed, so they render at their new size, as
+// lists that render only the rows in view and lines that wrap to the width need; true when there was one.
+fn bool render_resized(App* self, Element* e) @private {
+	bool found = false;
+	if (e.style.scroll && e.style.scroll.resized) {
+		e.style.scroll.resized = false;
+		if (e.entity < self.entities.slots.len()) self.entities.slots[e.entity].dirty = true;
+		found = true;
+	}
+	for (Element* c = e.first_child; c; c = c.next) found = render_resized(self, c) || found;
+	return found;
+}
+
 // Lay out the root view of `w` at the surface's size and draw it.
 fn void draw_window(App* self, Window* w) @private {
 	self.window = w;
@@ -378,6 +391,7 @@ fn void draw_window(App* self, Window* w) @private {
 		if (root) {
 			float[<2>] size = surface.size();
 			layout(root, size.x, size.y, tmem, &self.fonts);
+			if (render_resized(self, root)) w.redraw = true;
 			self.run_transitions(root); // sets `hovered` where the elements are shown
 			self.update_cursor();
 			self.update_text_input(root);

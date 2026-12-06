@@ -391,3 +391,37 @@ fn void a_uniform_list_renders_only_the_rows_in_view() {
 		test::eq(first.rect.y, -10f);
 	};
 }
+
+fn void row_heights_find_tops_and_rows() {
+	RowHeights rows;
+	rows.init(mem);
+	defer rows.free();
+	rows.reset(1000, 10);
+
+	test::eq(rows.top(1000), 10_000f);
+	rows.set(3, 40); // rows 0..2 at 0, 10, 20; row 3 at 30..70; row 4 at 70
+	test::eq(rows.top(4), 70f);
+	test::eq(rows.top(1000), 10_030f);
+	test::eq(rows.row_at(0), (sz)0);
+	test::eq(rows.row_at(29.5f), (sz)2);
+	test::eq(rows.row_at(30), (sz)3);
+	test::eq(rows.row_at(69), (sz)3);
+	test::eq(rows.row_at(70), (sz)4);
+	test::eq(rows.row_at(1e9f), (sz)999);
+}
+
+fn void layout_marks_a_region_whose_size_changed() {
+	App app;
+	defer app.free();
+	Feed* feed = @open(&app, 0);
+
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 400, tmem);
+		test::eq(feed.scroll.resized, true); // the first layout gives it a size
+		feed.scroll.resized = false; // as the App does when it renders the entity again
+		qbui::layout(app.root_tree(), 200, 400, tmem);
+		test::eq(feed.scroll.resized, false);
+		qbui::layout(app.root_tree(), 300, 400, tmem);
+		test::eq(feed.scroll.resized, true);
+	};
+}
