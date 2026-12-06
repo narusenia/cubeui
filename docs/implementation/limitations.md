@@ -59,7 +59,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Drawing (REQ-GFX-002, REQ-GFX-004)
 
-- Quads (background or gradient, rounded corners, border, shadow), glyphs and images
 - Scroll regions and `clip` cut to a rounded rect; `fade` dims a subtree, but there are no transforms
 - Gradients have at most four stops, interpolated in sRGB (premultiplied); a transition between gradients of different kinds or stop counts jumps
 - Shadows fade with a smoothstep over the blur radius, not a true Gaussian
@@ -70,7 +69,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - Styles take the token's value when render runs, so `set_theme` renders every entity again, on every frame while the colors move (REQ-STYLE-006)
 - A theme change moves the colors; spacing, radius and font size change at once
-- The App follows the OS appearance until `set_theme` picks a theme; `app.follow_system_theme()` follows it again
 
 ## Animation (REQ-ANIM-001 to 008)
 
@@ -249,7 +247,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Slang needed for custom shaders (REQ-GFX-013)
 
 - Users who write their own shaders need Slang. Not planned to change (ADR-0009)
-- Shaders are compiled to MSL for Metal and to SPIR-V for Vulkan; a `ShaderSource` carries both, so custom shaders run on every backend
 - A custom shader gets two `float4` parameters and the App time; no textures, no other uniforms, except an effect (`cx.@shader`), which reads its children with `content(uv)`
 - Effects do not nest: one inside another draws its children plainly. Past four effects in a frame, the others draw their children plainly too
 - An effect reads only its own children, drawn on transparency, not what lies behind it, so it cannot blur a backdrop; and pixels it moves keep their old place for clicks
@@ -292,7 +289,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Use from other projects (REQ-OPS-005)
 
-- The `qbui` library picks the backend of the target: macOS, Linux or Windows (c3ro's per-platform dependencies)
 - Checked with a scaffold that adds `github:NaruseNia/qbui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
 - stb_image in the text library (where color emoji images are decoded too) is compiled for macOS 12 through `MACOSX_DEPLOYMENT_TARGET` in `mise.toml`, since `project.json` has no per-OS `cflags`; builds outside mise (plain c3c with the release zip) get a linker warning about a newer macOS version unless they set it
 - The `.c3l` files from `c3ro package` do not include HarfBuzz; the release zip, made with `--bundle`, does (REQ-OPS-009). Releases up to v0.4 also bundled SDL3
