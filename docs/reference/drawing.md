@@ -34,7 +34,7 @@ Each icon is read the first time it is drawn and kept until the App is freed.
 
 ### What SVG is read
 
-The `viewBox` of `<svg>`, and every `<path>` with its `d` (all path commands, arcs included), `fill` (`none` or anything else), `fill-rule` (`nonzero`, `evenodd`), `stroke` and `stroke-width`. These attributes on `<svg>` apply to every path, as icon sets such as Lucide write them. Groups, transforms, other shapes, CSS and colors are not read. Strokes have round joins and ends.
+The `viewBox` of `<svg>`, and every `<path>` with its `d` (all path commands, arcs included), `<circle>`, `<ellipse>`, `<rect>` (with `rx` and `ry`), `<line>`, `<polyline>` and `<polygon>`, each with `fill` (`none` or anything else), `fill-rule` (`nonzero`, `evenodd`), `stroke` and `stroke-width`. These attributes on `<svg>` or a `<g>` apply to every shape inside, as icon sets such as Lucide write them. Transforms, `<use>`, CSS and colors are not read. Strokes have round joins and ends.
 
 Icons are rasterized on the CPU at the size they are drawn, once per size, into the same atlas as glyphs.
 

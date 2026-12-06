@@ -33,6 +33,46 @@ fn void svg_paths_keep_their_view_box_fill_rule_and_stroke() {
 	};
 }
 
+const String SHAPES = `<svg viewBox="0 0 24 24" fill="none">
+  <g stroke="currentColor" stroke-width="3">
+    <circle cx="12" cy="12" r="10"/>
+    <line x1="2" y1="2" x2="22" y2="22"/>
+  </g>
+  <rect x="4" y="4" width="16" height="8" rx="2" fill="black"/>
+  <ellipse cx="12" cy="12" rx="4" ry="2"/>
+  <polyline points="1,1 5,1 5,5"/>
+  <polygon points="0 0 4 0 4 4"/>
+</svg>`;
+
+fn void svg_shapes_and_groups_become_paths() {
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	Icon icon = app.icon(SHAPES)!!;
+	IconData* data = app.icons[(sz)icon.id - 1];
+	test::eq(data.shapes.len(), 6);
+	test::@check(data.shapes[0].stroked && data.shapes[0].stroke_width == 3 && !data.shapes[0].filled);
+	test::@check(data.shapes[1].stroked, "the group's stroke reaches its second child");
+	test::@check(data.shapes[2].filled && !data.shapes[2].stroked, "the group ends at </g>");
+	@pool() {
+		Polyline line;
+		line.init(tmem);
+		data.shapes[0].path.flatten(&line);
+		foreach (p : line.points) {
+			test::@check(math::abs((p - (float[<2>]) { 12, 12 }).length() - 10) < 0.05f, "circle point %s", p);
+		}
+		Polyline rect;
+		rect.init(tmem);
+		data.shapes[2].path.flatten(&rect);
+		foreach (p : rect.points) test::@check(p.x >= 4 && p.x <= 20 && p.y >= 4 && p.y <= 12, "rect point %s", p);
+		Polyline poly;
+		poly.init(tmem);
+		data.shapes[4].path.flatten(&poly);
+		test::@check(poly.points[0] == (float[<2>]) { 1, 1 } && poly.points[2] == (float[<2>]) { 5, 5 });
+	};
+}
+
 fn void svg_without_paths_is_unreadable() {
 	App app;
 	app.init(mem);

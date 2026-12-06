@@ -288,7 +288,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Paths, icons and canvases (REQ-GFX-006, REQ-GFX-011, REQ-GFX-012)
 
-- Icons read `<svg viewBox>` and `<path>` with `d`, `fill`, `fill-rule`, `stroke` and `stroke-width` on the path or the `<svg>`; not `<g>`, `transform`, `<circle>`, `<rect>`, `<line>`, `<polyline>`, CSS or colors (an icon has the one color of its style). Unknown path data ends the path where it stops
+- Icons read `<path>`, `<circle>`, `<ellipse>`, `<rect>`, `<line>`, `<polyline>` and `<polygon>` with `fill`, `fill-rule`, `stroke` and `stroke-width` from the shape, its `<g>` or the `<svg>`; not `transform`, `<use>`, `<defs>`, CSS or colors (an icon has the one color of its style). Unknown path data ends the path where it stops
 - Strokes always have round joins and ends; `stroke-linecap`, `stroke-linejoin` and dashes are not read, and a canvas has no other join
 - Icons are kept in the glyph atlas per pixel size and never evicted, like glyphs; loading another font empties it
 - A translucent canvas stroke is darker where its lines meet, since each line is drawn on its own

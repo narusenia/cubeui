@@ -58,8 +58,9 @@ enum IconName : (String svg) {
 }
 
 <*
- Read an icon from SVG text: the `viewBox` of `<svg>` and every `<path>`, with `fill` (`none` or not), `fill-rule`,
- `stroke` and `stroke-width` on the path or the `<svg>`. Colors are ignored; the icon is drawn in its style's color.
+ Read an icon from SVG text: the `viewBox` of `<svg>` and every `<path>`, `<circle>`, `<ellipse>`, `<rect>`, `<line>`,
+ `<polyline>` and `<polygon>`, with `fill` (`none` or not), `fill-rule`, `stroke` and `stroke-width` on the shape, a
+ `<g>` around it or the `<svg>`. Colors are ignored; the icon is drawn in its style's color.
  The icon lives until the App is freed.
 *>
 fn Icon? App.icon(&self, String svg) {
@@ -126,19 +127,114 @@ fn IconData* parse_icon(App* self, String svg) @private {
 
 	String root = tag(svg, "svg") ?? "";
 	data.view_box = view_box(root);
-	IconShape style = shape_style(root, { .filled = true, .stroke_width = 1 });
+	IconShape[GROUP_DEPTH] groups;
+	groups[0] = shape_style(root, { .filled = true, .stroke_width = 1 });
+	sz depth = 1;
 	sz at = 0;
-	while (try start = svg[at..].index_of("<path")) {
-		String path_tag = tag(svg[at + start..], "path") ?? "";
-		at += start + 5;
-		String d = attr(path_tag, "d") ?? "";
-		if (!d.len) continue;
-		IconShape shape = shape_style(path_tag, style);
+	while (try start = svg[at..].index_of_char('<')) {
+		at += start + 1;
+		sz? end = svg[at..].index_of_char('>');
+		if (catch end) break;
+		String t = svg[at:end];
+		at += end + 1;
+		if (t.starts_with("/g")) {
+			if (depth > 1) depth--;
+			continue;
+		}
+		String name = t[:name_length(t)];
+		if (name == "g") {
+			// shortcut: groups past GROUP_DEPTH share the style of the deepest one, enough for icons
+			if (!t.ends_with("/") && depth < GROUP_DEPTH) groups[depth++] = shape_style(t, groups[depth - 1]);
+			continue;
+		}
+		IconShape shape = shape_style(t, groups[depth - 1]);
 		shape.path.init(self.allocator);
-		parse_path_data(&shape.path, d);
-		data.shapes.push(shape);
+		if (add_element(&shape.path, name, t)) {
+			data.shapes.push(shape);
+		} else {
+			shape.path.free();
+		}
 	}
 	return data;
+}
+
+const GROUP_DEPTH @private = 16;
+
+// The length of the element name at the start of a tag's text.
+fn sz name_length(String t) @private {
+	sz n = 0;
+	while (n < t.len && t[n] != ' ' && t[n] != '/' && t[n] != '\n' && t[n] != '\t' && t[n] != '\r') n++;
+	return n;
+}
+
+// Attribute `name` of a tag as a number, 0 when it is missing.
+fn float number(String t, String name) @private => (attr(t, name) ?? "").to_float() ?? 0;
+
+// Add the shape of element `name` with tag text `t` to `path`; false when it is not a shape qbui reads or is empty.
+fn bool add_element(Path* path, String name, String t) @private {
+	switch (name) {
+		case "path":
+			parse_path_data(path, attr(t, "d") ?? "");
+		case "circle":
+			float r = number(t, "r");
+			if (r > 0) add_ellipse(path, number(t, "cx"), number(t, "cy"), r, r);
+		case "ellipse":
+			float rx = number(t, "rx");
+			float ry = number(t, "ry");
+			if (rx > 0 && ry > 0) add_ellipse(path, number(t, "cx"), number(t, "cy"), rx, ry);
+		case "rect":
+			add_rect(path, t);
+		case "line":
+			path.move_to(number(t, "x1"), number(t, "y1"));
+			path.line_to(number(t, "x2"), number(t, "y2"));
+		case "polyline":
+		case "polygon":
+			Numbers n = { attr(t, "points") ?? "", 0 };
+			float[2] v;
+			for (bool first = true; read(&n, v[..]); first = false) {
+				if (first) {
+					path.move_to(v[0], v[1]);
+				} else {
+					path.line_to(v[0], v[1]);
+				}
+			}
+			if (name == "polygon" && path.segments.len()) path.close();
+		default:
+			return false;
+	}
+	return path.segments.len() > 0;
+}
+
+fn void add_ellipse(Path* path, float cx, float cy, float rx, float ry) @private {
+	path.move_to(cx + rx, cy);
+	path.arc_to(rx, ry, 0, false, true, cx - rx, cy);
+	path.arc_to(rx, ry, 0, false, true, cx + rx, cy);
+	path.close();
+}
+
+// A `<rect>`, with corners rounded by `rx` and `ry` (either one gives both, as in SVG).
+fn void add_rect(Path* path, String t) @private {
+	float x = number(t, "x");
+	float y = number(t, "y");
+	float w = number(t, "width");
+	float h = number(t, "height");
+	if (w <= 0 || h <= 0) return;
+	float rx = number(t, "rx");
+	float ry = number(t, "ry");
+	if (!rx) rx = ry;
+	if (!ry) ry = rx;
+	rx = math::min(rx, w / 2);
+	ry = math::min(ry, h / 2);
+	path.move_to(x + rx, y);
+	path.line_to(x + w - rx, y);
+	path.arc_to(rx, ry, 0, false, true, x + w, y + ry);
+	path.line_to(x + w, y + h - ry);
+	path.arc_to(rx, ry, 0, false, true, x + w - rx, y + h);
+	path.line_to(x + rx, y + h);
+	path.arc_to(rx, ry, 0, false, true, x, y + h - ry);
+	path.line_to(x, y + ry);
+	path.arc_to(rx, ry, 0, false, true, x + rx, y);
+	path.close();
 }
 
 // The text of the first `<name ...>` tag in `s`, without the brackets.
