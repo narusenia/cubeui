@@ -1,0 +1,131 @@
+module qbui::kit::editor_test;
+import qbui, qbui::kit, qbui::entity, std::time;
+
+alias EditorHandle = entity::Handle{kit::Editor};
+
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+
+macro EditorHandle @open(App* app, String text) {
+	app.init(mem);
+	app.load_font(NOTO)!!;
+	app.set_time((Duration)0);
+	EditorHandle h = entity::create(app, kit::editor(mem, text));
+	app.set_focus(h.index, h.generation);
+	@step(app);
+	return h;
+}
+
+macro void @step(App* app) {
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 400, 300, tmem, &app.fonts);
+	};
+}
+
+macro void press(App* app, Key key, Modifiers mods = { }) {
+	app.key({ .kind = KEY_DOWN, .key = key, .mods = mods });
+	app.key({ .kind = KEY_UP, .key = key, .mods = mods });
+	@step(app);
+}
+
+macro void type(App* app, String s) {
+	app.text({ .kind = TEXT, .text = s });
+	@step(app);
+}
+
+macro void @expect(App* app, EditorHandle h, String text) {
+	@pool() {
+		test::eq(h.get(app)!!.text(tmem), text);
+	};
+}
+
+// Adds a caret on the next line, with the chord of the platform.
+macro void add_caret_below(App* app) {
+	$if env::DARWIN:
+		press(app, DOWN, { .cmd = true, .alt = true });
+	$else
+		press(app, DOWN, { .ctrl = true, .alt = true });
+	$endif
+}
+
+module qbui::kit::editor_test @test;
+import qbui, qbui::kit, qbui::entity, std::time;
+
+fn void typing_goes_in_at_every_caret_and_undoes_at_once() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "ab\ncd\nef");
+
+	add_caret_below(&app);
+	add_caret_below(&app);
+	test::eq(h.get(&app)!!.selections.len(), 3);
+	type(&app, "x");
+	type(&app, "y");
+	@expect(&app, h, "xyab\nxycd\nxyef");
+
+	press(&app, (Key)'z', { .cmd = env::DARWIN, .ctrl = !env::DARWIN });
+	@expect(&app, h, "ab\ncd\nef");
+	test::eq(h.get(&app)!!.selections.len(), 3);
+	press(&app, (Key)'z', { .cmd = env::DARWIN, .ctrl = !env::DARWIN, .shift = true });
+	@expect(&app, h, "xyab\nxycd\nxyef");
+}
+
+fn void up_and_down_keep_the_column_and_stop_at_short_lines() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "abcd\nx\nabcd");
+
+	press(&app, RIGHT);
+	press(&app, RIGHT);
+	press(&app, RIGHT);
+	press(&app, DOWN);
+	test::eq(h.get(&app)!!.selections[0].caret, 6); // the end of "x"
+	press(&app, DOWN);
+	test::eq(h.get(&app)!!.selections[0].caret, 8); // one character into the last line
+	press(&app, UP);
+	press(&app, UP);
+	test::eq(h.get(&app)!!.selections[0].caret, 1);
+}
+
+fn void backspace_deletes_at_every_caret_and_joins_lines() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "ab\ncd");
+
+	press(&app, END);
+	add_caret_below(&app);
+	press(&app, BACKSPACE);
+	@expect(&app, h, "a\nc");
+	press(&app, HOME);
+	press(&app, BACKSPACE);
+	@expect(&app, h, "ac");
+	// the caret at the start had nothing to delete
+	test::eq(h.get(&app)!!.selections[0].caret, 0);
+	test::eq(h.get(&app)!!.selections[1].caret, 1);
+}
+
+fn void a_selection_across_lines_is_replaced_by_enter() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "one\ntwo");
+
+	press(&app, RIGHT);
+	press(&app, DOWN, { .shift = true });
+	press(&app, ENTER);
+	@expect(&app, h, "o\nwo");
+	test::eq(h.get(&app)!!.buffer.text.line_count(), 2);
+}
+
+fn void a_press_places_the_caret_on_the_line_under_it() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "first\nsecond\nthird");
+	kit::Editor* e = h.get(&app)!!;
+
+	float y = e.row_height * 1.5f;
+	app.pointer({ .kind = POINTER_DOWN, .x = 390, .y = y, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 390, .y = y, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(e.selections[0].caret, 12); // the end of "second"
+	test::eq(e.selections.len(), 1);
+}
