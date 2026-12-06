@@ -53,7 +53,7 @@
 
 ### Description
 
-- Members meant to be split out (`flex/`, `text/`) do not import qbui; the dependency direction of ADR-0012 holds
+- Members meant to be split out (`flex/`, `text/`, `rope/`) do not import qbui; the dependency direction of ADR-0012 holds
 
 ### Acceptance criteria
 

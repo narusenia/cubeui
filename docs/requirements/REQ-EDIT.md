@@ -153,7 +153,7 @@
 
 ### Acceptance criteria
 
-- [ ] Unit tests edit a large buffer and look lines up within limits; the size and the limits are written when work starts
+- [x] Unit tests edit a large buffer and look lines up within limits: 10 MiB in at least 200 000 lines, edited 10 000 times, after which a lookup visits at most 64 nodes (`rope/`)
 
 ### Dependencies
 

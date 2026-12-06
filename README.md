@@ -54,6 +54,7 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 | `core/` | The core (`qbui_core`): App, entities, element tree, styles, input, animation, debugging |
 | `flex/` | The flex layout engine; does not import qbui, so it can be split out |
 | `text/` | Fonts, shaping and the glyph atlas; does not import qbui, so it can be split out |
+| `rope/` | The text buffer of the editor: a rope with undo and redo; does not import qbui, so it can be split out |
 | `backend/macos/` | The macOS backend (Cocoa windows and events, Metal); the default on macOS |
 | `backend/vulkan/` | The Vulkan renderer that the Linux and Windows backends share |
 | `backend/linux/` | The Linux backend (X11 windows and events, XIM, on the Vulkan renderer); the default on Linux |
