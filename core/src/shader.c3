@@ -4,11 +4,13 @@ import std::collections::list;
 
 <*
  A custom shader as the backends take it, generated from Slang by `mise run shaders` (or the same slangc commands):
- the vertex and fragment stages in MSL.
+ the vertex and fragment stages in MSL for Metal, and in SPIR-V for Vulkan.
 *>
 struct ShaderSource {
 	String vertex;
 	String fragment;
+	char[] vertex_spirv;
+	char[] fragment_spirv;
 }
 
 <* A shader the App knows, from `app.shader`; elements fill with it through `cx.shader`. *>
