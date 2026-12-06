@@ -266,7 +266,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Checked with a scaffold that adds `github:NaruseNia/qbui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
 - stb_image in the core is compiled for macOS 12 through `MACOSX_DEPLOYMENT_TARGET` in `mise.toml`, since `project.json` has no per-OS `cflags`; builds outside mise (plain c3c with the release zip) get a linker warning about a newer macOS version unless they set it
 - The `.c3l` files from `c3ro package` do not include HarfBuzz; the release zip, made with `--bundle`, does (REQ-OPS-009). Releases up to v0.4 also bundled SDL3
-- The release zip is for macOS on Apple silicon only; Intel Macs need a universal or a second build, and Linux and Windows apps add qbui with c3ro
+- Release zips are built for macOS on Apple silicon, Linux x86-64 and Windows x86-64; Intel Macs and Linux and Windows on ARM have none and add qbui with c3ro
 
 ## macOS native backend (REQ-GFX-007)
 
@@ -279,7 +279,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Windows native backend (REQ-GFX-009)
 
 - Input methods go through IMM, not the Text Services Framework: qbui draws the composition from WM_IME_COMPOSITION, with the first target run as its selection, and places the candidates below the caret; the input method is off while no element takes text. Checked by unit tests in CI and by hand with the Japanese input method on a Windows machine (2026-12-07)
-- No file drops, and `transparent` windows are opaque
+- `transparent` windows are opaque
+- File drops come through `WM_DROPFILES` (Explorer and apps that offer `CF_HDROP`), not OLE drag and drop: text and other data are not taken, and an app running as administrator gets no drops from a normal Explorer
 - Glyphs are rasterized by DirectWrite in grayscale (natural symmetric, default grid fitting), not ClearType, because the atlas holds one coverage value a pixel
 - The examples are not yet run on Windows in CI; only the unit and image tests are
 - Frameless windows have no frame from Windows: a band of `RESIZE_BORDER` (6 logical pixels) inside their edges resizes them, over the app's elements there
