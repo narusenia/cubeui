@@ -16,6 +16,7 @@ struct Stub (Platform, Surface) {
 	char[64] title; // the last set_title, cut to 64 bytes
 	sz title_len;
 	bool edited;
+	int draws;
 }
 
 fn bool Stub.next_event(&self, Event* event, long wait_ms) @dynamic {
@@ -60,6 +61,7 @@ fn void Stub.draw(
 	ShaderSource[] shaders
 ) @dynamic {
 	self.cleared = clear;
+	self.draws++;
 }
 
 fn void Stub.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {

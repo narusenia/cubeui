@@ -43,6 +43,27 @@ fn void events_reach_the_window_they_name_and_run_ends_with_the_last_window() {
 	test::eq(app.windows.len(), 1); // the first window stays, without a surface
 }
 
+fn void only_the_window_whose_view_rendered_draws_again() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Pane} first = entity::create(&app, (Pane) { });
+	entity::Handle{Pane} second = entity::create(&app, (Pane) { });
+	Stub one = { .number = 1 };
+	Stub two = { .number = 2 };
+	app.set_platform(&one);
+	app.add_window(&one, first.index, first.generation);
+	app.add_window(&two, second.index, second.generation);
+
+	app.draw();
+	test::eq(one.draws, 1);
+	test::eq(two.draws, 1);
+	(void)first.notify(&app);
+	app.draw();
+	test::eq(one.draws, 2);
+	test::eq(two.draws, 1);
+}
+
 struct Leaf {
 	int n;
 }

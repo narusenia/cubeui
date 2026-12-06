@@ -155,7 +155,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Multiple windows (REQ-CORE-013)
 
-- Every open window is laid out and drawn again when anything needs a frame, not only the windows that show what changed; fine for a few windows, to be tracked per window if apps open many
+- A window draws again only when a view in it rendered, it asked for a frame or its elements still move, but finding the views walks its whole tree every frame; while the theme moves or the layout overlay is on, every window draws
 - The layout overlay (debug builds) is on or off for every window at once
 - A drag stays in the window it started in; dropping a value on another window of the App does nothing
 - QUIT (Cmd+Q, SIGINT) ends the App with every window; closing a window by its button closes only that one

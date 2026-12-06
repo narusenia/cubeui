@@ -379,14 +379,40 @@ fn bool redraw_asked(App* self) @private {
 	return false;
 }
 
-<* Render what changed, then lay out and draw every open window at its current size. *>
+<*
+ Render what changed, then lay out and draw at its current size each open window that shows a view that rendered,
+ asked for a frame, or still moves.
+*>
 fn void App.draw(&self) {
 	Clock start = clock::now();
-	self.frame();
-	// shortcut: every window draws when anything changed; track which windows show dirty entities when many are open
-	foreach (w : self.windows) if (w.surface) draw_window(self, w);
+	@pool() {
+		uint[] before = mem::temp_array(uint, self.entities.slots.len());
+		foreach (i, &slot : self.entities.slots) before[i] = slot.renders;
+		self.frame();
+		// the theme and the overlay change every window
+		bool all = self.theme_moving || self.overlay || self.windows.len() == 1;
+		foreach (w : self.windows) {
+			if (!w.surface) continue;
+			if (all || w.redraw || w.transitions_running || shows_rendered(self, w, before)) draw_window(self, w);
+		}
+	};
 	self.stats.frames++;
 	self.stats.frame_time = start.to_now();
+}
+
+// Whether window `w` shows an entity that rendered since `before` held each slot's render count.
+fn bool shows_rendered(App* self, Window* w, uint[] before) @private {
+	Window* current = self.window;
+	self.window = w;
+	Element* root = self.root_tree();
+	self.window = current;
+	return root && rendered_under(self, root, before);
+}
+
+fn bool rendered_under(App* self, Element* e, uint[] before) @private {
+	if (e.entity >= before.len || self.entities.slots[e.entity].renders != before[e.entity]) return true;
+	for (Element* c = e.first_child; c; c = c.next) if (rendered_under(self, c, before)) return true;
+	return false;
 }
 
 // Marks the entities of the scroll regions under `e` whose size layout changed, so they render at their new size, as
