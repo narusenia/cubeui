@@ -33,9 +33,12 @@ fn void Card.render(&self, Cx* cx) {
 | `success` | Success |
 | `shadow` | The `Shadow` under menus, popups and tooltips; its color moves with the others |
 | `space` | The spacing unit in logical pixels (4); multiply it for larger gaps |
+| `radius_small` | Corner radius of small parts: badges, checkboxes, scroll thumbs (2) |
 | `radius` | Corner radius of controls (4) |
-| `font_size` | Body text size (13) |
+| `radius_large` | Corner radius of panels, cards and dialogs (8) |
 | `font_size_small` | Captions, tooltips and line numbers (11) |
+| `font_size` | Body text size (13) |
+| `font_size_large` | Headings and titles (17) |
 | `dark` | Light text on dark colors; true in `DARK` |
 
 `qbui::LIGHT` (dark text on light surfaces) and `qbui::DARK` (light text on dark surfaces) are built in. A new App shows `LIGHT` or `DARK` as the system appearance asks (see below). A theme of your own is a `Theme` literal, or one of these with changes: `{ ...qbui::DARK, .primary = qbui::rgb(0xf38ba8) }`.
