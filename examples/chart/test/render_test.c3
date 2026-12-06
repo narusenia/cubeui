@@ -1,4 +1,4 @@
-module chart::render_test @test;
+module chart::render_test @test @feat(DARWIN); // the reference image holds text rasterized by CoreText
 import chart, cubeui, std::io, std::io::file, std::os::env, std::math;
 
 // The chart drawn offscreen at 360 x 220, twice as dense, against test/chart.ppm (binary PPM);

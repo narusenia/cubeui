@@ -1,4 +1,4 @@
-module gallery::layout_test @test;
+module gallery::layout_test @test @feat(DARWIN); // the snapshot holds text measured with CoreText
 import gallery, cubeui, std::io, std::io::file, std::os::env;
 
 // The layout of the gallery at 720 x 1200, against test/layout.txt; CUBEUI_UPDATE_REFERENCE=1 rewrites it.

@@ -1,4 +1,4 @@
-module shader::render_test @test;
+module shader::render_test @test @feat(DARWIN); // the reference image holds text rasterized by CoreText
 import shader, shader::shaders, cubeui, std::time, std::io, std::io::file, std::os::env, std::math;
 
 // The panel drawn offscreen at 240 x 160, twice as dense, 1.5 s into the App's time, against test/shader.ppm (binary PPM);
