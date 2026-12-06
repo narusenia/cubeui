@@ -25,6 +25,7 @@
 - Gaps accepted for each stage are listed in [limitations.md](limitations.md).
 - v0.1: the acceptance criteria are met and `mise run test` passed in macOS CI on 2026-12-05 (commit 5b96a6d); released as v0.1.0.
 - v0.4: `mise run test` and `mise run bench` passed in macOS CI on 2026-12-06 (commit d754e3d); released as v0.4.0. The dnd example (REQ-INPUT-006) and the inspector (REQ-DBG-004 to 007) were checked by hand.
+- v0.5: `mise run test` and `mise run bench` passed in macOS CI on 2026-12-06 (commit b74e48d); released as v0.5.0. The macOS backend, CoreText and the shader example were checked by hand; SDL3 stays as a second backend.
 - Linux and Windows are not run on SDL3 before their native backends (ADR-0006).
 - `backend/sdl3/` stays in the workspace, with its tests, after the macOS backend became the default (decided 2026-12-06); whether it is removed is decided later.
 - Window layer of the native backends: macOS gets its own Cocoa layer; `std::gfx` (c3c 0.8.6, a port of RGFW 2.0) lacks IME, window hit testing and title bar control there, and is evaluated again for Linux and Windows when v0.6 starts (ADR-0026).
