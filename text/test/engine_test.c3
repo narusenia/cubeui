@@ -71,3 +71,46 @@ fn void coretext_rasterizes_glyphs_with_ink() {
 		test::@check(b.width > 20 && b.height > 20 && ink > 0, "%dx%d ink %d", b.width, b.height, ink);
 	};
 }
+
+module text::engine_test_linux @test @feat(LINUX);
+import text;
+
+// The FreeType face shapes with HarfBuzz and rasterizes with FreeType, hinted as fontconfig asks (slight on Ubuntu).
+const String NOTO = "../assets/fonts/NotoSansJP.ttf";
+
+fn void freetype_shapes_and_measures_like_harfbuzz() {
+	Font hb;
+	Font ft;
+	hb.load(mem, NOTO, engine: HARFBUZZ)!!;
+	defer hb.free();
+	ft.load(mem, NOTO, engine: FREETYPE)!!;
+	defer ft.free();
+
+	test::eq(ft.metrics(16).ascender, hb.metrics(16).ascender);
+	test::eq(ft.width("AVA Wave 日本語", 16), hb.width("AVA Wave 日本語", 16));
+}
+
+// The most ink in the first row of `b` inside its empty ring.
+macro char top_row_ink(Bitmap b) {
+	char most;
+	foreach (c : b.pixels[(sz)b.width:b.width]) most = max(most, c);
+	return most;
+}
+
+fn void freetype_snaps_the_top_of_a_stem_to_the_pixel_grid() {
+	Font hb;
+	Font ft;
+	hb.load(mem, NOTO, engine: HARFBUZZ)!!;
+	defer hb.free();
+	ft.load(mem, NOTO, engine: FREETYPE)!!;
+	defer ft.free();
+
+	@pool() {
+		uint id = ft.shape("H", 32, tmem)[0].id;
+		Bitmap hinted = ft.rasterize(id, 32, tmem);
+		Bitmap plain = hb.rasterize(id, 32, tmem);
+		test::@check(top_row_ink(hinted) == 255, "hinted top row %d", top_row_ink(hinted));
+		test::@check(top_row_ink(plain) < 255, "unhinted top row %d", top_row_ink(plain));
+		test::eq(hinted.pixels[0], 0); // the empty ring
+	};
+}
