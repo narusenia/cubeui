@@ -252,6 +252,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Each frame allocates a new Metal buffer for its quads, and a changed atlas is uploaded to a new texture, so nothing the GPU still reads is overwritten
 - Frameless windows (`titlebar = NONE`) are borderless AppKit windows; resizing them from their edges is left to AppKit
 
+## Windows native backend (REQ-GFX-009)
+
+- Typed text comes from WM_CHAR only: no input method (IMM) yet, so Japanese input does not work
+- No file drops, no installed-font lookup (text without a loaded font is not drawn), and `transparent` windows are opaque
+- The examples are not yet run on Windows in CI; only the unit and image tests are
+
 ## Linux native backend (REQ-GFX-008)
 
 - One pixel density for the whole screen, from `Xft.dpi` in the root window's resources (ADR-0027). When it changes while the app runs, windows keep their size in pixels, so their size in logical pixels changes; the minimum size given to the window manager stays in the old pixels
