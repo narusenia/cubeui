@@ -75,7 +75,11 @@ fn Win32*? start(Allocator allocator) {
 			null
 		);
 	};
-	if (self.helper) win32::setWindowLongPtrW(self.helper, win32::GWLP_USERDATA, (iptr)self);
+	if (self.helper) {
+		win32::setWindowLongPtrW(self.helper, win32::GWLP_USERDATA, (iptr)self);
+		// its own procedure: the helper's data is the platform, not a window
+		win32::setWindowLongPtrW(self.helper, win32::GWLP_WNDPROC, (iptr)&helper_proc);
+	}
 	self.prefers_dark = read_dark();
 	logging::info("started; the apps theme is %s", self.prefers_dark ? "dark" : "light");
 	return self;
@@ -169,6 +173,16 @@ fn void Win32.push(&self, Event event) {
 fn void free_texts(Win32* self) @private {
 	foreach (text : self.texts) alloc::free(self.allocator, text.ptr);
 	self.texts.clear();
+}
+
+// The helper window's messages: `wake` posts WM_WAKE to it.
+fn Win32_LRESULT helper_proc(Win32_HWND hwnd, Win32_UINT msg, Win32_WPARAM wparam, Win32_LPARAM lparam) @private {
+	Win32* self = (Win32*)win32::getWindowLongPtrW(hwnd, win32::GWLP_USERDATA);
+	if (msg == WM_WAKE && self) {
+		self.push({ .kind = NONE });
+		return 0;
+	}
+	return win32::defWindowProcW(hwnd, msg, wparam, lparam);
 }
 
 <* Make a waiting `next_event` return NONE; safe from any thread, as it only posts a message. *>

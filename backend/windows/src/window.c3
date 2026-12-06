@@ -233,14 +233,9 @@ fn void Win32Window.draw(
 	self.platform.drawn = true;
 }
 
-// Every message of qbui's windows and of the helper, which `wake` posts to.
+// Every message of qbui's windows; the helper has its own procedure once it was made.
 fn Win32_LRESULT window_proc(Win32_HWND hwnd, Win32_UINT msg, Win32_WPARAM wparam, Win32_LPARAM lparam) @private {
-	void* data = (void*)win32::getWindowLongPtrW(hwnd, win32::GWLP_USERDATA);
-	if (msg == WM_WAKE && data) {
-		((Win32*)data).push({ .kind = NONE });
-		return 0;
-	}
-	Win32Window* self = data;
+	Win32Window* self = (Win32Window*)win32::getWindowLongPtrW(hwnd, win32::GWLP_USERDATA);
 	if (!self || self.hwnd != hwnd) return win32::defWindowProcW(hwnd, msg, wparam, lparam);
 	Win32_LRESULT result;
 	if (handle(self, msg, wparam, lparam, &result)) return result;
