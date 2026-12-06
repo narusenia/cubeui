@@ -159,6 +159,12 @@ fn void layout(Element* root, float width, float height, Allocator scratch, Font
 // to its content and move its descendants by it. Offsets are left out of the content a region scrolls over.
 fn void apply_moves(Element* e) @private {
 	if (e.style.x || e.style.y) move(e, e.style.x, e.style.y);
+	Measure* measure = e.style.measure;
+	if (measure && (measure.w != e.rect.w || measure.h != e.rect.h)) {
+		measure.w = e.rect.w;
+		measure.h = e.rect.h;
+		measure.changed = true;
+	}
 	Scroll* scroll = e.style.scroll;
 	if (scroll) {
 		flex::Edges padding = e.style.layout().padding;

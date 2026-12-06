@@ -381,8 +381,11 @@ fn void App.draw(&self) {
 // lists that render only the rows in view and lines that wrap to the width need; true when there was one.
 fn bool render_resized(App* self, Element* e) @private {
 	bool found = false;
-	if (e.style.scroll && e.style.scroll.resized) {
-		e.style.scroll.resized = false;
+	bool resized = e.style.scroll && e.style.scroll.resized;
+	bool measured = e.style.measure && e.style.measure.changed;
+	if (resized || measured) {
+		if (resized) e.style.scroll.resized = false;
+		if (measured) e.style.measure.changed = false;
 		if (e.entity < self.entities.slots.len()) self.entities.slots[e.entity].dirty = true;
 		found = true;
 	}

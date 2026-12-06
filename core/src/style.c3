@@ -63,6 +63,15 @@ fn float reveal_axis(float at, float view, float start, float length) @private {
 	return at;
 }
 
+<*
+ Where layout writes an element's size, for a component that sizes its parts by the room it got, such as a split
+ pane; the entity that renders the element renders again when it changes. Kept by that entity, like a Scroll.
+*>
+struct Measure {
+	float w, h; // logical pixels, from the last layout
+	bool changed; // set by layout, cleared when the entity is asked to render again
+}
+
 <* Look of a scroll region's thumbs; zero values take SCROLL_BAR_WIDTH and SCROLL_BAR_COLOR. *>
 struct ScrollBar {
 	float width; // logical pixels
@@ -108,6 +117,7 @@ struct Style {
 	bool ellipsis; // text: one line, no wider than its parent allows, cut with "…" where it does not fit
 	bool clip; // cuts the children to the element's rounded rect, as a scroll region does, without scrolling
 	Scroll* scroll; // makes the element a scroll region that clips its children
+	Measure* measure; // where layout writes the element's size
 	ScrollBar scroll_bar;
 	Transition transition; // colors, fade, position and size move to new values over it instead of jumping
 	ulong key; // names the element across renders wherever it is among its siblings (a row of a list); 0 = by its place
