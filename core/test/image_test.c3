@@ -68,3 +68,19 @@ fn void images_take_their_size_and_keep_the_aspect_ratio() {
 		test::eq(quads[1].uv[2], 4); // atlas pixels
 	};
 }
+
+fn void an_image_at_2x_takes_half_its_pixels_in_logical_pixels() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Gallery}(&app, { app.load_image(PIXELS, scale: 2)!! });
+	app.frame();
+
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 100, tmem);
+		Element* natural = app.root_tree().first_child;
+		test::eq(natural.rect.w, 2);
+		test::eq(natural.rect.h, 1);
+		test::eq(natural.next.rect.h, 20); // a set width keeps the aspect ratio
+	};
+}

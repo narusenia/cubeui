@@ -15,6 +15,7 @@ const uint IMAGE_ATLAS_SIZE = 2048;
 <* An image in the App's image atlas: where it sits, in pixels. Draw it with `cx.image`. *>
 struct Image {
 	uint x, y, width, height;
+	float scale; // image pixels per logical pixel, such as 2 for an @2x file; 0 = 1
 }
 
 <* RGBA pixels (premultiplied alpha) of every loaded image, packed on shelves like the glyph atlas. *>
@@ -31,8 +32,13 @@ const uint IMAGE_GAP = 1;
 extern fn char* stbi_load_from_memory(char* buffer, CInt len, CInt* x, CInt* y, CInt* channels, CInt desired) @private;
 extern fn void stbi_image_free(void* data) @private;
 
-<* Decode the PNG file at `path` into the image atlas. The image lives until the App is freed. *>
-fn Image? App.load_image(&self, String path) {
+<*
+ Decode the PNG file at `path` into the image atlas. `scale` is how many of its pixels make a logical pixel: 2 for an
+ image drawn for 2x displays (`logo@2x.png`), so it keeps the size of the 1x one and stays sharp there. The image
+ lives until the App is freed.
+ @require scale > 0
+*>
+fn Image? App.load_image(&self, String path, float scale = 1) {
 	@pool() {
 		char[] bytes = file::load_temp(path) ?? IMAGE_UNREADABLE~!;
 		CInt w;
@@ -41,7 +47,9 @@ fn Image? App.load_image(&self, String path) {
 		char* rgba = stbi_load_from_memory(bytes.ptr, (CInt)bytes.len, &w, &h, &channels, 4);
 		if (!rgba) return IMAGE_UNREADABLE~;
 		defer stbi_image_free(rgba);
-		return self.images.add(self.allocator, rgba[:(sz)w * h * 4], (uint)w, (uint)h);
+		Image image = self.images.add(self.allocator, rgba[:(sz)w * h * 4], (uint)w, (uint)h)!;
+		image.scale = scale;
+		return image;
 	};
 }
 
@@ -61,7 +69,7 @@ fn Image? Images.add(&self, Allocator allocator, char[] rgba, uint w, uint h) {
 	}
 	if (w > self.width || self.shelf_y + h > self.height) return IMAGE_ATLAS_FULL~;
 
-	Image image = { self.shelf_x, self.shelf_y, w, h };
+	Image image = { self.shelf_x, self.shelf_y, w, h, 1 };
 	for (uint row = 0; row < h; row++) {
 		sz to = ((sz)(image.y + row) * self.width + image.x) * 4;
 		char[] line = self.pixels[to:(sz)w * 4];
@@ -85,7 +93,7 @@ fn void Images.free(&self, Allocator allocator) {
 
 <*
  An image element: `cx.image(logo, { .w = 64 })`. Without `w` and `h` it is as many logical pixels as the image has
- pixels; with one of them, the other keeps the image's aspect ratio.
+ pixels, divided by its scale; with one of them, the other keeps the image's aspect ratio.
 *>
 macro void Cx.image(&self, Image image, Style style = { }, ...) {
 	self.open(style, $$FILE, $$LINE);
@@ -98,7 +106,7 @@ macro void Cx.image(&self, Image image, Style style = { }, ...) {
 fn float[<2>] image_size(Image image, Style* style) @private {
 	float w = style.w;
 	float h = style.h;
-	if (!w && !h) return { image.width, image.height };
+	if (!w && !h) return { image.width / (image.scale ?: 1), image.height / (image.scale ?: 1) };
 	if (!w) w = h * image.width / image.height;
 	if (!h) h = w * image.height / image.width;
 	return { w, h };

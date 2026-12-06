@@ -279,7 +279,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Images (REQ-GFX-005)
 
 - PNG only, through stb_image; images are packed into one 2048 x 2048 RGBA atlas that never grows or frees, so loading past it fails with `IMAGE_ATLAS_FULL`
-- An image pixel is one logical pixel unless `w` / `h` say otherwise, so images look soft on 2x displays; no @2x variants
+- The app picks the file for the display: `load_image` takes the scale it is given, and does not choose between `@1x` and `@2x` files by the window's scale
 
 ## Paths, icons and canvases (REQ-GFX-006, REQ-GFX-011, REQ-GFX-012)
 

@@ -64,7 +64,7 @@ cx.image(self.logo, { .w = 64 });   // 64 wide; the height keeps the aspect rati
 cx.image(self.logo, { .w = 64, .h = 32, .rounded = 8 });
 ```
 
-`load_image` decodes a PNG into the App's image atlas (2048 × 2048 pixels); the image lives until the App is freed. It fails with `IMAGE_UNREADABLE` or `IMAGE_ATLAS_FULL`. Keep the `Image` value in an entity or a global.
+`load_image` decodes a PNG into the App's image atlas (2048 × 2048 pixels); the image lives until the App is freed. It fails with `IMAGE_UNREADABLE` or `IMAGE_ATLAS_FULL`. Keep the `Image` value in an entity or a global. An image made for 2x displays loads with its scale, `app.load_image("assets/logo@2x.png", 2)`: it takes half its pixels in logical pixels, so it is as large as the 1x image and sharp on a 2x display.
 
 ## Text fields
 
