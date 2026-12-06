@@ -20,6 +20,14 @@ struct ShaderInput
 // Straight alpha, as everywhere in qbui.
 float4 custom(ShaderInput input);
 
+// For a shader element with children (`cx.@shader`): the color its children drew at `uv`, 0 to 1 across the element,
+// in straight alpha. They are drawn first into a texture of the element's size; elsewhere it reads nothing.
+float4 content(float2 uv)
+{
+    float4 c = content_texture.Sample(content_sampler, uv);
+    return c.a > 0 ? float4(c.rgb / c.a, c.a) : float4(0, 0, 0, 0);
+}
+
 float4 shade(Varyings v)
 {
     ShaderInput input;

@@ -550,6 +550,64 @@ fn void a_custom_shader_matches_reference() {
 	};
 }
 
+// A panel of stripes under the frost effect, beside the same stripes without it; `wide` grows the panel.
+struct Frosted {
+	Shader frost;
+	bool wide;
+}
+
+fn void Frosted.render(&self, Cx* cx) {
+	cx.@div({ .bg = qbui::rgb(0x1e1e2e), .p = 8, .gap = 8, .align = START }) {
+		cx.@shader(
+			self.frost,
+			{ .w = self.wide ? 64 : 48, .h = 40, .rounded = 8, .gap = 4, .p = 4 },
+			a: { 1, 1, 1, 0.25 }
+		) {
+			cx.box({ .w = 8, .grow = 1, .bg = qbui::rgb(0xf38ba8) });
+			cx.box({ .w = 8, .grow = 1, .bg = qbui::rgb(0x89b4fa) });
+			cx.box({ .w = 8, .grow = 1, .bg = qbui::rgb(0xa6e3a1) });
+		};
+		cx.@div({ .w = 48, .h = 40, .rounded = 8, .gap = 4, .p = 4 }) {
+			cx.box({ .w = 8, .grow = 1, .bg = qbui::rgb(0xf38ba8) });
+			cx.box({ .w = 8, .grow = 1, .bg = qbui::rgb(0x89b4fa) });
+			cx.box({ .w = 8, .grow = 1, .bg = qbui::rgb(0xa6e3a1) });
+		};
+	};
+}
+
+fn void an_effect_over_children_matches_reference_and_keeps_its_texture() {
+	Headless target;
+	open_headless(&target, 128, 56, 2)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::Handle{Frosted} h = entity::create(&app, (Frosted) { app.shader(shaders::FROST), false });
+	for (int frame = 0; frame < 3; frame++) {
+		if (frame == 2) {
+			h.get(&app)!!.wide = true;
+			app.entities.slots[h.index].dirty = true;
+		}
+		app.frame();
+		Element* root = app.root_tree();
+		@pool() {
+			qbui::layout(root, 128, 56, tmem);
+			List{Quad} quads;
+			quads.tinit();
+			qbui::draw_list(root, &quads);
+			char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, shaders: app.shaders.array_view())!!;
+			if (frame == 0) reference::check("effect", pixels, target.width, target.height);
+		};
+		test::@check(
+			target.renderer.layers_made == (ulong)(frame == 2 ? 2 : 1),
+			"frame %d made %d textures",
+			frame,
+			target.renderer.layers_made
+		);
+	}
+}
+
 module qbui_macos::reference;
 import std::io, std::os::env;
 

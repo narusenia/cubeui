@@ -88,3 +88,45 @@ fn void fading_dims_a_shader_but_keeps_its_parameters_and_unmade_shaders_draw_no
 		test::eq(quads[0].uv[1], 0.5f);
 	};
 }
+
+// An effect around two boxes, one with its own effect inside, next to a plain box.
+struct Effected {
+	Shader effect;
+}
+
+fn void Effected.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.@shader(self.effect, { .w = 60, .h = 20, .fade = 0.5 }, a: { 1, 1, 1, 1 }) {
+			cx.box({ .w = 10, .h = 10, .bg = qbui::rgb(0xff0000) });
+			cx.@shader(self.effect, { .w = 20, .h = 10 }) {
+				cx.box({ .w = 10, .h = 10, .bg = qbui::rgb(0x00ff00) });
+			};
+		};
+		cx.box({ .w = 10, .h = 10, .bg = qbui::rgb(0x0000ff) });
+	};
+}
+
+fn void an_effect_wraps_its_content_between_a_marker_and_its_quad() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Effected}(&app, { app.shader(FLAT) });
+	app.frame();
+
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 100, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(app.root_tree(), &quads);
+		Quad[] q = quads.array_view();
+		test::eq(q.len, 5);
+		test::@check(qbui::is_layer_start(&q[0]) && q[0].bounds == (float[4]) { 0, 0, 60, 20 });
+		test::eq(q[1].background[0], 1); // the red box, not faded: the effect fades the content once
+		test::eq(q[1].background[3], 1);
+		test::eq(q[2].background[1], 1); // the green box, drawn plainly: effects do not nest
+		test::@check(qbui::is_layer_end(&q[3]) && qbui::layer_end(q, 0) == 3);
+		test::eq(q[3].uv[1], 0.5); // the effect's opacity
+		test::eq(q[4].background[2], 1); // the blue box, after the effect
+		test::eq(qbui::shader_run_end(q, 1, 2), 2); // runs stop at the limit a layer's content gives
+	};
+}

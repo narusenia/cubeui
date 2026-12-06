@@ -305,8 +305,8 @@
 
 ### Acceptance criteria
 
-- [ ] An example blurs or tints a panel whose buttons still take clicks, and its headless render matches a reference image on every backend
-- [ ] The offscreen texture follows the subtree's size and the window's scale, and is not made again while they stay the same
+- [x] An example blurs or tints a panel whose buttons still take clicks, and its headless render matches a reference image on every backend
+- [x] The offscreen texture follows the subtree's size and the window's scale, and is not made again while they stay the same
 
 ### Dependencies
 

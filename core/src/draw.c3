@@ -38,6 +38,7 @@ struct Clip {
 	float[4] rect; // x, y, width, height in logical pixels
 	float[4] radius; // top-left, top-right, bottom-right, bottom-left
 	float fade; // 0 = opaque, 1 = invisible: how far quads inside fade out
+	bool layer; // inside an effect's content, so a nested effect draws its children plainly
 }
 
 <*
@@ -99,7 +100,8 @@ fn void draw_list(
 	}
 
 	if (root.image.width) push_image(root, out, clip);
-	if (root.shader) push_shader(root, out, clip);
+	bool layer = root.shader && root.shader.effect && !clip.layer && root.shader.shader.id && rect.w > 0 && rect.h > 0;
+	if (root.shader && !root.shader.effect) push_shader(root, out, clip);
 	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale, clip);
 	if (root.canvas) push_canvas(root, out, fonts, scale, clip);
 	if (root.icon && fonts) push_icon(root, out, fonts, scale, clip);
@@ -109,10 +111,16 @@ fn void draw_list(
 		child_clip = intersect(clip, rect, s.rounded);
 		if (child_clip.rect[2] <= 0 || child_clip.rect[3] <= 0) return;
 	}
+	if (layer) {
+		push_layer_start(root, out);
+		child_clip.fade = 0; // the effect quad fades the whole content once
+		child_clip.layer = true;
+	}
 	for (Element* c = root.first_child; c; c = c.next) {
 		if (!c.popup) draw_list(c, out, hovered, fonts, scale, child_clip, pressed, drop, focused);
 	}
 	if (s.scroll) push_scroll_bars(root, out, child_clip);
+	if (layer) push_layer_end(root, out, clip);
 	if (!root.parent) draw_popups(root, out, hovered, fonts, scale, pressed, drop, focused);
 }
 
@@ -212,14 +220,14 @@ fn float[4] quad_box(Quad* quad) @private {
 // The overlap of `a` and `rect` with corner radius `radius`; an `a` of width 0 means no clip, so `rect` is returned.
 // A corner of the overlap keeps the radius of the clip it comes from; when both have it, the larger one.
 fn Clip intersect(Clip a, flex::Rect rect, float radius) @private {
-	Clip b = { { rect.x, rect.y, rect.w, rect.h }, { radius, radius, radius, radius }, a.fade };
+	Clip b = { { rect.x, rect.y, rect.w, rect.h }, { radius, radius, radius, radius }, a.fade, a.layer };
 	if (a.rect[2] <= 0) return b;
 	float x = math::max(a.rect[0], b.rect[0]);
 	float y = math::max(a.rect[1], b.rect[1]);
 	float right = math::min(a.rect[0] + a.rect[2], b.rect[0] + b.rect[2]);
 	float bottom = math::min(a.rect[1] + a.rect[3], b.rect[1] + b.rect[3]);
 
-	Clip out = { { x, y, math::max(0f, right - x), math::max(0f, bottom - y) }, { }, a.fade };
+	Clip out = { { x, y, math::max(0f, right - x), math::max(0f, bottom - y) }, { }, a.fade, a.layer };
 	float[2][4] corners = { { x, y }, { right, y }, { right, bottom }, { x, bottom } };
 	foreach (i, corner : corners) {
 		foreach (clip : (Clip[]) { a, b }) {

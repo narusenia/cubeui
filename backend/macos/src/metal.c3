@@ -1,6 +1,6 @@
 // Draws quads into a Metal texture; shared by the windows and headless rendering.
 module qbui_macos;
-import qbui, text, std::os::darwin::objc, std::collections::list, qbui_macos::shaders, qbui_macos::logging;
+import qbui, text, std::math, std::os::darwin::objc, std::collections::list, qbui_macos::shaders, qbui_macos::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* A Metal call failed; what and why were logged. *>
@@ -25,8 +25,15 @@ const ulong LOAD_CLEAR @private = 2;
 const ulong STORE_STORE @private = 1;
 const ulong PRIMITIVE_TRIANGLE_STRIP @private = 4;
 const ulong STORAGE_SHARED @private = 0;
+const ulong TEXTURE_USAGE_SHADER_READ_RENDER_TARGET @private = 1 | 4;
+const ulong STORAGE_PRIVATE @private = 2;
 // the vertex buffer index of the quads; buffer 0 holds the viewport, as the generated MSL says
 const ulong QUAD_BUFFER @private = 1;
+// the texture and sampler index of an effect's content, after the two atlases
+const ulong CONTENT_TEXTURE @private = 2;
+
+<* Effects drawn in one frame; the content of those past it is drawn without them. *>
+const int LAYERS = 4;
 
 <* Metal's MTLClearColor. *>
 struct MtlClearColor {
@@ -49,6 +56,14 @@ struct Renderer {
 	ObjId sampler;
 	Sheet glyphs; // coverage, one byte per pixel
 	Sheet images; // RGBA
+	Layer[LAYERS] layers; // the content textures of the frame's effects, in the order they come
+	ulong layers_made; // content textures made so far, for tests: they are made again only when their size changes
+}
+
+<* A texture an effect's content is drawn into, as large as the effect in physical pixels. *>
+struct Layer {
+	ObjId texture;
+	uint width, height;
 }
 
 <* The pipeline of a custom shader, made when a quad first uses it; null after it failed. *>
@@ -70,6 +85,8 @@ struct Viewport {
 	float[2] size;
 	float scale;
 	float unused;
+	float[2] origin;
+	float[2] unused2;
 }
 
 <*
@@ -103,6 +120,7 @@ fn Renderer*? Renderer.init(&self, ulong format) {
 fn void Renderer.free(&self) {
 	self.glyphs.free();
 	self.images.free();
+	foreach (&layer : self.layers) if (layer.texture) layer.texture.release();
 	if (self.sampler) self.sampler.release();
 	if (self.pipeline) self.pipeline.release();
 	foreach (c : self.custom) if (c.pipeline) c.pipeline.release();
@@ -201,43 +219,126 @@ fn void Renderer.encode(
 		}
 	}
 
-	ObjId pass = objc::@class("MTLRenderPassDescriptor").send(ObjId, "renderPassDescriptor");
-	ObjId attachment = pass.send(ObjId, "colorAttachments").send(ObjId, "objectAtIndexedSubscript:", (ulong)0);
-	float[4] color = qbui::to_float(clear);
-	attachment.send_void("setTexture:", target);
-	attachment.send_void("setLoadAction:", LOAD_CLEAR);
-	attachment.send_void("setStoreAction:", STORE_STORE);
-	attachment.send_void("setClearColor:", (MtlClearColor) { color[0], color[1], color[2], color[3] });
+	// effects read their content, so it is drawn first, each into its own texture
+	int layer = 0;
+	for (sz i = 0; i < quads.len; i++) {
+		if (!qbui::is_layer_start(&quads[i])) continue;
+		sz end = qbui::layer_end(quads, i);
+		if (layer < LAYERS) encode_layer(self, cmd, buffer, quads, i, end, &self.layers[layer], scale, shaders);
+		layer++;
+		i = end;
+	}
 
-	ObjId encoder = cmd.send(ObjId, "renderCommandEncoderWithDescriptor:", pass);
+	ObjId encoder = begin_pass(cmd, target, qbui::to_float(clear));
 	if (quads.len) {
-		Viewport viewport = { { size.x, size.y }, scale, 0 };
-		encoder.send_void("setVertexBuffer:offset:atIndex:", buffer, (ulong)0, QUAD_BUFFER);
-		encoder.send_void("setVertexBytes:length:atIndex:", (void*)&viewport, (ulong)Viewport::size, (ulong)0);
-		encoder.send_void("setFragmentBytes:length:atIndex:", (void*)&viewport, (ulong)Viewport::size, (ulong)0);
-		encoder.send_void("setFragmentTexture:atIndex:", self.glyphs.texture, (ulong)0);
-		encoder.send_void("setFragmentTexture:atIndex:", self.images.texture, (ulong)1);
-		encoder.send_void("setFragmentSamplerState:atIndex:", self.sampler, (ulong)0);
-		encoder.send_void("setFragmentSamplerState:atIndex:", self.sampler, (ulong)1);
+		bind(self, encoder, buffer, { { size.x, size.y }, scale, 0, { 0, 0 }, { 0, 0 } });
+		layer = 0;
 		for (sz start = 0; start < quads.len;) {
-			sz end = qbui::shader_run_end(quads, start);
-			ObjId run = self.pipeline_for(qbui::quad_shader(&quads[start]), shaders);
-			if (run) {
-				encoder.send_void("setRenderPipelineState:", run);
-				encoder.send_void(
-					"drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:",
-					PRIMITIVE_TRIANGLE_STRIP,
-					(ulong)0,
-					(ulong)4,
-					(ulong)(end - start),
-					(ulong)start
-				);
+			if (qbui::is_layer_start(&quads[start])) {
+				sz end = qbui::layer_end(quads, start);
+				if (layer < LAYERS && end < quads.len && self.layers[layer].texture) {
+					encoder.send_void("setFragmentTexture:atIndex:", self.layers[layer].texture, CONTENT_TEXTURE);
+					draw_run(self, encoder, quads, end, end + 1, shaders);
+					encoder.send_void("setFragmentTexture:atIndex:", self.images.texture, CONTENT_TEXTURE);
+				}
+				layer++;
+				start = end + 1;
+				continue;
 			}
+			sz end = qbui::shader_run_end(quads, start);
+			draw_run(self, encoder, quads, start, end, shaders);
 			start = end;
 		}
 	}
 	encoder.send_void("endEncoding");
 	if (buffer) buffer.release();
+}
+
+// A render pass that clears `target` to `color` and draws into it.
+fn ObjId begin_pass(ObjId cmd, ObjId target, float[4] color) @private {
+	ObjId pass = objc::@class("MTLRenderPassDescriptor").send(ObjId, "renderPassDescriptor");
+	ObjId attachment = pass.send(ObjId, "colorAttachments").send(ObjId, "objectAtIndexedSubscript:", (ulong)0);
+	attachment.send_void("setTexture:", target);
+	attachment.send_void("setLoadAction:", LOAD_CLEAR);
+	attachment.send_void("setStoreAction:", STORE_STORE);
+	attachment.send_void("setClearColor:", (MtlClearColor) { color[0], color[1], color[2], color[3] });
+	return cmd.send(ObjId, "renderCommandEncoderWithDescriptor:", pass);
+}
+
+// Bind the quads, the viewport, the atlases and a stand-in for the content texture, which only effects read.
+fn void bind(Renderer* self, ObjId encoder, ObjId buffer, Viewport viewport) @private {
+	encoder.send_void("setVertexBuffer:offset:atIndex:", buffer, (ulong)0, QUAD_BUFFER);
+	encoder.send_void("setVertexBytes:length:atIndex:", (void*)&viewport, (ulong)Viewport::size, (ulong)0);
+	encoder.send_void("setFragmentBytes:length:atIndex:", (void*)&viewport, (ulong)Viewport::size, (ulong)0);
+	encoder.send_void("setFragmentTexture:atIndex:", self.glyphs.texture, (ulong)0);
+	encoder.send_void("setFragmentTexture:atIndex:", self.images.texture, (ulong)1);
+	encoder.send_void("setFragmentTexture:atIndex:", self.images.texture, CONTENT_TEXTURE);
+	for (ulong i = 0; i <= CONTENT_TEXTURE; i++) encoder.send_void("setFragmentSamplerState:atIndex:", self.sampler, i);
+}
+
+// Draw quads [start, end), which use one shader.
+fn void draw_run(Renderer* self, ObjId encoder, Quad[] quads, sz start, sz end, ShaderSource[] shaders) @private {
+	ObjId run = self.pipeline_for(qbui::quad_shader(&quads[start]), shaders);
+	if (!run) return;
+	encoder.send_void("setRenderPipelineState:", run);
+	encoder.send_void(
+		"drawPrimitives:vertexStart:vertexCount:instanceCount:baseInstance:",
+		PRIMITIVE_TRIANGLE_STRIP,
+		(ulong)0,
+		(ulong)4,
+		(ulong)(end - start),
+		(ulong)start
+	);
+}
+
+// Draw the content of the effect whose marker is at `start` and whose quad is at `end` into `layer`, transparent
+// around it; the texture is made again only when the effect's size in physical pixels changes.
+fn void encode_layer(
+	Renderer* self,
+	ObjId cmd,
+	ObjId buffer,
+	Quad[] quads,
+	sz start,
+	sz end,
+	Layer* layer,
+	float scale,
+	ShaderSource[] shaders
+) @private {
+	float[4] b = quads[start].bounds;
+	uint width = (uint)math::max(1f, math::ceil(b[2] * scale));
+	uint height = (uint)math::max(1f, math::ceil(b[3] * scale));
+	if (!layer.texture || layer.width != width || layer.height != height) {
+		ObjId desc = objc::@class("MTLTextureDescriptor")
+			.send(
+				ObjId,
+				"texture2DDescriptorWithPixelFormat:width:height:mipmapped:",
+				self.format,
+				(ulong)width,
+				(ulong)height,
+				false
+			);
+		desc.send_void("setUsage:", TEXTURE_USAGE_SHADER_READ_RENDER_TARGET);
+		desc.send_void("setStorageMode:", STORAGE_PRIVATE);
+		ObjId texture = self.device.send(ObjId, "newTextureWithDescriptor:", desc);
+		if (!texture) {
+			logging::warn("no texture for an effect of %dx%d; it is not drawn", width, height);
+			return;
+		}
+		if (layer.texture) layer.texture.release();
+		*layer = { texture, width, height };
+		self.layers_made++;
+	}
+
+	ObjId encoder = begin_pass(cmd, layer.texture, { 0, 0, 0, 0 });
+	if (end > start + 1) {
+		bind(self, encoder, buffer, { { width / scale, height / scale }, scale, 0, { b[0], b[1] }, { 0, 0 } });
+		for (sz i = start + 1; i < end;) {
+			sz run_end = qbui::shader_run_end(quads, i, end);
+			draw_run(self, encoder, quads, i, run_end, shaders);
+			i = run_end;
+		}
+	}
+	encoder.send_void("endEncoding");
 }
 
 <*

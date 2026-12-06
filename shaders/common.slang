@@ -6,12 +6,16 @@ struct Viewport
     float2 size;  // logical pixels
     float scale;  // physical pixels per logical pixel
     float unused;
+    float2 origin;  // logical pixels of the window at the target's top-left: an effect's corner when drawing its content
+    float2 unused2;
 };
 ConstantBuffer<Viewport> viewport;
 Texture2D<float> atlas;               // glyph coverage
 SamplerState atlas_sampler;
 Texture2D<float4> images;             // RGBA, straight alpha
 SamplerState image_sampler;
+Texture2D<float4> content_texture;    // an effect's children, premultiplied; see `content` in qbui.slang
+SamplerState content_sampler;
 
 struct Quad
 {
@@ -77,7 +81,7 @@ Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
         pixel = (corner.x == 0 ? a - d * reach : b + d * reach) + n * reach * (corner.y * 2 - 1);
         half_size = quad.uv.xy;
     }
-    float2 clip = pixel / viewport.size * 2 - 1;
+    float2 clip = (pixel - viewport.origin) / viewport.size * 2 - 1;
 
     Varyings out;
     out.position = float4(clip.x, -clip.y, 0, 1);

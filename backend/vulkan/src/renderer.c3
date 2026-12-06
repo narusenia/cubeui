@@ -2,7 +2,7 @@
 // rendering. One frame is in flight at a time: `begin` waits for the last one, so buffers and atlas images can be
 // replaced in place.
 module qbui_vulkan;
-import qbui, text, std::collections::list, qbui_vulkan::vk, qbui_vulkan::shaders, qbui_vulkan::logging;
+import qbui, text, std::math, std::collections::list, qbui_vulkan::vk, qbui_vulkan::shaders, qbui_vulkan::logging;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* A Vulkan call failed; what and why were logged. *>
@@ -27,12 +27,34 @@ struct Renderer {
 	VkPipelineLayout pipeline_layout;
 	VkDescriptorPool descriptor_pool;
 	VkDescriptorSet set;
+	VkRenderPass layer_pass; // into an effect's content texture, left ready for sampling
+	Layer[LAYERS] layers; // the content textures of the frame's effects, in the order they come
+	ulong layers_made; // content textures made so far, for tests: they are made again only when their size changes
 	VkPipeline pipeline;
 	List{CustomPipeline} custom; // by place in the shaders `draw` gets
 	Sheet glyphs; // coverage, one byte per pixel
 	Sheet images; // RGBA
 	Buffer quads;
 	Buffer uniforms;
+}
+
+<* Effects drawn in one frame; the content of those past it is drawn without them. *>
+const int LAYERS = 4;
+// uniforms of the main pass and of each effect's content, each at an offset every device accepts
+const VkDeviceSize UNIFORM_STRIDE @private = 256;
+
+<*
+ A texture an effect's content is drawn into, as large as the effect in physical pixels, with the descriptor sets
+ that draw into it (`draw_set`: its uniforms) and that read it (`read_set`: the main uniforms and it as content).
+*>
+struct Layer {
+	VkImage image;
+	VkDeviceMemory memory;
+	VkImageView view;
+	VkFramebuffer framebuffer;
+	uint width, height;
+	VkDescriptorSet draw_set;
+	VkDescriptorSet read_set;
 }
 
 <* The pipeline of a custom shader, made when a quad first uses it; 0 after it failed. *>
@@ -65,6 +87,8 @@ struct Viewport {
 	float[2] size;
 	float scale;
 	float unused;
+	float[2] origin;
+	float[2] unused2;
 }
 
 <*
@@ -84,10 +108,11 @@ fn Renderer*? Renderer.init(
 	self.images = { .format = vk::FORMAT_R8G8B8A8_UNORM, .pixel_bytes = 4 };
 	create_device(self, instance_extensions, device_extensions)!;
 	create_commands(self)!;
-	create_render_pass(self, final_layout)!;
+	self.render_pass = create_render_pass(self, final_layout)!;
+	self.layer_pass = create_render_pass(self, vk::IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)!;
 	create_descriptors(self)!;
 	self.pipeline = create_pipeline(self, shaders::QUAD_VERT[..], shaders::QUAD_FRAG[..])!;
-	self.uniforms.ensure(self, Viewport::size, vk::BUFFER_USAGE_UNIFORM_BUFFER)!;
+	self.uniforms.ensure(self, UNIFORM_STRIDE * (1 + LAYERS), vk::BUFFER_USAGE_UNIFORM_BUFFER)!;
 	return self;
 }
 
@@ -99,6 +124,8 @@ fn void Renderer.free(&self) {
 		self.images.free(self);
 		self.quads.free(self);
 		self.uniforms.free(self);
+		foreach (&layer : self.layers) free_layer(self, layer);
+		if (self.layer_pass) vk::destroy_render_pass(self.device, self.layer_pass, null);
 		foreach (c : self.custom) if (c.pipeline) vk::destroy_pipeline(self.device, c.pipeline, null);
 		if (self.pipeline) vk::destroy_pipeline(self.device, self.pipeline, null);
 		if (self.descriptor_pool) vk::destroy_descriptor_pool(self.device, self.descriptor_pool, null);
@@ -184,9 +211,18 @@ fn void Renderer.draw(
 	}
 	if (quads.len) {
 		mem::copy(self.quads.mapped, quads.ptr, (sz)quads.len * Quad::size);
-		Viewport viewport = { { size.x, size.y }, scale, 0 };
-		mem::copy(self.uniforms.mapped, &viewport, Viewport::size);
-		write_descriptors(self);
+		set_uniforms(self, 0, { { size.x, size.y }, scale, 0, { 0, 0 }, { 0, 0 } });
+		write_descriptors(self, self.set, 0);
+	}
+
+	// effects read their content, so it is drawn first, each into its own texture
+	int layer = 0;
+	for (sz i = 0; i < quads.len; i++) {
+		if (!qbui::is_layer_start(&quads[i])) continue;
+		sz end = qbui::layer_end(quads, i);
+		if (layer < LAYERS) draw_layer(self, quads, i, end, layer, scale, shaders);
+		layer++;
+		i = end;
 	}
 
 	VkClearValue clear_value = { qbui::to_float(clear) };
@@ -199,11 +235,35 @@ fn void Renderer.draw(
 		.clear_values = &clear_value
 	};
 	vk::cmd_begin_render_pass(self.cmd, &pass, vk::SUBPASS_CONTENTS_INLINE);
-	if (quads.len) draw_quads(self, quads, width, height, shaders);
+	if (quads.len) {
+		bind(self, self.set, width, height);
+		layer = 0;
+		for (sz start = 0; start < quads.len;) {
+			if (qbui::is_layer_start(&quads[start])) {
+				sz end = qbui::layer_end(quads, start);
+				if (layer < LAYERS && end < quads.len && self.layers[layer].image) {
+					bind(self, self.layers[layer].read_set, width, height);
+					draw_run(self, quads, end, end + 1, shaders);
+					bind(self, self.set, width, height);
+				}
+				layer++;
+				start = end + 1;
+				continue;
+			}
+			sz end = qbui::shader_run_end(quads, start);
+			draw_run(self, quads, start, end, shaders);
+			start = end;
+		}
+	}
 	vk::cmd_end_render_pass(self.cmd);
 }
 
-fn void draw_quads(Renderer* self, Quad[] quads, uint width, uint height, ShaderSource[] shaders) @private {
+fn void set_uniforms(Renderer* self, VkDeviceSize slot, Viewport viewport) @private {
+	mem::copy((char*)self.uniforms.mapped + slot * UNIFORM_STRIDE, &viewport, Viewport::size);
+}
+
+// Set the viewport and scissor for a `width` x `height` target and bind the quads and `set`.
+fn void bind(Renderer* self, VkDescriptorSet set, uint width, uint height) @private {
 	// a negative height flips y, so the shaders' Metal convention (y up in clip space) holds
 	VkViewport viewport = { 0, (float)height, (float)width, -(float)height, 0, 1 };
 	VkRect2D scissor = { .extent = { width, height } };
@@ -211,25 +271,103 @@ fn void draw_quads(Renderer* self, Quad[] quads, uint width, uint height, Shader
 	vk::cmd_set_viewport(self.cmd, 0, 1, &viewport);
 	vk::cmd_set_scissor(self.cmd, 0, 1, &scissor);
 	vk::cmd_bind_vertex_buffers(self.cmd, 0, 1, &self.quads.buffer, &offset);
-	vk::cmd_bind_descriptor_sets(
-		self.cmd,
-		vk::PIPELINE_BIND_POINT_GRAPHICS,
-		self.pipeline_layout,
-		0,
-		1,
-		&self.set,
-		0,
-		null
-	);
-	for (sz start = 0; start < quads.len;) {
-		sz end = qbui::shader_run_end(quads, start);
-		VkPipeline run = self.pipeline_for(qbui::quad_shader(&quads[start]), shaders);
-		if (run) {
-			vk::cmd_bind_pipeline(self.cmd, vk::PIPELINE_BIND_POINT_GRAPHICS, run);
-			vk::cmd_draw(self.cmd, 4, (uint)(end - start), 0, (uint)start);
+	vk::cmd_bind_descriptor_sets(self.cmd, vk::PIPELINE_BIND_POINT_GRAPHICS, self.pipeline_layout, 0, 1, &set, 0, null);
+}
+
+// Draw quads [start, end), which use one shader.
+fn void draw_run(Renderer* self, Quad[] quads, sz start, sz end, ShaderSource[] shaders) @private {
+	VkPipeline run = self.pipeline_for(qbui::quad_shader(&quads[start]), shaders);
+	if (!run) return;
+	vk::cmd_bind_pipeline(self.cmd, vk::PIPELINE_BIND_POINT_GRAPHICS, run);
+	vk::cmd_draw(self.cmd, 4, (uint)(end - start), 0, (uint)start);
+}
+
+// Record a pass drawing the content of the effect whose marker is at `start` and whose quad is at `end` into layer
+// `index`, transparent around it; its texture is made again only when the effect's size in physical pixels changes.
+fn void draw_layer(
+	Renderer* self,
+	Quad[] quads,
+	sz start,
+	sz end,
+	int index,
+	float scale,
+	ShaderSource[] shaders
+) @private {
+	Layer* layer = &self.layers[index];
+	float[4] b = quads[start].bounds;
+	uint width = (uint)math::max(1f, math::ceil(b[2] * scale));
+	uint height = (uint)math::max(1f, math::ceil(b[3] * scale));
+	if (!layer.image || layer.width != width || layer.height != height) {
+		free_layer(self, layer);
+		if (catch make_layer(self, layer, width, height)) {
+			free_layer(self, layer);
+			logging::warn("no texture for an effect of %dx%d; it is not drawn", width, height);
+			return;
 		}
-		start = end;
+		self.layers_made++;
 	}
+	set_uniforms(
+		self,
+		(VkDeviceSize)(1 + index),
+		{ { width / scale, height / scale }, scale, 0, { b[0], b[1] }, { 0, 0 } }
+	);
+	write_descriptors(self, layer.draw_set, (VkDeviceSize)(1 + index));
+	write_descriptors(self, layer.read_set, 0, layer.view);
+
+	VkClearValue clear_value = { { 0, 0, 0, 0 } };
+	VkRenderPassBeginInfo pass = {
+		.s_type = vk::STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+		.render_pass = self.layer_pass,
+		.framebuffer = layer.framebuffer,
+		.render_area = { .extent = { width, height } },
+		.clear_value_count = 1,
+		.clear_values = &clear_value
+	};
+	vk::cmd_begin_render_pass(self.cmd, &pass, vk::SUBPASS_CONTENTS_INLINE);
+	bind(self, layer.draw_set, width, height);
+	for (sz i = start + 1; i < end;) {
+		sz run_end = qbui::shader_run_end(quads, i, end);
+		draw_run(self, quads, i, run_end, shaders);
+		i = run_end;
+	}
+	vk::cmd_end_render_pass(self.cmd);
+}
+
+// The image, view and framebuffer of a `width` x `height` layer; its descriptor sets stay.
+fn void? make_layer(Renderer* self, Layer* layer, uint width, uint height) @private {
+	self.create_image(
+		width,
+		height,
+		self.format,
+		vk::IMAGE_USAGE_COLOR_ATTACHMENT | vk::IMAGE_USAGE_SAMPLED,
+		&layer.image,
+		&layer.memory,
+		&layer.view
+	)!;
+	VkFramebufferCreateInfo info = {
+		.s_type = vk::STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
+		.render_pass = self.layer_pass,
+		.attachment_count = 1,
+		.attachments = &layer.view,
+		.width = width,
+		.height = height,
+		.layers = 1
+	};
+	check(vk::create_framebuffer(self.device, &info, null, &layer.framebuffer), "vkCreateFramebuffer")!;
+	layer.width = width;
+	layer.height = height;
+}
+
+fn void free_layer(Renderer* self, Layer* layer) @private {
+	if (layer.framebuffer) vk::destroy_framebuffer(self.device, layer.framebuffer, null);
+	if (layer.view) vk::destroy_image_view(self.device, layer.view, null);
+	if (layer.image) vk::destroy_image(self.device, layer.image, null);
+	if (layer.memory) vk::free_memory(self.device, layer.memory, null);
+	layer.framebuffer = 0;
+	layer.view = 0;
+	layer.image = 0;
+	layer.memory = 0;
+	layer.width = layer.height = 0;
 }
 
 // Record uploads of the atlases that changed, and of empty ones where there is no image yet; false when one failed.
@@ -248,8 +386,10 @@ fn bool upload_atlases(Renderer* self, text::Atlas* glyphs, Images* images) @pri
 	return true;
 }
 
-fn void write_descriptors(Renderer* self) @private {
-	VkDescriptorBufferInfo uniforms = { self.uniforms.buffer, 0, Viewport::size };
+// Point `set` at the uniforms in slot `slot`, the atlases, and `content` as the content texture (the image atlas
+// stands in where nothing reads it).
+fn void write_descriptors(Renderer* self, VkDescriptorSet set, VkDeviceSize slot, VkImageView content = 0) @private {
+	VkDescriptorBufferInfo uniforms = { self.uniforms.buffer, slot * UNIFORM_STRIDE, Viewport::size };
 	VkDescriptorImageInfo glyphs = {
 		.image_view = self.glyphs.view,
 		.image_layout = vk::IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
@@ -258,14 +398,20 @@ fn void write_descriptors(Renderer* self) @private {
 		.image_view = self.images.view,
 		.image_layout = vk::IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
 	};
+	VkDescriptorImageInfo layer = {
+		.image_view = content ?: self.images.view,
+		.image_layout = vk::IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+	};
 	VkDescriptorImageInfo sampler = { .sampler = self.sampler };
-	VkWriteDescriptorSet[5] writes;
-	writes[0] = write(self.set, 0, vk::DESCRIPTOR_TYPE_UNIFORM_BUFFER, buffer: &uniforms);
-	writes[1] = write(self.set, 1, vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, &glyphs);
-	writes[2] = write(self.set, 2, vk::DESCRIPTOR_TYPE_SAMPLER, &sampler);
-	writes[3] = write(self.set, 3, vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, &images);
-	writes[4] = write(self.set, 4, vk::DESCRIPTOR_TYPE_SAMPLER, &sampler);
-	vk::update_descriptor_sets(self.device, 5, &writes, 0, null);
+	VkWriteDescriptorSet[7] writes;
+	writes[0] = write(set, 0, vk::DESCRIPTOR_TYPE_UNIFORM_BUFFER, buffer: &uniforms);
+	writes[1] = write(set, 1, vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, &glyphs);
+	writes[2] = write(set, 2, vk::DESCRIPTOR_TYPE_SAMPLER, &sampler);
+	writes[3] = write(set, 3, vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, &images);
+	writes[4] = write(set, 4, vk::DESCRIPTOR_TYPE_SAMPLER, &sampler);
+	writes[5] = write(set, 5, vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, &layer);
+	writes[6] = write(set, 6, vk::DESCRIPTOR_TYPE_SAMPLER, &sampler);
+	vk::update_descriptor_sets(self.device, 7, &writes, 0, null);
 }
 
 fn VkWriteDescriptorSet write(
@@ -384,7 +530,7 @@ fn void? create_commands(Renderer* self) @private {
 	check(vk::create_fence(self.device, &fence, null, &self.fence), "vkCreateFence")!;
 }
 
-fn void? create_render_pass(Renderer* self, int final_layout) @private {
+fn VkRenderPass? create_render_pass(Renderer* self, int final_layout) @private {
 	VkAttachmentDescription attachment = {
 		.format = self.format,
 		.samples = vk::SAMPLE_COUNT_1,
@@ -401,12 +547,14 @@ fn void? create_render_pass(Renderer* self, int final_layout) @private {
 		.color_attachment_count = 1,
 		.color_attachments = &color
 	};
-	// in: after the last read of the target (a copy or the presentation); out: before a copy reads it
+	// in: after the last read of the target (a copy, the presentation or an effect); out: before a copy or an
+	// effect reads it
 	VkSubpassDependency[2] dependencies = {
 		{
 			.src_subpass = vk::SUBPASS_EXTERNAL,
 			.dst_subpass = 0,
-			.src_stage_mask = vk::PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT | vk::PIPELINE_STAGE_TRANSFER,
+			.src_stage_mask = vk::PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT | vk::PIPELINE_STAGE_TRANSFER
+				| vk::PIPELINE_STAGE_FRAGMENT_SHADER,
 			.dst_stage_mask = vk::PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT,
 			.dst_access_mask = vk::ACCESS_COLOR_ATTACHMENT_WRITE
 		},
@@ -414,9 +562,9 @@ fn void? create_render_pass(Renderer* self, int final_layout) @private {
 			.src_subpass = 0,
 			.dst_subpass = vk::SUBPASS_EXTERNAL,
 			.src_stage_mask = vk::PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT,
-			.dst_stage_mask = vk::PIPELINE_STAGE_TRANSFER,
+			.dst_stage_mask = vk::PIPELINE_STAGE_TRANSFER | vk::PIPELINE_STAGE_FRAGMENT_SHADER,
 			.src_access_mask = vk::ACCESS_COLOR_ATTACHMENT_WRITE,
-			.dst_access_mask = vk::ACCESS_TRANSFER_READ
+			.dst_access_mask = vk::ACCESS_TRANSFER_READ | vk::ACCESS_SHADER_READ
 		}
 	};
 	VkRenderPassCreateInfo info = {
@@ -428,11 +576,13 @@ fn void? create_render_pass(Renderer* self, int final_layout) @private {
 		.dependency_count = 2,
 		.dependencies = &dependencies
 	};
-	check(vk::create_render_pass(self.device, &info, null, &self.render_pass), "vkCreateRenderPass")!;
+	VkRenderPass pass;
+	check(vk::create_render_pass(self.device, &info, null, &pass), "vkCreateRenderPass")!;
+	return pass;
 }
 
-// The sampler, and the one descriptor set: the bindings Slang gives Viewport, atlas, atlas_sampler, images and
-// image_sampler in shaders/common.slang.
+// The sampler, and the descriptor sets: the bindings Slang gives Viewport, atlas, atlas_sampler, images,
+// image_sampler, content_texture and content_sampler in shaders/common.slang.
 fn void? create_descriptors(Renderer* self) @private {
 	VkSamplerCreateInfo sampler = {
 		.s_type = vk::STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
@@ -446,12 +596,14 @@ fn void? create_descriptors(Renderer* self) @private {
 	check(vk::create_sampler(self.device, &sampler, null, &self.sampler), "vkCreateSampler")!;
 
 	VkFlags both = vk::SHADER_STAGE_VERTEX | vk::SHADER_STAGE_FRAGMENT;
-	VkDescriptorSetLayoutBinding[5] bindings = {
+	VkDescriptorSetLayoutBinding[7] bindings = {
 		{ 0, vk::DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, both, null },
 		{ 1, vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, vk::SHADER_STAGE_FRAGMENT, null },
 		{ 2, vk::DESCRIPTOR_TYPE_SAMPLER, 1, vk::SHADER_STAGE_FRAGMENT, null },
 		{ 3, vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, vk::SHADER_STAGE_FRAGMENT, null },
-		{ 4, vk::DESCRIPTOR_TYPE_SAMPLER, 1, vk::SHADER_STAGE_FRAGMENT, null }
+		{ 4, vk::DESCRIPTOR_TYPE_SAMPLER, 1, vk::SHADER_STAGE_FRAGMENT, null },
+		{ 5, vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, vk::SHADER_STAGE_FRAGMENT, null },
+		{ 6, vk::DESCRIPTOR_TYPE_SAMPLER, 1, vk::SHADER_STAGE_FRAGMENT, null }
 	};
 	VkDescriptorSetLayoutCreateInfo layout = {
 		.s_type = vk::STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
@@ -472,14 +624,16 @@ fn void? create_descriptors(Renderer* self) @private {
 		"vkCreatePipelineLayout"
 	)!;
 
+	// the main set, and the two sets of each effect
+	uint sets = 1 + 2 * LAYERS;
 	VkDescriptorPoolSize[3] sizes = {
-		{ vk::DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1 },
-		{ vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, 2 },
-		{ vk::DESCRIPTOR_TYPE_SAMPLER, 2 }
+		{ vk::DESCRIPTOR_TYPE_UNIFORM_BUFFER, sets },
+		{ vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, 3 * sets },
+		{ vk::DESCRIPTOR_TYPE_SAMPLER, 3 * sets }
 	};
 	VkDescriptorPoolCreateInfo pool = {
 		.s_type = vk::STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
-		.max_sets = 1,
+		.max_sets = sets,
 		.pool_size_count = sizes.len,
 		.pool_sizes = &sizes
 	};
@@ -491,6 +645,10 @@ fn void? create_descriptors(Renderer* self) @private {
 		.set_layouts = &self.set_layout
 	};
 	check(vk::allocate_descriptor_sets(self.device, &allocate, &self.set), "vkAllocateDescriptorSets")!;
+	foreach (&layer : self.layers) {
+		check(vk::allocate_descriptor_sets(self.device, &allocate, &layer.draw_set), "vkAllocateDescriptorSets")!;
+		check(vk::allocate_descriptor_sets(self.device, &allocate, &layer.read_set), "vkAllocateDescriptorSets")!;
+	}
 }
 
 // A pipeline for one Quad per instance as a 4-vertex strip, blending straight alpha as the Metal renderer does.

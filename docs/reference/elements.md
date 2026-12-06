@@ -20,6 +20,8 @@ fn void Card.render(&self, Cx* cx) {
 | `cx.text(s, style)` | Text that wraps to the width it gets |
 | `cx.textf(format, args..., style: style)` | Formatted text, as `string::format` formats it; the style comes last, named |
 | `cx.image(image, style)` | An image loaded with `app.load_image` |
+| `cx.shader(shader, style, a:, b:, animated:)` | An element colored by a custom Slang shader from `app.shader` (see `examples/shader`) |
+| `cx.@shader(effect, style, a:, b:) { ... };` | An effect over the children: they are drawn first into a texture as large as the element, and the shader reads it with `content(uv)` from `shaders/qbui.slang`, like a CSS filter; layout and clicks stay with the children |
 | `cx.icon(icon, style)` | An SVG icon in the style's color (see [Icons and canvases](drawing.md)) |
 | `cx.canvas(style, &T.draw[, arg])` | An element a method draws paths, rectangles and text into after layout (see [Icons and canvases](drawing.md#canvases)) |
 | `cx.view(handle)` | The tree of another view (see [Nested views](entities.md#nested-views)) |

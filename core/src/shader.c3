@@ -23,6 +23,7 @@ struct ShaderFill {
 	Shader shader;
 	float time; // seconds
 	float[4] a, b;
+	bool effect; // the shader reads the children, drawn first into a texture: `cx.@shader`
 }
 
 <* Add `source` to the shaders the App draws with; the backends compile it when an element first uses it. *>
@@ -47,8 +48,29 @@ macro void Cx.shader(
 ) {
 	self.open(style, $$FILE, $$LINE);
 	attach_all(self, ...$vaarg);
-	ShaderFill fill = { shader, (float)((double)self.app.time / 1_000_000), a, b };
+	ShaderFill fill = { shader, (float)((double)self.app.time / 1_000_000), a, b, false };
 	self.parent.shader = alloc::new(self.elements, ShaderFill, fill);
+	self.close();
+	if (animated) self.notify();
+}
+
+<*
+ An effect over the children: they are drawn first into a texture as large as the element, and `effect` colors the
+ element from it, reading it with `content(uv)` (see shaders/qbui.slang), like a CSS filter. Layout and clicks stay
+ with the children; only how they look changes. `cx.@shader(frost, { .p = 12 }, a: { 1, 1, 1, 0.3 }) { ... };`
+*>
+macro void Cx.@shader(
+	&self,
+	Shader effect,
+	Style style = { },
+	float[4] a = { },
+	float[4] b = { },
+	bool animated = false; @body()
+) {
+	self.open(style, $$FILE, $$LINE);
+	ShaderFill fill = { effect, (float)((double)self.app.time / 1_000_000), a, b, true };
+	self.parent.shader = alloc::new(self.elements, ShaderFill, fill);
+	@body();
 	self.close();
 	if (animated) self.notify();
 }
@@ -70,13 +92,62 @@ fn void push_shader(Element* e, List{Quad}* out, Clip clip) @private {
 	);
 }
 
+<*
+ The marker before an effect's content: its bounds are the element's, which the content texture covers. Never cut,
+ so the effect quad that ends the content always has its start.
+*>
+fn void push_layer_start(Element* e, List{Quad}* out) @private {
+	out.push({ .bounds = { e.rect.x, e.rect.y, e.rect.w, e.rect.h }, .params = { 0, 0, 0, 6 } });
+}
+
+<* The effect quad that ends an effect's content: a shader element's quad marked in uv.z, kept even when cut away. *>
+fn void push_layer_end(Element* e, List{Quad}* out, Clip clip) @private {
+	ShaderFill* fill = e.shader;
+	Quad q = {
+		.bounds = { e.rect.x, e.rect.y, e.rect.w, e.rect.h },
+		.background = fill.a,
+		.border_color = fill.b,
+		.params = { e.style.rounded, (float)(fill.shader.id - 1), 0, 5 },
+		.uv = { fill.time, 1 - clip.fade, 1, 0 },
+	};
+	if (clip.rect[2] > 0) {
+		q.clip = clip.rect;
+		q.clip_radius = clip.radius;
+	}
+	out.push(q);
+}
+
 <* The place in `Surface.draw`'s shaders of the custom shader `quad` uses; -1 for qbui's own shader. *>
 fn int quad_shader(Quad* quad) => quad.params[3] == 5 ? (int)quad.params[1] : -1;
 
-<* The end of the run of quads from `start` that use the same shader, so a backend draws each run in one call. *>
-fn sz shader_run_end(Quad[] quads, sz start) {
+<*
+ The end of the run of quads from `start` that use the same shader, so a backend draws each run in one call; it stops
+ at `limit` (the end of `quads` when 0) and before the start of an effect's content.
+*>
+fn sz shader_run_end(Quad[] quads, sz start, sz limit = 0) {
+	if (!limit) limit = quads.len;
 	int shader = quad_shader(&quads[start]);
 	sz end = start + 1;
-	while (end < quads.len && quad_shader(&quads[end]) == shader) end++;
+	while (end < limit && quad_shader(&quads[end]) == shader && !is_layer_start(&quads[end])) end++;
+	return end;
+}
+
+<*
+ Whether `quad` starts the content of an effect (`cx.@shader`): the quads after it, up to `layer_end`, are drawn into
+ a texture of its bounds' size at the display's scale, which the effect quad at `layer_end` reads as `content_texture`.
+ A backend draws neither this marker nor the content in the main pass. Effects do not nest.
+*>
+fn bool is_layer_start(Quad* quad) => quad.params[3] == 6;
+
+<* Whether `quad` is the effect quad that ends the content of an effect. *>
+fn bool is_layer_end(Quad* quad) => quad.params[3] == 5 && quad.uv[2] == 1;
+
+<*
+ The place of the effect quad that ends the content starting at `start`.
+ @require is_layer_start(&quads[start])
+*>
+fn sz layer_end(Quad[] quads, sz start) {
+	sz end = start + 1;
+	while (end < quads.len && !is_layer_end(&quads[end])) end++;
 	return end;
 }

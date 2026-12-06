@@ -264,7 +264,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - Users who write their own shaders need Slang. Not planned to change (ADR-0009)
 - Shaders are compiled to MSL for Metal and to SPIR-V for Vulkan; a `ShaderSource` carries both, so custom shaders run on every backend
-- A custom shader gets two `float4` parameters and the App time; no textures, no other uniforms
+- A custom shader gets two `float4` parameters and the App time; no textures, no other uniforms, except an effect (`cx.@shader`), which reads its children with `content(uv)`
+- Effects do not nest: one inside another draws its children plainly. Past four effects in a frame, the others draw their children plainly too
+- An effect reads only its own children, drawn on transparency, not what lies behind it, so it cannot blur a backdrop; and pixels it moves keep their old place for clicks
+- The content texture is as large as the element at the display scale, made again only when that size changes, and is not cut to a clip or a scroll region around the effect
 - The time is taken when the element renders, so a shader that should move needs `animated: true`, which renders its entity every frame
 - Outside this repository, shaders are converted with the `slangc` commands of `mise run shaders`, with `-I` pointing at `shaders/` of the qbui checkout
 
