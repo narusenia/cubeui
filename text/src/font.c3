@@ -110,8 +110,9 @@ fn void append(Font* self, Font* f) @private {
 	last.fallback = f;
 }
 
-// The face of a collection file that has the PostScript name; NOT_FOUND when none has.
+// The face of a collection file that has the PostScript name, the first without one; NOT_FOUND when none has.
 fn uint? face_index(SystemFont found) @private {
+	if (!found.postscript_name.len) return 0; // the system gave no name; the first face is all that can be told
 	void* blob;
 	@pool() {
 		blob = hb::blob_create_from_file_or_fail(found.path.zstr_tcopy());
