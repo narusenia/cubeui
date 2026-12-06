@@ -283,7 +283,7 @@ fn Win32_HRESULT source_text_before(TextSource* self, uint position, Win32_WCHAR
 fn CInt source_reading_direction(TextSource* self) @private => 0; // left to right
 
 fn Win32_HRESULT source_locale_name(TextSource* self, uint position, uint* length, Win32_WCHAR** locale) @private {
-	*length = self.units - position;
+	*length = position < self.units ? self.units - position : 0;
 	*locale = &self.locale;
 	return 0;
 }
@@ -294,7 +294,7 @@ fn Win32_HRESULT source_number_substitution(
 	uint* length,
 	void** substitution
 ) @private {
-	*length = self.units - position;
+	*length = position < self.units ? self.units - position : 0;
 	*substitution = null;
 	return 0;
 }
