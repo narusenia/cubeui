@@ -91,6 +91,13 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A press outside a popup sends `on_dismiss` and still reaches the element it lands on, so a press on the button that opened a menu closes it and then runs the button's click
 - Popups are laid out against the window's size; a popup larger than the window is pinned to its top-left corner
 
+## Code editor (REQ-EDIT-006)
+
+- `kit::Editor` does not wrap lines yet; soft wrapping needs a list of rows of known heights
+- Up and Down keep the column in characters, which matches the text only in monospace text without wide characters
+- There is no moving by word, no drag to select, and an input method's composition shows only once committed
+- A paste puts the whole clipboard at every caret, rather than one line at each when the counts match
+
 ## Nested views (REQ-CORE-010)
 
 - A view whose root element is itself a `cx.view` mount is not linked, and draws nothing there
