@@ -2,6 +2,15 @@
 module qbui;
 import qbui::entity;
 
+// The start of the qualified name of every `entity::Handle{T}`, which `open_window` takes as an existing view; taken
+// from a real handle type so that it follows renames.
+const String HANDLE_PREFIX @private = entity::Handle{Probe}::qname[:entity::Handle{Probe}::qname.len - Probe::name.len
+	- 1];
+
+struct Probe @private {
+	int unused;
+}
+
 <*
  Open a window as `options` says that shows `view`, with the default backend: Cocoa and Metal on macOS, X11 and Vulkan
  on Linux. `view` is the handle of an entity, or a value that becomes a new entity, as `app.open_window(options,
@@ -10,8 +19,8 @@ import qbui::entity;
 *>
 macro void? App.open_window(&self, WindowOptions options, view) {
 	Surface? surface = open_surface(self, options);
-	$if $Typeof(view)::kind == STRUCT &&& $Typeof(view)::qname.len > 23
-		&&& $Typeof(view)::qname[:23] == "qbui::entity::Handle{":
+	$if $Typeof(view)::kind == STRUCT &&& $Typeof(view)::qname.len > HANDLE_PREFIX.len
+		&&& $Typeof(view)::qname[:HANDLE_PREFIX.len] == HANDLE_PREFIX:
 		Window* w = self.add_window(surface!, view.index, view.generation);
 	$else
 		var value = view;
