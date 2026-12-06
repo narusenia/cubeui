@@ -676,9 +676,10 @@ macro bool Sheet.update(&self, Renderer* r, atlas) {
 
 <* Record into the frame's commands an upload of `pixels` as the whole image, made anew when the size changed. *>
 fn void? Sheet.upload(&self, Renderer* r, uint width, uint height, char* pixels) {
-	if (!self.image || width != self.width || height != self.height) create_sheet_image(self, r, width, height)!;
+	// staging first: an image made before a failed step would stay unwritten yet look ready
 	sz bytes = (sz)width * height * self.pixel_bytes;
 	self.staging.ensure(r, (VkDeviceSize)bytes, vk::BUFFER_USAGE_TRANSFER_SRC)!;
+	if (!self.image || width != self.width || height != self.height) create_sheet_image(self, r, width, height)!;
 	mem::copy(self.staging.mapped, pixels, bytes);
 
 	// the whole image is written, so what it held before can be dropped
@@ -700,7 +701,7 @@ fn void? Sheet.upload(&self, Renderer* r, uint width, uint height, char* pixels)
 
 fn void? create_sheet_image(Sheet* self, Renderer* r, uint width, uint height) @private {
 	release_image(self, r);
-	r.create_image(
+	if (catch err = r.create_image(
 		width,
 		height,
 		self.format,
@@ -708,7 +709,10 @@ fn void? create_sheet_image(Sheet* self, Renderer* r, uint width, uint height) @
 		&self.image,
 		&self.memory,
 		&self.view
-	)!;
+	)) {
+		release_image(self, r);
+		return err~;
+	}
 	self.width = width;
 	self.height = height;
 }
