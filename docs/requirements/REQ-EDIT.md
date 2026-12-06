@@ -324,6 +324,7 @@
 
 - The components applications and the editor build on: button, checkbox, radio buttons, switch, slider, select, list, tabs, tooltip, dialog, with the existing text field
 - Built from qbui's own elements and the theme, so they follow light and dark themes and transitions
+- In the kit (`kit/`, module `qbui::kit`), on the core's public API only (ADR-0029)
 - Moved here from REQ-FUT-003 so the editor stage builds the library it needs
 
 ### Acceptance criteria
@@ -371,7 +372,7 @@
 
 - Split panes in rows and columns, with splitters dragged to resize them between minimum sizes
 - Docked panels at places the application sets in code (left, right, bottom), each with tabs, that can be collapsed and opened again
-- Components like `TextField`, built from qbui's own elements and the theme
+- Components in the kit, like `TextField`, built from qbui's own elements and the theme
 - Moving tabs between places by dragging and detaching panels into windows are left for later (REQ-FUT-010)
 
 ### Acceptance criteria

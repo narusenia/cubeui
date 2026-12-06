@@ -50,8 +50,9 @@ The repository is a [c3ro](https://github.com/NaruseNia/c3ro) workspace:
 
 | Member | Content |
 |---|---|
-| `qbui/` | The library applications add: the core and the platform's default backend, with `app.open_window` |
+| `qbui/` | The library applications add: the core, the kit and the platform's default backend, with `app.open_window` |
 | `core/` | The core (`qbui_core`): App, entities, element tree, styles, input, animation, debugging |
+| `kit/` | Components (`qbui_kit`, module `qbui::kit`), such as the text field, built on the core's public API |
 | `flex/` | The flex layout engine; does not import qbui, so it can be split out |
 | `text/` | Fonts, shaping and the glyph atlas; does not import qbui, so it can be split out |
 | `rope/` | The text buffer of the editor: a rope with undo and redo; does not import qbui, so it can be split out |

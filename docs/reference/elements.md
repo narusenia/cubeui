@@ -66,15 +66,15 @@ cx.image(self.logo, { .w = 64, .h = 32, .rounded = 8 });
 
 ## Text fields
 
-A text field is an entity of its own, made with `qbui::text_field` and placed with `cx.view`:
+A text field is an entity of its own from the kit (`import qbui::kit;`), made with `kit::text_field` and placed with `cx.view`:
 
 ```c3
 struct Form {
-	entity::Handle{TextField} name;
+	entity::Handle{kit::TextField} name;
 }
 
 // in main
-Form form = { .name = entity::create(&app, qbui::text_field(mem, "", "Your name")) };
+Form form = { .name = entity::create(&app, kit::text_field(mem, "", "Your name")) };
 entity::create{Form}(&app, form);
 
 // in Form.render
