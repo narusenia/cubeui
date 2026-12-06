@@ -128,6 +128,7 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled
 | REQ-EDIT-013 | Bidirectional text | Should | v0.8 | Draft |
 | REQ-EDIT-014 | Shader effects over a subtree | Should | v0.8 | Draft |
 | REQ-EDIT-015 | Basic component library | Should | v0.8 | Draft |
+| REQ-EDIT-016 | Richer style properties (gradients) | Should | v0.8 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |

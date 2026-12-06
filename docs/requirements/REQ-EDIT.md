@@ -333,3 +333,27 @@
 ### Dependencies
 
 - REQ-EDIT-005
+
+## REQ-EDIT-016: Richer style properties
+
+| Item | Value |
+|------|-------|
+| ID | REQ-EDIT-016 |
+| Priority | Should |
+| Stage | v0.8 |
+| Status | Draft |
+
+### Description
+
+- Gradient backgrounds as style fields: `.bg_gradient = linear_gradient(angle, stops)` and radial gradients, with color stops, clipped by corner radius and border like a plain `.bg`
+- Further properties the component library needs, decided when work starts (candidates: several and inset shadows, borders per side, element opacity)
+- Drawn by the built-in quad shader on every backend, not by custom shaders, and animated by style transitions like other colors
+
+### Acceptance criteria
+
+- [ ] `examples/style` shows linear and radial gradients with rounded corners, and their headless renders match reference images on every backend
+- [ ] A transition between two gradients with the same number of stops moves their colors smoothly
+
+### Dependencies
+
+- REQ-STYLE-001, REQ-GFX-004
