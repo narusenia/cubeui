@@ -118,7 +118,6 @@ fn void Renderer.free(&self) {
 <* Wait until the last frame completed, then start recording the next one; returns its command buffer. *>
 fn VkCommandBuffer? Renderer.begin(&self) {
 	check(vk::wait_for_fences(self.device, 1, &self.fence, 1, ulong::max), "vkWaitForFences")!;
-	check(vk::reset_fences(self.device, 1, &self.fence), "vkResetFences")!;
 	VkCommandBufferBeginInfo begin = {
 		.s_type = vk::STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
 		.flags = vk::COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT
@@ -144,6 +143,8 @@ fn void? Renderer.submit(&self, VkSemaphore wait = 0, VkSemaphore signal = 0) {
 		.signal_semaphore_count = signal ? 1 : 0,
 		.signal_semaphores = &signal
 	};
+	// reset only now: a frame that failed before this leaves the fence signaled, so the next wait returns
+	check(vk::reset_fences(self.device, 1, &self.fence), "vkResetFences")!;
 	check(vk::queue_submit(self.queue, 1, &submit, self.fence), "vkQueueSubmit")!;
 }
 
