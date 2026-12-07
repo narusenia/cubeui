@@ -14,8 +14,9 @@ fn Dock dock(Allocator allocator = mem) => headless::dock(allocator);
 <*
  The kit's look of a dock, as `@tab_strip` draws tabs: the shown one on the background like the page under it with a
  line in the primary color across its top, muted titles on the others, 1 px lines in the border color between groups
- and under the tabs, toggle buttons in stripes on the surface color, and where a dragged tab would go outlined in the
- primary color.
+ and under the tabs, toggle buttons in stripes on the surface color, sheets on the background with a shadow, and where a
+ dragged
+ tab would go outlined in the primary color.
 *>
 fn DockLook dock_look(Theme* t) {
 	Style toggle = {
@@ -56,6 +57,30 @@ fn DockLook dock_look(Theme* t) {
 			.shadow = t.shadow,
 		},
 		.tip_text = { .font_size = t.font_size.sm, .color = t.text, .nowrap = true },
+		.sheet = { .w = 320, .bg = t.background, .border = 1, .border_color = t.border, .shadow = t.shadow },
+		.sheet_header = {
+			.flex = ROW,
+			.align = CENTER,
+			.h = TAB_STRIP_HEIGHT,
+			.gap = t.space * 1.5f,
+			.pl = t.space * 2.5f,
+			.pr = t.space,
+			.bg = t.surface,
+		},
+		.pin_button = {
+			.w = 22,
+			.h = 22,
+			.my = (TAB_STRIP_HEIGHT - 22) / 2,
+			.mr = t.space,
+			.align = CENTER,
+			.justify = CENTER,
+			.rounded = t.radius.sm,
+			.color = t.muted,
+			.hover = { .bg = t.hover },
+			.cursor = POINTER,
+		},
+		.pin = qbui::icon(Lucide.PIN),
+		.unpin = qbui::icon(Lucide.PIN_OFF),
 		.splitter = { .bg = t.border, .hover = { .bg = t.focus } },
 		.preview = {
 			.bg = t.primary.alpha(40),

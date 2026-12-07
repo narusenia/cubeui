@@ -234,3 +234,70 @@ fn void a_stripe_button_hides_its_panel_and_the_center_panel_shows_no_tab() {
 	test::@check(panes.first_child.style.flex == COLUMN, "the editor over the output fills the panes");
 	test::eq(panes.first_child.rect.w, panes.rect.w);
 }
+
+struct Sheets {
+	entity::Handle{kit::Dock} dock;
+}
+
+fn void Sheets.render(&self, Cx* cx) {
+	kit::@dock(cx, self.dock ; String id) {
+		cx.box({ .grow = 1 });
+	};
+}
+
+fn void a_sheet_floats_over_the_panes_until_it_is_pinned_into_its_place() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	kit::Dock value = kit::dock();
+	int editor = value.add_center("editor");
+	int output = value.add("output", "Output", qbui::icon(Lucide.TERMINAL), RIGHT, sheet: true);
+	value.move(output, value.panels[editor].group, RIGHT);
+	entity::Handle{kit::Dock} dock = entity::create(&app, value);
+	entity::Handle{Sheets} window = entity::create(&app, (Sheets) { dock });
+	app.set_root(window);
+	@step(&app);
+	kit::Dock* d = dock.get(&app)!!;
+	Element* panes = app.root_tree().first_child;
+	test::@check(
+		panes.first_child.first_child.next == null,
+		"the sheet takes no room: the editor's page fills the panes"
+	);
+	test::@check(dock_help::find_popup(app.root_tree()) == null);
+
+	Cx cx = { .app = &app, .entity = dock.index };
+	d.toggle(&cx, output);
+	test::@check(d.showing(output));
+	(void)dock.notify(&app);
+	@step(&app);
+	panes = app.root_tree().first_child;
+	Element* sheet = dock_help::find_popup(app.root_tree());
+	test::@check(sheet != null, "it floats as a popup");
+	test::eq(sheet.rect.x + sheet.rect.w, panes.rect.x + panes.rect.w); // at the panes' right edge
+	test::eq(sheet.rect.h, panes.rect.h);
+
+	d.pin(&cx, output);
+	test::@check(d.showing(output) && !d.panels[output].sheet);
+	String saved = d.save(mem);
+	defer saved.free(mem);
+	(void)dock.notify(&app);
+	@step(&app);
+	test::@check(dock_help::find_popup(app.root_tree()) == null, "pinned, it takes its place in the split");
+	test::@check(app.root_tree().first_child.first_child.style.flex == ROW);
+
+	d.unpin(&cx, output);
+	test::@check(d.panels[output].sheet && d.showing(output));
+	d.load(saved)!!;
+	test::@check(!d.panels[output].sheet, "the layout keeps it pinned");
+}
+
+module qbui::kit::dock_help;
+import qbui;
+
+fn Element* find_popup(Element* e) {
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (c.popup) return c;
+		if (Element* p = find_popup(c)) return p;
+	}
+	return null;
+}
