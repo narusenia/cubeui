@@ -172,6 +172,8 @@ Flags f = { .visible, .locked = true };   // (char)f == 5
 - `enum E : inline int` was removed in 0.8.0.
 - `constset Key : int { ESC = 27, SPACE = 32, BANG }` gives C-enum-like named constants (BANG = 33).
   - Casts are required unless it is declared `: inline T`.
+  - Even with `: inline uint`, a value of another type does not convert into the constset: passing `'s'` to a
+    `fn f(Key k)` gives `Implicitly casting 'char' to 'Key' is not permitted ...`. Write `f((Key)'s')`.
   - Older code and docs call it `constdef`, which still compiles.
 
 ```c3

@@ -96,6 +96,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - C `m[2][3]` is C3 `int[3][2] m`. `int[2][3]` is three `int[2]`
 - `0777` is decimal 777 (no octal shorthand); use `0o777`
 - Enum values: `Color.RED` or `RED`, not `Color::RED`. No `enum { A = 1 }`: use `constset` for explicit values. Convert with `.ordinal` / `(int)e` / `(Color)n`
+- A character or number passed where a constset is taken needs a cast, even for `: inline uint`: `key_of((Key)'s')`
 - Data per enum value → associated values, not a parallel table or a `switch`: `enum Icon : (String svg) { CHECK { $embed("check.svg") } }`, read `Icon.CHECK.svg`
 - Type properties use `::`: `int::max`, `Foo::size`, `Color::values`. Not `sizeof(Foo)`, `Foo.sizeof`, `int.max`
 - C's `typedef` is `alias`. C3's `typedef` makes a distinct type (literals need a cast unless `@constinit`)
