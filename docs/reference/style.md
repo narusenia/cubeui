@@ -8,6 +8,18 @@ cx.@div({ .flex = COLUMN, .gap = 8, .p = 16, .rounded = 12, .bg = qbui::rgb(0x31
 
 Fields you leave out are zero, and zero always means "not set": no padding, no color, a size that comes from the content. Lengths are in **logical pixels**; on a Retina display one logical pixel is two physical ones.
 
+## Method chains
+
+`qbui::sx()` starts the same style as a chain of methods, one per field and named as it, which a language server completes from the type before each dot:
+
+```c3
+cx.@div(qbui::sx().col().center().grow(1).p(16).rounded(4).bg(qbui::rgb(0x1a1a1a)).hover({ .bg = qbui::rgb(0x2a2a2a) })) { ... };
+```
+
+- A bool field's method sets it to true without an argument: `.nowrap()`, `.focusable()`.
+- `.row()` and `.col()` set `flex`; `.center()` sets `align` and `justify` to `CENTER`.
+- The chain is an `Sx`, which converts to `Style`: it goes wherever a style does, and a `Style` variable can be assigned one. A constant style stays a struct literal, since a chain is a call.
+
 ## Every field
 
 ### Layout
