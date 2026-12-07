@@ -81,7 +81,7 @@ entity::create{Form}(&app, form);
 
 // in Form.render
 cx.view(self.name);
-String name = self.name.get(cx)!!.content(); // also renders the form again when the field changes
+String name = self.name.get(cx)!!.text(); // also renders the form again when the field changes
 ```
 
 - `text_field(text, placeholder, width)` makes a one-line field with `text` in it (its memory comes from `allocator:`, `mem` by default). Text wider than the field scrolls sideways with the caret.

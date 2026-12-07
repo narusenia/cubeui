@@ -481,7 +481,7 @@ fn void values_and_items_can_be_set_from_code() {
 	kit::TextField field = kit::text_field("old");
 	defer field.free();
 	field.set_text("new text");
-	test::eq(field.content(), "new text");
+	test::eq(field.text(), "new text");
 	test::eq(field.caret, (sz)8);
 	test::eq(field.undo.len(), 0);
 }

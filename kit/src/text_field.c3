@@ -46,7 +46,7 @@ struct TextSnapshot {
 
 <*
  A one-line text field. Make one with `text_field`, create it as an entity, place it with `cx.view(handle)` and
- read what was typed with `content`. It takes the focus when pressed or reached with Tab; its keymap can be bound
+ read what was typed with `text`. It takes the focus when pressed or reached with Tab; its keymap can be bound
  over (`field.keymap.bind("ctrl+h", BACKSPACE)`).
 *>
 struct TextField {
@@ -154,7 +154,7 @@ fn void TextField.set_text(&self, String text) {
 }
 
 <* The text in the field; valid until it changes. *>
-fn String TextField.content(&self) => self.value.str_view();
+fn String TextField.text(&self) => self.value.str_view();
 
 <* The selected bytes, as [start, end). *>
 fn sz[2] TextField.selection(
@@ -200,7 +200,7 @@ fn void TextField.update(&self, Cx* cx, TextFieldMsg msg) {
 fn void TextField.act(&self, Cx* cx, TextAction action) {
 	ulong before = self.revision;
 	defer if (self.revision != before) cx.send(self.changed);
-	String s = self.content();
+	String s = self.text();
 	sz[2] sel = self.selection();
 	switch (action) {
 		case LEFT: self.caret = self.anchor = sel[0] != sel[1] ? sel[0] : previous_char(s, self.caret);
@@ -242,7 +242,7 @@ fn void TextField.act(&self, Cx* cx, TextAction action) {
 fn void TextField.replace_selection(&self, String text) {
 	sz[2] sel = self.selection();
 	@pool() {
-		String s = self.content();
+		String s = self.text();
 		String rest = s[sel[1]..].tcopy();
 		self.value.chop(sel[0]);
 		self.value.append(text);
@@ -282,7 +282,7 @@ fn void step(TextField* self, List{TextSnapshot}* from, List{TextSnapshot}* to) 
 	self.revision++;
 }
 
-fn TextSnapshot snapshot(TextField* self) @private => { self.content().copy(self.allocator), self.caret, self.anchor };
+fn TextSnapshot snapshot(TextField* self) @private => { self.text().copy(self.allocator), self.caret, self.anchor };
 
 fn void free_snapshot(TextField* self, TextSnapshot s) @private => s.value.free(self.allocator);
 
@@ -330,7 +330,7 @@ fn void TextField.use_pointer(&self, Cx* cx, PointerEvent event) {
 	if (event.kind != POINTER_MOVE && event.button != qbui::LEFT_BUTTON) return cx.skip_render();
 	if (event.kind != POINTER_MOVE) self.dragging = event.kind == POINTER_DOWN && event.clicks < 3;
 	if (self.composition.len()) return;
-	String s = self.content();
+	String s = self.text();
 	sz at = self.offset_at(cx, event.x);
 	switch {
 		case event.kind == POINTER_MOVE:
@@ -374,7 +374,7 @@ fn sz[2] word_at(String s, sz at) @private {
 fn sz TextField.offset_at(&self, Cx* cx, float x) {
 	App* app = cx.app;
 	if (!app.fonts.loaded) return self.caret;
-	String s = self.content();
+	String s = self.text();
 	x += self.offset - cx.theme().space; // the border is drawn over the padding
 	@pool() {
 		return app.layout_text(s, float::inf, { .font_size = cx.theme().font_size.md }).offset_at(x, 0);
@@ -397,7 +397,7 @@ fn void TextField.render(&self, Cx* cx) {
 
 	// The text is one element, shaped whole, so kerning and glyph positions never change with the selection; the
 	// selection and the caret lie over it as overlays, placed by the widths of that shaping.
-	String s = self.content();
+	String s = self.text();
 	@pool() {
 		sz[2] sel = self.selection();
 		sz caret = self.caret;
