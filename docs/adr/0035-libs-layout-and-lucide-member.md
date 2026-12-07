@@ -18,7 +18,7 @@ The Lucide icons lived in `core/src/lucide.c3`, in the module `qbui`. They are t
 - The core (its inspector draws Lucide icons), the kit and the umbrella `qbui` depend on `qbui_lucide`
 - `tools/shaders/` holds the Slang sources, and `tools/recipes/` the c3ro recipes; `libs/text` names its HarfBuzz recipe with `"build"`, because c3ro only looks in the root's `recipes/` by itself
 - `mise run fonts` downloads Noto Sans JP and its licence (SIL OFL) into `test/fonts/`, not committed: only the tests, the benchmark and the `text_demo` example load it
-- The umbrella `qbui` also asks for `qbui_vulkan` on Linux and Windows, and `libs/backend/linux` is marked for Linux only: c3ro 0.7.2 walks `examples/` first now and marks a package it first reaches through a dependency of another platform as not for the target, which dropped `qbui_vulkan`
+- `libs/backend/linux` is marked for Linux only, like the Windows and macOS backends. c3ro 0.7.2 walked `examples/` first and marked a package it first reached through a dependency of another platform as not for the target, which dropped `qbui_vulkan` from the Linux backend on a macOS build; the umbrella `qbui` asked for `qbui_vulkan` on Linux and Windows as a workaround until c3ro 0.7.3 fixed it (2026-12-08), when that request was removed.
 - Rejected: `module qbui_lucide;` (every user would have to import it; the submodule keeps `import qbui;` enough); keeping Lucide in the core (the icons and their licence could not be taken alone); `assets/fonts/` at the root (only tests and one example read it)
 
 ## Consequences

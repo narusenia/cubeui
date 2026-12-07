@@ -10,7 +10,7 @@
     { "name": "qbui_linux", "source": "path", "location": "libs/backend/linux", "requested-by": [ "qbui" ] },
     { "name": "qbui_lucide", "source": "path", "location": "libs/lucide", "requested-by": [ "core", "kit", "qbui", "qbui_core", "qbui_kit" ] },
     { "name": "qbui_macos", "source": "path", "location": "libs/backend/macos", "requested-by": [ "bench", "qbui" ] },
-    { "name": "qbui_vulkan", "source": "path", "location": "libs/backend/vulkan", "requested-by": [ "linux", "qbui", "qbui_linux", "qbui_windows", "windows" ] },
+    { "name": "qbui_vulkan", "source": "path", "location": "libs/backend/vulkan", "requested-by": [ "linux", "qbui_linux", "qbui_windows", "windows" ] },
     { "name": "qbui_windows", "source": "path", "location": "libs/backend/windows", "requested-by": [ "qbui" ] },
     { "name": "rope", "source": "path", "location": "libs/rope", "requested-by": [ "kit", "qbui_kit" ] },
     { "name": "text", "source": "path", "location": "libs/text", "requested-by": [ "core", "qbui_core" ] }

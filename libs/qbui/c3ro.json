@@ -5,7 +5,6 @@
     "qbui_kit": { "path": "../kit" },
     "qbui_macos": { "path": "../backend/macos", "platforms": [ "macos" ] },
     "qbui_linux": { "path": "../backend/linux", "platforms": [ "linux" ] },
-    "qbui_vulkan": { "path": "../backend/vulkan", "platforms": [ "linux", "windows" ] },
     "qbui_windows": { "path": "../backend/windows", "platforms": [ "windows" ] }
   }
 }

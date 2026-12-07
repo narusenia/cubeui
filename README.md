@@ -121,7 +121,7 @@ Without c3ro, take `qbui-<version>-<target>.zip` from a [release](https://github
 ## Development
 
 ```sh
-mise install          # c3c 0.8.6 and c3ro 0.7.2
+mise install          # c3c 0.8.6 and c3ro 0.7.3
 mise run build        # build every member
 mise run fonts        # download the bundled font (also run by `mise run test`)
 mise run test         # unit tests, then the format, boundary, shader and release checks
