@@ -51,6 +51,7 @@ fn void register_view() @private {
 	// keys come from the event stream (see `handle_key`); these only keep AppKit from beeping
 	view.add_method("keyDown:", &ignore_key, "v@:@");
 	view.add_method("keyUp:", &ignore_key, "v@:@");
+	view.add_method("flagsChanged:", &flags_changed, "v@:@");
 	view.add_method("resetCursorRects", &reset_cursor_rects, "v@:");
 	view.add_method("viewDidChangeEffectiveAppearance", &appearance_changed, "v@:");
 	view.add_method("draggingEntered:", &dragging_entered, "Q@:@");
@@ -169,6 +170,12 @@ fn Key key_of(ObjId e) @private {
 }
 
 fn void ignore_key(ObjId self, ObjSel cmd, ObjId e) @private {
+}
+
+// Hand a modifier change to the input method while text input is on: Caps Lock set to switch input sources comes so.
+fn void flags_changed(ObjId self, ObjSel cmd, ObjId e) @private {
+	MacWindow* w = window_of(self);
+	if (w && w.text_input) self.send(ObjId, "inputContext").send(bool, "handleEvent:", e);
 }
 
 <*

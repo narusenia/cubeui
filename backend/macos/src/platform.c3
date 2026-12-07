@@ -10,6 +10,8 @@ const short WAKE_SUBTYPE = 0x6375; // "cu"
 
 // AppKit's values used here, from the AppKit headers.
 const ulong EVENT_TYPE_KEY_DOWN @private = 10;
+const ushort KEY_EISU @private = 102; // kVK_JIS_Eisu
+const ushort KEY_KANA @private = 104; // kVK_JIS_Kana
 const ulong EVENT_TYPE_KEY_UP @private = 11;
 const ulong EVENT_TYPE_APPLICATION_DEFINED @private = 15;
 const long ACTIVATION_POLICY_REGULAR @private = 0;
@@ -135,6 +137,8 @@ fn void pump(Mac* self, long wait_ms) @private {
 		ulong type = e.send(ulong, "type");
 		if (type == EVENT_TYPE_APPLICATION_DEFINED && e.send(short, "subtype") == WAKE_SUBTYPE) {
 			self.push({ .kind = NONE });
+		} else if ((type == EVENT_TYPE_KEY_DOWN || type == EVENT_TYPE_KEY_UP) && is_input_source_key(e)) {
+			self.app.send_void("sendEvent:", e); // AppKit switches the input source on its way to the view
 		} else if (type == EVENT_TYPE_KEY_DOWN || type == EVENT_TYPE_KEY_UP) {
 			ulong flags = type == EVENT_TYPE_KEY_DOWN ? e.send(ulong, "modifierFlags") : 0;
 			bool command = (flags & FLAG_COMMAND) != 0;
@@ -151,6 +155,12 @@ fn void pump(Mac* self, long wait_ms) @private {
 		}
 		until = date_class.send(ObjId, "distantPast");
 	}
+}
+
+// The JIS Eisu and Kana keys, which switch the input source.
+fn bool is_input_source_key(ObjId e) @private {
+	ushort code = e.send(ushort, "keyCode");
+	return code == KEY_EISU || code == KEY_KANA;
 }
 
 <* Queue `event`, with its text copied until the queue is taken. *>
