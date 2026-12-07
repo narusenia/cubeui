@@ -22,7 +22,7 @@ enum ToastKind {
 }
 
 <*
- A toast: what the app gives `add_toast` and `update_toast`, and what the body of `@toaster` gets to draw. The
+ A toast: what the app gives the toaster's `show` and `update`, and what the body of `@toaster` gets to draw. The
  toaster keeps its own copies of the strings and the action's message.
 *>
 struct Toast {
@@ -123,10 +123,12 @@ fn Toast*? Toaster.find(&self, ulong id) {
 }
 
 <*
- Show `toast` in the toaster `handle`, newest in front; returns its id, for `update_toast` and `dismiss_toast`. The
- toaster copies its strings and keeps the message of its action.
+ Show `toast` in this toaster from a handler or a render, newest in front; returns its id, for `update` and `dismiss`.
+ `duration` 0 takes the toaster's, TOAST_FOREVER keeps it until dismissed, and a LOADING toast stays until `update`
+ gives it another kind. The toaster copies its strings and keeps the message of its action:
+ `self.toaster.show(cx, { .title = "Saved", .description = path, .kind = SUCCESS });`
 *>
-fn ulong add_toast(Cx* cx, entity::Handle{Toaster} handle, Toast toast) {
+fn ulong entity::Handle{Toaster}.show(handle, Cx* cx, Toast toast) {
 	ulong id;
 	handle.@change(cx ; Toaster* self) {
 		Toast* t = alloc::new(self.allocator, Toast);
@@ -144,7 +146,7 @@ fn ulong add_toast(Cx* cx, entity::Handle{Toaster} handle, Toast toast) {
  Give the toast `id` the content of `toast` (kind, texts, icon, action, duration and `custom`), keeping its place, and
  start its duration again: a LOADING toast becomes SUCCESS or ERROR when its work ends. One that went is ignored.
 *>
-fn void update_toast(Cx* cx, entity::Handle{Toaster} handle, ulong id, Toast toast) {
+fn void entity::Handle{Toaster}.update(handle, Cx* cx, ulong id, Toast toast) {
 	handle.@change(cx ; Toaster* self) {
 		Toast* t = self.find(id) ?? null;
 		if (t && !t.dismissed) {
@@ -158,18 +160,46 @@ fn void update_toast(Cx* cx, entity::Handle{Toaster} handle, ulong id, Toast toa
 }
 
 <* Send the toast `id` away. One that went is ignored. *>
-fn void dismiss_toast(Cx* cx, entity::Handle{Toaster} handle, ulong id) {
+fn void entity::Handle{Toaster}.dismiss(handle, Cx* cx, ulong id) {
 	handle.@change(cx ; Toaster* self) {
 		dismiss(self, cx, handle, id);
 	};
 }
 
 <* Send every toast away. *>
-fn void dismiss_toasts(Cx* cx, entity::Handle{Toaster} handle) {
+fn void entity::Handle{Toaster}.dismiss_all(handle, Cx* cx) {
 	handle.@change(cx ; Toaster* self) {
 		foreach (t : self.toasts) dismiss(self, cx, handle, t.id);
 	};
 }
+
+<* Deprecated: use `handle.show(cx, toast)`. *>
+fn ulong add_toast(
+	Cx* cx,
+	entity::Handle{Toaster} handle,
+	Toast toast
+) @deprecated("use handle.show(cx, toast)") => handle.show(cx, toast);
+
+<* Deprecated: use `handle.update(cx, id, toast)`. *>
+fn void update_toast(
+	Cx* cx,
+	entity::Handle{Toaster} handle,
+	ulong id,
+	Toast toast
+) @deprecated("use handle.update(cx, id, toast)") => handle.update(cx, id, toast);
+
+<* Deprecated: use `handle.dismiss(cx, id)`. *>
+fn void dismiss_toast(
+	Cx* cx,
+	entity::Handle{Toaster} handle,
+	ulong id
+) @deprecated("use handle.dismiss(cx, id)") => handle.dismiss(cx, id);
+
+<* Deprecated: use `handle.dismiss_all(cx)`. *>
+fn void dismiss_toasts(
+	Cx* cx,
+	entity::Handle{Toaster} handle
+) @deprecated("use handle.dismiss_all(cx)") => handle.dismiss_all(cx);
 
 <* Answer the toaster's timers and the elements `@toaster` makes. *>
 fn void Toaster.update(&self, Cx* cx, ToastMsg msg) {

@@ -139,16 +139,16 @@ Short notifications stacked in a corner of the window, in the spirit of Sonner: 
 // in render, in the view that covers the window
 kit::toasts(cx, self.toaster);
 // in a handler
-kit::toast(cx, self.toaster, "Saved", description: "main.c3", kind: SUCCESS);
-kit::toast(cx, self.toaster, "File deleted", action: "Undo", on_action: cx.handler(&Main.undo));
-kit::toast(cx, self.toaster, "Disconnected", kind: ERROR, duration: kit::TOAST_FOREVER);
+self.toaster.show(cx, { .title = "Saved", .description = "main.c3", .kind = SUCCESS });
+self.toaster.show(cx, { .title = "File deleted", .action = "Undo", .on_action = cx.handler(&Main.undo) });
+self.toaster.show(cx, { .title = "Disconnected", .kind = ERROR, .duration = kit::TOAST_FOREVER });
 // a loading toast that becomes a success when its work ends
-self.building = kit::toast(cx, self.toaster, "Building…", kind: LOADING);
-kit::update_toast(cx, self.toaster, self.building, "Built", kind: SUCCESS);
+self.building = self.toaster.show(cx, { .title = "Building…", .kind = LOADING });
+self.toaster.update(cx, self.building, { .title = "Built", .kind = SUCCESS });
 ```
 
 - Kinds: `DEFAULT`, `SUCCESS`, `INFO`, `WARNING`, `ERROR`, `LOADING`. The kit's card shows an icon in the kind's color (none for `DEFAULT`; `icon:` sets another), the title over a muted description, an action button when `action` is set, and a close button.
-- `kit::toast` returns the toast's id. `update_toast(cx, toaster, id, ...)` gives a toast new content in its place and starts its duration again; `dismiss_toast(cx, toaster, id)` and `dismiss_toasts(cx, toaster)` send toasts away. The toaster copies the strings and keeps the action's message; the action button sends it and dismisses the toast.
+- `toaster.show(cx, toast)` takes a `Toast` literal with the fields it needs (`title`, `description`, `kind`, `duration`, `icon`, `action`, `on_action`, `custom`) and returns the toast's id. `toaster.update(cx, id, toast)` gives a toast new content in its place and starts its duration again; `toaster.dismiss(cx, id)` and `toaster.dismiss_all(cx)` send toasts away. The functions that listed the fields as parameters (`kit::toast`, `kit::update_toast`, `kit::dismiss_toast`, `kit::dismiss_toasts`, `headless::add_toast` and the like) still forward to these methods and are deprecated. The toaster copies the strings and keeps the action's message; the action button sends it and dismisses the toast.
 - Durations: a toast goes after `duration`; 0 takes the toaster's, `kit::toaster(duration)`, which is `TOAST_DURATION` (4 s) by default. `kit::TOAST_FOREVER`, for one toast or as the toaster's duration, keeps toasts until they are dismissed. A `LOADING` toast stays until it is updated to another kind.
 - While the pointer is over the stack, it opens from a stack (the newest in front, the two before it peeking out behind, narrower) into a list, and every duration waits; it goes on with what was left when the pointer leaves.
 - Toasts come in and go with a slide and a fade (`TOAST_MOTION`, 250 ms). A toast is focusable: a press or Tab gives it the focus, and Escape dismisses it; the close button is reached with Tab, and Enter or Space presses it.
@@ -346,7 +346,7 @@ foreach (i, label : SIZES) {
 
 - Controls without state: `@button`, `@toggle` (checkboxes and switches), `@radio`, `@tab`; `@tooltip_area`, whose body gets whether the tooltip shows and draws it in a `cx.@popup`; `@modal`, the scrim of a dialog.
 - Without state as well: `@tab_strip`, whose body draws each tab's content, and `@title_bar`, whose body draws its content, each with a look of the app's own (`TabStripLook`, `TitleBarLook`).
-- Toasts: `headless::Toaster` keeps the toasts (`toaster`, `add_toast`, `update_toast`, `dismiss_toast`, `dismiss_toasts`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
+- Toasts: `headless::Toaster` keeps the toasts (`toaster`, and the handle's `show`, `update`, `dismiss` and `dismiss_all`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
 - Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
 
 ```c3

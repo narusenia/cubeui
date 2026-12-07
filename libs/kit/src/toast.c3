@@ -32,13 +32,7 @@ fn Toaster toaster(
 	Allocator allocator = mem
 ) => headless::toaster(duration, allocator);
 
-<*
- Show a toast in the toaster `handle` from a handler or a render; returns its id. `duration` 0 takes the toaster's,
- TOAST_FOREVER keeps it until dismissed, and a LOADING toast stays until `update_toast` gives it another kind. `action`
- is the label of a button that sends the message of `on_action` (from `cx.handler`) and dismisses the toast; `custom`
- marks a toast that a body of `@toasts` draws itself. The strings are copied.
- `kit::toast(cx, self.toaster, "Saved", description: "main.c3", kind: SUCCESS);`
-*>
+<* Deprecated: use `handle.show(cx, { .title = title, ... })`, which takes the Toast. *>
 fn ulong toast(
 	Cx* cx,
 	entity::Handle{Toaster} handle,
@@ -50,10 +44,9 @@ fn ulong toast(
 	On on_action = { },
 	Icon icon = { },
 	ulong custom = 0
-) {
-	return headless::add_toast(
+) @deprecated("use handle.show(cx, toast)") {
+	return handle.show(
 		cx,
-		handle,
 		{
 			.kind = kind,
 			.title = title,
@@ -67,10 +60,7 @@ fn ulong toast(
 	);
 }
 
-<*
- Give the toast `id` new content, as `toast` takes it, keeping its place and starting its duration again:
- `kit::update_toast(cx, self.toaster, id, "Built", kind: SUCCESS);` after a LOADING toast. One that went is ignored.
-*>
+<* Deprecated: use `handle.update(cx, id, { .title = title, ... })`, which takes the Toast. *>
 fn void update_toast(
 	Cx* cx,
 	entity::Handle{Toaster} handle,
@@ -83,10 +73,9 @@ fn void update_toast(
 	On on_action = { },
 	Icon icon = { },
 	ulong custom = 0
-) {
-	headless::update_toast(
+) @deprecated("use handle.update(cx, id, toast)") {
+	handle.update(
 		cx,
-		handle,
 		id,
 		{
 			.kind = kind,
@@ -101,11 +90,18 @@ fn void update_toast(
 	);
 }
 
-<* Send the toast `id` away; one that went is ignored. *>
-fn void dismiss_toast(Cx* cx, entity::Handle{Toaster} handle, ulong id) => headless::dismiss_toast(cx, handle, id);
+<* Deprecated: use `handle.dismiss(cx, id)`. *>
+fn void dismiss_toast(
+	Cx* cx,
+	entity::Handle{Toaster} handle,
+	ulong id
+) @deprecated("use handle.dismiss(cx, id)") => handle.dismiss(cx, id);
 
-<* Send every toast of `handle` away. *>
-fn void dismiss_toasts(Cx* cx, entity::Handle{Toaster} handle) => headless::dismiss_toasts(cx, handle);
+<* Deprecated: use `handle.dismiss_all(cx)`. *>
+fn void dismiss_toasts(
+	Cx* cx,
+	entity::Handle{Toaster} handle
+) @deprecated("use handle.dismiss_all(cx)") => handle.dismiss_all(cx);
 
 <* How `toast_card` draws a toast. *>
 struct ToastLook {

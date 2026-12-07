@@ -80,7 +80,7 @@ fn headless::Toaster* Setup.get(&self) => self.toaster.get(&self.app)!!;
 
 fn ulong Setup.add(&self, String title, headless::ToastKind kind = DEFAULT, Duration duration = (Duration)0) {
 	Cx cx = self.cx();
-	ulong id = kit::toast(&cx, self.toaster, title, description: "details", kind: kind, duration: duration);
+	ulong id = self.toaster.show(&cx, { .title = title, .description = "details", .kind = kind, .duration = duration });
 	self.step();
 	return id;
 }
@@ -148,7 +148,7 @@ fn void a_toast_goes_by_hand_by_its_close_message_or_escape() {
 	ulong first = s.add("One");
 	ulong second = s.add("Two");
 	Cx cx = s.cx();
-	kit::dismiss_toast(&cx, s.toaster, first);
+	s.toaster.dismiss(&cx, first);
 	s.step();
 	test::@check(s.get().find(first)!!.dismissed);
 
@@ -174,7 +174,7 @@ fn void a_loading_toast_stays_until_it_is_updated_and_then_goes() {
 	test::@check(!t.dismissed, "loading");
 
 	Cx cx = s.cx();
-	kit::update_toast(&cx, s.toaster, id, "Built", description: "in 2 s", kind: SUCCESS);
+	s.toaster.update(&cx, id, { .title = "Built", .description = "in 2 s", .kind = SUCCESS });
 	s.step();
 	test::eq(t.title, "Built");
 	test::eq(t.description, "in 2 s");
@@ -195,7 +195,7 @@ fn void a_toast_kept_forever_stays_until_dismissed() {
 	test::@check(@catch(s.get().find(usual)), "the other went");
 
 	Cx cx = s.cx();
-	kit::dismiss_toast(&cx, s.toaster, kept);
+	s.toaster.dismiss(&cx, kept);
 	s.step();
 	s.at(qbui::ms(3_600_000) + headless::TOAST_MOTION * 2);
 	test::eq(s.get().toasts.len(), 0);
@@ -252,7 +252,7 @@ fn void the_body_gets_the_toast_with_its_custom_mark() {
 	s.init(stack: { ...headless::TOAST_STACK, .position = TOP_LEFT });
 	defer s.free();
 	Cx cx = s.cx();
-	kit::toast(&cx, s.toaster, "Uploading", custom: 7);
+	s.toaster.show(&cx, { .title = "Uploading", .custom = 7 });
 	s.at(qbui::ms(1000));
 	test::eq(s.host.get(&s.app)!!.custom_seen, (ulong)7);
 	test::eq(s.stack().rect.x, 24);
@@ -273,7 +273,7 @@ fn void the_action_button_sends_its_message_and_dismisses_the_toast() {
 	ulong id;
 	@pool() {
 		Cx cx = { .app = &s.app, .entity = s.host.index, .elements = tmem };
-		id = kit::toast(&cx, s.toaster, "Deleted", action: "Undo", on_action: cx.handler(undo, &Undo.undo));
+		id = s.toaster.show(&cx, { .title = "Deleted", .action = "Undo", .on_action = cx.handler(undo, &Undo.undo) });
 	}; // the toaster keeps its own copy of the message
 	s.step();
 	s.toaster.send(&s.app, (headless::ToastMsg) { id, ACTION });
@@ -292,7 +292,7 @@ fn void an_app_changes_the_padding_of_the_toast_cards_in_their_look() {
 	entity::Handle{TightCards} host = entity::create(&app, (TightCards) { toaster });
 	app.set_root(host);
 	Cx cx = { .app = &app, .entity = host.index };
-	kit::toast(&cx, toaster, "Saved");
+	toaster.show(&cx, { .title = "Saved" });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 400, 300, tmem, &app.fonts);

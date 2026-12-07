@@ -45,39 +45,43 @@ enum GalleryMsg {
 fn void Gallery.update(&self, Cx* cx, GalleryMsg msg) {
 	switch (msg) {
 		case BUILT:
-			kit::update_toast(cx, self.toaster, self.building, "Built", description: "in 2 seconds", kind: SUCCESS);
+			self.toaster.update(
+				cx,
+				self.building,
+				{ .title = "Built", .description = "in 2 seconds", .kind = SUCCESS }
+			);
 	}
 }
 
-fn void Gallery.toast(&self, Cx* cx) => kit::toast(cx, self.toaster, "Event created", description: "Sunday at 9:00");
+fn void Gallery.toast(
+	&self,
+	Cx* cx
+) => self.toaster.show(cx, { .title = "Event created", .description = "Sunday at 9:00" });
 
 fn void Gallery.toast_kind(&self, Cx* cx, usz kind) {
 	String[*] titles = { "", "Saved", "Update available", "Disk almost full", "Could not connect" };
-	kit::toast(cx, self.toaster, titles[kind], kind: (kit::ToastKind)kind);
+	self.toaster.show(cx, { .title = titles[kind], .kind = (kit::ToastKind)kind });
 }
 
 fn void Gallery.toast_action(&self, Cx* cx) {
-	kit::toast(cx, self.toaster, "File deleted", action: "Undo", on_action: cx.handler(&Gallery.undo));
+	self.toaster.show(cx, { .title = "File deleted", .action = "Undo", .on_action = cx.handler(&Gallery.undo) });
 }
 
 fn void Gallery.undo(&self, Cx* cx) => self.undone++;
 
 fn void Gallery.toast_loading(&self, Cx* cx) {
-	self.building = kit::toast(cx, self.toaster, "Building…", kind: LOADING);
+	self.building = self.toaster.show(cx, { .title = "Building…", .kind = LOADING });
 	entity::current{Gallery}(cx).send_after(cx, qbui::ms(2000), GalleryMsg.BUILT);
 }
 
 fn void Gallery.toast_kept(&self, Cx* cx) {
-	kit::toast(
+	self.toaster.show(
 		cx,
-		self.toaster,
-		"Stays until closed",
-		description: "Escape or × closes it",
-		duration: kit::TOAST_FOREVER
+		{ .title = "Stays until closed", .description = "Escape or × closes it", .duration = kit::TOAST_FOREVER }
 	);
 }
 
-fn void Gallery.toast_custom(&self, Cx* cx) => kit::toast(cx, self.toaster, "Uploading", custom: 1);
+fn void Gallery.toast_custom(&self, Cx* cx) => self.toaster.show(cx, { .title = "Uploading", .custom = 1 });
 
 // The custom toast: content of the gallery's own in place of the kit's card.
 fn void upload_toast(Cx* cx, kit::Toast* toast) {

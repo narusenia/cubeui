@@ -26,9 +26,9 @@ fn void the_gallery_draws_its_toasts() {
 	Cx cx = { .app = &app, .entity = h.index };
 	Gallery* g = h.get(&app)!!;
 	foreach (kind : kit::ToastKind::values) {
-		kit::toast(&cx, g.toaster, "A toast", description: "with a description", kind: kind);
+		g.toaster.show(&cx, { .title = "A toast", .description = "with a description", .kind = kind });
 	}
-	kit::toast(&cx, g.toaster, "Uploading", custom: 1);
+	g.toaster.show(&cx, { .title = "Uploading", .custom = 1 });
 	@pool() {
 		test::eq(app.render_offscreen(760, 760, 1, tmem)!!.len, 760 * 760 * 4);
 	};
