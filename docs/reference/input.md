@@ -59,12 +59,12 @@ struct TextEvent {
 A `Keymap` maps chords such as `"cmd+shift+z"` to actions of your own type:
 
 ```c3
-enum EditorAction {
+enum AppAction {
 	SAVE,
 	FIND,
 }
 
-Keymap{EditorAction} keys;
+Keymap{AppAction} keys;
 keys.init(mem);
 keys.bind("primary+s", SAVE)!!;   // Cmd+S on macOS, Ctrl+S elsewhere
 keys.bind("primary+f", FIND)!!;

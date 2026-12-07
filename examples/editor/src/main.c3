@@ -271,7 +271,7 @@ fn String name_of(String path) {
 	return path;
 }
 
-fn void Main.edit(&self, Cx* cx, kit::EditorAction action) {
+fn void Main.edit(&self, Cx* cx, kit::TextAction action) {
 	self.editor.@change(cx ; kit::Editor* e) {
 		e.act(cx, action);
 	};
@@ -286,9 +286,9 @@ fn void Main.toggle_wrap(&self, Cx* cx) {
 fn void Main.context_menu(&self, Cx* cx) {
 	cx.show_menu(
 		{
-			{ .label = "Cut", .on = cx.handler(&Main.edit, kit::EditorAction.CUT) },
-			{ .label = "Copy", .on = cx.handler(&Main.edit, kit::EditorAction.COPY) },
-			{ .label = "Paste", .on = cx.handler(&Main.edit, kit::EditorAction.PASTE) },
+			{ .label = "Cut", .on = cx.handler(&Main.edit, kit::TextAction.CUT) },
+			{ .label = "Copy", .on = cx.handler(&Main.edit, kit::TextAction.COPY) },
+			{ .label = "Paste", .on = cx.handler(&Main.edit, kit::TextAction.PASTE) },
 		}
 	);
 }
@@ -319,13 +319,13 @@ fn void Main.render(&self, Cx* cx) {
 		},
 	};
 	MenuItem[] edit = {
-		{ .label = "Undo", .keys = "primary+z", .on = cx.handler(&Main.edit, kit::EditorAction.UNDO) },
-		{ .label = "Redo", .keys = "primary+shift+z", .on = cx.handler(&Main.edit, kit::EditorAction.REDO) },
+		{ .label = "Undo", .keys = "primary+z", .on = cx.handler(&Main.edit, kit::TextAction.UNDO) },
+		{ .label = "Redo", .keys = "primary+shift+z", .on = cx.handler(&Main.edit, kit::TextAction.REDO) },
 		{ },
-		{ .label = "Cut", .keys = "primary+x", .on = cx.handler(&Main.edit, kit::EditorAction.CUT) },
-		{ .label = "Copy", .keys = "primary+c", .on = cx.handler(&Main.edit, kit::EditorAction.COPY) },
-		{ .label = "Paste", .keys = "primary+v", .on = cx.handler(&Main.edit, kit::EditorAction.PASTE) },
-		{ .label = "Select All", .keys = "primary+a", .on = cx.handler(&Main.edit, kit::EditorAction.SELECT_ALL) },
+		{ .label = "Cut", .keys = "primary+x", .on = cx.handler(&Main.edit, kit::TextAction.CUT) },
+		{ .label = "Copy", .keys = "primary+c", .on = cx.handler(&Main.edit, kit::TextAction.COPY) },
+		{ .label = "Paste", .keys = "primary+v", .on = cx.handler(&Main.edit, kit::TextAction.PASTE) },
+		{ .label = "Select All", .keys = "primary+a", .on = cx.handler(&Main.edit, kit::TextAction.SELECT_ALL) },
 	};
 	bool wraps = self.editor.get(cx)!!.wrap;
 	MenuItem[] view = { { .label = "Wrap Lines", .on = cx.handler(&Main.toggle_wrap), .checked = wraps } };

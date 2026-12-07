@@ -2,41 +2,8 @@
 module qbui::kit;
 import qbui, qbui::entity, qbui::keymap, rope, std::math, std::time, std::collections::list, std::sort;
 
-<* What a key press does in an editor; its keymap binds chords to these. *>
-enum EditorAction {
-	LEFT,
-	RIGHT,
-	UP,
-	DOWN,
-	HOME,
-	END,
-	SELECT_LEFT,
-	SELECT_RIGHT,
-	SELECT_UP,
-	SELECT_DOWN,
-	SELECT_HOME,
-	SELECT_END,
-	WORD_LEFT, // to the start of the word before the caret
-	WORD_RIGHT, // to the end of the word after the caret
-	SELECT_WORD_LEFT,
-	SELECT_WORD_RIGHT,
-	DELETE_WORD_LEFT,
-	DELETE_WORD_RIGHT,
-	SELECT_ALL,
-	ADD_CARET_ABOVE,
-	ADD_CARET_BELOW,
-	SINGLE_CARET,
-	NEWLINE,
-	TAB,
-	BACKSPACE,
-	DELETE,
-	COPY,
-	CUT,
-	PASTE,
-	UNDO,
-	REDO,
-	COMPLETE, // open the completion list of the word before the caret
-}
+<* Deprecated: the editor takes the text field's actions, `TextAction`. *>
+alias EditorAction @deprecated("use TextAction") = TextAction;
 
 <*
  Colors line `row` (from 0) of an editor's text: append to `runs` the runs of `line` (offsets in the line, sorted and
@@ -83,7 +50,7 @@ struct Editor {
 	sz primary;
 	List{Selection[]} undo_carets; // the selections before each group of edits in the buffer's history
 	List{Selection[]} redo_carets;
-	keymap::Keymap{EditorAction} keymap;
+	keymap::Keymap{TextAction} keymap;
 	FontId font; // a monospace font from `app.add_font`, or 0
 	float font_size; // 0 = the theme's
 	sz tab_width; // spaces Tab inserts
@@ -159,7 +126,7 @@ fn Editor editor(String text = "", FontId font = 0, float font_size = 0, Allocat
 
 struct EditorKey @private {
 	String chord;
-	EditorAction action;
+	TextAction action;
 }
 
 const EditorKey[*] DEFAULT_EDITOR_KEYS @private = {
@@ -272,7 +239,7 @@ fn String Editor.text(&self, Allocator allocator) => self.buffer.text.to_string(
 fn void Editor.press_key(&self, Cx* cx, KeyEvent event) {
 	if (self.composition.len()) return cx.skip_render(); // the input method has the keys
 	if (self.completing && completion_key(self, cx, event)) return;
-	EditorAction? action = self.keymap.lookup(event);
+	TextAction? action = self.keymap.lookup(event);
 	if (catch action) {
 		cx.propagate();
 		cx.skip_render();
@@ -330,7 +297,7 @@ fn void Editor.update(&self, Cx* cx, EditorMsg msg) {
 }
 
 <* Do `action` at every caret. *>
-fn void Editor.act(&self, Cx* cx, EditorAction action) {
+fn void Editor.act(&self, Cx* cx, TextAction action) {
 	ulong before = self.revision;
 	if (action != UNDO && action != REDO) self.typing = false;
 	if (action != COMPLETE) close_completion(self);
@@ -476,7 +443,7 @@ fn void Editor.insert(&self, String text) {
  Deletes every selection, or where nothing is selected the character (LEFT, RIGHT) or the word (WORD_LEFT,
  WORD_RIGHT) on that side of the caret.
 *>
-fn void Editor.delete(&self, EditorAction side) {
+fn void Editor.delete(&self, TextAction side) {
 	sz before = self.buffer.done.len();
 	self.begin_edit(); // before the carets grow into what they delete, so undo puts them back as they were
 	foreach (&s : self.selections) {
@@ -519,7 +486,7 @@ fn void paste(Editor* self, String text) @private {
  Moves every caret by `how` (LEFT, RIGHT, UP, DOWN, HOME, END); with `select` the anchors stay, else a selection
  collapses to its side.
 *>
-fn void Editor.move_carets(&self, Cx* cx, EditorAction how, bool select) {
+fn void Editor.move_carets(&self, Cx* cx, TextAction how, bool select) {
 	foreach (&s : self.selections) {
 		sz from = math::min(s.anchor, s.caret);
 		sz to = math::max(s.anchor, s.caret);

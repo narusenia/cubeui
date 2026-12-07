@@ -2,29 +2,43 @@
 module qbui::kit::headless;
 import qbui, qbui::entity, qbui::keymap, std::time, std::math, std::collections::list;
 
-<* What a key press does in a text field; its keymap binds chords to these. *>
+<*
+ What a key press does in a text field or the styled kit's editor; their keymaps bind chords to these. The editor
+ does every one; a text field, one line with one caret, ignores the lines, the carets, NEWLINE, TAB and COMPLETE.
+*>
 enum TextAction {
 	LEFT,
 	RIGHT,
+	UP,
+	DOWN,
 	HOME,
 	END,
 	SELECT_LEFT,
 	SELECT_RIGHT,
+	SELECT_UP,
+	SELECT_DOWN,
 	SELECT_HOME,
 	SELECT_END,
-	SELECT_ALL,
-	WORD_LEFT,
-	WORD_RIGHT,
+	WORD_LEFT, // to the start of the word before the caret
+	WORD_RIGHT, // to the end of the word after the caret
 	SELECT_WORD_LEFT,
 	SELECT_WORD_RIGHT,
+	DELETE_WORD_LEFT,
+	DELETE_WORD_RIGHT,
+	SELECT_ALL,
+	ADD_CARET_ABOVE,
+	ADD_CARET_BELOW,
+	SINGLE_CARET,
+	NEWLINE,
+	TAB,
 	BACKSPACE,
 	DELETE,
-	DELETE_WORD,
 	COPY,
 	CUT,
 	PASTE,
 	UNDO,
 	REDO,
+	COMPLETE, // open the completion list of the word before the caret
 }
 
 <* Messages a text field sends itself. *>
@@ -126,8 +140,8 @@ const TextKey[*] DEFAULT_TEXT_KEYS @private = {
 	{ "ctrl+shift+right", SELECT_WORD_RIGHT },
 	{ "backspace", BACKSPACE },
 	{ "delete", DELETE },
-	{ "alt+backspace", DELETE_WORD },
-	{ "ctrl+backspace", DELETE_WORD },
+	{ "alt+backspace", DELETE_WORD_LEFT },
+	{ "ctrl+backspace", DELETE_WORD_LEFT },
 	{ "primary+c", COPY },
 	{ "primary+x", CUT },
 	{ "primary+v", PASTE },
@@ -232,7 +246,8 @@ fn void TextField.act(&self, Cx* cx, TextAction action) {
 		case SELECT_WORD_RIGHT: self.caret = next_word(s, self.caret);
 		case BACKSPACE: edit(self, "", from: sel[0] == sel[1] ? previous_char(s, self.caret) : self.anchor);
 		case DELETE: edit(self, "", from: sel[0] == sel[1] ? next_char(s, self.caret) : self.anchor);
-		case DELETE_WORD: edit(self, "", from: sel[0] == sel[1] ? previous_word(s, self.caret) : self.anchor);
+		case DELETE_WORD_LEFT: edit(self, "", from: sel[0] == sel[1] ? previous_word(s, self.caret) : self.anchor);
+		case DELETE_WORD_RIGHT: edit(self, "", from: sel[0] == sel[1] ? next_word(s, self.caret) : self.anchor);
 		case COPY: if (sel[0] != sel[1]) cx.copy(s[sel[0]:sel[1] - sel[0]]);
 		case CUT:
 			if (sel[0] == sel[1]) break;
@@ -247,6 +262,7 @@ fn void TextField.act(&self, Cx* cx, TextAction action) {
 			};
 		case UNDO: step(self, &self.undo, &self.redo);
 		case REDO: step(self, &self.redo, &self.undo);
+		default:  // the editor's lines, carets and completion
 	}
 }
 
