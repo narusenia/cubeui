@@ -99,3 +99,32 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 ### Dependencies
 
 - REQ-EDIT-017, REQ-INPUT-006
+
+## REQ-APP-005: Inspector as readable as a browser's
+
+| Item | Value |
+|------|-------|
+| ID | REQ-APP-005 |
+| Priority | Should |
+| Stage | v0.8 |
+| Status | Draft |
+
+### Description
+
+- The in-app inspector (REQ-DBG-007), made readable enough to debug an application the size of qbed
+- Two panes: a list or tree on the left, the details of the selected item on the right, with a splitter between them
+- The element tree of a window, with rows that fold and open; the element under the pointer in a row is outlined in the application's window, and an element picked in the window opens and selects its row
+- For the selected element: the style properties that differ from the defaults, the box model (margin, border, padding and size, as laid out), and the source line that made it (REQ-DBG-006)
+- Entities, messages and elements filtered by a text typed in a search field
+- Still written with the core alone (the core cannot use the kit) and left out of release builds (REQ-DBG-008)
+
+### Acceptance criteria
+
+- [ ] In `examples/editor`, the inspector shows the element tree of the main window; folding a row hides its children, and hovering a row outlines the element in the main window
+- [ ] Picking an element in the main window selects its row and shows its style, box model and source line
+- [ ] Typing in the search field narrows each tab to the matching rows
+- [ ] Unit test: the style shown for an element lists only properties that differ from the defaults
+
+### Dependencies
+
+- REQ-DBG-004 to 007
