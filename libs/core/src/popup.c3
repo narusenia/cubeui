@@ -7,6 +7,7 @@ enum PopupSide {
 	BELOW, // under the anchor, from its left edge; above it when there is no room below
 	RIGHT, // beside the anchor, from its top edge; on its left when there is no room on the right
 	COVER, // over the whole window, as large as it, for dialogs and the scrim behind them; the anchor is not used
+	INSIDE, // inside the anchor, `gap` from its edges, at `align`: a corner of the window for notifications
 }
 
 <* How a popup is placed: next to its anchor, a box in the element it is made in. *>
@@ -15,6 +16,7 @@ struct Popup {
 	PopupSide side;
 	float gap; // logical pixels between the anchor and the popup
 	bool in_window; // x and y are from the window's top-left corner instead, as for a menu at the pointer
+	float[<2>] align; // INSIDE: where in the anchor, from 0 (left, top) through 0.5 (the middle) to 1 (right, bottom)
 }
 
 <*
@@ -68,6 +70,9 @@ fn void place_popup(Element* p, float width, float height, Allocator scratch, Fo
 		x = a.x + a.w + at.gap;
 		if (x + w > width && a.x - at.gap - w >= 0) x = a.x - at.gap - w;
 		y = a.y;
+	} else if (at.side == INSIDE) {
+		x = a.x + at.gap + (a.w - 2 * at.gap - w) * at.align.x;
+		y = a.y + at.gap + (a.h - 2 * at.gap - h) * at.align.y;
 	} else {
 		x = a.x;
 		y = a.y + a.h + at.gap;

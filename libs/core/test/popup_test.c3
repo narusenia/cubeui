@@ -229,6 +229,36 @@ fn void a_popup_goes_under_an_anchor_box_inside_its_element() {
 	test::eq(below.rect.y, 50);
 }
 
+struct Cornered {
+	int unused;
+}
+
+fn void Cornered.render(&self, Cx* cx) {
+	cx.@div({ .w = 50, .h = 10 }) {
+		cx.@popup({ .side = INSIDE, .in_window = true, .gap = 8, .align = { 1, 1 } }) {
+			cx.box({ .w = 40, .h = 30 });
+		};
+		cx.@popup({ .side = INSIDE, .in_window = true, .gap = 8, .align = { 0.5f, 0 } }) {
+			cx.box({ .w = 40, .h = 30 });
+		};
+	};
+}
+
+fn void a_popup_inside_the_window_goes_to_a_corner_or_the_middle_of_an_edge() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Cornered} h = entity::create(&app, (Cornered) { });
+	app.set_root(h);
+	@step(&app); // a 200 x 100 window
+	Element* corner = app.root_tree().first_child;
+	test::eq(corner.rect.x, 152); // 200 - 8 - 40
+	test::eq(corner.rect.y, 62); // 100 - 8 - 30
+	Element* top = corner.next;
+	test::eq(top.rect.x, 80);
+	test::eq(top.rect.y, 8);
+}
+
 struct Behind {
 	Scroll page;
 }
