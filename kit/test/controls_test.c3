@@ -314,6 +314,22 @@ fn void a_long_select_list_scrolls_to_the_highlighted_option() {
 	test::@check(s.list.y > 0, "the list scrolled down to the last option");
 }
 
+fn void a_select_list_opens_at_its_choice_the_first_time() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	app.set_time((Duration)0);
+	String[] options = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
+	entity::Handle{kit::Select} h = entity::create(&app, kit::select(mem, options, selected: 15));
+	app.set_root(h);
+	@step(&app);
+	kit::Select* s = h.get(&app)!!;
+	app.set_focus(h.index, h.generation);
+	press(&app, ENTER);
+	test::@check(s.list.y > 0, "opened scrolled to the chosen option");
+}
+
 fn void a_select_list_is_as_wide_as_its_widest_option() {
 	App app;
 	app.init(mem);

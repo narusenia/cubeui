@@ -18,6 +18,7 @@ struct Select {
 	float max_height; // of the open list, in logical pixels; taller lists scroll
 	Scroll list;
 	float row_height; // of an option, as the last render laid it out
+	bool revealing; // the next render scrolls the list to the highlighted option
 }
 
 <* A select of copies of `options`, with the one at `selected` chosen. Free it with the entity. *>
@@ -39,12 +40,7 @@ fn void Select.confirm(&self, Cx* cx) {
 	self.open = true;
 	self.highlighted = self.selected;
 	self.list = { };
-	reveal_highlighted(self);
-}
-
-// Scroll the open list so the highlighted option shows.
-fn void reveal_highlighted(Select* self) @private {
-	self.list.reveal(0, self.highlighted * self.row_height, 1, self.row_height);
+	self.revealing = true;
 }
 
 <* Choose the option at `index` and close the list. *>
@@ -61,7 +57,7 @@ fn void Select.step(&self, Cx* cx, int by) {
 	if (!self.options.len) return;
 	usz* at = self.open ? &self.highlighted : &self.selected;
 	*at = (usz)math::clamp((long)*at + by, 0, (long)self.options.len - 1);
-	if (self.open) reveal_highlighted(self);
+	if (self.open) self.revealing = true;
 }
 
 fn void Select.render(&self, Cx* cx) {
@@ -96,6 +92,12 @@ fn void Select.render(&self, Cx* cx) {
 			// rows of one height, so the list knows how tall it is before layout
 			self.row_height = math::round(t.font_size.md * 1.5f) + t.space * 2;
 			float content = self.options.len * self.row_height + t.space * 2;
+			if (self.revealing) {
+				// options start below the list's top padding; a list that just opened has no view yet
+				if (!self.list.view_h) self.list.view_h = math::min(content, self.max_height);
+				self.list.reveal(0, t.space + self.highlighted * self.row_height, 1, self.row_height);
+				self.revealing = false;
+			}
 			// a scroll region takes no width from its content, so the widest option is measured here
 			float widest = 0;
 			if (cx.app.fonts.loaded) {
