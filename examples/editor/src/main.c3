@@ -14,6 +14,9 @@ fn int main() {
 const String[*] MONOSPACE = { "Menlo", "DejaVu Sans Mono", "Consolas" };
 
 
+// The id of the file's tab in the dock, a document the app opens and closes.
+const String DOCUMENT = "file";
+
 // The layout before one is saved: the explorer on the left, the editor over the output and problems.
 const String LAYOUT = `{"split": "row", "share": 0.28,
 	"first": {"tabs": ["explorer"], "shown": "explorer"},
@@ -150,15 +153,16 @@ fn void highlight(void* data, Theme* theme, sz row, String line, List{TextRun}* 
 	}
 }
 
-// The window: the menus, drawn by the kit where the OS has no menu bar, over a dock of the explorer, the editor, the
-// output and the problems, whose tabs can be dragged.
+// The window: the menus, drawn by the kit where the OS has no menu bar, over a dock of the explorer, the file's tab,
+// the output and the problems, whose tabs can be dragged; closing the file's tab leaves the editor area empty.
 struct Main {
 	entity::Handle{kit::Editor} editor;
 	entity::Handle{kit::MenuBar} bar;
 	entity::Handle{kit::Dock} dock;
 	DString output; // what the app did, shown in the Output tab
 	String path; // the file being edited, in mem; empty = not saved yet
-	bool asking; // the window was asked to close with unsaved changes
+	bool asking; // the window or the file's tab was asked to close with unsaved changes
+	bool closing_document; // it was the file's tab
 }
 
 fn void Main.free(&self) {
@@ -189,6 +193,9 @@ fn void Main.open(&self, Cx* cx) {
 		self.log("opened %s", paths[0]);
 	};
 	(void)self.editor.notify(cx);
+	self.dock.@change(cx ; kit::Dock* d) {
+		d.open(DOCUMENT, name_of(self.path));
+	};
 }
 
 // Write the text to its file, asking for one first when there is none; false when nothing was written.
@@ -223,12 +230,35 @@ fn void Main.set_path(&self, String path) {
 fn void Main.ask_close(&self, Cx* cx) => self.asking = true;
 
 fn void Main.save_and_close(&self, Cx* cx) {
-	if (self.write(cx, false)) cx.close_window();
+	if (self.write(cx, false)) self.close_anyway(cx);
 }
 
-fn void Main.close_anyway(&self, Cx* cx) => cx.close_window();
+fn void Main.close_anyway(&self, Cx* cx) {
+	if (!self.closing_document) return cx.close_window();
+	self.asking = false;
+	self.closing_document = false;
+	self.editor.get(cx)!!.set_text("");
+	(void)self.editor.notify(cx);
+	self.set_path("");
+	self.dock.@change(cx ; kit::Dock* d) {
+		d.remove(d.find(DOCUMENT));
+	};
+}
 
-fn void Main.keep_open(&self, Cx* cx) => self.asking = false;
+fn void Main.keep_open(&self, Cx* cx) {
+	self.asking = false;
+	self.closing_document = false;
+}
+
+// The file's close button or a middle click on its tab: ask first when it has unsaved changes.
+fn void Main.close_document(&self, Cx* cx) {
+	self.closing_document = true;
+	if (self.editor.get(cx)!!.modified()) {
+		self.asking = true;
+	} else {
+		self.close_anyway(cx);
+	}
+}
 
 // The file name of `path`, for the title; "untitled" when there is none.
 fn String name_of(String path) {
@@ -267,11 +297,24 @@ fn void Main.render(&self, Cx* cx) {
 	cx.set_title(name_of(self.path));
 	cx.set_edited(modified);
 	cx.guard_close(modified ? cx.on_click(&Main.ask_close) : (On) { });
+	kit::Dock* dock = self.dock.get(cx)!!;
+	int document = dock.find(DOCUMENT);
+	if (document >= 0) {
+		String name = name_of(self.path);
+		dock.panels[document].modified = modified;
+		dock.panels[document].icon = kit::file_icon(name);
+		if (dock.panels[document].title != name) dock.rename(document, name);
+	}
 
 	MenuItem[] file = {
 		{ .label = "Open…", .keys = "primary+o", .on = cx.on_click(&Main.open) },
-		{ .label = "Save", .keys = "primary+s", .on = cx.on_click(&Main.save) },
-		{ .label = "Save As…", .keys = "primary+shift+s", .on = cx.on_click(&Main.save_as) },
+		{ .label = "Save", .keys = "primary+s", .on = cx.on_click(&Main.save), .disabled = document < 0 },
+		{
+			.label = "Save As…",
+			.keys = "primary+shift+s",
+			.on = cx.on_click(&Main.save_as),
+			.disabled = document < 0
+		},
 	};
 	MenuItem[] edit = {
 		{ .label = "Undo", .keys = "primary+z", .on = cx.on_click(&Main.edit, kit::EditorAction.UNDO) },
@@ -288,6 +331,7 @@ fn void Main.render(&self, Cx* cx) {
 		{ { .label = "File", .items = file }, { .label = "Edit", .items = edit }, { .label = "View", .items = view } }
 	);
 	Theme* t = cx.theme();
+	kit::on_dock_close(cx, self.dock, cx.on_click(&Main.close_document));
 	cx.@div({ .flex = COLUMN, .grow = 1 }) {
 		cx.view(self.bar);
 		if (self.asking && modified) {
@@ -317,9 +361,14 @@ fn void Main.render(&self, Cx* cx) {
 							{ .color = t.muted, .font_size = t.font_size.sm, .ellipsis = true }
 						);
 					};
-				case "editor":
+				case DOCUMENT:
 					cx.@div({ .flex = COLUMN, .grow = 1 }, cx.on_right_click(&Main.context_menu)) {
 						cx.view(self.editor);
+					};
+				case "editor": // the editor area with no file open
+					cx.@div({ .flex = COLUMN, .grow = 1, .align = CENTER, .justify = CENTER, .gap = t.space * 2 }) {
+						cx.text("No file open", { .color = t.muted });
+						kit::button(cx, "Open…", cx.on_click(&Main.open));
 					};
 				case "output":
 					cx.text(
@@ -389,6 +438,7 @@ fn kit::Dock read_layout() {
 	dock.add("explorer", "Explorer", qbui::icon(Lucide.FOLDER), LEFT);
 	dock.add("output", "Output", qbui::icon(Lucide.TERMINAL), BOTTOM, sheet: true);
 	dock.add("problems", "Problems", qbui::icon(Lucide.TRIANGLE_ALERT), RIGHT, sheet: true);
+	dock.open(DOCUMENT, "untitled"); // before the layout, which puts it back where it was; titled once rendered
 	@pool() {
 		String saved;
 		if (try path = layout_file()) saved = (String)file::load_temp(path) ?? "";
