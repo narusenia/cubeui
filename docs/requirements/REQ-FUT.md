@@ -94,24 +94,7 @@ Moved to REQ-CORE-013 (v0.4).
 
 ## REQ-FUT-007: Bundled icon set
 
-| Item | Value |
-|------|-------|
-| ID | REQ-FUT-007 |
-| Priority | Could |
-| Stage | later |
-| Status | Draft |
-
-### Description
-
-- A set of icons shipped with qbui
-
-### Acceptance criteria
-
-- [ ] Written when work starts
-
-### Dependencies
-
-- REQ-GFX-011
+Moved to REQ-APP-002 (v0.8).
 
 ## REQ-FUT-008: Chart widgets
 
@@ -146,6 +129,7 @@ Moved to REQ-CORE-013 (v0.4).
 ### Description
 
 - A general async library (coroutines or an await equivalent), independent of qbui (ADR-0013)
+- Child processes, pipes and file watching moved to REQ-APP-003 (v0.8); coroutines stay here (ADR-0031)
 
 ### Acceptance criteria
 
@@ -157,22 +141,4 @@ Moved to REQ-CORE-013 (v0.4).
 
 ## REQ-FUT-010: Docking by drag
 
-| Item | Value |
-|------|-------|
-| ID | REQ-FUT-010 |
-| Priority | Could |
-| Stage | later |
-| Status | Draft |
-
-### Description
-
-- Tabs of docked panels (REQ-EDIT-017) dragged to other places or new splits, with the drop target shown, and the layout saved and restored
-- Panels detached into windows of their own (REQ-CORE-013)
-
-### Acceptance criteria
-
-- [ ] Written when work starts
-
-### Dependencies
-
-- REQ-EDIT-017
+Moved to REQ-APP-004 (v0.8).

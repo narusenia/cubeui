@@ -376,7 +376,7 @@
 - Split panes in rows and columns, with splitters dragged to resize them between minimum sizes
 - Docked panels at places the application sets in code (left, right, bottom), each with tabs, that can be collapsed and opened again
 - Components in the kit, like `TextField`, built from qbui's own elements and the theme
-- Moving tabs between places by dragging and detaching panels into windows are left for later (REQ-FUT-010)
+- Moving tabs between places by dragging and detaching panels into windows come in v0.8 (REQ-APP-004)
 
 ### Acceptance criteria
 

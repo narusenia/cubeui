@@ -24,6 +24,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Animation (`REQ-ANIM`)
 - Debugging and inspection (`REQ-DBG`)
 - Building blocks for a text editor, toward a code editor written with qbui (`REQ-EDIT`)
+- What qbed, a code editor written with qbui, finds missing: highlighter state, bundled icons, child processes and file watching, docking by drag (`REQ-APP`)
 - Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
 - C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
 - Platforms: macOS first; Linux and Windows x64 with their native backends (v0.6)
@@ -31,7 +32,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 
 ### Out of scope
 
-Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled icon set, chart widgets, a general async library, docking by drag.
+Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart widgets, a general async library (coroutines).
 
 ## Requirements
 
@@ -130,16 +131,20 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, a bundled
 | REQ-EDIT-015 | Basic component library | Should | v0.7 | Draft |
 | REQ-EDIT-016 | Richer style properties (gradients) | Should | v0.7 | Draft |
 | REQ-EDIT-017 | Split panes and docked panels | Should | v0.7 | Draft |
+| REQ-APP-001 | Highlighters with document state | Must | v0.8 | Draft |
+| REQ-APP-002 | Bundled icon set | Should | v0.8 | Draft |
+| REQ-APP-003 | Child processes, pipes and file watching | Should | v0.8 | Draft |
+| REQ-APP-004 | Docking by drag | Should | v0.8 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |
 | REQ-FUT-004 | Multiple windows (moved to REQ-CORE-013) | - | - | Moved |
 | REQ-FUT-005 | Accessibility | Could | later | Draft |
 | REQ-FUT-006 | Hot reload | Could | later | Draft |
-| REQ-FUT-007 | Bundled icon set | Could | later | Draft |
+| REQ-FUT-007 | Bundled icon set (moved to REQ-APP-002) | - | - | Moved |
 | REQ-FUT-008 | Chart widgets | Could | later | Draft |
-| REQ-FUT-009 | General async library | Could | later | Draft |
-| REQ-FUT-010 | Docking by drag | Could | later | Draft |
+| REQ-FUT-009 | General async library (coroutines) | Could | later | Draft |
+| REQ-FUT-010 | Docking by drag (moved to REQ-APP-004) | - | - | Moved |
 
 ## Open questions
 

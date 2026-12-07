@@ -128,7 +128,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Split panes and docked panels (REQ-EDIT-017)
 
-- Tabs move only by code: dragging a tab to another panel and detaching a panel into a window come later (REQ-FUT-010)
+- Tabs move only by code: dragging a tab to another panel and detaching a panel into a window come in v0.8 (REQ-APP-004)
 - A split's size is not kept between runs; the app saves and restores `size` and `collapsed` if it wants them back
 - A window narrower than both minimums together lets the second pane go below its minimum, since the sized pane never shrinks under its own
 
