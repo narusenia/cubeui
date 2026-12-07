@@ -63,6 +63,7 @@ struct Window {
 	bool close_asked; // Cx.close_window: closes once the frame is drawn
 	String title; // what the surface was last told to show, owned; null = the title it opened with
 	bool edited;
+	float[<2>] step_size; // what App.step lays the window out at; 0 = STEP_WIDTH by STEP_HEIGHT
 }
 
 <* The application: its entities, the message queue, its windows, fonts and the platform it runs on. *>

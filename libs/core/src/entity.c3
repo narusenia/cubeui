@@ -171,6 +171,20 @@ macro void Handle.@change(self, ctx; @body(Type* value)) {
 	(void)notify_in(self, &qbui::app_of(ctx).entities);
 }
 
+<*
+ Run the body on the entity as a handler runs, with a Cx for it, then render it again unless the body called
+ `cx.skip_render()`; for tests and code outside a handler that call methods taking a Cx:
+ `h.@update(&app ; Cx* cx, kit::Editor* e) { e.act(cx, UNDO); };`. A stale handle stops the app. `ctx` is the App or
+ a Cx.
+*>
+macro void Handle.@update(self, ctx; @body(Cx* cx, Type* value)) {
+	App* app = qbui::app_of(ctx);
+	Type* value = get_in(self, &app.entities)!!;
+	Cx cx = { .app = app, .entity = self.index, .elements = &app.message_arena };
+	@body(&cx, value);
+	if (!cx.skip) app.entities.slots[self.index].dirty = true;
+}
+
 fn Handle add(Store* store, Type value) @private {
 	Type* copy = alloc::new(store.allocator, Type, value);
 	RenderFn render = null;

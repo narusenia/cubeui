@@ -139,27 +139,32 @@ fn void the_button_adds_one() @test {
 	App app;
 	app.init(mem);
 	defer app.free();
+	app.load_font("test/fonts/NotoSansJP.ttf")!!;      // text has no size without a font
 	entity::Handle{Counter} h = entity::create(&app, (Counter) { });
+	app.set_root(h);
 
-	app.frame();                                        // deliver messages and render
-	@pool() {
-		qbui::layout(app.root_tree(), 400, 300, tmem); // lay out as a 400 × 300 window would
-	};
-	// press and release at a point on the button
-	app.pointer({ .kind = POINTER_DOWN, .x = 40, .y = 100, .button = qbui::LEFT_BUTTON });
-	app.pointer({ .kind = POINTER_UP, .x = 40, .y = 100, .button = qbui::LEFT_BUTTON });
-	app.frame();                                        // runs the handler
-
+	app.step(400, 300);                                 // render and lay out as a 400 × 300 window would
+	app.click_element(qbui::find_text(app.root_tree(), "Add")); // press and release on the button, then step
 	test::eq(h.get(&app)!!.count, 1);
+
+	app.press("primary+z");                             // a chord down and up, then step
+	app.type_text("42");                                // typed into the focused element, then step
 }
 ```
 
 | Call | What it does |
 |---|---|
-| `app.frame()` | One frame without drawing: delivers messages and renders what changed |
-| `qbui::layout(root, w, h, allocator)` | Lays a tree out; needed before pointer events find elements. Lay out again after each `frame` that rendered |
+| `app.step(w, h)` | One frame as a window draws it: delivers messages, renders what changed and lays the root view out at `w` × `h` with the App's fonts. Views whose scroll regions or measured boxes the layout resized render again at their size. Without a size, the last one (at first `STEP_WIDTH` × `STEP_HEIGHT`, 800 × 600) |
+| `app.press("primary+shift+f")` | Presses and releases a chord, as `chord` reads it, then steps |
+| `app.type_text("abc")` | Types text into the focused element, then steps |
+| `app.click(x, y[, button])`, `app.click_element(e[, button])` | Presses and releases a button at a point, or over the middle of an element, then steps |
+| `qbui::find_text(root, text)` | The first element whose text is `text`, popups included; null when there is none |
+| `app.focus(handle)` | Gives the entity the focus, as `cx.focus` does |
+| `h.@update(&app ; Cx* cx, T* value) { ... };` | Runs the body on the entity as a handler runs, with a real `Cx`, and renders it again (unless the body calls `cx.skip_render()`); for methods that take a `Cx`, such as `Editor.act` |
+| `app.frame()` | One frame without drawing or layout: delivers messages and renders what changed |
+| `qbui::layout(root, w, h, allocator, &app.fonts)` | Lays a tree out; needed before pointer events find elements. Without `&app.fonts`, text has no size. `step` does it for you |
 | `app.root_tree()` | The root view's element tree |
-| `app.pointer(event)`, `app.key(event)`, `app.text(event)`, `app.scroll(event)` | Feed input as the window would |
+| `app.pointer(event)`, `app.key(event)`, `app.text(event)`, `app.scroll(event)` | Feed input as the window would, without a step |
 | `app.set_time(t)` | Fixes the time that timers and animations see, so a test can look at any moment of an animation |
 | `app.needs_frame()` | Whether something is still due: messages, timers, tasks, animations |
 | `qbui::dump(root, allocator)` | The tree as text (see below), for snapshot tests |
