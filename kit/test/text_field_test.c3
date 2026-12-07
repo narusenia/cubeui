@@ -187,6 +187,23 @@ macro void pointer(
 	};
 }
 
+fn void a_word_drag_keeps_to_character_starts_after_the_text_shrank() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open_laid_out(&app, "ab \u3042\u3044\u3046");
+	pointer(&app, POINTER_DOWN, before_char(0) + 1, clicks: 2);
+	press(&app, BACKSPACE);
+	TextField* f = h.get(&app)!!;
+	test::eq(f.text(), " \u3042\u3044\u3046");
+
+	// the word's end, 2, is now inside the first full-width character
+	pointer(&app, POINTER_MOVE, before_char(0) + 1);
+	String s = f.text();
+	foreach (at : (sz[]) { f.anchor, f.caret }) {
+		test::@check(at == s.len || (s[at] & 0xC0) != 0x80, "offset %d inside a character", at);
+	}
+}
+
 fn void a_press_places_the_caret_and_a_drag_selects() {
 	App app;
 	defer app.free();

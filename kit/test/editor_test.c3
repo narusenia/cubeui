@@ -68,7 +68,7 @@ fn bool shows_text(Element* e, String text) {
 }
 
 module qbui::kit::editor_test @test;
-import qbui, qbui::kit, qbui::entity, flex, std::time, std::os::env;
+import qbui, qbui::kit, qbui::entity, flex, rope, std::time, std::os::env;
 
 fn void typing_goes_in_at_every_caret_and_undoes_at_once() {
 	App app;
@@ -448,6 +448,26 @@ fn void a_word_drag_goes_on_after_the_text_shrank() {
 	app.pointer({ .kind = POINTER_MOVE, .x = 395, .y = y, .button = qbui::LEFT_BUTTON });
 	@step(&app);
 	test::@check(e.selections[0].caret <= 4 && e.selections[0].anchor <= 4);
+}
+
+fn void a_word_drag_keeps_to_character_starts_after_the_text_shrank() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "ab \u3042\u3044\u3046");
+	kit::Editor* e = h.get(&app)!!;
+	float y = e.row_height * 0.5f;
+	app.pointer({ .kind = POINTER_DOWN, .x = e.text_left + 1, .y = y, .button = qbui::LEFT_BUTTON, .clicks = 2 });
+	@step(&app);
+	press(&app, BACKSPACE);
+	@expect(&app, h, " \u3042\u3044\u3046");
+
+	// the word's end, 2, is now inside the first full-width character
+	app.pointer({ .kind = POINTER_MOVE, .x = e.text_left + 1, .y = y, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	rope::Rope* r = &e.buffer.text;
+	foreach (at : (sz[]) { e.selections[0].anchor, e.selections[0].caret }) {
+		test::@check(at == r.len() || (r.byte_at(at) & 0xC0) != 0x80, "offset %d inside a character", at);
+	}
 }
 
 fn void tab_goes_into_the_editor_and_ctrl_tab_moves_the_focus() {
