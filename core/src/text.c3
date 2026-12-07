@@ -225,6 +225,8 @@ struct TextRun {
 	Color color; // zero = the element's text color
 	Color background; // zero = none; fills the line's height
 	bool underline; // in the run's color
+	bool wavy; // a wavy underline, as under errors
+	Color underline_color; // zero = the run's color
 }
 
 <* Whether `runs` are sorted by start and do not overlap, as styled text needs. *>
@@ -464,7 +466,7 @@ fn void push_run_backgrounds(
 	};
 }
 
-<* Underlines of the runs on one line, in each run's color. Shapes in the temp allocator. *>
+<* Underlines of the runs on one line, straight or wavy, in each run's underline color. Shapes in the temp allocator. *>
 fn void push_underlines(
 	List{Quad}* out,
 	text::Font* font,
@@ -481,8 +483,31 @@ fn void push_underlines(
 	float thickness = math::max(1f, m.underline_thickness);
 	float y = baseline - m.underline_position;
 	@each_run_span(font, s, runs, offset, x, size ; TextRun run, float left, float right) {
-		if (run.underline) {
-			float[4] paint = run.color.a ? to_float(run.color) : color;
+		float[4] paint = run.underline_color.a ? to_float(run.underline_color)
+			: run.color.a ? to_float(run.color)
+			: color;
+		if (run.wavy) {
+			// a sine drawn as short segments, a period every few pixels
+			float amplitude = thickness;
+			float period = 4 * thickness + 2;
+			float step = period / 8;
+			float[<2>] from = { left, y };
+			for (float at = left + step; at < right + step; at += step) {
+				float end = math::min(at, right);
+				float[<2>] to = { end, y - amplitude * math::sin((end - left) * 2 * (float)math::PI / period) };
+				push_clipped(
+					out,
+					{
+						.bounds = { from.x, from.y, to.x, to.y },
+						.uv = { thickness / 2, 0, 0, 0 },
+						.background = paint,
+						.params = { 0, 0, 0, 4 }
+					},
+					clip
+				);
+				from = to;
+			}
+		} else if (run.underline) {
 			push_clipped(out, { .bounds = { left, y, right - left, thickness }, .background = paint }, clip);
 		}
 	};

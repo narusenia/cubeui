@@ -269,3 +269,50 @@ fn void text_draws_inside_its_padding() {
 		foreach (q : quads) test::@check(q.bounds[0] >= 19 && q.bounds[1] >= 10, "glyph at %s", q.bounds);
 	};
 }
+
+struct Squiggly {
+	int unused;
+}
+fn void Squiggly.render(&self, Cx* cx) {
+	cx.styled_text(
+		"abcd",
+		{
+			{ .start = 0, .end = 2, .wavy = true, .underline_color = { 255, 0, 0, 255 } },
+			{ .start = 2, .end = 4, .underline = true, .underline_color = { 0, 0, 255, 255 } }
+		},
+		{ .color = { 0, 0, 0, 255 } }
+	);
+}
+
+fn void a_wavy_underline_is_a_chain_of_segments_in_the_underline_color() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	entity::create{Squiggly}(&app, { });
+	app.frame();
+
+	Element* root = app.root_tree();
+	@pool() {
+		qbui::layout(root, 200, 200, tmem, &app.fonts);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads, null, &app.fonts, 1);
+		int segments;
+		float right;
+		bool straight;
+		foreach (q : quads) {
+			if (q.params[3] == 4) {
+				segments++;
+				test::eq(q.background[0], 1f);
+				test::@check(q.bounds[2] >= q.bounds[0], "drawn left to right");
+				if (q.bounds[2] > right) right = q.bounds[2];
+			} else if (q.params[3] == 0 && q.background[2] == 1f) {
+				straight = true;
+				test::@check(q.bounds[0] >= right - 0.01f, "the straight one starts where the wavy one ends");
+			}
+		}
+		test::@check(segments > 4, "%d segments", segments);
+		test::@check(straight, "a straight underline in its own color");
+	};
+}

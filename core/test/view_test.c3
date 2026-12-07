@@ -168,7 +168,7 @@ struct Colored {
 }
 
 fn void Colored.render(&self, Cx* cx) {
-	TextRun[] runs = { { 0, 2, qbui::rgb(0xff0000), { }, false } };
+	TextRun[] runs = { { .start = 0, .end = 2, .color = qbui::rgb(0xff0000) } };
 	cx.styled_text("ab", runs);
 }
 
