@@ -83,7 +83,9 @@ fn void forget_sizes(CtFace* self) @private {
 
 fn void CtFace.set_weight(&self, float weight) @dynamic {
 	int tag = 0x77676874; // 'wght'
-	double value = weight;
+	// CoreText drops a value equal to the axis default and keeps the file's own instance, which for SFNS.ttf is
+	// wght 31, almost the thinnest; a value just off the default is kept
+	double value = weight + 0.001;
 	void* axis = cf_number_create(null, NUMBER_SINT32, &tag);
 	void* number = cf_number_create(null, NUMBER_FLOAT64, &value);
 	void* variation = dictionary(axis, number);

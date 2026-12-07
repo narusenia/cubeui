@@ -39,6 +39,21 @@ fn void the_system_interface_font_loads() {
 	};
 }
 
+fn void the_system_interface_font_is_regular_at_400() {
+	// SFNS.ttf's own instance is almost the thinnest weight; 400 must still be heavier than 200
+	Font f;
+	f.load_system_ui(mem)!!;
+	defer f.free();
+	long[2] ink;
+	foreach (i, float weight : { 400f, 200f }) {
+		f.set_weight(weight);
+		@pool() {
+			foreach (c : f.rasterize(f.shape("l", 32, tmem)[0].id, 32, tmem).pixels) ink[i] += c;
+		};
+	}
+	test::@check(ink[0] > ink[1], "ink at 400 %d, at 200 %d", ink[0], ink[1]);
+}
+
 fn void without_fallback_a_missing_character_keeps_the_missing_glyph() {
 	Font f;
 	f.load_system(mem, "Helvetica")!!;
