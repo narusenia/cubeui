@@ -547,7 +547,7 @@ fn bool App.key(&self, Event event) {
 	Chain chain = { .arena = &self.message_arena };
 	for (Element* e = start ? start : root; e; e = e.parent) {
 		if (!e.on) continue;
-		for (KeyBinding* b = e.on.keys; b; b = b.next) if (b.chord.matches(key)) chain.add(*b.envelope);
+		for (KeyBinding* b = e.on.keys; b; b = b.next) if (b.envelope && b.chord.matches(key)) chain.add(*b.envelope);
 		EventHandler* handler = key.down ? e.on.key_down : e.on.key_up;
 		if (handler) chain.add(handler.envelope(&self.message_arena, &key));
 	}

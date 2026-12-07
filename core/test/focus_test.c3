@@ -264,3 +264,24 @@ fn void an_entity_keeps_the_focus_while_another_window_is_current() {
 	app.frame();
 	test::@check(f.a.get(&app)!!.focused);
 }
+
+struct Silent {
+	int unused;
+}
+
+fn void Silent.render(&self, Cx* cx) {
+	cx.@div({ .focusable = true, .w = 10, .h = 10 }, cx.key_sends("enter", (On) { })) {
+	};
+}
+
+fn void a_key_bound_to_no_message_does_nothing() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Silent} h = entity::create(&app, { });
+	@settle(&app);
+	app.set_focus(h.index, h.generation);
+	app.key({ .kind = KEY_DOWN, .key = ENTER });
+	app.frame();
+	test::eq(app.messages.len(), 0);
+}

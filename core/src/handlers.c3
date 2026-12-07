@@ -207,7 +207,8 @@ macro On Cx.on_key(&self, String keys, ...) @nodiscard {
 <*
  A handler for an element's arguments: as `on_key`, sending the message of `on`, a handler made by `on_click` or the
  like, so a component given one handler answers both the pointer and the keyboard:
- `cx.@div(style, on, cx.key_sends("enter", on)) { ... };`. A string that is not a chord stops the app.
+ `cx.@div(style, on, cx.key_sends("enter", on)) { ... };`. A string that is not a chord stops the app; an `on` that
+ sends no message (`{ }`, or a handler of another kind) makes the key do nothing.
 *>
 fn On Cx.key_sends(&self, String keys, On on) {
 	KeyBinding* b = alloc::new(self.elements, KeyBinding, { .chord = chord(keys)!!, .envelope = on.envelope });
