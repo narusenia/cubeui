@@ -82,17 +82,30 @@ fn void forget_sizes(CtFace* self) @private {
 }
 
 fn void CtFace.set_weight(&self, float weight) @dynamic {
-	int tag = 0x77676874; // 'wght'
+	int[2] tags = { 0x77676874, 0x77647468 }; // 'wght', 'wdth'
 	// CoreText drops a value equal to the axis default and keeps the file's own instance, which for SFNS.ttf is
-	// wght 31, almost the thinnest; a value just off the default is kept
-	double value = weight + 0.001;
-	void* axis = cf_number_create(null, NUMBER_SINT32, &tag);
-	void* number = cf_number_create(null, NUMBER_FLOAT64, &value);
-	void* variation = dictionary(axis, number);
+	// wght 31, almost the thinnest, and on macOS 15 also wdth 30, the narrowest; a value just off the default is kept
+	double[2] values = { weight + 0.001, 100.001 };
+	void*[2] axes;
+	void*[2] numbers;
+	for (int i = 0; i < 2; i++) {
+		axes[i] = cf_number_create(null, NUMBER_SINT32, &tags[i]);
+		numbers[i] = cf_number_create(null, NUMBER_FLOAT64, &values[i]);
+	}
+	void* variation = cf_dictionary_create(
+		null,
+		&axes,
+		&numbers,
+		2,
+		&cf_type_dictionary_key_callbacks,
+		&cf_type_dictionary_value_callbacks
+	);
 	void* attributes = dictionary(variation_attribute, variation);
 	void* descriptor = ct_font_descriptor_create_with_attributes(attributes);
 	void* font = ct_font_create_copy_with_attributes(self.weighted, self.upem, null, descriptor);
-	foreach (object : (void*[]) { axis, number, variation, attributes, descriptor }) cf_release(object);
+	foreach (object : (void*[]) { axes[0], axes[1], numbers[0], numbers[1], variation, attributes, descriptor }) {
+		cf_release(object);
+	}
 	if (!font) return;
 	cf_release(self.weighted);
 	self.weighted = font;

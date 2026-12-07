@@ -54,6 +54,15 @@ fn void the_system_interface_font_is_regular_at_400() {
 	test::@check(ink[0] > ink[1], "ink at 400 %d, at 200 %d", ink[0], ink[1]);
 }
 
+fn void the_system_interface_font_is_normal_width() {
+	// SFNS.ttf's own instance on macOS 15 is also the narrowest width; an m of normal width is wider than 0.7em
+	Font f;
+	f.load_system_ui(mem)!!;
+	defer f.free();
+	f.set_weight(400);
+	test::@check(f.width("m", 100) > 70, "m is %f wide at 100px", f.width("m", 100));
+}
+
 fn void without_fallback_a_missing_character_keeps_the_missing_glyph() {
 	Font f;
 	f.load_system(mem, "Helvetica")!!;
