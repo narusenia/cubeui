@@ -1,5 +1,6 @@
 module editor;
-import qbui, qbui::kit, qbui::entity, rope, std::io, std::io::file, std::math, std::collections::list;
+import qbui, qbui::kit, qbui::entity, rope, std::io, std::io::file, std::io::path, std::math, std::collections::list;
+import std::os::env;
 
 const String SAMPLE = `// Click to place the caret; Alt-click adds one.
 // Cmd+Alt+Up and Down add carets above and below (Ctrl+Alt elsewhere); Escape keeps one.
@@ -12,7 +13,20 @@ fn int main() {
 // Monospace fonts tried in order: macOS, Linux, Windows.
 const String[*] MONOSPACE = { "Menlo", "DejaVu Sans Mono", "Consolas" };
 
-const String[*] PANEL_TABS = { "Output", "Problems" };
+// The panels of the window's dock, as ids and titles.
+const String[2][*] PANELS = {
+	{ "explorer", "Explorer" },
+	{ "editor", "Editor" },
+	{ "output", "Output" },
+	{ "problems", "Problems" },
+};
+
+// The layout before one is saved: the explorer on the left, the editor over the output and problems.
+const String LAYOUT = `{"split": "row", "share": 0.28,
+	"first": {"tabs": ["explorer"], "shown": "explorer"},
+	"second": {"split": "column", "share": 0.7,
+		"first": {"tabs": ["editor"], "shown": "editor"},
+		"second": {"tabs": ["output", "problems"], "shown": "output"}}}`;
 
 const String[*] KEYWORDS = {
 	"fn",
@@ -143,13 +157,12 @@ fn void highlight(void* data, Theme* theme, sz row, String line, List{TextRun}* 
 	}
 }
 
-// The window: the menus, drawn by the kit where the OS has no menu bar, over a sidebar, the editor and a bottom panel.
+// The window: the menus, drawn by the kit where the OS has no menu bar, over a dock of the explorer, the editor, the
+// output and the problems, whose tabs can be dragged.
 struct Main {
 	entity::Handle{kit::Editor} editor;
 	entity::Handle{kit::MenuBar} bar;
-	entity::Handle{kit::Split} sidebar;
-	entity::Handle{kit::Split} panel;
-	usz panel_tab;
+	entity::Handle{kit::Dock} dock;
 	DString output; // what the app did, shown in the Output tab
 	String path; // the file being edited, in mem; empty = not saved yet
 	bool asking; // the window was asked to close with unsaved changes
@@ -168,8 +181,6 @@ macro void Main.log(&self, String format, ...) @format(1) {
 		self.output.appendf("%s\n", line);
 	};
 }
-
-fn void Main.show_panel_tab(&self, Cx* cx, usz index) => self.panel_tab = index;
 
 fn void Main.open(&self, Cx* cx) {
 	@pool() {
@@ -279,23 +290,7 @@ fn void Main.render(&self, Cx* cx) {
 		{ .label = "Select All", .keys = "primary+a", .on = cx.on_click(&Main.edit, kit::EditorAction.SELECT_ALL) },
 	};
 	bool wraps = self.editor.get(cx)!!.wrap;
-	bool sidebar = !self.sidebar.get(cx)!!.collapsed;
-	bool panel = !self.panel.get(cx)!!.collapsed;
-	MenuItem[] view = {
-		{ .label = "Wrap Lines", .on = cx.on_click(&Main.toggle_wrap), .checked = wraps },
-		{
-			.label = "Sidebar",
-			.keys = "primary+b",
-			.on = cx.on_click(self.sidebar, kit::SplitToggle.TOGGLE),
-			.checked = sidebar
-		},
-		{
-			.label = "Panel",
-			.keys = "primary+j",
-			.on = cx.on_click(self.panel, kit::SplitToggle.TOGGLE),
-			.checked = panel
-		},
-	};
+	MenuItem[] view = { { .label = "Wrap Lines", .on = cx.on_click(&Main.toggle_wrap), .checked = wraps } };
 	cx.set_menu_bar(
 		{ { .label = "File", .items = file }, { .label = "Edit", .items = edit }, { .label = "View", .items = view } }
 	);
@@ -319,9 +314,9 @@ fn void Main.render(&self, Cx* cx) {
 				kit::button(cx, "Cancel", cx.on_click(&Main.keep_open));
 			};
 		}
-		kit::@split(cx, self.sidebar ; int side) {
-			if (side == 0) {
-				kit::@panel(cx, self.sidebar, { "Explorer" }, 0, &Main.show_panel_tab) {
+		kit::@dock(cx, self.dock ; String id) {
+			switch (id) {
+				case "explorer":
 					cx.@div({ .flex = COLUMN, .gap = t.space, .p = t.space * 2 }) {
 						cx.text(name_of(self.path), { .color = t.text, .ellipsis = true });
 						cx.text(
@@ -329,23 +324,17 @@ fn void Main.render(&self, Cx* cx) {
 							{ .color = t.muted, .font_size = t.font_size.sm, .ellipsis = true }
 						);
 					};
-				};
-			} else {
-				kit::@split(cx, self.panel ; int part) {
-					if (part == 0) {
-						cx.@div({ .flex = COLUMN, .grow = 1 }, cx.on_right_click(&Main.context_menu)) {
-							cx.view(self.editor);
-						};
-					} else {
-						kit::@panel(cx, self.panel, PANEL_TABS[..], self.panel_tab, &Main.show_panel_tab) {
-							cx.text(
-								self.panel_tab == 0 ? (self.output.len() ? self.output.str_view() : "Nothing yet.")
-									: "No problems.",
-								{ .p = t.space * 2, .color = t.muted, .font_size = t.font_size.sm }
-							);
-						};
-					}
-				};
+				case "editor":
+					cx.@div({ .flex = COLUMN, .grow = 1 }, cx.on_right_click(&Main.context_menu)) {
+						cx.view(self.editor);
+					};
+				case "output":
+					cx.text(
+						self.output.len() ? self.output.str_view() : "Nothing yet.",
+						{ .p = t.space * 2, .color = t.muted, .font_size = t.font_size.sm }
+					);
+				default:
+					cx.text("No problems.", { .p = t.space * 2, .color = t.muted, .font_size = t.font_size.sm });
 			}
 		};
 	};
@@ -387,12 +376,35 @@ fn int main(String[] args) {
 	Main main = {
 		.editor = editor,
 		.bar = entity::create(&app, kit::menu_bar()),
-		.sidebar = entity::create(&app, kit::split(200, min: 120, min_other: 240)),
-		.panel = entity::create(&app, kit::split(140, min: 60, min_other: 120, sized: SECOND, vertical: true)),
+		.dock = entity::create(&app, read_layout()),
 	};
 	main.output.init(mem);
 	if (args.len > 1) main.set_path(args[1]);
 	if (catch app.open_window({ .title = "editor", .width = 720, .height = 480 }, main)) return 1;
 	app.run();
+	save_layout(main.dock.get(&app)!!);
 	return 0;
+}
+
+// The file the dock's layout is kept in between launches, in the temporary allocator.
+fn String? layout_file() => (String)env::get_config_dir(tmem)!.tappend("qbui-editor-layout.json")!;
+
+// The dock with the layout saved at the last launch, or the first one.
+fn kit::Dock read_layout() {
+	kit::Dock dock = kit::dock();
+	foreach (panel : PANELS) dock.add(panel[0], panel[1]);
+	@pool() {
+		String saved;
+		if (try path = layout_file()) saved = (String)file::load_temp(path) ?? "";
+		if (catch dock.load(saved)) dock.load(LAYOUT)!!;
+	};
+	return dock;
+}
+
+fn void save_layout(kit::Dock* dock) {
+	@pool() {
+		String? to = layout_file();
+		if (catch to) return;
+		if (catch err = file::save(to, dock.save(tmem))) io::eprintfn("cannot save the layout to %s: %s", to, err);
+	};
 }
