@@ -4,3 +4,6 @@ build/
 *.actual.ppm
 /test/fonts/
 /dist/
+
+# worktrees of coding agents
+.claude/worktrees/
