@@ -46,6 +46,13 @@ enum EditorAction {
 *>
 alias Highlighter = fn void(void* data, Theme* theme, sz row, String line, List{TextRun}* runs);
 
+<*
+ Draws the marks of line `row` (from 0), such as a diagnostic's icon and its tooltip, with `cx` inside a column
+ `marker_width` wide and a row tall, left of the line number. `data` is the editor's `marker_data`. Handlers made with
+ `cx` belong to the editor.
+*>
+alias GutterMarker = fn void(void* data, Cx* cx, sz row);
+
 <* One caret and the selection it ends: bytes between `anchor` and `caret`, either way round. *>
 struct Selection {
 	sz anchor;
@@ -97,6 +104,9 @@ struct Editor {
 	RowHeights rows; // of each line, wrapped; measured as lines come into view
 	Highlighter highlight; // colors the lines; null = plain text
 	void* highlight_data; // passed to `highlight`
+	GutterMarker marker; // draws marks beside line numbers; null = none
+	void* marker_data; // passed to `marker`
+	float marker_width; // the width of the marks' column, in logical pixels
 	TextLook look; // its box and colors in place of the theme's
 	TextLookOf look_of; // when set, makes `look` from the theme on each render
 	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE; with `app_completes`, ask
@@ -901,7 +911,8 @@ fn void Editor.render(&self, Cx* cx) {
 		Style box = { .bg = theme.surface };
 		if (self.look.own_box) box = self.look.box;
 		float right = box.layout().padding.right;
-		self.text_left = box.layout().padding.left + gutter + GUTTER_GAP;
+		float marks = self.marker ? self.marker_width : 0;
+		self.text_left = box.layout().padding.left + marks + gutter + GUTTER_GAP;
 		self.text_top = box.layout().padding.top;
 		// the width of the last layout; lines do not wrap before the first
 		float width = self.wrap && self.scroll.view_w > 0 ? self.scroll.view_w - self.text_left - right - WRAP_MARGIN
@@ -937,6 +948,11 @@ fn void Editor.render(&self, Cx* cx) {
 			sz added = composed >= 0 ? self.composition.len() : 0;
 			end += added;
 			cx.@div({ .flex = ROW, .align = START, .h = self.rows.height(row) }) {
+				if (marks) {
+					cx.@div({ .flex = ROW, .align = CENTER, .justify = CENTER, .w = marks, .h = self.row_height }) {
+						self.marker(self.marker_data, cx, row);
+					};
+				}
 				// right-aligned, so the ones line up under the widest number
 				cx.@div({ .flex = ROW, .justify = END, .w = gutter }) {
 					cx.text(

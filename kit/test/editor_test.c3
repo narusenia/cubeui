@@ -90,6 +90,12 @@ struct Asked {
 	sz first_len;
 }
 
+// Marks the second line, and counts the rows it was asked for.
+fn void mark_second(void* data, Cx* cx, sz row) {
+	((Asked*)data).rows++;
+	if (row == 1) cx.text("E");
+}
+
 // Colors each line as one run, and notes what it was asked.
 fn void color_all(void* data, Theme* theme, sz row, String line, List{TextRun}* runs) {
 	Asked* asked = data;
@@ -728,6 +734,30 @@ fn void a_highlighter_gets_its_data_the_row_and_the_line_without_the_composition
 	test::eq((String)asked.first[:asked.first_len], "ab");
 	Element* line = find_text(app.root_tree(), "aかなb");
 	test::@check(line != null && line.runs.len == 1 && line.runs[0].start == 0 && line.runs[0].end == "aかなb".len);
+}
+
+fn void gutter_marks_draw_left_of_the_line_numbers_and_move_the_text_right() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "ab\ncd\nef");
+	kit::Editor* e = h.get(&app)!!;
+	float plain = e.text_left;
+	Asked asked;
+	e.marker = &mark_second;
+	e.marker_data = &asked;
+	e.marker_width = 18;
+	(void)h.notify(&app);
+	@step(&app);
+	test::eq(asked.rows, 3);
+	test::eq(e.text_left, plain + 18);
+	Element* mark = find_text(app.root_tree(), "E");
+	Element* number = find_text(app.root_tree(), "2");
+	test::@check(mark != null && number != null);
+	test::@check(mark.rect.x + mark.rect.w <= number.rect.x, "mark %s left of %s", mark.rect, number.rect);
+	test::@check(
+		mark.rect.y < number.rect.y + e.row_height && number.rect.y < mark.rect.y + e.row_height,
+		"on the same row"
+	);
 }
 
 fn void an_app_answers_completion_requests_with_items_that_replace_the_typed_word() {
