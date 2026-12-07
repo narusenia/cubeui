@@ -142,7 +142,8 @@ fn void close_entry(dbus::MessageIter* options, dbus::MessageIter* entry, dbus::
 
 // Read the bus until the Response of `request`, handling other messages as usual; the paths of its uris.
 fn String[] wait_for_files(Xlib* self, String request, Allocator allocator) @private {
-	while (dbus::connection_read_write(self.bus, -1)) {
+	// the Response may already be queued, read along with the reply that named the request
+	do {
 		for (dbus::Message* msg = dbus::connection_pop_message(
 			self.bus
 		); msg; msg = dbus::connection_pop_message(self.bus)) {
@@ -156,7 +157,7 @@ fn String[] wait_for_files(Xlib* self, String request, Allocator allocator) @pri
 			if (!path || path.str_view() != request) continue;
 			return response_files(msg, allocator);
 		}
-	}
+	} while (dbus::connection_read_write(self.bus, -1));
 	logging::warn("the session bus closed while a file dialog was open");
 	return { };
 }
