@@ -16,6 +16,7 @@ v0.7 reached its goal of building blocks for a code editor, but they are checked
 - Stage v0.8 holds what qbed finds (`REQ-APP`), together with the later requirements it needs: the bundled icon set (Lucide, REQ-FUT-007) and docking by drag (REQ-FUT-010)
 - The general async library (REQ-FUT-009) is split: child processes, pipes and file watching, which a language server and a file tree need, come in v0.8 as a workspace member independent of qbui, driven by worker threads and messages (ADR-0013); coroutines stay for later
 - tree-sitter, its grammars and the language server client live in qbed, not in qbui
+- Parts qbed writes that other applications could use (such as a file tree, a tab strip, a command palette, fuzzy matching, an unsaved-changes prompt) are written in qbed without qbed's own types, listed as kit candidates, and moved into the kit once they work there
 - v0.8 may break the API where qbed shows the current one is wrong, such as the editor's highlighter
 - Rejected: building the editor in `examples/` (it would share the library's blind spots); taking qbui by git tag while qbed is local (every qbui change would need a release first)
 
