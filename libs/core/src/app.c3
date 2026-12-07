@@ -123,6 +123,8 @@ struct App {
 	List{Task*} task_queue; // tasks waiting for a pool worker
 	ConditionVariable task_ready;
 	bool tasks_stopping;
+	List{Watch*} watches; // files and folders watched for an entity; their threads report under task_lock
+	WatchId last_watch;
 }
 
 <* A delivered message, as the inspector's message log keeps it. *>
@@ -157,6 +159,7 @@ fn App* App.init(&self, Allocator allocator) {
 	self.globals.init(allocator);
 	self.tasks.init(allocator);
 	self.task_queue.init(allocator);
+	self.watches.init(allocator);
 	self.task_lock.init()!!;
 	self.task_ready.init()!!;
 	self.started = clock::now();
@@ -172,8 +175,8 @@ fn App* App.init(&self, Allocator allocator) {
 }
 
 <*
- Stop the entities that have a `stop` method, wait for running background tasks, then free the entities, the message
- queue and the loaded font.
+ Stop the entities that have a `stop` method and every watch, wait for running background tasks, then free the entities,
+ the message queue and the loaded font.
 *>
 fn void App.free(&self) {
 	self.end_drag();
@@ -183,6 +186,7 @@ fn void App.free(&self) {
 	foreach (p : self.dropped) p.free(self.allocator);
 	self.dropped.free();
 	self.entities.stop_all(); // what tasks wait on, such as a child's pipe, closes before they are joined
+	self.end_watches();
 	self.end_tasks();
 	self.entities.free();
 	self.messages.free();
@@ -266,6 +270,7 @@ fn void App.frame(&self) {
 	self.time = self.now();
 	self.step_theme();
 	self.collect_tasks();
+	self.collect_watches();
 	self.fire_timers();
 	self.step_drag_scroll();
 	foreach (w : self.windows) step_track_hold(self, w);
@@ -309,11 +314,12 @@ fn void App.frame(&self) {
 }
 
 <*
- Whether messages are queued, a timer is due, a task has finished, a drag scrolls, a transition runs, or a live entity
- is dirty.
+ Whether messages are queued, a timer is due, a task has finished, a watch saw changes, a drag scrolls, a transition
+ runs, or a live entity is dirty.
 *>
 fn bool App.needs_frame(&self) {
-	if (self.messages.len() || self.timer_due() || self.task_done() || self.drag.scrolling) return true;
+	if (self.messages.len() || self.timer_due() || self.task_done() || self.watch_pending()) return true;
+	if (self.drag.scrolling) return true;
 	foreach (w : self.windows) if (w.track_hold.held && w.track_hold.next <= self.now()) return true;
 	foreach (w : self.windows) if (w.transitions_running) return true;
 	if (self.theme_moving) return true;

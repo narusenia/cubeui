@@ -111,7 +111,7 @@ fn void Store.drop(&self, Slot* slot) {
 }
 
 module qbui::entity <Type>;
-import qbui, qbui::message, std::time, std::thread, std::io;
+import qbui, qbui::message, qbui::event_handler, std::time, std::thread, std::io;
 
 <* A generational reference to an entity of type `Type`; it goes stale when the entity is released. *>
 struct Handle {
@@ -317,6 +317,39 @@ macro void? Handle.spawn(self, ctx, work, input) {
 		.describe = &message::describe{Type, $Msg},
 	};
 	return qbui::app_of(ctx).spawn_work(e, work, input);
+}
+
+<*
+ Watch `path`, a file or a folder, and run `method` of this entity with a `FileChange` for each file created,
+ modified, removed or renamed there: `h.watch(app, dir, &Editor.files_changed)!`, with
+ `fn void Editor.files_changed(&self, Cx* cx, FileChange change)`. Changes are reported once none came for `debounce`
+ (std::time Duration). A watched file need not exist yet, and replacing it, as editors save, reports it modified.
+ `recursive` watches the folders below a watched folder too. Returns the watch, for `unwatch`; it stops when the
+ entity is released. Fails, after logging why, when neither the path nor its folder exists. `ctx` is the App or a Cx.
+ @require (long)debounce >= 0
+*>
+macro WatchId? Handle.watch(
+	self,
+	ctx,
+	String path,
+	method,
+	bool recursive = false,
+	Duration debounce = qbui::WATCH_DEBOUNCE
+) {
+	App* app = qbui::app_of(ctx);
+	// assigning to the handler's own type makes a method of another shape a compile error
+	event_handler::Method{Type, FileChange} m = method;
+	EventHandler handler = {
+		.index = self.index,
+		.generation = self.generation,
+		.type = Type::typeid,
+		.deliver = &event_handler::call{Type, FileChange},
+		.bind = &event_handler::bind{Type, FileChange},
+		.method = alloc::clone(app.allocator, m),
+		.event_type = FileChange::typeid,
+		.label = $stringify(method),
+	};
+	return app.add_watch(path, handler, recursive, debounce);
 }
 
 <* `msg` for this entity, copied into `allocator`, ready to queue. *>
