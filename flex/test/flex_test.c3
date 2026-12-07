@@ -241,6 +241,19 @@ fn void lines_of_a_wrapping_row_justify_and_grow_on_their_own() {
 	@expect(out[3], 0, 10, 100, 10); // grows to its own line's width
 }
 
+fn void an_overlay_in_a_wrapping_row_counts_in_its_line_height() {
+	Node[4] n = {
+		{ .style = { .width = 100, .wrap = true, .align = START }, .children = { 1, 2, 3 } },
+		{ .style = { .width = 40, .height = 10 } },
+		{ .style = { .width = 20, .height = 30, .overlay = true } },
+		{ .style = { .width = 80, .height = 10 } },
+	};
+	flex::Rect[4] out;
+
+	flex::compute(&n, 0, 100, 100, &out);
+	test::eq(out[3].y, 30); // below the overlay
+}
+
 module flex_test::fake;
 import flex, std::math;
 

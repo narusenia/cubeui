@@ -157,9 +157,9 @@ fn Size wrapped_size(Node[] nodes, Style* s, uint[] children, float room, Rect[]
 		float width = gaps(nodes, s, line);
 		float height = 0;
 		foreach (c : line) {
-			if (nodes[c].style.overlay) continue;
-			width += out[c].w + main_margin(ROW, &nodes[c].style);
+			// overlays take no room along the line, but count in its height, as in a row that does not wrap
 			height = math::max(height, out[c].h + cross_margin(ROW, &nodes[c].style));
+			if (!nodes[c].style.overlay) width += out[c].w + main_margin(ROW, &nodes[c].style);
 		}
 		size.w = math::max(size.w, width);
 		size.h += (from > 0 ? s.gap : 0) + height;
@@ -226,9 +226,7 @@ fn void place(Node[] nodes, uint i, Rect rect, Rect[] out) @private {
 		sz to = wrap_end(nodes, s, children, from, inner.w, out);
 		uint[] line = children[from:to - from];
 		float height = 0;
-		foreach (c : line) {
-			if (!nodes[c].style.overlay) height = math::max(height, out[c].h + cross_margin(ROW, &nodes[c].style));
-		}
+		foreach (c : line) height = math::max(height, out[c].h + cross_margin(ROW, &nodes[c].style));
 		place_line(nodes, s, line, { inner.x, y, inner.w, height }, out);
 		y += height + s.gap;
 		from = to;
