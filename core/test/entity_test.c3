@@ -89,3 +89,22 @@ fn void a_message_loop_stops_at_the_frame_limit() {
 	test::@check(!app.messages.len()); // the rest were dropped, so the next frame is not busy
 	test::@check(app.warned_message_loop);
 }
+
+fn void a_change_through_a_handle_renders_the_entity_again() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Tally2} h = entity::create(&app, (Tally2) { });
+	app.frame();
+	h.@change(&app ; Tally2* t) {
+		t.total = 3;
+	};
+	test::@check(app.entities.slots[h.index].dirty, "notified");
+	test::eq(h.get(&app)!!.total, 3);
+}
+
+struct Tally2 {
+	int total;
+}
+
+fn void Tally2.render(&self, Cx* cx) => cx.box({ .w = 1, .h = 1 });

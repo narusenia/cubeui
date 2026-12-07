@@ -137,6 +137,16 @@ macro void? Handle.release(self, ctx) => release_in(self, &qbui::app_of(ctx).ent
 <* Render the entity again on the next frame; STALE_HANDLE when it is gone. `ctx` is the App or a Cx. *>
 macro void? Handle.notify(self, ctx) => notify_in(self, &qbui::app_of(ctx).entities);
 
+<*
+ Change the entity in the body, then render it, and the views that read it, again: `self.editor.@change(cx;
+ kit::Editor* e) { e.wrap = !e.wrap; };`. A stale handle stops the app. `ctx` is the App or a Cx.
+*>
+macro void Handle.@change(self, ctx; @body(Type* value)) {
+	Type* value = get_in(self, &qbui::app_of(ctx).entities)!!;
+	@body(value);
+	(void)notify_in(self, &qbui::app_of(ctx).entities);
+}
+
 fn Handle add(Store* store, Type value) @private {
 	Type* copy = alloc::new(store.allocator, Type, value);
 	RenderFn render = null;
