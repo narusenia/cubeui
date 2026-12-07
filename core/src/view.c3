@@ -69,10 +69,12 @@ fn void take_view(App* app, Element* e) @private {
 		e.style = { };
 		e.on = null;
 		e.text = "";
+		e.runs = { };
 		e.image = { };
 		e.canvas = null;
 		e.icon = null;
 		e.shader = null;
+		e.popup = null;
 		e.first_child = null;
 		e.last_child = null;
 		return;
@@ -83,10 +85,12 @@ fn void take_view(App* app, Element* e) @private {
 	e.style = root.style;
 	e.on = root.on;
 	e.text = root.text;
+	e.runs = root.runs;
 	e.image = root.image;
 	e.canvas = root.canvas;
 	e.icon = root.icon;
 	e.shader = root.shader;
+	e.popup = root.popup;
 	e.file = root.file;
 	e.line = root.line;
 	e.entity = root.entity;

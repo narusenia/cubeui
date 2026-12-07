@@ -163,6 +163,38 @@ fn void a_child_view_whose_root_is_a_canvas_keeps_it_in_the_mount() {
 	test::@check(mount.canvas != null);
 }
 
+struct Colored {
+	int unused;
+}
+
+fn void Colored.render(&self, Cx* cx) {
+	TextRun[] runs = { { 0, 2, qbui::rgb(0xff0000), { }, false } };
+	cx.styled_text("ab", runs);
+}
+
+struct ColoredFrame {
+	entity::Handle{Colored} colored;
+}
+
+fn void ColoredFrame.render(&self, Cx* cx) {
+	cx.@div({ }) {
+		cx.view(self.colored);
+	};
+}
+
+fn void a_child_view_whose_root_is_styled_text_keeps_its_runs_in_the_mount() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Colored} colored = entity::create(&app, (Colored) { });
+	entity::Handle{ColoredFrame} frame = entity::create(&app, (ColoredFrame) { colored });
+	app.set_root(frame);
+	app.frame();
+
+	Element* mount = app.root_tree().first_child;
+	test::eq(mount.runs.len, 1);
+}
+
 fn void a_click_message_is_copied_out_of_the_element_arena_when_queued() {
 	App app;
 	defer app.free();
