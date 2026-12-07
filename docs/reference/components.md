@@ -120,6 +120,15 @@ kit::@split(cx, self.sidebar; int side) {
 - A collapsed split shows only the other pane. `cx.on_click(split, kit::SplitToggle.TOGGLE)` collapses or opens it, from a menu item or a button.
 - `kit::@panel` is a docked panel for the sized pane: tabs and a Hide button (`hide:` sets its label) that collapses its split, over the page of the selected tab.
 
+## Title bar of the app's own
+
+```c3
+// in main: WindowOptions { .titlebar = kit::title_bar_frame(), .traffic_lights = kit::TRAFFIC_LIGHTS }
+kit::title_bar(cx, { .title = "qbed", .detail = "main.c3", .on_minimize = cx.on_click(&Main.minimize), .on_maximize = ..., .on_close = ... });
+```
+
+A bar `TITLE_BAR_HEIGHT` tall that drags the window, with a line under it. On macOS the window keeps its traffic lights over a transparent title bar and the bar leaves them room; elsewhere the window has no frame and the bar draws minimize, maximize and close buttons, each shown when its handler is set. The handlers call `cx.minimize_window()`, `cx.toggle_maximized()` and `app.request_close()`.
+
 ## Changes
 
 ```c3
