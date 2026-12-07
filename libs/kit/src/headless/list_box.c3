@@ -110,9 +110,6 @@ fn void ListBox.step(&self, Cx* cx, int by) {
 <* Select the first item (`to_end` false) or the last, as Home and End do; the same as a slider's `to_bound`. *>
 fn void ListBox.to_bound(&self, Cx* cx, bool to_end) => self.choose(cx, to_end ? (usz)self.items.len - 1 : 0);
 
-<* Deprecated: use `to_bound`. *>
-fn void ListBox.to_end(&self, Cx* cx, bool to_end) @deprecated("use to_bound") => self.to_bound(cx, to_end);
-
 fn void ListBox.render(&self, Cx* cx) {
 	if (self.skin) return self.skin(self, cx);
 	cx.box();

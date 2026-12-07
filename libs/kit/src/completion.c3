@@ -96,13 +96,6 @@ fn void entity::Handle{Editor}.on_completion_asked(
 	On on
 ) => cx.keep(&self.peek(cx)!!.completion_asked, on);
 
-<* Deprecated: use `handle.on_completion_asked(cx, on)`. *>
-fn void on_completion_asked(
-	Cx* cx,
-	entity::Handle{Editor} handle,
-	On on
-) @deprecated("use handle.on_completion_asked(cx, on)") => handle.on_completion_asked(cx, on);
-
 <*
  Put in the item at `index` of the completion list, in place of the text from where the list starts up to the caret,
  at every caret, and close the list.

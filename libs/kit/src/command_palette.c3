@@ -43,13 +43,6 @@ fn CommandPalette command_palette(App* app, CommandPaletteLook look = { }) {
 	return pal;
 }
 
-<* Deprecated: use `handle.on_dismiss(cx, on)`. *>
-fn void on_palette_dismiss(
-	Cx* cx,
-	entity::Handle{CommandPalette} handle,
-	On on
-) @deprecated("use handle.on_dismiss(cx, on)") => handle.on_dismiss(cx, on);
-
 <*
  The kit's look of a command palette, with the default sizes: a panel in the popover color near the top of the window
  over a dimmed one, a search icon before the field, a line under it, rows with the matched characters in the primary

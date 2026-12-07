@@ -493,13 +493,6 @@ fn void send_if_changed(Dock* self, Cx* cx, int before) @private {
 	if (self.active != before) cx.send(self.changed);
 }
 
-<* Deprecated: use `handle.on_close(cx, on)`. *>
-fn void on_dock_close(
-	Cx* cx,
-	entity::Handle{Dock} handle,
-	On on
-) @deprecated("use handle.on_close(cx, on)") => handle.on_close(cx, on);
-
 <* Note whether the pointer is over the grip of `split`, whose line shows it. *>
 fn void Dock.hover(&self, Cx* cx, int split, bool over) {
 	if (over) {

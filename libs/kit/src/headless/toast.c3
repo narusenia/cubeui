@@ -173,34 +173,6 @@ fn void entity::Handle{Toaster}.dismiss_all(handle, Cx* cx) {
 	};
 }
 
-<* Deprecated: use `handle.show(cx, toast)`. *>
-fn ulong add_toast(
-	Cx* cx,
-	entity::Handle{Toaster} handle,
-	Toast toast
-) @deprecated("use handle.show(cx, toast)") => handle.show(cx, toast);
-
-<* Deprecated: use `handle.update(cx, id, toast)`. *>
-fn void update_toast(
-	Cx* cx,
-	entity::Handle{Toaster} handle,
-	ulong id,
-	Toast toast
-) @deprecated("use handle.update(cx, id, toast)") => handle.update(cx, id, toast);
-
-<* Deprecated: use `handle.dismiss(cx, id)`. *>
-fn void dismiss_toast(
-	Cx* cx,
-	entity::Handle{Toaster} handle,
-	ulong id
-) @deprecated("use handle.dismiss(cx, id)") => handle.dismiss(cx, id);
-
-<* Deprecated: use `handle.dismiss_all(cx)`. *>
-fn void dismiss_toasts(
-	Cx* cx,
-	entity::Handle{Toaster} handle
-) @deprecated("use handle.dismiss_all(cx)") => handle.dismiss_all(cx);
-
 <* Answer the toaster's timers and the elements `@toaster` makes. *>
 fn void Toaster.update(&self, Cx* cx, ToastMsg msg) {
 	entity::Handle{Toaster} handle = entity::current(cx);

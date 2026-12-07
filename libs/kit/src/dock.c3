@@ -20,13 +20,6 @@ alias DockLookOf = headless::DockLookOf;
 <* An empty dock with one group, whose lists are in `allocator`; free it with `free`. *>
 fn Dock dock(Allocator allocator = mem) => headless::dock(allocator);
 
-<* Deprecated: use `handle.on_close(cx, on)`. *>
-fn void on_dock_close(
-	Cx* cx,
-	entity::Handle{Dock} handle,
-	On on
-) @deprecated("use handle.on_close(cx, on)") => handle.on_close(cx, on);
-
 <*
  The kit's look of a dock, as `@tab_strip` draws tabs: the shown one on the background like the page under it with a
  line in the primary color across its top, muted titles on the others, 1 px lines in the border color between groups

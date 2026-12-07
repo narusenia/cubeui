@@ -133,13 +133,6 @@ fn void CommandPalette.free(&self) {
 	self.dismissed.free();
 }
 
-<* Deprecated: use `handle.on_dismiss(cx, on)`. *>
-fn void on_palette_dismiss(
-	Cx* cx,
-	entity::Handle{CommandPalette} handle,
-	On on
-) @deprecated("use handle.on_dismiss(cx, on)") => handle.on_dismiss(cx, on);
-
 <*
  Open the palette with deep copies of `items`, clear the query, focus its search input, and select the first enabled
  entry.
@@ -237,9 +230,6 @@ fn void CommandPalette.confirm(&self, Cx* cx) {
 	self.revealing = false;
 	cx.send(self.changed);
 }
-
-<* Deprecated: use `choose`. *>
-fn void CommandPalette.choose_row(&self, Cx* cx, usz row_index) @deprecated("use choose") => self.choose(cx, row_index);
 
 <* Confirm the filtered row at `row_index`, as a click on it does, if it is enabled. *>
 fn void CommandPalette.choose(&self, Cx* cx, usz row_index) {

@@ -825,7 +825,7 @@ fn void gutter_marks_draw_left_of_the_line_numbers_and_move_the_text_right() {
 	float plain = e.text_left;
 	Asked asked;
 	e.marker = &mark_second;
-	e.marker_data = &asked;
+	e.hook_data = &asked;
 	e.marker_width = 18;
 	h.notify(&app);
 	@step(&app);

@@ -2,9 +2,6 @@
 module qbui::kit;
 import qbui, qbui::entity, qbui::keymap, rope, std::math, std::time, std::collections::list, std::sort;
 
-<* Deprecated: the editor takes the text field's actions, `TextAction`. *>
-alias EditorAction @deprecated("use TextAction") = TextAction;
-
 <*
  Colors line `row` (from 0) of an editor's text: append to `runs` the runs of `line` (offsets in the line, sorted and
  apart), in the temp allocator, such as syntax colors from `theme`. `data` is the editor's `hook_data`, such as a
@@ -74,8 +71,6 @@ struct Editor {
 	GutterMarker marker; // draws marks beside line numbers; null = none
 	// the app's state for its hooks, passed to `highlight`, `marker` and the buffer's `on_change`, such as a syntax tree
 	void* hook_data;
-	void* highlight_data; // deprecated: `hook_data`; passed to `highlight` while `hook_data` is null
-	void* marker_data; // deprecated: `hook_data`; passed to `marker` while `hook_data` is null
 	float marker_width; // the width of the marks' column, in logical pixels
 	TextLook look; // its box and colors in place of the theme's
 	TextLookOf look_of; // when set, makes `look` from the theme on each render
@@ -198,24 +193,23 @@ fn void Editor.free(&self) {
 	self.hover_text.free(self.allocator);
 }
 
-// The buffer tells its `on_change` with the editor's `hook_data`, when the app set one, as the other hooks get it.
+// The buffer tells its `on_change` with the editor's `hook_data`, as the other hooks get it.
 fn void hand_hook_data(Editor* self) @private {
-	if (self.hook_data) self.buffer.change_data = self.hook_data;
+	self.buffer.change_data = self.hook_data;
 }
 
 <* Put `text` in place of everything, with no undo history, the caret at the start and the text saved. *>
 fn void Editor.set_text(&self, String text) {
 	rope::ChangeFn on_change = self.buffer.on_change;
-	void* change_data = self.hook_data ?: self.buffer.change_data;
 	sz old_len = self.buffer.text.len();
 	sz old_lines = self.buffer.text.line_count();
 	sz old_column = old_len - self.buffer.text.line_start(old_lines - 1);
 	self.buffer.free();
 	self.buffer = rope::buffer(self.allocator, text);
 	self.buffer.on_change = on_change;
-	self.buffer.change_data = change_data;
+	self.buffer.change_data = self.hook_data;
 	if (on_change) on_change(
-		change_data,
+		self.hook_data,
 		&self.buffer,
 		whole_change(&self.buffer.text, old_len, old_lines - 1, old_column)
 	);
@@ -801,13 +795,6 @@ fn void Editor.show_hover(&self, String text) {
 *>
 fn void entity::Handle{Editor}.on_hover_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.hover_asked, on);
 
-<* Deprecated: use `handle.on_hover_asked(cx, on)`. *>
-fn void on_hover_asked(
-	Cx* cx,
-	entity::Handle{Editor} handle,
-	On on
-) @deprecated("use handle.on_hover_asked(cx, on)") => handle.on_hover_asked(cx, on);
-
 // The editor's `on_hover`: the pointer leaving the text forgets where it rested.
 fn void Editor.pointer_over(&self, Cx* cx, bool over) {
 	if (over) return cx.skip_render();
@@ -985,7 +972,7 @@ fn void Editor.render(&self, Cx* cx) {
 			cx.@div({ .flex = ROW, .align = START, .h = self.rows.height(row) }) {
 				if (marks) {
 					cx.@div({ .flex = ROW, .align = CENTER, .justify = CENTER, .w = marks, .h = self.row_height }) {
-						self.marker(self.hook_data ?: self.marker_data, cx, row);
+						self.marker(self.hook_data, cx, row);
 					};
 				}
 				// right-aligned, so the ones line up under the widest number
@@ -1049,7 +1036,7 @@ fn void Editor.render(&self, Cx* cx) {
 						runs.tinit();
 						String own = added ? layout.text[:composed].tconcat(layout.text[composed + added..])
 							: layout.text;
-						self.highlight(self.hook_data ?: self.highlight_data, cx.theme(), row, own, &runs);
+						self.highlight(self.hook_data, cx.theme(), row, own, &runs);
 						if (added) {
 							foreach (&run : runs) {
 								if (run.start >= composed) run.start += added;
