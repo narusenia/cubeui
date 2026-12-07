@@ -229,6 +229,7 @@ fn void Editor.press_key(&self, Cx* cx, KeyEvent event) {
 
 <* The editor's `on_text`: inserts typed text at every caret, or shows an input method's composition. *>
 fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
+	bool composed = self.composition.len() > 0;
 	self.composition.clear();
 	if (event.composing) {
 		self.composition.append(event.text);
@@ -239,7 +240,10 @@ fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
 		self.caret_hidden = false;
 		return reveal_primary(self, cx);
 	}
-	if (!event.text.len) return cx.skip_render();
+	if (!event.text.len) {
+		if (!composed) cx.skip_render(); // else the composition goes away
+		return;
+	}
 	if (!self.typing) self.begin_edit();
 	self.typing = true;
 	ulong before = self.revision;

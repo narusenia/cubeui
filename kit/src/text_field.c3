@@ -186,7 +186,8 @@ fn void TextField.type_text(&self, Cx* cx, TextEvent event) {
 		sz start = event.selection_start;
 		sz end = start + (sz)event.selection_length;
 		if (start >= 0 && end <= event.text.len) self.composition_target = { start, end };
-	} else {
+	} else if (event.text.len) {
+		// an empty commit only ends the composition
 		ulong before = self.revision;
 		edit(self, event.text, typed: true);
 		if (self.revision != before) cx.send(self.changed);

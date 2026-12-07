@@ -360,3 +360,17 @@ fn void a_press_counts_from_the_padding_and_border_of_a_box_of_its_own() {
 	pointer(&app, POINTER_DOWN, 18 + 13.0f * 2 + 3);
 	test::eq(h.get(&app)!!.caret, 6);
 }
+
+fn void an_empty_commit_ends_a_composition_and_keeps_the_selection() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open(&app, "hello");
+
+	press(&app, LEFT, { .shift = true });
+	compose(&app, "か");
+	app.text({ .kind = TEXT, .text = "" }); // the input method gave the composition up
+	app.frame();
+	TextField* f = h.get(&app)!!;
+	test::eq(f.text(), "hello");
+	test::eq(f.composition.len(), 0);
+}
