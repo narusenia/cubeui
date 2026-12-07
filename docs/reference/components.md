@@ -120,6 +120,30 @@ kit::@split(cx, self.sidebar; int side) {
 - A collapsed split shows only the other pane. `cx.on_click(split, kit::SplitToggle.TOGGLE)` collapses or opens it, from a menu item or a button.
 - `kit::@panel` is a docked panel for the sized pane: tabs and a Hide button (`hide:` sets its label) that collapses its split, over the page of the selected tab.
 
+## Docks the user rearranges
+
+A `Dock` holds panels in groups of tabs, in nested splits. The user drags a tab to the middle of a group to add it there, or to a side of one to split the group; the zones show while a tab is dragged, and the one under the pointer is tinted. A group left without tabs goes, and its split gives the room to the other child.
+
+```c3
+kit::Dock dock = kit::dock();
+dock.add("files", "Files"); // a stable id and the tab's title, kept, not copied
+dock.add("editor", "Editor");
+if (catch dock.load(saved)) dock.load(DEFAULT_LAYOUT)!!;
+.dock = entity::create(&app, dock),
+
+kit::@dock(cx, self.dock ; String id) {
+	switch (id) {
+		case "files": cx.view(self.files);
+		default: cx.view(self.editor);
+	}
+};
+```
+
+- New panels go to the first group as its last tab. `dock.move(panel, group, side)` moves one from code; `dock.find(id)` gives a panel's index.
+- `dock.save(allocator)` writes the layout as JSON, a split as `{"split": "row" or "column", "share": 0.5, "first": ..., "second": ...}` and a group as `{"tabs": [ids], "shown": id}`; `dock.load(text)` reads it back. Ids it does not know are dropped, and panels it does not place go to the first group; text that is not a layout is an error (`NOT_A_DOCK_LAYOUT` or the JSON reader's) and leaves the dock as it was. Where the text is kept is the app's choice: `examples/editor` keeps it in the user's config folder.
+- Splits in a dock are proportional; a panel that must keep its size in logical pixels stays in a `Split` outside the dock.
+- `headless::@dock` takes a `DockLook`, the styles of the tab strip, tabs, titles, splitters and drop zones (`.drop_over` marks the zone under the pointer); `kit::dock_look(theme)` is the kit's.
+
 ## File tree
 
 ```c3
@@ -206,6 +230,7 @@ level.skin = &bars;
 | `Select` | `@select_button`, and while `open`, `@select_list` holding an `@option` for each option |
 | `ListBox` | `@list_box` holding an `@list_row` for each row in view |
 | `Split` | `@splitter` (the panes are laid out by `@split`) |
+| `Dock` | a `DockLook` given to `@dock` |
 | `MenuBar` | `@menu_title`, `@menu_popup`, `@menu_item` |
 
 - `TextField` and `Editor` draw their text, caret, selection and input method composition themselves. Their `look` (`kit::TextLook`) sets the style of their box (with `own_box`) and the colors of the text, the placeholder or line numbers, the selection and the caret. An editor's `completion_look` does the same for its completion list: the list's box (with `own_box`), the color of the words and the background of the chosen one. To follow theme changes, set `look_of` (and the editor's `completion_look_of`) to a `fn TextLook(Theme* theme)`: the component makes its look from the current theme on each render.

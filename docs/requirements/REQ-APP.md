@@ -94,7 +94,7 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 ### Acceptance criteria
 
 - [ ] `examples/editor` moves a panel's tab to another dock and into a new split by dragging, and restores the layout at the next launch
-- [ ] Unit test: a saved layout read back gives the same docks, splits and tabs
+- [x] Unit test: a saved layout read back gives the same docks, splits and tabs
 
 ### Dependencies
 
