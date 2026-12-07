@@ -137,10 +137,25 @@ fn void Cx.open(&self, Style style, String file, int line) {
 fn void Cx.close(&self) => self.parent = self.parent.parent;
 
 <*
- Lay out the tree under `root` in a `width` x `height` box. Text is measured with `fonts`; scratch memory comes from
- `scratch`.
+ Lay out the tree under `root` in a `width` x `height` box: `qbui::layout(root, w, h, &app.fonts)`. Text is measured
+ with the fonts given, if any; scratch memory comes from the temp allocator, or from an allocator given after the
+ fonts. The older form with the allocator before the fonts, `layout(root, w, h, tmem, &app.fonts)`, still works and is
+ deprecated.
 *>
-fn void layout(Element* root, float width, float height, Fonts* fonts = null, Allocator scratch = tmem) {
+macro void layout(Element* root, float width, float height, ...) {
+	$if $vaarg.len > 0 &&& $Typeof($vaarg[0])::typeid == Allocator::typeid:
+		$if $vaarg.len > 1:
+			layout_with(root, width, height, $vaarg[1], $vaarg[0]);
+		$else
+			layout_with(root, width, height, null, $vaarg[0]);
+		$endif
+	$else
+		layout_with(root, width, height, ...$vaarg);
+	$endif
+}
+
+<* Lay out the tree under `root` in a `width` x `height` box, as `layout` does. *>
+fn void layout_with(Element* root, float width, float height, Fonts* fonts = null, Allocator scratch = tmem) {
 	uint count = 0;
 	count_elements(root, &count);
 	flex::Node[] nodes = alloc::new_array(scratch, flex::Node, count);
