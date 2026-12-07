@@ -51,11 +51,12 @@ shell = "bash -c"
 description = "flex/, text/ and rope/ never import qbui; the core and the kit never import a backend, and the kit not the core's internals, and kit::headless not the styled kit; examples reach backends only through qbui"
 run = '''
 set -eu
-if grep -rnE '^\s*import[^;]*\bqbui\b' flex text rope --include='*.c3' --exclude-dir=build; then echo "flex, text or rope imports qbui"; exit 1; fi
+if grep -rnE '^\s*import[^;]*\bqbui' flex text rope --include='*.c3' --exclude-dir=build; then echo "flex, text or rope imports qbui"; exit 1; fi
 if grep -rnE '^\s*import[^;]*\bqbui_' core kit --include='*.c3' --exclude-dir=build; then echo "the core or the kit imports a backend"; exit 1; fi
 if grep -rnE '\bqbui::internal\b' kit --include='*.c3' --exclude-dir=build; then echo "the kit uses the core's internals"; exit 1; fi
-if grep -rnE '^\s*import[^;]*\bqbui::kit\s*[,;]' kit/src/headless --include='*.c3'; then echo "kit::headless imports the styled kit"; exit 1; fi
+if grep -rnE '^[^/]*\bkit::' kit/src/headless --include='*.c3' | grep -v 'kit::headless'; then echo "kit::headless uses the styled kit"; exit 1; fi
 if grep -rnE '\bqbui_(macos|linux|windows|vulkan)\b' examples --include='*.c3' --exclude-dir=build; then echo "an example uses a backend directly"; exit 1; fi
+if grep -rnE '\bqbui::internal\b' examples --include='*.c3' --exclude-dir=build; then echo "an example uses the core's internals"; exit 1; fi
 echo "boundaries ok"
 '''
 

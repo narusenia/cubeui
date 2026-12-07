@@ -11,7 +11,7 @@ const float SLIDER_THUMB = 16;
  grow), or moved by `step` with the arrow
  keys (a hundredth of the range when 0) and to its ends with Home and End. Make one with `slider`, create it as an
  entity, place it with `cx.view(handle)` and read `value` in render, which renders the view again when it changes. It
- draws what its `skin` draws: `kit::slider` gives it the kit's look.
+ draws what its `skin` draws: the styled kit's `slider()` gives it the kit's look.
 *>
 struct Slider {
 	float value;
