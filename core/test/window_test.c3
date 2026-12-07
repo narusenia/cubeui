@@ -165,3 +165,23 @@ fn void a_guarded_window_asks_its_view_before_closing() {
 	test::@check(stub.edited);
 	test::@check(!app.has_windows());
 }
+
+fn void releasing_a_child_view_draws_the_window_that_showed_it() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Pane} first = entity::create(&app, (Pane) { });
+	entity::Handle{Leaf} leaf = entity::create(&app, (Leaf) { });
+	entity::Handle{Holder} second = entity::create(&app, (Holder) { leaf });
+	Stub one = { .number = 1 };
+	Stub two = { .number = 2 };
+	app.set_platform(&one);
+	app.add_window(&one, first.index, first.generation);
+	app.add_window(&two, second.index, second.generation);
+
+	app.draw();
+	test::eq(two.draws, 1);
+	(void)leaf.release(&app);
+	app.draw();
+	test::eq(two.draws, 2);
+}

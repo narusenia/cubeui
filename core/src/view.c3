@@ -8,7 +8,10 @@ import qbui::entity, qbui::logging;
 *>
 fn void App.link_views(&self) {
 	if (self.entities.released) {
-		foreach (w : self.windows) w.hovered = null; // it may point into a released view's tree
+		foreach (w : self.windows) {
+			w.hovered = null; // it may point into a released view's tree
+			w.redraw = true; // a window may show it, and no view there rendered to say so
+		}
 	}
 	self.entities.released = false;
 	self.link_pass++;
