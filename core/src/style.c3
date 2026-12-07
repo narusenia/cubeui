@@ -185,7 +185,9 @@ fn flex::Style Style.layout(&self) {
 	float y = self.py > 0 ? self.py : self.p;
 	float mx = self.mx > 0 ? self.mx : self.m;
 	float my = self.my > 0 ? self.my : self.m;
-	flex::Edges padding = { self.pt ?: y, self.pr ?: x, self.pb ?: y, self.pl ?: x };
+	// the border is drawn inside the box, so the children start inside it too
+	float b = self.border;
+	flex::Edges padding = { (self.pt ?: y) + b, (self.pr ?: x) + b, (self.pb ?: y) + b, (self.pl ?: x) + b };
 	flex::Edges margin = { self.mt ?: my, self.mr ?: mx, self.mb ?: my, self.ml ?: mx };
 
 	return {
