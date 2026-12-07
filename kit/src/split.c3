@@ -26,6 +26,7 @@ struct Split {
 	bool collapsed;
 	Measure area; // the split's size from the last layout
 	float grab; // where the pointer took the splitter, from its top-left
+	float laid; // the size the splitter was last laid out at, which pointer positions are measured from
 	bool dragging;
 }
 
@@ -57,9 +58,9 @@ fn void Split.drag(&self, Cx* cx, PointerEvent event) {
 			return cx.skip_render();
 		default:
 			if (!self.dragging) return cx.skip_render();
-			// `at` is from the splitter, which moves with the size, so the grab point stays under the pointer
+			// `at` is from the splitter as last laid out; every move before the next layout is measured from there
 			float moved = at - self.grab;
-			self.size = self.sized == FIRST ? self.size + moved : self.size - moved;
+			self.size = self.sized == FIRST ? self.laid + moved : self.laid - moved;
 			self.size = self.shown_size();
 	}
 }
@@ -92,6 +93,7 @@ macro void @split(Cx* cx, entity::Handle{Split} handle, Style style = { .grow = 
 	style.flex = s.vertical ? COLUMN : ROW;
 	style.measure = &s.area;
 	float size = s.shown_size();
+	s.laid = size;
 	cx.@div(style) {
 		for (int pane = 0; pane < 2; pane++) {
 			bool sized = pane == (s.sized == FIRST ? 0 : 1);

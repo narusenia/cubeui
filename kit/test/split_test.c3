@@ -42,6 +42,10 @@ fn void dragging_a_splitter_keeps_both_panes_at_their_minimum_sizes() {
 	pointer(&app, POINTER_DOWN, x);
 	pointer(&app, POINTER_MOVE, x + 40);
 	test::eq(app.root_tree().first_child.rect.w, 190f);
+	float at = app.root_tree().first_child.next.rect.x + 2;
+	app.pointer({ .kind = POINTER_MOVE, .x = at + 5, .y = 10, .button = qbui::LEFT_BUTTON });
+	pointer(&app, POINTER_MOVE, at + 10); // two moves before one layout
+	test::eq(app.root_tree().first_child.rect.w, 200f);
 	pointer(&app, POINTER_MOVE, x - 1000);
 	test::eq(app.root_tree().first_child.rect.w, 100f);
 	pointer(&app, POINTER_MOVE, x + 1000);
