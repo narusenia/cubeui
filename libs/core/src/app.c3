@@ -460,7 +460,7 @@ fn void draw_window(App* self, Window* w) @private {
 		Element* root = self.root_tree();
 		if (root) {
 			float[<2>] size = surface.size();
-			layout(root, size.x, size.y, tmem, &self.fonts);
+			layout(root, size.x, size.y, &self.fonts);
 			if (render_resized(self, root)) w.redraw = true;
 			self.run_transitions(root); // sets `hovered` where the elements are shown
 			enter_and_leave(self, root, w.hovered); // elements that moved under a still pointer, or left the tree

@@ -120,7 +120,7 @@ macro Element* @show(App* app, int ms) {
 	app.set_time(ms * time::MS);
 	app.frame();
 	Element* root = app.root_tree();
-	qbui::layout(root, 300, 200, tmem);
+	qbui::layout(root, 300, 200);
 	app.run_transitions(root);
 	return root;
 }

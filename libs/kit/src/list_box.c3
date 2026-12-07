@@ -20,10 +20,10 @@ fn ListBox list_box(
 	usz selected = 0,
 	float width = 0,
 	float height = 160,
-	Allocator allocator = mem,
-	Icon[] icons = { }
+	Icon[] icons = { },
+	Allocator allocator = mem
 ) {
-	ListBox x = headless::list_box(items, selected, width, height, allocator, icons);
+	ListBox x = headless::list_box(items, selected, width, height, icons, allocator);
 	x.skin = &list_box_skin;
 	return x;
 }

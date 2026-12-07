@@ -27,7 +27,7 @@ fn void shader_elements_become_custom_quads_with_time_and_parameters() {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(app.root_tree(), &quads);
@@ -79,7 +79,7 @@ fn void fading_dims_a_shader_but_keeps_its_parameters_and_unmade_shaders_draw_no
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(app.root_tree(), &quads);
@@ -114,7 +114,7 @@ fn void an_effect_wraps_its_content_between_a_marker_and_its_quad() {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(app.root_tree(), &quads);

@@ -25,7 +25,7 @@ fn void App.step(&self, float w = 0, float h = 0) {
 		@pool() {
 			Element* root = self.root_tree();
 			if (root) {
-				layout(root, win.step_size.x, win.step_size.y, tmem, &self.fonts);
+				layout(root, win.step_size.x, win.step_size.y, &self.fonts);
 				resized = render_resized(self, root);
 			}
 		};

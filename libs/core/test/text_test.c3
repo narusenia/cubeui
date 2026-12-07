@@ -22,7 +22,7 @@ macro String @dump_at(float width) {
 	entity::create{Note}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
-	qbui::layout(root, width, 200, tmem, &app.fonts);
+	qbui::layout(root, width, 200, &app.fonts);
 	return qbui::dump(root, tmem);
 }
 
@@ -55,7 +55,7 @@ fn void each_inked_glyph_becomes_one_atlas_quad() {
 
 	Element* root = app.root_tree();
 	@pool() {
-		qbui::layout(root, 200, 200, tmem, &app.fonts);
+		qbui::layout(root, 200, 200, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads, null, &app.fonts, 2);
@@ -78,7 +78,7 @@ fn void without_a_font_text_takes_no_room() {
 		app.frame();
 
 		Element* root = app.root_tree();
-		qbui::layout(root, 200, 200, tmem);
+		qbui::layout(root, 200, 200);
 
 		test::@check(root.first_child.rect.h == 0);
 	};
@@ -107,7 +107,7 @@ fn void text_takes_unset_values_from_its_ancestors() {
 
 	@pool() {
 		Element* root = app.root_tree();
-		qbui::layout(root, 200, 200, tmem, &app.fonts);
+		qbui::layout(root, 200, 200, &app.fonts);
 		Element* big = root.first_child;
 		Element* small = big.next.first_child;
 
@@ -149,7 +149,7 @@ fn void text_that_does_not_fit_ends_with_an_ellipsis() {
 
 	Element* root = app.root_tree();
 	@pool() {
-		qbui::layout(root, 200, 200, tmem, &app.fonts);
+		qbui::layout(root, 200, 200, &app.fonts);
 		Element* cut = root.first_child;
 		Element* whole = cut.next;
 		test::eq(cut.rect.w, 72);
@@ -192,7 +192,7 @@ fn void wrapped_text_stops_at_max_lines_with_an_ellipsis() {
 
 	Element* root = app.root_tree();
 	@pool() {
-		qbui::layout(root, 200, 200, tmem, &app.fonts);
+		qbui::layout(root, 200, 200, &app.fonts);
 		Element* clamped = root.first_child;
 		Element* brief = clamped.next;
 		test::eq(clamped.rect.h, brief.rect.h * 2);
@@ -229,7 +229,7 @@ fn void an_added_font_sets_text_apart_and_keeps_its_own_glyphs() {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 400, 200, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 400, 200, &app.fonts);
 		Element* regular = app.root_tree().first_child;
 		Element* heavy = regular.next.first_child;
 		test::gt(heavy.rect.w, regular.rect.w);
@@ -261,7 +261,7 @@ fn void text_draws_inside_its_padding() {
 
 	Element* root = app.root_tree();
 	@pool() {
-		qbui::layout(root, 200, 200, tmem, &app.fonts);
+		qbui::layout(root, 200, 200, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads, null, &app.fonts, 1);
@@ -294,7 +294,7 @@ fn void a_wavy_underline_is_a_chain_of_segments_in_the_underline_color() {
 
 	Element* root = app.root_tree();
 	@pool() {
-		qbui::layout(root, 200, 200, tmem, &app.fonts);
+		qbui::layout(root, 200, 200, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads, null, &app.fonts, 1);

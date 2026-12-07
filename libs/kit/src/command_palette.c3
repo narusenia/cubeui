@@ -135,7 +135,7 @@ fn void command_palette_skin(CommandPalette* self, Cx* cx) {
  Format a qbui chord string (such as `"primary+shift+p"`) for display on the current platform (`"⌘⇧P"` on macOS,
  `"Ctrl+Shift+P"` elsewhere). Unrecognized strings are copied verbatim into `allocator`.
 *>
-fn String format_chord(String text, Allocator allocator) {
+fn String format_chord(String text, Allocator allocator = tmem) {
 	if (!text.len) return "";
 	Chord? parsed = qbui::chord(text);
 	if (catch parsed) return text.copy(allocator);

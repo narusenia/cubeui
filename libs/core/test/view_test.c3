@@ -43,7 +43,7 @@ macro Page* @open(App* app, int mounts = 1) {
 	entity::Handle{Page} page = entity::create(app, { .badge = badge, .mounts = mounts });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 	};
 	return page.get(app)!!;
 }

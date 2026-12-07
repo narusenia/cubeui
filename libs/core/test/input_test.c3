@@ -36,7 +36,7 @@ macro void setup(App* app, entity::Handle{Clicks}* h) {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 	};
 }
 
@@ -111,7 +111,7 @@ fn void drag_areas_cover_their_children_except_buttons() {
 	entity::create{Bar}(&app, { });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 100, 80, tmem);
+		qbui::layout(app.root_tree(), 100, 80);
 	};
 
 	test::@check(app.window_area(10, 10) == DRAG); // a child of the bar

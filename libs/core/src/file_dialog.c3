@@ -22,7 +22,7 @@ struct FileDialog {
  Show the system's dialog for `dialog` over the window and wait until it closes. Returns the chosen paths, the array
  and each path in `allocator`; empty when it was cancelled or the platform has none. Nothing draws meanwhile.
 *>
-fn String[] Cx.choose_files(&self, FileDialog dialog, Allocator allocator) {
+fn String[] Cx.choose_files(&self, FileDialog dialog, Allocator allocator = tmem) {
 	Window* w = self.window();
 	if (!w.surface) return { };
 	return w.surface.choose_files(dialog, allocator);

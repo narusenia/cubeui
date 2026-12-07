@@ -39,7 +39,7 @@ fn void tree_step(App* app) {
 	app.frame();
 	@pool() {
 		Element* root = app.root_tree();
-		if (root) qbui::layout(root, 300, 400, tmem, &app.fonts);
+		if (root) qbui::layout(root, 300, 400, &app.fonts);
 	};
 }
 

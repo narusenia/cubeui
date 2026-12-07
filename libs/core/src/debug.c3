@@ -3,7 +3,7 @@ module qbui @feat(SAFE_MODE); // DEBUG_TOOLS
 <*
  The tree under `root` as text: one line per element with its rect, the style fields that are set, and its source line.
 *>
-fn String dump(Element* root, Allocator allocator) {
+fn String dump(Element* root, Allocator allocator = tmem) {
 	DString out;
 	out.init(allocator);
 	dump_element(&out, root, 0);

@@ -51,7 +51,7 @@ fn void images_take_their_size_and_keep_the_aspect_ratio() {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 		Element* natural = app.root_tree().first_child;
 		Element* wide = natural.next;
 		test::eq(natural.rect.w, 4);
@@ -77,7 +77,7 @@ fn void an_image_at_2x_takes_half_its_pixels_in_logical_pixels() {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 		Element* natural = app.root_tree().first_child;
 		test::eq(natural.rect.w, 2);
 		test::eq(natural.rect.h, 1);

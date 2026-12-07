@@ -60,7 +60,7 @@ fn void tab_step(App* app, float width = 500) {
 	app.frame();
 	@pool() {
 		Element* root = app.root_tree();
-		if (root) qbui::layout(root, width, 120, tmem, &app.fonts);
+		if (root) qbui::layout(root, width, 120, &app.fonts);
 	};
 }
 

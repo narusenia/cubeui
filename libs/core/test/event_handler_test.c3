@@ -62,7 +62,7 @@ macro Board* @open(App* app) {
 
 macro void @lay_out(App* app) {
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 	};
 }
 

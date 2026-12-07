@@ -163,7 +163,7 @@ macro FieldHandle @open_laid_out(App* app, String text) {
 	app.load_font(NOTO)!!;
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 40, &app.fonts);
 	};
 	return h;
 }
@@ -183,7 +183,7 @@ macro void pointer(
 	app.pointer({ .kind = kind, .x = x, .y = 10, .button = button, .clicks = clicks, .mods = mods });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 40, &app.fonts);
 	};
 }
 
@@ -262,14 +262,14 @@ fn void long_text_scrolls_to_keep_the_caret_in_view() {
 
 	press(&app, END);
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 40, &app.fonts);
 	};
 	app.entities.slots[h.index].dirty = true; // the view's width is known now
 	app.frame();
 	test::gt(f.offset, 200f);
 	test::lt(f.offset, 260f);
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 40, &app.fonts);
 	};
 	pointer(&app, POINTER_DOWN, 5); // a press at the left edge lands where the scrolled text shows
 	test::gt(f.caret, (sz)3 * 15);
@@ -314,7 +314,7 @@ fn void a_press_in_a_placed_field_counts_from_the_field() {
 	app.set_root(holder);
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 80, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 80, &app.fonts);
 	};
 
 	app.pointer(
@@ -330,7 +330,7 @@ macro float[] glyph_xs(App* app) {
 	List{Quad} quads;
 	quads.tinit();
 	Element* root = app.root_tree();
-	qbui::layout(root, 300, 40, tmem, &app.fonts);
+	qbui::layout(root, 300, 40, &app.fonts);
 	qbui::draw_list(root, &quads, null, &app.fonts, 2);
 	List{float} xs;
 	xs.tinit();
@@ -371,7 +371,7 @@ fn void a_press_counts_from_the_padding_and_border_of_a_box_of_its_own() {
 	h.notify(&app);
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 40, &app.fonts);
 	};
 
 	pointer(&app, POINTER_DOWN, 18 + 13.0f * 2 + 3);

@@ -14,7 +14,7 @@ fn void layout_matches_the_snapshot() {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 720, 1200, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 720, 1200, &app.fonts);
 		String actual = qbui::dump(app.root_tree(), tmem);
 		if (env::tget_var("QBUI_UPDATE_REFERENCE") ?? "" == "1" || !file::exists(SNAPSHOT)) {
 			file::save(SNAPSHOT, actual)!!;

@@ -38,7 +38,7 @@ fn void palette_step(App* app) {
 	app.frame();
 	@pool() {
 		Element* root = app.root_tree();
-		if (root) qbui::layout(root, 900, 600, tmem, &app.fonts);
+		if (root) qbui::layout(root, 900, 600, &app.fonts);
 	};
 }
 

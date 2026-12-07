@@ -83,7 +83,7 @@ fn void Form.render(&self, Cx* cx) {
 macro void @step(App* app) {
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 400, 600, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 400, 600, &app.fonts);
 	};
 }
 
@@ -570,7 +570,7 @@ fn void an_icon_button_is_a_square_around_its_icon_and_a_button_shows_its_icon_b
 	entity::Handle{Toolbar} bar = entity::create(&app, (Toolbar) { });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 100, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 100, &app.fonts);
 	};
 	Element* square = app.root_tree().first_child;
 	test::eq(square.rect.w, square.rect.h);

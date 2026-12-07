@@ -65,7 +65,7 @@ alias SelectSkin = fn void(Select* self, Cx* cx);
  A select of copies of `options`, with the one at `selected` chosen, and `icons`, one before each option, if given.
  Free it with the entity.
 *>
-fn Select select(String[] options, usz selected = 0, float width = 160, Allocator allocator = mem, Icon[] icons = { }) {
+fn Select select(String[] options, usz selected = 0, float width = 160, Icon[] icons = { }, Allocator allocator = mem) {
 	return {
 		.allocator = allocator,
 		.options = copies_of(allocator, options),

@@ -14,7 +14,7 @@ fn Surface? open_surface(App* self, WindowOptions options) @private {
  reference images. Renders what changed first, as a frame would, with text in the system interface font when no font
  is loaded. Fails when there is no root view or the GPU refuses.
 *>
-fn char[]? App.render_offscreen(&self, uint width, uint height, float scale, Allocator allocator) {
+fn char[]? App.render_offscreen(&self, uint width, uint height, float scale, Allocator allocator = tmem) {
 	qbui_macos::Headless target;
 	qbui_macos::open_headless(&target, width, height, scale)!;
 	defer target.close();
@@ -24,7 +24,7 @@ fn char[]? App.render_offscreen(&self, uint width, uint height, float scale, All
 	if (!root) return NOT_FOUND~;
 
 	@pool() {
-		layout(root, width, height, tmem, &self.fonts);
+		layout(root, width, height, &self.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		draw_list(root, &quads, null, &self.fonts, scale);

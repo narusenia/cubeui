@@ -92,7 +92,7 @@ fn void the_overlay_outlines_every_element_and_skips_hidden_ones() {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_outlines(app.root_tree(), &quads);

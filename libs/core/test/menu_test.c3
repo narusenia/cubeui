@@ -84,7 +84,7 @@ fn void a_context_menu_without_native_menus_is_left_to_the_kit() {
 	entity::Handle{Doc} h = entity::create(&app, { });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100);
 	};
 	app.pointer({ .kind = POINTER_DOWN, .x = 6, .y = 7, .button = qbui::RIGHT_BUTTON });
 	app.pointer({ .kind = POINTER_UP, .x = 6, .y = 7, .button = qbui::RIGHT_BUTTON });
@@ -110,7 +110,7 @@ fn void the_kit_can_draw_context_menus_where_the_os_has_them() {
 		app.draw_context_menus(drawn);
 		app.frame();
 		@pool() {
-			qbui::layout(app.root_tree(), 100, 100, tmem);
+			qbui::layout(app.root_tree(), 100, 100);
 		};
 		app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::RIGHT_BUTTON });
 		app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::RIGHT_BUTTON });

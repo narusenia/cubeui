@@ -257,7 +257,7 @@ self.palette.get(cx)!!.open_items(cx, items); // kit::PaletteItem: label, detail
 cx.view(self.palette);
 ```
 
-A search field over the items in a dialog near the top of the window. Typing narrows them with `fuzzy_rank` and highlights the matched characters; Up, Down, Page Up and Page Down move, Enter or a click chooses and sends the change, and Escape or a click outside sends the handler of `handle.on_dismiss(cx, on)`. `kit::format_chord("primary+s", allocator)` writes a chord as the platform shows it.
+A search field over the items in a dialog near the top of the window. Typing narrows them with `fuzzy_rank` and highlights the matched characters; Up, Down, Page Up and Page Down move, Enter or a click chooses and sends the change, and Escape or a click outside sends the handler of `handle.on_dismiss(cx, on)`. `kit::format_chord("primary+s")` writes a chord as the platform shows it, in the temp allocator or the one given last.
 
 `kit::CommandPaletteLook` (`kit::command_palette_look`) holds its sizes (the panel's width and offset from the top, the list's height, the row height, the label's font size), which also lay out the list, and the styles of the scrim, panel, header, search icon, rule, list, rows highlighted or not, items, labels, matched characters, details, key caps and the line shown when nothing matches. Sizes given to `kit::command_palette(&app, { .row_height = 26 })` still apply where `look_of` is not set. `kit::CommandPalette` is `headless::CommandPalette`, with its filtering, keys and messages; `kit::command_palette` gives it the kit's skin (`kit::command_palette_skin`) and its search field a look. A skin of the app's own draws custom rows:
 

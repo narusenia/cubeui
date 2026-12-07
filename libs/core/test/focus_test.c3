@@ -54,7 +54,7 @@ macro FormHandle @open(App* app) {
 macro void @settle(App* app) {
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 	};
 }
 

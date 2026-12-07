@@ -51,7 +51,7 @@ fn void headless_controls_answer_keys_and_clicks_in_any_look() {
 	entity::Handle{Plain} h = entity::create(&app, (Plain) { });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 100, 200, tmem);
+		qbui::layout(app.root_tree(), 100, 200);
 	};
 	Plain* p = h.get(&app)!!;
 
@@ -84,7 +84,7 @@ fn void a_slider_with_a_skin_of_its_own_keeps_its_behavior() {
 	@key(&app, END);
 	test::eq(h.get(&app)!!.value, 10f);
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 	};
 	test::eq(app.root_tree().first_child.rect.x, 100f); // the thumb at the end of the track: 110 - 10
 }

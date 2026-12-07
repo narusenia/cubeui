@@ -44,7 +44,7 @@ fn void press(App* app, float x, float y, uint button = qbui::LEFT_BUTTON) {
 	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = button });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 100, tmem);
+		qbui::layout(app.root_tree(), 300, 100);
 	};
 }
 
@@ -116,7 +116,7 @@ fn void a_file_tree_with_a_skin_of_its_own_opens_folders_and_chooses_files() {
 		app.set_root(h);
 		app.frame();
 		@pool() {
-			qbui::layout(app.root_tree(), 300, 100, tmem);
+			qbui::layout(app.root_tree(), 300, 100);
 		};
 
 		press(&app, 5, 5); // the folder
@@ -137,7 +137,7 @@ fn void a_title_bar_of_the_apps_own_look_drags_around_its_content_and_keeps_its_
 	app.set_root(h);
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 100, tmem);
+		qbui::layout(app.root_tree(), 300, 100);
 	};
 	Element* content = app.root_tree().first_child;
 	test::eq(content.first_child.rect.x, 80f); // the body's box, centered in the 260 px left of the close button
@@ -158,7 +158,7 @@ fn void a_tab_strip_of_the_apps_own_look_draws_its_tabs_with_a_body_and_keeps_it
 	app.set_root(h);
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 100, tmem);
+		qbui::layout(app.root_tree(), 300, 100);
 	};
 	test::eq(h.get(&app)!!.squares, 3);
 
@@ -184,7 +184,7 @@ fn void a_palette_with_a_skin_of_its_own_draws_custom_rows_and_keeps_its_keys() 
 	};
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 300, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 300, &app.fonts);
 	};
 	test::@check(find_red(app.root_tree()) != null, "the first row is highlighted");
 

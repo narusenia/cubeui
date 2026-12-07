@@ -104,7 +104,7 @@ fn void a_handler_without_a_handle_goes_to_the_entity_rendering() {
 	entity::Handle{Clicker} h = entity::create(&app, { });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100);
 	};
 
 	foreach (button : (uint[]) { qbui::LEFT_BUTTON, 3 }) {
@@ -112,7 +112,7 @@ fn void a_handler_without_a_handle_goes_to_the_entity_rendering() {
 		app.pointer({ .kind = POINTER_UP, .x = 10, .y = 10, .button = button, .clicks = 1 });
 		app.frame();
 		@pool() {
-			qbui::layout(app.root_tree(), 100, 100, tmem); // the INC rendered a new tree
+			qbui::layout(app.root_tree(), 100, 100); // the INC rendered a new tree
 		};
 	}
 	test::eq(h.get(&app)!!.count, 1);
@@ -148,7 +148,7 @@ fn void methods_are_handlers_with_or_without_an_argument() {
 	entity::Handle{Toggle} h = entity::create(&app, { });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100);
 	};
 
 	foreach (button : (uint[]) { qbui::LEFT_BUTTON, 3 }) {
@@ -156,7 +156,7 @@ fn void methods_are_handlers_with_or_without_an_argument() {
 		app.pointer({ .kind = POINTER_UP, .x = 10, .y = 10, .button = button, .clicks = 1 });
 		app.frame();
 		@pool() {
-			qbui::layout(app.root_tree(), 100, 100, tmem);
+			qbui::layout(app.root_tree(), 100, 100);
 		};
 	}
 	Toggle* t = h.get(&app)!!;
@@ -196,7 +196,7 @@ fn void a_handler_runs_a_method_of_another_entity() {
 	foreach (x : (float[]) { 5, 15 }) {
 		app.frame();
 		@pool() {
-			qbui::layout(app.root_tree(), 100, 100, tmem);
+			qbui::layout(app.root_tree(), 100, 100);
 		};
 		app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
 		app.pointer({ .kind = POINTER_UP, .x = x, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
@@ -213,7 +213,7 @@ fn void a_method_handler_with_an_empty_handle_renders_and_sends_nothing() {
 	app.set_root(pad);
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100);
 	};
 	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
 	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });

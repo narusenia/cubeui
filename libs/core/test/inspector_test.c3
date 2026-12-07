@@ -54,7 +54,7 @@ fn void Clicker.render(&self, Cx* cx) {
 macro void click_at(App* app, float x) {
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100);
 	};
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 5, .button = 1 });
 	app.pointer({ .kind = POINTER_UP, .x = x, .y = 5, .button = 1 });
@@ -124,7 +124,7 @@ fn void picking_outlines_the_element_under_the_pointer() {
 	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 100, 100, tmem);
+		qbui::layout(app.root_tree(), 100, 100);
 	};
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
 

@@ -64,7 +64,7 @@ fn void Setup.free(&self) => self.app.free();
 fn void Setup.step(&self) {
 	self.app.frame();
 	@pool() {
-		qbui::layout(self.app.root_tree(), 400, 300, tmem);
+		qbui::layout(self.app.root_tree(), 400, 300);
 	};
 }
 
@@ -295,7 +295,7 @@ fn void an_app_changes_the_padding_of_the_toast_cards_in_their_look() {
 	toaster.show(&cx, { .title = "Saved" });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 400, 300, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 400, 300, &app.fonts);
 	};
 
 	Element* title = find_toast_text(app.root_tree(), "Saved");

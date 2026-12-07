@@ -18,8 +18,8 @@ alias SelectLookOf = headless::SelectLookOf;
  A select of copies of `options`, with the one at `selected` chosen, and `icons` before them if given, in the kit's
  look. Free it with the entity.
 *>
-fn Select select(String[] options, usz selected = 0, float width = 160, Allocator allocator = mem, Icon[] icons = { }) {
-	Select x = headless::select(options, selected, width, allocator, icons);
+fn Select select(String[] options, usz selected = 0, float width = 160, Icon[] icons = { }, Allocator allocator = mem) {
+	Select x = headless::select(options, selected, width, icons, allocator);
 	x.skin = &select_skin;
 	return x;
 }

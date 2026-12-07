@@ -80,7 +80,7 @@ macro Element* @panes(App* app) => app.root_tree().first_child;
 macro void @step(App* app) {
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 400, 300, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 400, 300, &app.fonts);
 	};
 }
 
@@ -312,7 +312,7 @@ fn void a_sheet_floats_over_the_panes_until_it_is_pinned_where_it_floats() {
 macro void @step_tall(App* app) {
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 400, 500, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 400, 500, &app.fonts);
 	};
 }
 
@@ -793,6 +793,6 @@ fn void click(App* app, Element* e, uint button) {
 	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = button });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 400, 300, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 400, 300, &app.fonts);
 	};
 }

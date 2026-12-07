@@ -56,7 +56,7 @@ fn bool measure(App* app, Headless* target, entity::Handle{Rows} rows, String na
 		@pool() {
 			Element* root = app.root_tree();
 			Clock layout_start = clock::now();
-			qbui::layout(root, WIDTH, HEIGHT, tmem, &app.fonts);
+			qbui::layout(root, WIDTH, HEIGHT, &app.fonts);
 			NanoDuration layout = layout_start.to_now();
 			Clock draw_start = clock::now();
 			List{Quad} list;

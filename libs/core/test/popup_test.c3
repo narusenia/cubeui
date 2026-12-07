@@ -61,7 +61,7 @@ macro Menu* @open(App* app, float anchor_y, PopupSide side = BELOW) {
 macro void @step(App* app) {
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 100, tmem);
+		qbui::layout(app.root_tree(), 200, 100);
 	};
 }
 

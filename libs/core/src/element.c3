@@ -137,10 +137,10 @@ fn void Cx.open(&self, Style style, String file, int line) {
 fn void Cx.close(&self) => self.parent = self.parent.parent;
 
 <*
- Lay out the tree under `root` in a `width` x `height` box; scratch memory comes from `scratch`. Text is measured with
- `fonts`.
+ Lay out the tree under `root` in a `width` x `height` box. Text is measured with `fonts`; scratch memory comes from
+ `scratch`.
 *>
-fn void layout(Element* root, float width, float height, Allocator scratch, Fonts* fonts = null) {
+fn void layout(Element* root, float width, float height, Fonts* fonts = null, Allocator scratch = tmem) {
 	uint count = 0;
 	count_elements(root, &count);
 	flex::Node[] nodes = alloc::new_array(scratch, flex::Node, count);

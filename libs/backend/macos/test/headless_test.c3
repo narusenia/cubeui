@@ -46,7 +46,7 @@ fn void rounded_bordered_and_shadowed_boxes_match_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 104, 44, tmem);
+		qbui::layout(root, 104, 44);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads);
@@ -95,7 +95,7 @@ fn void linear_and_radial_gradients_match_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 104, 44, tmem);
+		qbui::layout(root, 104, 44);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads);
@@ -133,7 +133,7 @@ fn void ligatures_on_and_off_match_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 120, 56, tmem, &app.fonts);
+		qbui::layout(root, 120, 56, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads, null, &app.fonts, 2);
@@ -168,7 +168,7 @@ fn void emoji_match_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 120, 36, tmem, &app.fonts);
+		qbui::layout(root, 120, 36, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads, null, &app.fonts, 2);
@@ -214,7 +214,7 @@ fn void an_animation_halfway_matches_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 136, 44, tmem);
+		qbui::layout(root, 136, 44);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads);
@@ -252,7 +252,7 @@ fn void text_matches_reference_at_two_widths() {
 		Element* root = app.root_tree();
 
 		@pool() {
-			qbui::layout(root, width, 90, tmem, &app.fonts);
+			qbui::layout(root, width, 90, &app.fonts);
 			List{Quad} quads;
 			quads.tinit();
 			qbui::draw_list(root, &quads, null, &app.fonts, 2);
@@ -294,7 +294,7 @@ fn void styled_text_runs_match_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 160, 60, tmem, &app.fonts);
+		qbui::layout(root, 160, 60, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads, null, &app.fonts, 2);
@@ -318,7 +318,7 @@ fn void the_layout_overlay_matches_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 320, 80, tmem, &app.fonts);
+		qbui::layout(root, 320, 80, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads, null, &app.fonts, 2);
@@ -353,7 +353,7 @@ fn void images_match_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 76, 24, tmem);
+		qbui::layout(root, 76, 24);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads);
@@ -458,7 +458,7 @@ fn void filled_and_stroked_paths_through_triangles_match_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 160, 60, tmem);
+		qbui::layout(root, 160, 60);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads, null, null, 2);
@@ -502,7 +502,7 @@ fn void icons_through_the_atlas_match_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 200, 28, tmem, &app.fonts);
+		qbui::layout(root, 200, 28, &app.fonts);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads, null, &app.fonts, 2);
@@ -541,7 +541,7 @@ fn void a_custom_shader_matches_reference() {
 	Element* root = app.root_tree();
 
 	@pool() {
-		qbui::layout(root, 120, 56, tmem);
+		qbui::layout(root, 120, 56);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads);
@@ -592,7 +592,7 @@ fn void an_effect_over_children_matches_reference_and_keeps_its_texture() {
 		app.frame();
 		Element* root = app.root_tree();
 		@pool() {
-			qbui::layout(root, 128, 56, tmem);
+			qbui::layout(root, 128, 56);
 			List{Quad} quads;
 			quads.tinit();
 			qbui::draw_list(root, &quads);
@@ -636,7 +636,7 @@ fn void the_content_of_effects_past_the_last_texture_shows_without_them() {
 	app.frame();
 	Element* root = app.root_tree();
 	@pool() {
-		qbui::layout(root, 120, 16, tmem);
+		qbui::layout(root, 120, 16);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(root, &quads);

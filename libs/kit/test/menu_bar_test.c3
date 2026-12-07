@@ -27,7 +27,7 @@ fn void Window.render(&self, Cx* cx) {
 macro void @step(App* app) {
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 400, 300, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 400, 300, &app.fonts);
 	};
 }
 

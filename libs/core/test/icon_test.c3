@@ -106,7 +106,7 @@ fn void icon_elements_take_their_size_from_the_style_or_the_text() {
 	app.frame();
 	Element* root = app.root_tree();
 	@pool() {
-		qbui::layout(root, 200, 100, tmem, &app.fonts);
+		qbui::layout(root, 200, 100, &app.fonts);
 	};
 	Element* dot = root.first_child;
 	Element* check = dot.next;

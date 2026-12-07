@@ -93,7 +93,7 @@ fn void Main.close_anyway(&self, Cx* cx) => cx.close_window();
 
 ### File dialogs
 
-`cx.choose_files` shows the system's dialog over the window and waits until it closes. It returns the chosen paths, empty when cancelled:
+`cx.choose_files` shows the system's dialog over the window and waits until it closes. It returns the chosen paths, empty when cancelled, in the allocator given last (the temp allocator when none is):
 
 ```c3
 @pool() {
@@ -177,13 +177,13 @@ fn void the_button_adds_one() @test {
 | `app.focus(handle)` | Gives the entity the focus, as `cx.focus` does |
 | `h.@update(&app ; Cx* cx, T* value) { ... };` | Runs the body on the entity as a handler runs, with a real `Cx`, and renders it again (unless the body calls `cx.skip_render()`); for methods that take a `Cx`, such as `Editor.act` |
 | `app.frame()` | One frame without drawing or layout: delivers messages and renders what changed |
-| `qbui::layout(root, w, h, allocator, &app.fonts)` | Lays a tree out; needed before pointer events find elements. Without `&app.fonts`, text has no size. `step` does it for you |
+| `qbui::layout(root, w, h, &app.fonts)` | Lays a tree out, with scratch memory from the temp allocator or the `scratch:` given; needed before pointer events find elements. Without `&app.fonts`, text has no size. `step` does it for you |
 | `app.root_tree()` | The root view's element tree |
 | `app.pointer(event)`, `app.key(event)`, `app.text(event)`, `app.scroll(event)` | Feed input as the window would, without a step |
 | `app.set_time(t)` | Fixes the time that timers and animations see, so a test can look at any moment of an animation |
 | `app.needs_frame()` | Whether something is still due: messages, timers, tasks, animations |
-| `qbui::dump(root, allocator)` | The tree as text (see below), for snapshot tests |
-| `app.render_offscreen(w, h, scale, allocator)` | Renders what changed, then draws the root view offscreen with the default backend and returns its RGBA pixels, for comparing with reference images (`examples/chart/test` does) |
+| `qbui::dump(root)` | The tree as text, in the temp allocator or the one given last (see below), for snapshot tests |
+| `app.render_offscreen(w, h, scale)` | Renders what changed, then draws the root view offscreen with the default backend and returns its RGBA pixels, in the temp allocator or the one given last, for comparing with reference images (`examples/chart/test` does) |
 
 ## Debugging
 
@@ -194,7 +194,7 @@ These tools are compiled into safe builds (`-O0`, `-O1`) and left out of release
   - *Entities*: every live entity with its type and how often it rendered; the selected one's fields (`name = value`, the fields of a struct field one level down).
   - *Messages*: the messages and handlers delivered since the inspector opened, newest first, with the entity they went to and their value (`#1 Counter &Counter.inc`, `#2 Board Tick TWICE`); it keeps the last 200.
   - *Elements*: the element tree of the app's first other window, rows two deep open, each with its kind (`div`, `text "…"`, `view MenuBar`) and source line; the arrow folds a row or opens it. The pointer over a row outlines its element in the window. "Pick an element", then a click on an element in the window (it is tinted and outlined under the pointer until then), selects its row instead of clicking. The selected element shows its source line, its box as laid out (size and place, margin, border and padding, each top, right, bottom, left) and the style fields that differ from the defaults (`qbui::describe_style`).
-- **Tree dump**: `qbui::dump(root, allocator)` returns one line per element with its rect, the style fields that are set, and the source line that made it, for example:
+- **Tree dump**: `qbui::dump(root)` returns one line per element with its rect, the style fields that are set, and the source line that made it, for example:
 
   ```
   div 0,0 400x300 column gap=16 p=32 bg=#eff1f5ff  @main.c3:14

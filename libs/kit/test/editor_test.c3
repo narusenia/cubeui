@@ -18,7 +18,7 @@ macro EditorHandle @open(App* app, String text) {
 macro void @step(App* app) {
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 400, 300, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 400, 300, &app.fonts);
 	};
 }
 
@@ -568,7 +568,7 @@ fn void a_long_completion_detail_ends_in_an_ellipsis_within_the_widest_list() {
 	h.notify(&app);
 	@pool() {
 		app.frame();
-		qbui::layout(app.root_tree(), 2000, 300, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 2000, 300, &app.fonts);
 		Element* popup = find_popup(app.root_tree());
 		test::@check(popup.rect.w <= kit::COMPLETION_MAX_WIDTH, "popup %s", popup.rect);
 		Element* text = find_text(popup, detail.str_view());

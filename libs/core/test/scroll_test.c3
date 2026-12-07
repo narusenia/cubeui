@@ -31,7 +31,7 @@ fn void layout_moves_the_content_by_the_scroll_position() {
 	Feed* feed = @open(&app, 50);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 		Element* region = app.root_tree().first_child;
 
 		test::eq(feed.scroll.max_y, 200);
@@ -47,7 +47,7 @@ fn void layout_clamps_the_position_to_the_content() {
 	Feed* feed = @open(&app, 1000);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 
 		test::eq(feed.scroll.y, 200);
 	};
@@ -59,7 +59,7 @@ fn void wheel_events_scroll_the_region_under_the_pointer() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 
 	test::@check(app.scroll({ .kind = SCROLL, .x = 10, .y = 10, .dy = 40 }));
@@ -67,7 +67,7 @@ fn void wheel_events_scroll_the_region_under_the_pointer() {
 	test::@check(app.needs_frame()); // the feed renders again, so it can show the new position
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 
 	test::@check(app.scroll({ .kind = SCROLL, .x = 10, .y = 10, .dy = 500 }));
@@ -85,7 +85,7 @@ fn void rows_are_cut_to_the_region_and_hidden_rows_are_dropped() {
 	@open(&app, 15);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(app.root_tree(), &quads);
@@ -108,7 +108,7 @@ fn void the_scroll_bar_shows_the_visible_part_and_the_position() {
 		@open(&app, scroll_y);
 
 		@pool() {
-			qbui::layout(app.root_tree(), 200, 400, tmem);
+			qbui::layout(app.root_tree(), 200, 400);
 			List{Quad} quads;
 			quads.tinit();
 			qbui::draw_list(app.root_tree(), &quads);
@@ -128,7 +128,7 @@ fn void a_region_whose_content_fits_has_no_scroll_bar() {
 	@open(&app, 0);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 		app.root_tree().first_child.style.scroll.max_y = 0; // as if the rows fit
 		List{Quad} quads;
 		quads.tinit();
@@ -144,7 +144,7 @@ fn void dragging_the_thumb_scrolls_the_region() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 
 	// the thumb is 192..198 x 2..34; it travels 64 px for 200 px of content
@@ -165,7 +165,7 @@ fn void a_press_beside_the_thumb_does_not_drag() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 
 	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 100, .y = 10 });
@@ -179,7 +179,7 @@ fn void a_press_on_the_track_scrolls_a_page_toward_it() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 
 	// a page of the 100 px region is 60 px; the thumb starts at the top, so presses below it page down
@@ -189,7 +189,7 @@ fn void a_press_on_the_track_scrolls_a_page_toward_it() {
 	app.pointer({ .kind = POINTER_MOVE, .x = 195, .y = 60 }); // no drag after the release
 	test::eq(feed.scroll.y, 60);
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 195, .y = 4 });
 	test::eq(feed.scroll.y, 0);
@@ -200,7 +200,7 @@ fn void a_press_held_on_the_track_pages_until_the_thumb_reaches_it() {
 	defer app.free();
 	Feed* feed = @open(&app, 0);
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 
 	app.set_time((Duration)0);
@@ -213,7 +213,7 @@ fn void a_press_held_on_the_track_pages_until_the_thumb_reaches_it() {
 	test::eq(app.wait_ms(), 400);
 	for (int i = 0; i <= 4; i++) {
 		@pool() {
-			qbui::layout(app.root_tree(), 200, 400, tmem);
+			qbui::layout(app.root_tree(), 200, 400);
 		};
 		app.set_time(qbui::TRACK_REPEAT_DELAY + qbui::TRACK_REPEAT_EVERY * i);
 		app.frame();
@@ -229,7 +229,7 @@ fn void the_thumb_under_the_pointer_is_marked_to_draw_darker() {
 	defer app.free();
 	Feed* feed = @open(&app, 0);
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 
 	test::@check(app.pointer({ .kind = POINTER_MOVE, .x = 195, .y = 10 }));
@@ -244,7 +244,7 @@ fn void keys_no_entity_takes_scroll_the_region() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 
 	test::@check(app.key({ .kind = KEY_DOWN, .key = DOWN }));
@@ -287,7 +287,7 @@ fn void a_key_scrolls_the_region_around_one_that_cannot_move_that_way() {
 	entity::Handle{Strip} h = entity::create(&app, (Strip) { });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 	app.pointer({ .kind = POINTER_MOVE, .x = 50, .y = 10 }); // over the strip
 
@@ -324,7 +324,7 @@ fn void the_scroll_bar_takes_its_width_and_color_from_the_style() {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(app.root_tree(), &quads);
@@ -364,7 +364,7 @@ fn void children_take_the_rounded_corners_their_clip_shares_with_the_region() {
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 		List{Quad} quads;
 		quads.tinit();
 		qbui::draw_list(app.root_tree(), &quads);
@@ -381,7 +381,7 @@ fn void revealing_a_box_scrolls_by_the_least_needed() {
 	defer app.free();
 	Feed* feed = @open(&app, 0);
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 	test::eq(feed.scroll.view_h, 100f);
 
@@ -414,13 +414,13 @@ fn void a_uniform_list_renders_only_the_rows_in_view() {
 	entity::Handle{LongList} h = entity::create(&app, { .scroll = { .y = 50_010 } });
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 	h.notify(&app);
 	app.frame();
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 		Element* list = app.root_tree().first_child;
 		LongList* l = h.get(&app)!!;
 		test::eq(l.scroll.max_y, 100_000 * 20f - 100);
@@ -459,12 +459,12 @@ fn void layout_marks_a_region_whose_size_changed() {
 	Feed* feed = @open(&app, 0);
 
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 		test::eq(feed.scroll.resized, true); // the first layout gives it a size
 		feed.scroll.resized = false; // as the App does when it renders the entity again
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 		test::eq(feed.scroll.resized, false);
-		qbui::layout(app.root_tree(), 300, 400, tmem);
+		qbui::layout(app.root_tree(), 300, 400);
 		test::eq(feed.scroll.resized, true);
 	};
 }
@@ -495,7 +495,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 		h.notify(&app);
 		app.frame();
 		@pool() {
-			qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
+			qbui::layout(app.root_tree(), 300, 400, &app.fonts);
 			List{Quad} quads;
 			quads.tinit();
 			qbui::draw_list(app.root_tree(), &quads, null, &app.fonts, 1);
@@ -505,7 +505,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 	h.notify(&app);
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 400, &app.fonts);
 	};
 	test::eq(font.shapes, before); // nothing changed
 
@@ -515,7 +515,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 	h.notify(&app);
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 400, &app.fonts);
 	};
 	test::eq(font.shapes - before, (ulong)10);
 
@@ -523,7 +523,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 	h.notify(&app);
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 300, 400, &app.fonts);
 	};
 	test::eq(font.shapes - before, (ulong)11); // only the changed row
 }
@@ -549,7 +549,7 @@ fn void a_list_that_shrinks_under_its_scroll_position_shows_its_last_rows() {
 	for (int i = 0; i < 2; i++) {
 		app.frame();
 		@pool() {
-			qbui::layout(app.root_tree(), 200, 400, tmem);
+			qbui::layout(app.root_tree(), 200, 400);
 		};
 	}
 
@@ -558,7 +558,7 @@ fn void a_list_that_shrinks_under_its_scroll_position_shows_its_last_rows() {
 	h.notify(&app);
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 	ShrinkingList* l = h.get(&app)!!;
 	test::eq(l.scroll.y, 900f);
@@ -567,7 +567,7 @@ fn void a_list_that_shrinks_under_its_scroll_position_shows_its_last_rows() {
 	h.notify(&app); // as the App does for a resized region when it draws
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 200, 400, tmem);
+		qbui::layout(app.root_tree(), 200, 400);
 	};
 	sz rows = 0;
 	for (Element* c = app.root_tree().first_child.first_child; c; c = c.next) if (c.style.key >= 45) rows++;
@@ -596,7 +596,7 @@ macro List{Quad} @draw_at(App* app, int ms) {
 	app.set_time(ms * time::MS);
 	app.frame();
 	Element* root = app.root_tree();
-	qbui::layout(root, 200, 400, tmem);
+	qbui::layout(root, 200, 400);
 	app.run_transitions(root);
 	List{Quad} quads;
 	quads.tinit();

@@ -40,7 +40,7 @@ fn kit::TitleBarLook tall_bar(Theme* t) {
 macro void @step(App* app) {
 	app.frame();
 	@pool() {
-		qbui::layout(app.root_tree(), 600, 120, tmem, &app.fonts);
+		qbui::layout(app.root_tree(), 600, 120, &app.fonts);
 	};
 }
 
