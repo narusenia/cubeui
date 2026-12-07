@@ -60,6 +60,7 @@ struct TextField {
 	String placeholder; // shown while the field is empty
 	float width; // in logical pixels; 0 = as wide as its parent lets it grow
 	TextLook look; // its box and colors in place of the theme's
+	TextLookOf look_of; // when set, makes `look` from the theme on each render
 	TimerId blink; // 0 while the field has no focus
 	bool caret_hidden; // the off half of a blink
 	List{TextSnapshot} undo; // oldest first
@@ -391,6 +392,7 @@ const float FIELD_BORDER @private = 1;
 
 fn void TextField.render(&self, Cx* cx) {
 	Theme* theme = cx.theme();
+	if (self.look_of) self.look = self.look_of(theme);
 	bool focused = cx.has_focus();
 	entity::Handle{TextField} me = entity::current(cx);
 	if (focused && !(ulong)self.blink) self.blink = me.send_every(cx, CARET_BLINK, TextFieldMsg.BLINK);

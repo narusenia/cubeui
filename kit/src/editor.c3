@@ -92,9 +92,11 @@ struct Editor {
 	RowHeights rows; // of each line, wrapped; measured as lines come into view
 	Highlighter highlight; // colors the lines; null = plain text
 	TextLook look; // its box and colors in place of the theme's
+	TextLookOf look_of; // when set, makes `look` from the theme on each render
 	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE
 	bool completing; // the completion list is open
 	TextLook completion_look; // the completion list's box (`own_box`), word color and chosen word's background
+	TextLookOf completion_look_of; // when set, makes `completion_look` from the theme on each render
 	List{String} matches; // its words, owned
 	sz chosen; // the word Enter or Tab puts in
 	DString composition; // an input method's text not yet committed, shown at the primary caret
@@ -749,6 +751,8 @@ fn void measure_rows(Editor* self, Cx* cx, float width) @private {
 
 fn void Editor.render(&self, Cx* cx) {
 	Theme* theme = cx.theme();
+	if (self.look_of) self.look = self.look_of(theme);
+	if (self.completion_look_of) self.completion_look = self.completion_look_of(theme);
 	bool focused = cx.has_focus();
 	entity::Handle{Editor} me = entity::current(cx);
 	if (focused && !(ulong)self.blink) self.blink = me.send_every(cx, CARET_BLINK, EditorMsg.BLINK);

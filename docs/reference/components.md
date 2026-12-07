@@ -169,7 +169,7 @@ level.skin = &bars;
 | `Split` | `@splitter` (the panes are laid out by `@split`) |
 | `MenuBar` | `@menu_title`, `@menu_popup`, `@menu_item` |
 
-- `TextField` and `Editor` draw their text, caret, selection and input method composition themselves. Their `look` (`kit::TextLook`) sets the style of their box (with `own_box`) and the colors of the text, the placeholder or line numbers, the selection and the caret. An editor's `completion_look` does the same for its completion list: the list's box (with `own_box`), the color of the words and the background of the chosen one.
+- `TextField` and `Editor` draw their text, caret, selection and input method composition themselves. Their `look` (`kit::TextLook`) sets the style of their box (with `own_box`) and the colors of the text, the placeholder or line numbers, the selection and the caret. An editor's `completion_look` does the same for its completion list: the list's box (with `own_box`), the color of the words and the background of the chosen one. To follow theme changes, set `look_of` (and the editor's `completion_look_of`) to a `fn TextLook(Theme* theme)`: the component makes its look from the current theme on each render.
 
 ## Text fields, the code editor and menus
 

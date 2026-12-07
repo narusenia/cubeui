@@ -17,5 +17,11 @@ struct TextLook {
 	Color caret;
 }
 
+<*
+ Makes a look from the theme: set as a component's `look_of`, it remakes the look on each render, so the look follows
+ theme changes and transitions.
+*>
+alias TextLookOf = fn TextLook(Theme* theme);
+
 // `color`, or `theme` when it is unset.
 fn Color look_color(Color color, Color theme) @private => color.a ? color : theme;

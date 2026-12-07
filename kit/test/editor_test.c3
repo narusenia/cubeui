@@ -58,6 +58,10 @@ fn Element* find_popup(Element* e) {
 	return null;
 }
 
+fn kit::TextLook look_from(
+	Theme* theme
+) => { .own_box = true, .box = { .bg = theme.background }, .caret = theme.primary };
+
 // The first element under `e` that shows `text`, or null.
 fn Element* find_text(Element* e, String text) {
 	if (e.text == text) return e;
@@ -582,6 +586,22 @@ fn void a_press_counts_from_the_padding_of_a_box_of_its_own() {
 	@step(&app);
 	test::eq(e.selections[0].caret, 0);
 	test::@check(e.text_left > 30, "the text starts after the padding");
+}
+
+fn void a_look_made_from_the_theme_follows_a_theme_change() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "text");
+	kit::Editor* e = h.get(&app)!!;
+	e.look_of = &look_from;
+	app.set_theme(qbui::LIGHT, (Duration)0);
+	@step(&app);
+	test::eq(e.look.box.bg, qbui::LIGHT.background);
+
+	app.set_theme(qbui::DARK, (Duration)0);
+	@step(&app);
+	test::eq(e.look.box.bg, qbui::DARK.background);
+	test::eq(e.look.caret, qbui::DARK.primary);
 }
 
 fn void line_numbers_line_up_on_the_right() {
