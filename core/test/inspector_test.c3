@@ -96,7 +96,7 @@ fn void the_log_drops_the_oldest_beyond_its_size() {
 	test::eq(app.logged(qbui::MESSAGE_LOG_SIZE - 1).value, "ONCE"); // TWICE was the oldest
 }
 
-fn void picking_notes_the_element_and_its_ancestors_instead_of_clicking() {
+fn void picking_notes_the_element_instead_of_clicking() {
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -108,12 +108,9 @@ fn void picking_notes_the_element_and_its_ancestors_instead_of_clicking() {
 
 	test::eq(h.get(&app)!!.clicks, 0);
 	test::@check(!app.picking);
-	@pool() {
-		String[] lines = app.picked.str_view().tsplit("\n");
-		test::@check(lines[0].starts_with("div 0,0 10x10 w=10 h=10  @"));
-		test::@check(lines[0].ends_with("inspector_test.c3:49"));
-		test::@check(lines[1].starts_with("div 0,0 100x100"));
-	};
+	Element* button = app.root_tree().first_child;
+	test::eq(app.picked, button.key());
+	test::eq(button.line, 49);
 
 	click_at(&app, 5); // picked once: the next press clicks
 	app.frame();
@@ -186,4 +183,28 @@ fn void closing_the_last_other_window_closes_the_inspector() {
 	app.close_window(app.windows[0]);
 	test::@check(!app.has_windows());
 	test::eq(app.inspector_generation, (uint)0);
+}
+
+fn void the_style_shown_for_an_element_lists_only_fields_that_differ_from_the_defaults() {
+	Scroll scroll;
+	Style s = {
+		.flex = COLUMN,
+		.p = 16,
+		.bg = qbui::rgb(0x1a1a1a),
+		.hover = { .bg = qbui::rgb(0x2a2a2a) },
+		.nowrap = true,
+		.scroll = &scroll
+	};
+	@pool() {
+		DString out;
+		out.tinit();
+		qbui::describe_style(&out, &s);
+		test::eq(
+			out.str_view(),
+			"flex = COLUMN\np = 16\nbg = #1a1a1aff\nhover.bg = #2a2a2aff\nnowrap = true\nscroll = set\n"
+		);
+		out.clear();
+		qbui::describe_style(&out, &&(Style) { });
+		test::eq(out.str_view(), "");
+	};
 }

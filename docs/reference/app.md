@@ -170,10 +170,10 @@ fn void the_button_adds_one() @test {
 These tools are compiled into safe builds (`-O0`, `-O1`) and left out of release builds; `qbui::DEBUG_TOOLS` tells which.
 
 - **Layout overlay**: Cmd+Option+I in a running app outlines every element's layout rect and shows frame statistics in the corner (frames, renders, quads, frame time). Press it again to turn it off.
-- **Inspector**: Cmd+Option+J opens a window with three tabs; press it again, or close the window, to close it. Closing the app's last other window closes it too.
-  - *Entities*: every live entity with its type and how often it rendered; click one to show its fields (`name = value`, the fields of a struct field one level down).
+- **Inspector**: Cmd+Option+J opens a window with three tabs over two panes, the tab's rows on the left and the details of the selected one on the right, with a splitter between them; press it again, or close the window, to close it. Closing the app's last other window closes it too. The search field narrows the rows of each tab to those that contain its text, ignoring case; Escape clears it.
+  - *Entities*: every live entity with its type and how often it rendered; the selected one's fields (`name = value`, the fields of a struct field one level down).
   - *Messages*: the messages and handlers delivered since the inspector opened, newest first, with the entity they went to and their value (`#1 Counter &Counter.inc`, `#2 Board Tick TWICE`); it keeps the last 200.
-  - *Elements*: "Pick an element", then click an element in another window (the element under the pointer is tinted and outlined until then): instead of the click, the inspector shows that element and each of its ancestors with their rect, style and source line.
+  - *Elements*: the element tree of the app's first other window, rows two deep open, each with its kind (`div`, `text "…"`, `view MenuBar`) and source line; the arrow folds a row or opens it. The pointer over a row outlines its element in the window. "Pick an element", then a click on an element in the window (it is tinted and outlined under the pointer until then), selects its row instead of clicking. The selected element shows its source line, its box as laid out (size and place, margin, border and padding, each top, right, bottom, left) and the style fields that differ from the defaults (`qbui::describe_style`).
 - **Tree dump**: `qbui::dump(root, allocator)` returns one line per element with its rect, the style fields that are set, and the source line that made it, for example:
 
   ```

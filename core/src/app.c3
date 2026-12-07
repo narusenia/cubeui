@@ -98,7 +98,8 @@ struct App {
 	bool logging; // log delivered messages; set by log_messages
 	bool log_changed; // a message was logged since the last frame
 	bool picking; // the next press in a window picks the element under it for the inspector
-	DString picked; // the picked element and its ancestors, one line each; in `allocator`
+	ulong picked; // Element.key of the last element picked
+	ulong inspected; // Element.key of the element whose inspector row the pointer is over; outlined in its window
 	uint inspector_index; // the inspector's entity; inspector_generation 0 = not open
 	uint inspector_generation;
 	bool warned_message_loop; // MAX_MESSAGES_PER_FRAME was hit once; warned only the first time
@@ -177,7 +178,6 @@ fn void App.free(&self) {
 	self.end_drag();
 	$if DEBUG_TOOLS:
 		free_log(self);
-		self.picked.free();
 	$endif
 	foreach (p : self.dropped) p.free(self.allocator);
 	self.dropped.free();

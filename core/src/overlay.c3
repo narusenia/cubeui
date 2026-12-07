@@ -32,13 +32,38 @@ fn void draw_outlines(Element* root, List{Quad}* out, Clip clip = { }) {
 	for (Element* c = root.first_child; c; c = c.next) draw_outlines(c, out, child_clip);
 }
 
-<* While the inspector picks, a tint and an outline over the element a press would pick in window `w`. *>
+<*
+ While the inspector picks, a tint and an outline over the element a press would pick in window `w`; an outline over
+ the element whose inspector row the pointer is over.
+*>
 fn void App.draw_pick(&self, Window* w, List{Quad}* out) {
-	if (!self.picking || !w.hovered) return;
 	if (self.inspector_generation && w.root_index == self.inspector_index) return;
+	if (self.inspected) outline_inspected(self, w, out);
+	if (!self.picking || !w.hovered) return;
 	flex::Rect r = w.hovered.rect;
 	Color tint = OVERLAY_COLOR;
 	tint.a = 0x30;
+	out.push(
+		{
+			.bounds = { r.x, r.y, r.w, r.h },
+			.background = to_float(tint),
+			.border_color = to_float(OVERLAY_COLOR),
+			.params = { 0, 2, 0, 0 }
+		}
+	);
+}
+
+// A 2 px outline over the element of `inspected` in window `w`, when it shows it.
+fn void outline_inspected(App* self, Window* w, List{Quad}* out) @private {
+	Window* current = self.window;
+	self.window = w;
+	Element* root = self.root_tree();
+	self.window = current;
+	Element* e = root ? find_element(root, self.inspected) : null;
+	if (!e) return;
+	flex::Rect r = e.rect;
+	Color tint = OVERLAY_COLOR;
+	tint.a = 0x18;
 	out.push(
 		{
 			.bounds = { r.x, r.y, r.w, r.h },

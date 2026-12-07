@@ -123,7 +123,7 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 - [ ] In `examples/editor`, the inspector shows the element tree of the main window; folding a row hides its children, and hovering a row outlines the element in the main window
 - [ ] Picking an element in the main window selects its row and shows its style, box model and source line
 - [ ] Typing in the search field narrows each tab to the matching rows
-- [ ] Unit test: the style shown for an element lists only properties that differ from the defaults
+- [x] Unit test: the style shown for an element lists only properties that differ from the defaults
 
 ### Dependencies
 
