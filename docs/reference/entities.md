@@ -179,6 +179,36 @@ fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
 - Without a pool, each task starts a thread of its own. `app.start_task_pool(n)` starts `n` workers instead, which take tasks in the order they were spawned.
 - `app.free()` waits for running tasks. A task that waits on something outside, such as a child process's output, returns only when that closes: close it in the entity's `stop` method, which `app.free()` calls first.
 
+## Watching files
+
+`watch` runs a method of the entity with a `FileChange` each time a file or folder under a watched path is created, modified, removed or renamed. Between changes nothing runs on the UI thread, so an app that only waits for its settings files stays idle.
+
+```c3
+fn void Workspace.settings_changed(&self, Cx* cx, FileChange change) {
+	if (change.path.ends_with("themes.json") || change.path.ends_with("keymap.json")) self.reload_settings(cx);
+}
+
+entity::Handle{Workspace} me = entity::current(cx);
+self.settings_watch = me.watch(cx, config_dir, &Workspace.settings_changed) ?? (WatchId)0; // 0: failed, logged already
+...
+cx.unwatch(self.settings_watch);
+```
+
+| Call | What it does |
+|------|--------------|
+| `h.watch(ctx, path, &T.method)` | Watches `path`, a file or a folder, and returns its `WatchId` |
+| `h.watch(ctx, path, &T.method, recursive: true)` | Watches the folders below a watched folder too |
+| `h.watch(ctx, path, &T.method, debounce: qbui::ms(300))` | Waits for 300 ms without changes before reporting; the default is `WATCH_DEBOUNCE`, 100 ms |
+| `cx.unwatch(id)`, `app.unwatch(id)` | Stops the watch and drops what it reported that was not delivered yet |
+
+- A `FileChange` has a `kind` (`CREATED`, `MODIFIED`, `REMOVED`, `RENAMED`), the `path` that changed (the watched folder joined with the entry's path below it, or the watched file), `old_path` for a rename, and `is_dir`. Its strings live until the method returns: copy what you keep.
+- A burst of changes, such as a build writing many files, is reported once none came for the debounce, one message per change, in one frame.
+- A watched file need not exist yet: creating it reports `CREATED`. Its folder must exist, or `watch` fails. Saving it the way editors do, by writing another file and renaming it over the watched one, reports `MODIFIED`.
+- A rename is reported as `RENAMED` with `old_path` when both names are under the watch, on macOS and Linux; on Windows, and when one side is outside, it is a `REMOVED` and a `CREATED`.
+- Folders are reported created, removed and renamed, not modified: the files in them report their own changes. Links are reported but not followed into.
+- The watch stops when the entity is released, and `app.free()` stops every watch.
+- macOS uses FSEvents, Linux inotify and Windows change notifications to learn that something changed; each watch then compares a new listing of the folder with the last one, on a thread of its own. Elsewhere, or when the system refuses, it lists the folder again every `POLL_INTERVAL` (500 ms) and logs a warning.
+
 ## Globals
 
 A global is one value of a type, shared by the whole app, such as settings or the signed-in user. It is held by an entity, so it has the same rules.

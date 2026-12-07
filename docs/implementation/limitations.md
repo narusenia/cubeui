@@ -334,3 +334,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Vendored stb_image (REQ-GFX-005)
 
 - PNG decoding uses stb_image; when it is replaced by qbui's own decoder is TBD (ADR-0011)
+
+## File watching (REQ-APP-003)
+
+- Each burst of changes lists the whole watched path again, so a recursive watch of a large tree (a `build/` or `node_modules/` inside) costs a full listing per burst; there is no filter yet
+- Windows reports a rename as a removal and a creation, having no inode in the listing; times there are in 100 ns steps
+- On Linux, a watched folder removed and made again is not watched again until something else wakes the watch
+- Without a notifier (other systems, or when the system refuses one) a watch lists again every 500 ms
