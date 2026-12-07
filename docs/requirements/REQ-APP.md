@@ -158,3 +158,31 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 ### Dependencies
 
 - REQ-CORE-008, REQ-APP-003
+
+## REQ-APP-007: Toasts
+
+| Item | Value |
+|------|-------|
+| ID | REQ-APP-007 |
+| Priority | Should |
+| Stage | v0.8 |
+| Status | Draft |
+
+### Description
+
+- Short notifications stacked in a corner or at the middle of an edge of the window, sent from any handler, as Sonner does: a kind (default, success, info, warning, error, loading), a title, a description, an icon, an action button and a close button
+- Each goes after its duration, which waits while the pointer is over the stack; a duration, per toast or for the toaster, can keep toasts until they are dismissed, and a loading toast stays until it is updated to another kind
+- Dismissed by hand: the close button, Escape on a focused toast, or the app
+- Stacked with the newest in front and older ones peeking out behind it, opening into a list while the pointer is over it, with at most a set number shown; coming in and going with an animation
+- Headless: the toaster keeps the toasts and lays out the stack, and the app draws each toast's content, the kit's card or anything else (REQ-EDIT-015)
+
+### Acceptance criteria
+
+- [x] Unit test: a toast goes after its duration and its strings are freed; one kept forever, by itself or by the toaster, stays until dismissed
+- [x] Unit test: the pointer over the stack expands it and holds the durations; a loading toast stays until it is updated
+- [x] Unit test: the stack shows the newest toasts in order at its position, and the body gets each toast with its custom mark
+- [x] `examples/components` shows toasts of each kind, with an action, loading, kept until closed, and custom
+
+### Dependencies
+
+- REQ-EDIT-005, REQ-EDIT-015, REQ-ANIM-001

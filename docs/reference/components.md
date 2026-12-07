@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -100,6 +100,42 @@ if (self.confirming) {
 A dialog shows its title and body in a panel in the middle of the window. The rest of the window is dimmed and takes no presses while it shows; Escape sends the message given to it. The app shows it while its own state says so.
 
 `kit::confirm_dialog(cx, { .title = "Save changes?", .confirm = "Save", .discard = "Don't Save", .on_confirm = ..., .on_cancel = ..., .on_discard = ... })` is a dialog of that kind with its buttons: the primary one and Cancel on the right, a danger one on the far left when `discard` is set.
+
+## Toasts
+
+Short notifications stacked in a corner of the window, in the spirit of Sonner: each goes after its duration, and the app sends them from any handler.
+
+```c3
+// in main: .toaster = entity::create(&app, kit::toaster()),
+// in render, in the view that covers the window
+kit::toasts(cx, self.toaster);
+// in a handler
+kit::toast(cx, self.toaster, "Saved", description: "main.c3", kind: SUCCESS);
+kit::toast(cx, self.toaster, "File deleted", action: "Undo", on_action: cx.on_click(&Main.undo));
+kit::toast(cx, self.toaster, "Disconnected", kind: ERROR, duration: kit::TOAST_FOREVER);
+// a loading toast that becomes a success when its work ends
+self.building = kit::toast(cx, self.toaster, "Building…", kind: LOADING);
+kit::update_toast(cx, self.toaster, self.building, "Built", kind: SUCCESS);
+```
+
+- Kinds: `DEFAULT`, `SUCCESS`, `INFO`, `WARNING`, `ERROR`, `LOADING`. The kit's card shows an icon in the kind's color (none for `DEFAULT`; `icon:` sets another), the title over a muted description, an action button when `action` is set, and a close button.
+- `kit::toast` returns the toast's id. `update_toast(cx, toaster, id, ...)` gives a toast new content in its place and starts its duration again; `dismiss_toast(cx, toaster, id)` and `dismiss_toasts(cx, toaster)` send toasts away. The toaster copies the strings and keeps the action's message; the action button sends it and dismisses the toast.
+- Durations: a toast goes after `duration`; 0 takes the toaster's, `kit::toaster(duration)`, which is `TOAST_DURATION` (4 s) by default. `kit::TOAST_FOREVER`, for one toast or as the toaster's duration, keeps toasts until they are dismissed. A `LOADING` toast stays until it is updated to another kind.
+- While the pointer is over the stack, it opens from a stack (the newest in front, the two before it peeking out behind, narrower) into a list, and every duration waits; it goes on with what was left when the pointer leaves.
+- Toasts come in and go with a slide and a fade (`TOAST_MOTION`, 250 ms). A toast is focusable: a press or Tab gives it the focus, and Escape dismisses it; the close button is reached with Tab, and Enter or Space presses it.
+- The stack is laid out as a `ToastStack` says; start from `kit::TOAST_STACK`: `kit::toasts(cx, self.toaster, { ...kit::TOAST_STACK, .position = TOP_CENTER })`. Fields: `position` (`TOP_LEFT`, `TOP_CENTER`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_CENTER`, `BOTTOM_RIGHT`), `offset` from the window's edges (24), `width` of a toast (356), `gap` between toasts in a list (12), `peek`, how far each one behind the front shows (10), `max_shown` (3; older ones wait behind them, with their durations running), and `expand` to keep it a list.
+- What a toast shows is the app's: `kit::@toasts` calls its body for each toast, which draws anything in the toast's element. `kit::toast_card(cx, toaster, toast, look)` draws the kit's card in a `ToastLook` (`kit::toast_look(theme)`, or one changed or made by the app: the card, icon size, icons and colors per kind, title, description, action button and close button, `closable`). `custom:` marks a toast the body draws itself, as Sonner's `toast.custom`:
+
+```c3
+kit::ToastLook look = kit::toast_look(cx.theme());
+kit::@toasts(cx, self.toaster ; kit::Toast* t) {
+	if (t.custom == UPLOAD) {
+		draw_upload(cx, t); // any elements
+	} else {
+		kit::toast_card(cx, self.toaster, t, look);
+	}
+};
+```
 
 ## Split panes and docked panels
 
@@ -258,6 +294,7 @@ foreach (i, label : SIZES) {
 ```
 
 - Controls without state: `@button`, `@toggle` (checkboxes and switches), `@radio`, `@tab`; `@tooltip_area`, whose body gets whether the tooltip shows and draws it in a `cx.@popup`; `@modal`, the scrim of a dialog.
+- Toasts: `headless::Toaster` keeps the toasts (`toaster`, `add_toast`, `update_toast`, `dismiss_toast`, `dismiss_toasts`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
 - Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...). A skin of your own builds its elements with the macros that put the component's handlers on them:
 
 ```c3
