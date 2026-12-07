@@ -92,12 +92,14 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 - Tabs of docked panels (REQ-EDIT-017) dragged to other places or new splits, with the drop target shown, and the layout saved and restored
 - Panels detached into windows of their own (REQ-CORE-013)
 - Documents, such as open files, opened, renamed and closed at run time as tabs of the dock, with a close button the app answers, dragged to split the editor area, apart from tool panels
+- The app is told when the user makes another document active, so it needs no copy of the dock's state (ADR-0042)
 
 ### Acceptance criteria
 
 - [ ] `examples/editor` moves a panel's tab to another dock and into a new split by dragging, and restores the layout at the next launch
 - [x] Unit test: a saved layout read back gives the same docks, splits and tabs
 - [x] Unit test: documents open, close by their close button or a middle click through the app, split the editor area by dragging and join it again, and closing the last one keeps the editor area
+- [x] Unit test: clicking another document's tab sends the dock's `on_change`, and opening a document from code does not
 
 ### Dependencies
 
