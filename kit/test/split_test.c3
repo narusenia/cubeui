@@ -72,3 +72,41 @@ fn void a_collapsed_split_shows_only_the_other_pane() {
 	test::eq(only.rect.h, 300f);
 	test::eq(only.next, null);
 }
+
+struct PaddedPanes {
+	entity::Handle{kit::Split} split;
+}
+
+fn void PaddedPanes.render(&self, Cx* cx) {
+	kit::@split(cx, self.split, { .grow = 1, .p = 20 } ; int pane) {
+		cx.box({ .grow = 1 });
+	};
+}
+
+fn void a_padded_split_keeps_its_panes_inside_the_padding() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{kit::Split} split = entity::create(&app, kit::split(1000, min: 50, min_other: 100));
+	entity::Handle{PaddedPanes} panes = entity::create(&app, (PaddedPanes) { split });
+	app.set_root(panes);
+	@step(&app);
+	@step(&app);
+	test::eq(split.get(&app)!!.shown_size(), 400 - 40 - kit::SPLITTER - 100f);
+}
+
+fn void collapsing_a_split_while_its_splitter_is_dragged_ends_the_drag() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{kit::Split} split = entity::create(&app, kit::split(150));
+	entity::Handle{Panes} panes = entity::create(&app, (Panes) { split });
+	app.set_root(panes);
+	@step(&app);
+	@step(&app);
+	pointer(&app, POINTER_DOWN, app.root_tree().first_child.next.rect.x + 2);
+	kit::Split* s = split.get(&app)!!;
+	test::@check(s.dragging);
+	s.update(null, kit::SplitToggle.TOGGLE);
+	test::@check(!s.dragging);
+}

@@ -26,6 +26,7 @@ struct Split {
 	bool collapsed;
 	SplitSkin skin; // renders the splitter, with `@splitter`; null = nothing
 	Measure area; // the split's size from the last layout
+	float inset; // its border and padding along the axis, which the panes do not get
 	float grab; // where the pointer took the splitter, from its top-left
 	float laid; // the size the splitter was last laid out at, which pointer positions are measured from
 	bool dragging;
@@ -41,7 +42,7 @@ fn Split split(float size, float min = 80, float min_other = 80, SplitPane sized
 
 <* The size the sized pane gets in the split's room, within both minimums; the room comes from the last layout. *>
 fn float Split.shown_size(&self) {
-	float room = self.vertical ? self.area.h : self.area.w;
+	float room = (self.vertical ? self.area.h : self.area.w) - self.inset;
 	if (room <= 0) return math::max(self.size, self.min);
 	float most = math::max(room - SPLITTER - self.min_other, self.min);
 	return math::clamp(self.size, self.min, most);
@@ -97,6 +98,8 @@ macro void @split(Cx* cx, entity::Handle{Split} handle, Style style = { .grow = 
 	Split* s = handle.get(cx)!!; // read, so that a drag lays the panes out again
 	style.flex = s.vertical ? COLUMN : ROW;
 	style.measure = &s.area;
+	s.inset = s.vertical ? style.layout().padding.top + style.layout().padding.bottom
+		: style.layout().padding.left + style.layout().padding.right;
 	float size = s.shown_size();
 	s.laid = size;
 	cx.@div(style) {
@@ -132,4 +135,7 @@ enum SplitToggle {
 }
 
 <* Collapse the sized pane, or open it again. *>
-fn void Split.update(&self, Cx* cx, SplitToggle msg) => self.collapsed = !self.collapsed;
+fn void Split.update(&self, Cx* cx, SplitToggle msg) {
+	self.collapsed = !self.collapsed;
+	self.dragging = false; // the splitter may be gone before the button comes up
+}

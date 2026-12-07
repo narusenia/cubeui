@@ -119,6 +119,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - A tooltip also shows when the focus comes into its element by a press, not only by Tab
 - A select's options are one line each, and its list may be wider than the window
+- A slider or list box of width 0 grows with `grow` to fill its parent; in a column that is its height, so give it a width or wrap it in a row
 
 ## Completion and syntax colors in the code editor
 
