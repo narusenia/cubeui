@@ -120,6 +120,16 @@ kit::@split(cx, self.sidebar; int side) {
 - A collapsed split shows only the other pane. `cx.on_click(split, kit::SplitToggle.TOGGLE)` collapses or opens it, from a menu item or a button.
 - `kit::@panel` is a docked panel for the sized pane: tabs and a Hide button (`hide:` sets its label) that collapses its split, over the page of the selected tab.
 
+## File tree
+
+```c3
+// in main: .files = entity::create(&app, kit::file_tree(folder)),
+kit::on_change(cx, self.files, cx.on_click(&Main.open_chosen)); // reads self.files.get(cx)!!.selected_path
+cx.view(self.files);
+```
+
+The files and folders under a folder, folders first, without `.git` and `.DS_Store`. A folder is read when it is opened. A click on a file makes it the active one, highlighted, and sends the change; `set_active(path)` highlights the file an app shows, and `load(folder)` shows another folder.
+
 ## Title bar of the app's own
 
 ```c3
