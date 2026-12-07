@@ -88,3 +88,17 @@ fn void a_slider_with_a_skin_of_its_own_keeps_its_behavior() {
 	};
 	test::eq(app.root_tree().first_child.rect.x, 100f); // the thumb at the end of the track: 110 - 10
 }
+
+fn void list_boxes_and_selects_keep_an_icon_per_item_until_their_items_change() {
+	Icon[] icons = { qbui::icon(Lucide.FILE), qbui::icon(Lucide.FOLDER) };
+	headless::ListBox list = headless::list_box({ "a", "b" }, icons: icons);
+	defer list.free();
+	test::eq(list.icon_at(1).svg, Lucide.FOLDER.svg);
+	test::@check(list.icon_at(2).is_empty());
+	list.set_items({ "c" });
+	test::@check(list.icon_at(0).is_empty());
+
+	headless::Select select = headless::select({ "x" }, icons: icons[:1]);
+	defer select.free();
+	test::eq(select.icon_at(0).svg, Lucide.FILE.svg);
+}

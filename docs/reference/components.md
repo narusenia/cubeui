@@ -63,6 +63,7 @@ entity::Handle{kit::Select} color = entity::create(&app, kit::select({ "Red", "G
 
 - A click, Enter or Space opens the list under it; Up and Down move through it, Enter or a click chooses, Escape or a press outside closes it. While it is closed, Up and Down change the choice at once.
 - `select.selected` is the index of the chosen option. The select keeps copies of the options; `select.set_options(options, selected)` puts others in their place.
+- `icons:`, one `Icon` per option (in `kit::select` and `set_options`), shows each before its option and the chosen one's in the button.
 - The open list is as wide as the select, or its widest option, and at most `select.max_height` (240) tall; it scrolls past that, keeping the highlighted option in view.
 
 ## List boxes
@@ -73,6 +74,7 @@ entity::Handle{kit::ListBox} files = entity::create(&app, kit::list_box(names, w
 
 - A click, or Up, Down, Home and End while it has the focus, selects an item and scrolls it into view. Only the rows in view render, so long lists stay fast.
 - `list.selected` is the index of the selected item. The list box keeps copies of the items; `list.set_items(items, selected)` puts others in their place.
+- `icons:`, one `Icon` per item (in `kit::list_box` and `set_items`), shows each before its item.
 
 ## Tooltips
 
@@ -169,7 +171,7 @@ A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data,
 ```c3
 // in main: .palette = entity::create(&app, kit::command_palette(&app)),
 kit::on_change(cx, self.palette, cx.on_click(&Main.run_chosen)); // reads self.palette.get(cx)!!.chosen
-self.palette.get(cx)!!.open_items(cx, items); // kit::PaletteItem: label, detail, shortcut, search_text, disabled
+self.palette.get(cx)!!.open_items(cx, items); // kit::PaletteItem: label, detail, shortcut, search_text, disabled, icon
 cx.view(self.palette);
 ```
 

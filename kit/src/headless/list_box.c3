@@ -11,6 +11,7 @@ import qbui, qbui::entity, std::math;
 struct ListBox {
 	Allocator allocator;
 	String[] items; // copies, owned
+	Icon[] icons; // an icon before each item, copied and owned; empty = none
 	usz selected;
 	Scroll scroll;
 	float width, height; // 0 = as the parent allows
@@ -19,21 +20,33 @@ struct ListBox {
 	Kept changed; // sent when the user selects another item; see `kit::on_change`
 }
 
-<* A list box of copies of `items`. Free it with the entity. *>
-fn ListBox list_box(String[] items, usz selected = 0, float width = 0, float height = 160, Allocator allocator = mem) {
+<* A list box of copies of `items`, and of `icons`, one before each item, if given. Free it with the entity. *>
+fn ListBox list_box(
+	String[] items,
+	usz selected = 0,
+	float width = 0,
+	float height = 160,
+	Allocator allocator = mem,
+	Icon[] icons = { }
+) {
 	return {
 		.allocator = allocator,
 		.items = copies_of(allocator, items),
+		.icons = icon_copies(allocator, icons),
 		.selected = selected,
 		.width = width,
 		.height = height
 	};
 }
 
+<* The icon before the item at `index`; the zero Icon when it has none. *>
+fn Icon ListBox.icon_at(&self, usz index) => index < self.icons.len ? self.icons[index] : { };
+
 <* Free the copies of the items. *>
 fn void ListBox.free(&self) {
 	foreach (item : self.items) item.free(self.allocator);
 	alloc::free(self.allocator, self.items.ptr);
+	if (self.icons.len) alloc::free(self.allocator, self.icons.ptr);
 	self.changed.free();
 }
 
@@ -42,11 +55,15 @@ alias ListBoxSkin = fn void(ListBox* self, Cx* cx);
 
 fn float row_height(ListBox* self, Cx* cx) @private => self.row_height ?: math::round(cx.theme().font_size.md * 2);
 
-<* Show copies of `items` in place of the ones it has, with the one at `selected` selected; sends no change. *>
-fn void ListBox.set_items(&self, String[] items, usz selected = 0) {
+<*
+ Show copies of `items` and `icons` in place of the ones it has, with the one at `selected` selected; sends no change.
+*>
+fn void ListBox.set_items(&self, String[] items, usz selected = 0, Icon[] icons = { }) {
 	foreach (item : self.items) item.free(self.allocator);
 	alloc::free(self.allocator, self.items.ptr);
+	if (self.icons.len) alloc::free(self.allocator, self.icons.ptr);
 	self.items = copies_of(self.allocator, items);
+	self.icons = icon_copies(self.allocator, icons);
 	self.selected = items.len ? math::min(selected, (usz)items.len - 1) : 0;
 	self.scroll = { };
 }

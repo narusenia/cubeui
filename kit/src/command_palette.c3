@@ -33,6 +33,7 @@ struct PaletteItem {
 	String shortcut; // optional right-aligned shortcut chord (e.g. "primary+s")
 	String search_text; // optional text matched against the query; defaults to `label`
 	bool disabled; // rendered muted and cannot be confirmed
+	Icon icon; // before the label, such as `kit::file_icon(name)` for a file; zero = none
 }
 
 <*
@@ -379,6 +380,7 @@ fn void render_palette_results(
 fn void render_palette_label(Cx* cx, Theme* t, PaletteItem* item, String query, float font_size) @private {
 	Color label_color = item.disabled ? t.muted : t.text;
 	cx.@div({ .flex = ROW, .align = CENTER, .grow = 1, .gap = t.space * 2, .clip = true }) {
+		if (!item.icon.is_empty()) cx.icon(item.icon, { .w = font_size, .color = t.muted });
 		List{sz} positions;
 		positions.tinit();
 		bool highlight = false;

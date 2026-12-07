@@ -11,6 +11,7 @@ import qbui, qbui::entity, std::math;
 struct Select {
 	Allocator allocator;
 	String[] options; // copies, owned
+	Icon[] icons; // an icon before each option, copied and owned; empty = none
 	usz selected;
 	bool open;
 	usz highlighted; // the option Enter chooses while the list is open
@@ -29,11 +30,15 @@ struct Select {
 *>
 alias SelectSkin = fn void(Select* self, Cx* cx);
 
-<* A select of copies of `options`, with the one at `selected` chosen. Free it with the entity. *>
-fn Select select(String[] options, usz selected = 0, float width = 160, Allocator allocator = mem) {
+<*
+ A select of copies of `options`, with the one at `selected` chosen, and `icons`, one before each option, if given.
+ Free it with the entity.
+*>
+fn Select select(String[] options, usz selected = 0, float width = 160, Allocator allocator = mem, Icon[] icons = { }) {
 	return {
 		.allocator = allocator,
 		.options = copies_of(allocator, options),
+		.icons = icon_copies(allocator, icons),
 		.selected = selected,
 		.width = width,
 		.max_height = 240
@@ -47,18 +52,34 @@ fn String[] copies_of(Allocator allocator, String[] strings) @private {
 	return copies;
 }
 
+// A copy of `icons`, or none.
+fn Icon[] icon_copies(Allocator allocator, Icon[] icons) @private {
+	if (!icons.len) return { };
+	Icon[] copies = alloc::new_array(allocator, Icon, icons.len);
+	copies[..] = icons[..];
+	return copies;
+}
+
+<* The icon before the option at `index`; the zero Icon when it has none. *>
+fn Icon Select.icon_at(&self, usz index) => index < self.icons.len ? self.icons[index] : { };
+
 <* Free the copies of the options. *>
 fn void Select.free(&self) {
 	foreach (option : self.options) option.free(self.allocator);
 	alloc::free(self.allocator, self.options.ptr);
+	if (self.icons.len) alloc::free(self.allocator, self.icons.ptr);
 	self.changed.free();
 }
 
-<* Show copies of `options` in place of the ones it has, with the one at `selected` chosen; sends no change. *>
-fn void Select.set_options(&self, String[] options, usz selected = 0) {
+<*
+ Show copies of `options` and `icons` in place of the ones it has, with the one at `selected` chosen; sends no change.
+*>
+fn void Select.set_options(&self, String[] options, usz selected = 0, Icon[] icons = { }) {
 	foreach (option : self.options) option.free(self.allocator);
 	alloc::free(self.allocator, self.options.ptr);
+	if (self.icons.len) alloc::free(self.allocator, self.icons.ptr);
 	self.options = copies_of(self.allocator, options);
+	self.icons = icon_copies(self.allocator, icons);
 	self.selected = options.len ? math::min(selected, (usz)options.len - 1) : 0;
 	self.highlighted = self.selected;
 	self.open = false;

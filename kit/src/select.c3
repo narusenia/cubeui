@@ -5,9 +5,12 @@ import qbui, qbui::kit::headless, std::math;
 <* See `kit::headless::Select`. *>
 alias Select = headless::Select;
 
-<* A select of copies of `options`, with the one at `selected` chosen, in the kit's look. Free it with the entity. *>
-fn Select select(String[] options, usz selected = 0, float width = 160, Allocator allocator = mem) {
-	Select x = headless::select(options, selected, width, allocator);
+<*
+ A select of copies of `options`, with the one at `selected` chosen, and `icons` before them if given, in the kit's
+ look. Free it with the entity.
+*>
+fn Select select(String[] options, usz selected = 0, float width = 160, Allocator allocator = mem, Icon[] icons = { }) {
+	Select x = headless::select(options, selected, width, allocator, icons);
 	x.skin = &select_skin;
 	return x;
 }
@@ -32,6 +35,8 @@ fn void select_skin(Select* self, Cx* cx) {
 		.cursor = POINTER,
 	};
 	headless::@select_button(cx, self, button) {
+		Icon shown_icon = self.icon_at(self.selected);
+		if (!shown_icon.is_empty()) cx.icon(shown_icon, { .w = t.font_size.md, .color = t.muted });
 		cx.text(shown, { .grow = 1, .color = t.text, .ellipsis = true });
 		cx.icon(IconName.CHEVRON_DOWN, { .w = 14, .color = t.muted });
 		if (self.open) {
@@ -48,6 +53,7 @@ fn void select_skin(Select* self, Cx* cx) {
 				}
 			}
 			float row = math::ceil(widest) + t.space * 5 + 14 + 2; // padding, gap, check mark, border
+			if (self.icons.len) row += t.font_size.md + t.space;
 			Style list = {
 				.w = math::max(self.width, row),
 				.py = t.space,
@@ -68,6 +74,8 @@ fn void select_skin(Select* self, Cx* cx) {
 						.hover = { .bg = t.hover }
 					};
 					headless::@option(cx, self, item, (usz)i ; bool highlighted, bool chosen) {
+						Icon icon = self.icon_at((usz)i);
+						if (!icon.is_empty()) cx.icon(icon, { .w = t.font_size.md, .color = t.muted });
 						cx.text(option, { .grow = 1, .color = t.text, .nowrap = true });
 						if (chosen) cx.icon(IconName.CHECK, { .w = 14, .color = t.primary });
 					};

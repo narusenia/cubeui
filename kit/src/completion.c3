@@ -11,6 +11,7 @@ struct Completion {
 	String label; // shown, and put in when `insert` is empty
 	String detail; // muted after the label, such as a signature; empty = none
 	String insert;
+	Icon icon; // before the label, such as the kind of symbol; zero = none
 }
 
 <* Bytes on each side of the caret searched for words; the rest of a long text is left out. *>
@@ -66,7 +67,12 @@ fn void Editor.show_completions(&self, Completion[] items, sz from) {
 	close_completion(self);
 	foreach (item : items) {
 		self.matches.push(
-			{ item.label.copy(self.allocator), item.detail.copy(self.allocator), item.insert.copy(self.allocator) }
+			{
+				.label = item.label.copy(self.allocator),
+				.detail = item.detail.copy(self.allocator),
+				.insert = item.insert.copy(self.allocator),
+				.icon = item.icon,
+			}
 		);
 	}
 	self.completing = self.matches.len() > 0;
@@ -174,6 +180,7 @@ fn void completion_popup(Editor* self, Cx* cx) @private {
 				cx.on_click(&Editor.accept, i)
 			) {
 				cx.@div({ .flex = ROW, .gap = t.space * 2, .align = CENTER }) {
+					if (!item.icon.is_empty()) cx.icon(item.icon, { .w = t.font_size.md, .color = t.muted });
 					cx.text(item.label, { .color = text, .nowrap = true });
 					if (item.detail.len) cx.text(
 						item.detail,
