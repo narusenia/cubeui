@@ -241,3 +241,31 @@ fn void an_added_font_sets_text_apart_and_keeps_its_own_glyphs() {
 		test::ne(quads[0].uv[0] + quads[0].uv[1] * 10000, quads[4].uv[0] + quads[4].uv[1] * 10000);
 	};
 }
+
+struct Padded {
+	int unused;
+}
+fn void Padded.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .align = START }) {
+		cx.text("Tab", { .pl = 20, .pt = 10 });
+	};
+}
+
+fn void text_draws_inside_its_padding() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	entity::create{Padded}(&app, { });
+	app.frame();
+
+	Element* root = app.root_tree();
+	@pool() {
+		qbui::layout(root, 200, 200, tmem, &app.fonts);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads, null, &app.fonts, 1);
+		test::eq(quads.len(), 3);
+		foreach (q : quads) test::@check(q.bounds[0] >= 19 && q.bounds[1] >= 10, "glyph at %s", q.bounds);
+	};
+}

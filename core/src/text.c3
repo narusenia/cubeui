@@ -277,20 +277,27 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 	float line_spacing = e.line_spacing(font, size);
 	// extra spacing is split above and below the line, as in CSS
 	float half_leading = (line_spacing - (metrics.ascender - metrics.descender + metrics.line_gap)) / 2;
+	// the text sits inside the padding, which the layout counted in its size
+	flex::Edges pad = e.style.layout().padding;
+	flex::Rect r = {
+		e.rect.x + pad.left,
+		e.rect.y + pad.top,
+		math::max(e.rect.w - pad.left - pad.right, 0f),
+		math::max(e.rect.h - pad.top - pad.bottom, 0f)
+	};
 
 	@pool() {
-		String s = e.style.ellipsis ? cut_to_width(font, e.text, size, e.rect.w) : e.text;
-		text::Line[] lines = e.style.nowrap || e.style.ellipsis ? { { 0, s.len, 0 } }
-			: font.wrap(s, size, e.rect.w, tmem);
+		String s = e.style.ellipsis ? cut_to_width(font, e.text, size, r.w) : e.text;
+		text::Line[] lines = e.style.nowrap || e.style.ellipsis ? { { 0, s.len, 0 } } : font.wrap(s, size, r.w, tmem);
 		String last_cut; // the last line of text cut at `max_lines`, with "…"
 		if (e.style.max_lines && lines.len > e.style.max_lines) {
 			lines = lines[:e.style.max_lines];
 			String rest = s[lines[^1].start..];
 			if (try newline = rest.index_of_char('\n')) rest = rest[:newline];
-			last_cut = cut_to_width(font, rest, size, e.rect.w, cut: true);
+			last_cut = cut_to_width(font, rest, size, r.w, cut: true);
 		}
 		foreach (i, line : lines) {
-			float top = e.rect.y + i * line_spacing;
+			float top = r.y + i * line_spacing;
 			if (clip.rect[2] > 0
 				&& (top >= clip.rect[1] + clip.rect[3] || top + line_spacing <= clip.rect[1])) continue;
 			float baseline = top + half_leading + metrics.ascender;
@@ -301,14 +308,14 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 				part,
 				e.runs,
 				line.start,
-				e.rect.x,
+				r.x,
 				top,
 				line_spacing,
 				size,
 				clip
 			);
-			push_line(out, fonts, font, part, e.rect.x, baseline, size, color, scale, clip, e.runs, line.start);
-			if (e.runs.len) push_underlines(out, font, part, e.runs, line.start, e.rect.x, baseline, size, color, clip);
+			push_line(out, fonts, font, part, r.x, baseline, size, color, scale, clip, e.runs, line.start);
+			if (e.runs.len) push_underlines(out, font, part, e.runs, line.start, r.x, baseline, size, color, clip);
 		}
 	};
 }
