@@ -94,6 +94,7 @@ struct Editor {
 	TextLook look; // its box and colors in place of the theme's
 	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE
 	bool completing; // the completion list is open
+	TextLook completion_look; // the completion list's box (`own_box`), word color and chosen word's background
 	List{String} matches; // its words, owned
 	sz chosen; // the word Enter or Tab puts in
 	DString composition; // an input method's text not yet committed, shown at the primary caret

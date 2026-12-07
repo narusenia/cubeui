@@ -418,6 +418,26 @@ fn void a_press_past_a_composition_lands_in_the_text() {
 	test::eq(e.selections[0].caret, 2);
 }
 
+fn void the_completion_list_takes_a_look_of_its_own() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "alpha alphabet al");
+	kit::Editor* e = h.get(&app)!!;
+	Color red = qbui::rgb(0xff0000);
+	Color blue = qbui::rgb(0x0000ff);
+	Color green = qbui::rgb(0x00ff00);
+	e.completion_look = { .own_box = true, .box = { .bg = green }, .text = red, .selection = blue };
+	press(&app, END);
+	press(&app, SPACE, { .ctrl = true });
+
+	Element* popup = find_popup(app.root_tree());
+	test::@check(popup != null);
+	test::eq(popup.style.bg, green);
+	Element* first = popup.first_child;
+	test::eq(first.style.bg, blue); // the chosen word
+	test::eq(first.first_child.style.color, red);
+}
+
 fn void clicking_a_completion_puts_it_in() {
 	App app;
 	defer app.free();

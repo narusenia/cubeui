@@ -102,32 +102,34 @@ fn void close_completion(Editor* self) @private {
 // The list, in a popup under the caret bar it is made in; above it near the bottom of the window.
 fn void completion_popup(Editor* self, Cx* cx) @private {
 	Theme* t = cx.theme();
-	cx.@popup(
-		{ .side = BELOW, .gap = 2 },
-		{
-			.flex = COLUMN,
-			.min_w = 160,
-			.py = t.space / 2,
-			.bg = t.popover,
-			.border = 1,
-			.border_color = t.border,
-			.rounded = t.radius.sm,
-			.shadow = t.shadow,
-		},
-		cx.on_dismiss(&Editor.dismiss_completion)
-	) {
+	TextLook* look = &self.completion_look;
+	Style list = {
+		.min_w = 160,
+		.py = t.space / 2,
+		.bg = t.popover,
+		.border = 1,
+		.border_color = t.border,
+		.rounded = t.radius.sm,
+		.shadow = t.shadow,
+	};
+	if (look.own_box) list = look.box;
+	list.flex = COLUMN;
+	Color chosen = look_color(look.selection, t.selection);
+	Color text = look_color(look.text, t.text);
+
+	cx.@popup({ .side = BELOW, .gap = 2 }, list, cx.on_dismiss(&Editor.dismiss_completion)) {
 		foreach (sz i, word : self.matches) {
 			cx.@div(
 				{
 					.px = t.space * 2,
 					.py = t.space / 2,
-					.bg = i == self.chosen ? t.selection : { },
-					.hover = { .bg = i == self.chosen ? t.selection : t.hover },
+					.bg = i == self.chosen ? chosen : { },
+					.hover = { .bg = i == self.chosen ? chosen : t.hover },
 					.cursor = POINTER,
 				},
 				cx.on_click(&Editor.accept, i)
 			) {
-				cx.text(word, { .color = t.text, .nowrap = true });
+				cx.text(word, { .color = text, .nowrap = true });
 			};
 		}
 	};

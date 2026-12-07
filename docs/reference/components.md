@@ -169,7 +169,7 @@ level.skin = &bars;
 | `Split` | `@splitter` (the panes are laid out by `@split`) |
 | `MenuBar` | `@menu_title`, `@menu_popup`, `@menu_item` |
 
-- `TextField` and `Editor` draw their text, caret, selection and input method composition themselves. Their `look` (`kit::TextLook`) sets the style of their box (with `own_box`) and the colors of the text, the placeholder or line numbers, the selection and the caret.
+- `TextField` and `Editor` draw their text, caret, selection and input method composition themselves. Their `look` (`kit::TextLook`) sets the style of their box (with `own_box`) and the colors of the text, the placeholder or line numbers, the selection and the caret. An editor's `completion_look` does the same for its completion list: the list's box (with `own_box`), the color of the words and the background of the chosen one.
 
 ## Text fields, the code editor and menus
 
