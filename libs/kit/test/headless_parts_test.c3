@@ -48,8 +48,44 @@ fn void press(App* app, float x, float y, uint button = qbui::LEFT_BUTTON) {
 	};
 }
 
+// A frameless title bar of the app's own: a search box in the middle, and a close button only.
+struct Bar {
+	int closes;
+}
+
+fn void Bar.close(&self, Cx* cx) => self.closes++;
+
+fn void Bar.render(&self, Cx* cx) {
+	headless::TitleBarLook look = {
+		.bar = { .h = 40 },
+		.content = { .grow = 1, .justify = CENTER },
+		.close_button = { .w = 40, .h = 40 },
+	};
+	headless::@title_bar(cx, { .frame = NONE, .on_close = cx.on_click(&Bar.close) }, look) {
+		cx.box({ .w = 100, .h = 20 });
+	};
+}
+
 module qbui::kit::headless_parts_test @test;
 import qbui, qbui::kit::headless, qbui::entity;
+
+fn void a_title_bar_of_the_apps_own_look_drags_around_its_content_and_keeps_its_buttons() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Bar} h = entity::create(&app, (Bar) { });
+	app.set_root(h);
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 300, 100, tmem);
+	};
+	Element* content = app.root_tree().first_child;
+	test::eq(content.first_child.rect.x, 80f); // the body's box, centered in the 260 px left of the close button
+	test::eq(app.window_area(20, 20), WindowArea.DRAG);
+	test::eq(app.window_area(280, 20), WindowArea.NORMAL);
+	press(&app, 280, 20);
+	test::eq(h.get(&app)!!.closes, 1);
+}
 
 fn void a_tab_strip_of_the_apps_own_look_draws_its_tabs_with_a_body_and_keeps_its_behavior() {
 	App app;
