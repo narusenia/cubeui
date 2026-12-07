@@ -146,9 +146,9 @@ fn void Kept.free(&self) {
 
 <*
  A handler for an element's arguments: when the element is clicked with the left button, send `msg` to the entity
- rendering it, or with two arguments `(handle, msg)`, to `handle`. A method of the rendering entity is a handler too,
- run in place of its update: `cx.@div(BUTTON, cx.on_click(&Demo.toggle)) { ... };`, or with one argument
- `cx.on_click(&Demo.move, RIGHT)`.
+ rendering it, or with two arguments `(handle, msg)`, to `handle`. A method is a handler too, run in place of the
+ update: of the rendering entity, `cx.@div(BUTTON, cx.on_click(&Demo.toggle)) { ... };`, or with one argument
+ `cx.on_click(&Demo.move, RIGHT)`; or of another, `cx.on_click(self.list, &List.remove, i)`.
 *>
 macro On Cx.on_click(&self, ...) @nodiscard => { .kind = CLICK, .envelope = new_envelope(self, ...$vaarg) };
 
@@ -352,28 +352,37 @@ macro Envelope Cx.envelope(&self, msg) {
 	};
 }
 
-// `(msg)` for the entity rendering, `(handle, msg)`, or a method of the entity rendering with its argument if any.
+// `(msg)` for the entity rendering, `(handle, msg)`, or a method with its argument if any: of the entity rendering
+// (`&T.method`, `&T.method, arg`) or of another (`handle, &T.method`, `handle, &T.method, arg`).
 macro Envelope* new_envelope(Cx* cx, ...) @private {
-	$assert $vaarg.len >= 1 && $vaarg.len <= 2 : "a handler takes one or two arguments";
+	$assert $vaarg.len >= 1 && $vaarg.len <= 3 : "a handler takes one to three arguments";
 	$if $Typeof($vaarg[0])::kind == FUNC:
-		Envelope* e = method_envelope(cx, ...$vaarg);
+		entity::Slot* slot = &cx.app.entities.slots[cx.entity];
+		Envelope* e = method_envelope(cx, cx.entity, slot.generation, ...$vaarg);
 		e.label = $stringify($vaarg[0]);
 		return e;
 	$else
 		$if $vaarg.len == 1:
 			return alloc::new(cx.elements, Envelope, cx.envelope($vaarg[0]));
 		$else
-			return alloc::new(cx.elements, Envelope, $vaarg[0].envelope(cx.elements, $vaarg[1]));
+			$if $Typeof($vaarg[1])::kind == FUNC:
+				Envelope* e = method_envelope(cx, $vaarg[0].index, $vaarg[0].generation, ...$vaarg[1..]);
+				e.label = $stringify($vaarg[1]);
+				return e;
+			$else
+				$assert $vaarg.len == 2 : "a handle takes a message or a method with its argument";
+				return alloc::new(cx.elements, Envelope, $vaarg[0].envelope(cx.elements, $vaarg[1]));
+			$endif
 		$endif
 	$endif
 }
 
-// `method` of the entity rendering, and its argument if it takes one, as a message in the element arena.
-macro Envelope* method_envelope(Cx* cx, method, ...) @private {
+// `method` of the entity at `index`, and its argument if it takes one, as a message in the element arena.
+macro Envelope* method_envelope(Cx* cx, uint index, uint generation, method, ...) @private {
 	var $Type = $Typefrom($Typeof(method)::params[0].type.inner); // the method's self
-	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
-	assert(slot.value.type == $Type::typeid, "a method handler of %s in the render of another type", $Type::name);
-	Envelope e = { .index = cx.entity, .generation = slot.generation, .type = slot.value.type };
+	entity::Slot* slot = &cx.app.entities.slots[index];
+	assert(slot.value.type == $Type::typeid, "a method handler of %s for an entity of another type", $Type::name);
+	Envelope e = { .index = index, .generation = generation, .type = $Type::typeid };
 	$assert $vaarg.len <= 1 : "a method handler takes at most one argument";
 	// assigning to the handler's own type makes a method of another shape a compile error
 	$if $vaarg.len == 0:

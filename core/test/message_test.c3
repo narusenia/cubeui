@@ -164,3 +164,43 @@ fn void methods_are_handlers_with_or_without_an_argument() {
 	test::eq(t.side, Side.RIGHT);
 	test::eq(t.renders, 3); // a method handler renders the entity again too
 }
+
+// Keeps a total that a Pad's buttons add to through methods.
+struct Tally {
+	int total;
+}
+
+fn void Tally.bump(&self, Cx* cx) => self.total++;
+
+fn void Tally.add(&self, Cx* cx, int n) => self.total += n;
+
+// Two boxes whose clicks run methods of another entity, its Tally.
+struct Pad {
+	entity::Handle{Tally} tally;
+}
+
+fn void Pad.render(&self, Cx* cx) {
+	cx.@div({ .flex = ROW }) {
+		cx.box({ .w = 10, .h = 10 }, cx.on_click(self.tally, &Tally.bump));
+		cx.box({ .w = 10, .h = 10 }, cx.on_click(self.tally, &Tally.add, 5));
+	};
+}
+
+fn void a_handler_runs_a_method_of_another_entity() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Tally} tally = entity::create(&app, (Tally) { });
+	entity::Handle{Pad} pad = entity::create(&app, (Pad) { tally });
+	app.set_root(pad);
+	foreach (x : (float[]) { 5, 15 }) {
+		app.frame();
+		@pool() {
+			qbui::layout(app.root_tree(), 100, 100, tmem);
+		};
+		app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
+		app.pointer({ .kind = POINTER_UP, .x = x, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
+		app.frame();
+	}
+	test::eq(tally.get(&app)!!.total, 6);
+}
