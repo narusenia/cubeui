@@ -640,6 +640,50 @@ fn void an_editor_group_with_many_documents_scrolls_its_tabs_sideways() {
 	test::eq(group.scroll.view_w, 400f);
 }
 
+struct FieldIde {
+	entity::Handle{kit::Dock} dock;
+	entity::Handle{kit::TextField} field;
+}
+
+fn void FieldIde.render(&self, Cx* cx) {
+	kit::@dock(cx, self.dock ; String id) {
+		if (id == "editor") {
+			cx.view(self.field);
+		} else {
+			cx.box({ .grow = 1 });
+		}
+	};
+}
+
+fn void a_focused_field_keeps_the_focus_when_a_sibling_panel_hides_and_the_split_moves() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
+	entity::Handle{kit::TextField} field = entity::create(&app, kit::text_field("a"));
+	entity::Handle{FieldIde} ide = entity::create(&app, (FieldIde) { dock, field });
+	app.set_root(ide);
+	@step(&app);
+	field.focus(&app);
+	@step(&app);
+	test::@check(field.focused(&app));
+
+	kit::Dock* d = dock.get(&app)!!;
+	d.set_hidden(d.find("files"), true);
+	(void)dock.notify(&app);
+	@step(&app);
+	Element* focused = app.focused_element(app.root_tree());
+	test::@check(focused && focused.entity == field.index, "the field keeps the focus with the files hidden");
+	d.set_hidden(d.find("files"), false);
+	d.set_hidden(d.find("output"), true);
+	(void)dock.notify(&app);
+	@step(&app);
+	app.text({ .kind = TEXT, .text = "b" });
+	@step(&app);
+	test::eq(field.get(&app)!!.text(), "ab");
+	test::@check(field.focused(&app));
+}
+
 module qbui::kit::dock_help;
 import qbui;
 

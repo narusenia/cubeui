@@ -62,12 +62,15 @@ fn int App.focused_entity(&self) {
 fn Element* App.focused_element(&self, Element* root) {
 	int index = self.focused_entity();
 	if (index < 0 || !root) return null;
-	if (!self.window.focus_key) {
-		Element* first = first_focusable_of(root, (uint)index);
-		if (first) self.window.focus_key = first.key();
-		return first;
+	if (self.window.focus_key) {
+		Element* e = find_focusable(root, self.window.focus_key);
+		if (e) return e;
 	}
-	return find_focusable(root, self.window.focus_key);
+	// no key yet, or the focused element's key changed with its ancestors, as when a sibling panel was hidden: the
+	// entity keeps the focus on its first focusable element
+	Element* first = first_focusable_of(root, (uint)index);
+	if (first) self.window.focus_key = first.key();
+	return first;
 }
 
 <* Take the focus away; key events go to the window's root element again. *>
