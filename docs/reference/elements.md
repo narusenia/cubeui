@@ -87,7 +87,8 @@ String name = self.name.get(cx)!!.text(); // also renders the form again when th
 
 - `text_field(text, placeholder, width)` makes a one-line field with `text` in it (its memory comes from `allocator:`, `mem` by default), `width` wide or, with 0, as wide as its parent lets it grow. Text wider than the field scrolls sideways with the caret. `field.text()` is what it holds, and `field.set_text(text)` replaces it.
 - It takes the focus when pressed or reached with Tab, shows a blinking caret, selects with the pointer (double-click: a word, and a drag after it whole words; triple-click: everything) and with Shift, and supports undo, redo, the clipboard and input methods (Japanese, Chinese).
-- `content()` is the text; `selection()` the selected bytes. `replace_selection(s)` inserts text as if typed. `act(cx, action)` runs a `TextAction` (`SELECT_ALL`, `UNDO`, ...).
+- `text()` is the text; `selection()` the selected bytes. `replace_selection(s)` inserts text as if typed. `act(cx, action)` runs a `TextAction` (`SELECT_ALL`, `UNDO`, ...).
+- To change a field from a handler and render it again, use `self.name.@change(cx; f) { f.set_text(""); };`; the body's parameter type may be left out, or written as `kit::TextField* f`. To run a method that takes a `Cx`, such as `act`, use `self.name.@update(cx; c, f) { f.act(c, SELECT_ALL); };`.
 - Its keys come from a keymap that can be bound over: `field.keymap.bind("ctrl+h", BACKSPACE)!!;` (see [Key bindings](input.md#key-bindings)).
 
 ## Code editor

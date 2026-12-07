@@ -269,7 +269,7 @@ kit::on_change(cx, self.volume, cx.on_click(&Main.volume_changed));
 cx.view(self.volume);
 ```
 
-`kit::on_change` keeps the message of a handler in a `Slider`, `Select`, `ListBox`, `TextField` or `Editor`, which sends it each time the user changes the value: moves the slider, chooses another option or item, or edits the text. Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+`kit::on_change` keeps the message of a handler in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree` or `CommandPalette`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file or confirms a command. It does not make the view that calls it render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; kit::Editor* e) { e.wrap = !e.wrap; };`.
 
