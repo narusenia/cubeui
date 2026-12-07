@@ -64,6 +64,7 @@ fn void select_skin(Select* self, Cx* cx) {
 						.align = CENTER,
 						.gap = t.space,
 						.px = t.space * 2,
+						.bg = (usz)i == self.highlighted ? t.hover : { }, // where Enter chooses
 						.hover = { .bg = t.hover }
 					};
 					headless::@option(cx, self, item, (usz)i ; bool highlighted, bool chosen) {
