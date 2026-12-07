@@ -3,11 +3,6 @@
 module qbui_macos;
 import qbui, std::os::darwin::objc, std::math;
 
-// NSEventType values of the pointer events.
-const ulong EVENT_LEFT_MOUSE_DOWN @private = 1;
-const ulong EVENT_RIGHT_MOUSE_DOWN @private = 3;
-const ulong EVENT_OTHER_MOUSE_DOWN @private = 25;
-
 <* Register QbuiWindow, QbuiView, QbuiWindowDelegate and QbuiAppDelegate, once per process. *>
 fn void register_classes() {
 	if (objc::lookUpClass("QbuiView")) return;

@@ -30,13 +30,13 @@ fn void? open_target(Headless* self, uint width, uint height, float scale) @priv
 	self.scale = scale;
 	self.width = (uint)(width * scale);
 	self.height = (uint)(height * scale);
-	self.renderer.init(PIXEL_RGBA8)!;
+	self.renderer.init(MTLPixelFormat.RGBA8_UNORM)!;
 
 	ObjId desc = objc::@class("MTLTextureDescriptor")
 		.send(
 			ObjId,
 			"texture2DDescriptorWithPixelFormat:width:height:mipmapped:",
-			PIXEL_RGBA8,
+			MTLPixelFormat.RGBA8_UNORM,
 			(ulong)self.width,
 			(ulong)self.height,
 			false

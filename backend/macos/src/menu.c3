@@ -1,12 +1,6 @@
 // Native menus: the menu bar under the application menu, and context menus, as NSMenu.
 module qbui_macos;
-import qbui, std::os::darwin::objc;
-
-// NSEventModifierFlags of a menu item's key equivalent.
-const ulong MENU_SHIFT @private = 1 << 17;
-const ulong MENU_CONTROL @private = 1 << 18;
-const ulong MENU_OPTION @private = 1 << 19;
-const ulong MENU_COMMAND @private = 1 << 20;
+import qbui, std::os::darwin::objc, std::os::macos;
 
 <* Show `menus` after the application menu; the menu bar takes the chords of their items itself. *>
 fn MenuSupport Mac.set_menu_bar(&self, MenuItem[] menus) @dynamic {
@@ -90,10 +84,10 @@ fn ObjId build_item(MenuItem* item) @private {
 			Char32 equivalent = key_equivalent(c.key);
 			if (equivalent) {
 				key_len = conv::char32_to_utf8(equivalent, &key) ?? 0;
-				if (c.mods.cmd) mask |= MENU_COMMAND;
-				if (c.mods.shift) mask |= MENU_SHIFT;
-				if (c.mods.alt) mask |= MENU_OPTION;
-				if (c.mods.ctrl) mask |= MENU_CONTROL;
+				if (c.mods.cmd) mask |= NSEventModifierFlags.COMMAND;
+				if (c.mods.shift) mask |= NSEventModifierFlags.SHIFT;
+				if (c.mods.alt) mask |= NSEventModifierFlags.OPTION;
+				if (c.mods.ctrl) mask |= NSEventModifierFlags.CONTROL;
 			}
 		}
 	}

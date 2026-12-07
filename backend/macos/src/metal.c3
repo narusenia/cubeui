@@ -7,12 +7,6 @@ import qbui, text, std::math, std::os::darwin::objc, std::collections::list, qbu
 excuse METAL_FAILED;
 // c3fmt on
 
-<* MTLPixelFormatR8Unorm. *>
-const ulong PIXEL_R8 = 10;
-<* MTLPixelFormatRGBA8Unorm. *>
-const ulong PIXEL_RGBA8 = 70;
-<* MTLPixelFormatBGRA8Unorm, the format of the windows' layers. *>
-const ulong PIXEL_BGRA8 = 80;
 
 // Metal's enum values used here, from the Metal headers.
 const ulong BLEND_ONE @private = 1;
@@ -109,9 +103,9 @@ fn Renderer*? Renderer.init(&self, ulong format) {
 	if (!self.sampler) return failed("newSamplerStateWithDescriptor", null)~;
 
 	// the shader samples both atlases, so both need a texture before any is drawn with
-	self.glyphs = { .format = PIXEL_R8, .pixel_bytes = 1 };
+	self.glyphs = { .format = MTLPixelFormat.R8_UNORM, .pixel_bytes = 1 };
 	self.glyphs.replace(self.device, 2, 2, &&(char[4]) { })!;
-	self.images = { .format = PIXEL_RGBA8, .pixel_bytes = 4 };
+	self.images = { .format = MTLPixelFormat.RGBA8_UNORM, .pixel_bytes = 4 };
 	self.images.replace(self.device, 2, 2, &&(char[16]) { })!;
 	return self;
 }

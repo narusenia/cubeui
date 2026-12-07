@@ -46,7 +46,7 @@ fn Surface? Mac.open_window(&self, WindowOptions options) @dynamic {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);
 	if (!self.renderer.device) {
-		if (catch err = self.renderer.init(PIXEL_BGRA8)) {
+		if (catch err = self.renderer.init(MTLPixelFormat.BGRA8_UNORM)) {
 			self.renderer.free();
 			return err~;
 		}
@@ -104,7 +104,7 @@ fn void create_view(MacWindow* self, NSRect rect) @private {
 
 	self.layer = objc::@class("CAMetalLayer").send(ObjId, "layer");
 	self.layer.send_void("setDevice:", self.mac.renderer.device);
-	self.layer.send_void("setPixelFormat:", PIXEL_BGRA8);
+	self.layer.send_void("setPixelFormat:", MTLPixelFormat.BGRA8_UNORM);
 	self.layer.send_void("setFramebufferOnly:", true);
 	self.layer.send_void("setContentsScale:", (double)self.scale());
 	if (self.options.transparent) self.layer.send_void("setOpaque:", false);

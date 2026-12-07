@@ -1,6 +1,6 @@
 // qbui's Platform on AppKit: the application, its event loop, the clipboard and the system theme.
 module qbui_macos;
-import qbui, std::os::darwin::objc, std::os::env, std::collections::list, std::math, libc, qbui_macos::logging;
+import qbui, std::os::darwin::objc, std::os::macos, std::os::env, std::collections::list, std::math, libc, qbui_macos::logging;
 
 <* Longest idle wait for an event, in milliseconds; how late a SIGINT or SIGTERM ends the app at most. *>
 const int SIGNAL_POLL_MS = 250;
@@ -9,13 +9,8 @@ const int SIGNAL_POLL_MS = 250;
 const short WAKE_SUBTYPE = 0x6375; // "cu"
 
 // AppKit's values used here, from the AppKit headers.
-const ulong EVENT_TYPE_KEY_DOWN @private = 10;
 const ushort KEY_EISU @private = 102; // kVK_JIS_Eisu
 const ushort KEY_KANA @private = 104; // kVK_JIS_Kana
-const ulong EVENT_TYPE_KEY_UP @private = 11;
-const ulong EVENT_TYPE_APPLICATION_DEFINED @private = 15;
-const long ACTIVATION_POLICY_REGULAR @private = 0;
-const ulong TERMINATE_CANCEL @private = 0;
 const ZString RUN_LOOP_DEFAULT_MODE @private = "kCFRunLoopDefaultMode";
 const ZString PASTEBOARD_TYPE_STRING @private = "public.utf8-plain-text";
 
@@ -62,7 +57,7 @@ fn Mac*? start(Allocator allocator) {
 	defer objc::pool_pop(pool);
 	register_classes();
 	self.app = objc::@class("NSApplication").send(ObjId, "sharedApplication");
-	self.app.send_void("setActivationPolicy:", ACTIVATION_POLICY_REGULAR);
+	self.app.send_void("setActivationPolicy:", NSApplicationActivationPolicy.REGULAR);
 	self.app_delegate = objc::@class("QbuiAppDelegate").send(ObjId, "new");
 	self.app.send_void("setDelegate:", self.app_delegate);
 	self.app.send_void("setMainMenu:", main_menu());
@@ -135,20 +130,22 @@ fn void pump(Mac* self, long wait_ms) @private {
 		);
 		if (!e) return;
 		ulong type = e.send(ulong, "type");
-		if (type == EVENT_TYPE_APPLICATION_DEFINED && e.send(short, "subtype") == WAKE_SUBTYPE) {
+		if (type == NSEventType.APPLICATION_DEFINED && e.send(short, "subtype") == WAKE_SUBTYPE) {
 			self.push({ .kind = NONE });
-		} else if ((type == EVENT_TYPE_KEY_DOWN || type == EVENT_TYPE_KEY_UP) && is_input_source_key(e)) {
+		} else if ((type == NSEventType.KEY_DOWN || type == NSEventType.KEY_UP) && is_input_source_key(e)) {
 			self.app.send_void("sendEvent:", e); // AppKit switches the input source on its way to the view
-		} else if (type == EVENT_TYPE_KEY_DOWN || type == EVENT_TYPE_KEY_UP) {
-			ulong flags = type == EVENT_TYPE_KEY_DOWN ? e.send(ulong, "modifierFlags") : 0;
-			bool command = (flags & FLAG_COMMAND) != 0;
-			bool chord = (flags & (FLAG_COMMAND | FLAG_CONTROL | FLAG_OPTION)) != 0;
+		} else if (type == NSEventType.KEY_DOWN || type == NSEventType.KEY_UP) {
+			ulong flags = type == NSEventType.KEY_DOWN ? e.send(ulong, "modifierFlags") : 0;
+			bool command = (flags & NSEventModifierFlags.COMMAND) != 0;
+			bool chord = (flags
+				& (NSEventModifierFlags.COMMAND | NSEventModifierFlags.CONTROL | NSEventModifierFlags.OPTION))
+				!= 0;
 			// shortcuts go to the menus first, such as Quit or a Control chord; one a menu takes is not a key for the app
 			if (chord && self.app.send(ObjId, "mainMenu").send(bool, "performKeyEquivalent:", e)) {
 				until = date_class.send(ObjId, "distantPast");
 				continue;
 			}
-			handle_key(e, type == EVENT_TYPE_KEY_DOWN);
+			handle_key(e, type == NSEventType.KEY_DOWN);
 			if (command) self.app.send_void("sendEvent:", e);
 		} else {
 			self.app.send_void("sendEvent:", e);
@@ -185,7 +182,7 @@ fn void Mac.wake(&self) @dynamic {
 		.send(
 			ObjId,
 			"otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:",
-			EVENT_TYPE_APPLICATION_DEFINED,
+			NSEventType.APPLICATION_DEFINED,
 			(NSPoint) { },
 			(ulong)0,
 			0.0,
@@ -250,5 +247,5 @@ fn ObjId main_menu() @private {
 // Quit from the menu or the Dock asks the app to end instead of ending the process.
 fn ulong should_terminate(ObjId self, ObjSel cmd, ObjId sender) @private {
 	if (platform) platform.push({ .kind = QUIT });
-	return TERMINATE_CANCEL;
+	return NSApplicationTerminateReply.CANCEL;
 }

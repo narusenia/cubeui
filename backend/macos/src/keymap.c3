@@ -1,13 +1,6 @@
 // macOS key codes and modifier flags in qbui's terms.
 module qbui_macos;
-import qbui;
-
-// NSEventModifierFlags bits.
-const ulong FLAG_SHIFT @private = 1 << 17;
-const ulong FLAG_CONTROL @private = 1 << 18;
-const ulong FLAG_OPTION @private = 1 << 19;
-<* NSEventModifierFlagCommand. *>
-const ulong FLAG_COMMAND = 1 << 20;
+import qbui, std::os::macos;
 
 <* The key a macOS virtual key code names when it types no character, such as arrows and function keys; 0 for others. *>
 fn Key special_key(ushort code) {
@@ -60,8 +53,8 @@ fn Key key_for(ushort code, uint character) {
 fn Modifiers modifiers(
 	ulong flags
 ) => {
-	.shift = (flags & FLAG_SHIFT) != 0,
-	.ctrl = (flags & FLAG_CONTROL) != 0,
-	.alt = (flags & FLAG_OPTION) != 0,
-	.cmd = (flags & FLAG_COMMAND) != 0,
+	.shift = (flags & NSEventModifierFlags.SHIFT) != 0,
+	.ctrl = (flags & NSEventModifierFlags.CONTROL) != 0,
+	.alt = (flags & NSEventModifierFlags.OPTION) != 0,
+	.cmd = (flags & NSEventModifierFlags.COMMAND) != 0,
 };
