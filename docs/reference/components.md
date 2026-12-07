@@ -9,6 +9,30 @@ Two kinds:
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
+## Changing a component's look
+
+Every styled component draws from a look: a struct of the styles of its parts, with its sizes and icons, made from the theme by `kit::<component>_look(theme)`. To change a row height or a padding, write a `fn` from the theme to the look that takes the kit's and changes those fields, and give it to the component as `look_of`; it is called on each render, so the look follows theme changes and transitions. A component that is an entity has a `look_of` field; one drawn by a function or macro in render takes a `look_of:` argument. `null`, the default, is the kit's look.
+
+```c3
+fn kit::FileTreeLook dense_tree(Theme* t) {
+	kit::FileTreeLook look = kit::file_tree_look(t);
+	look.row_height = 22;
+	look.row.gap = look.active_row.gap = t.space;
+	return look;
+}
+kit::FileTree tree = kit::file_tree(folder);
+tree.look_of = &dense_tree; // an entity
+kit::@dock(cx, self.dock, look_of: &dense_dock ; String id) { ... }; // a macro
+```
+
+| Component | Look | Given as |
+|---|---|---|
+| `Slider`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette` | `SliderLook`, `SelectLook`, ... from `slider_look`, `select_look`, ... | `look_of` field |
+| `TextField`, `Editor` | `TextLook` (zero fields keep the theme's) | `look_of` field |
+| `@tab_strip`, `@dock`, `title_bar`, `toasts` | `TabStripLook`, `DockLook`, `TitleBarLook`, `ToastLook` from `tab_strip_look`, ... | `look_of:` argument |
+
+A look keeps the kit's drawing and changes its styles. To draw a component another way entirely, give it a `skin` of the app's own, or build it on the `headless` macros ([below](#your-own-look-kitheadless)). The types an app names, components, items, messages, looks, `*LookOf` functions and skins, are all in `kit::` (`kit::DockLook` is `kit::headless::DockLook`).
+
 ## Buttons
 
 ```c3
@@ -43,7 +67,7 @@ The selected tab is underlined in the theme's `primary`. A click, or Left and Ri
 
 Document tabs, as in an editor, are `kit::@tab_strip(cx, tabs, self.active, &self.tab_scroll, &Main.show, &Main.close_tab, on_add: ...)` over `kit::TabItem`s (`id`, `label`, `detail`, `modified`, and an `icon` before the label, such as `kit::file_icon(label)`): the strip scrolls sideways, each tab has a close button that a middle click also presses, and `on_add` puts a + button after them.
 
-`headless::@tab_strip(cx, tabs, self.active, &self.tab_scroll, &Main.show, &Main.close_tab, look; usz index, bool shown) { ... }` keeps that behavior in a `headless::TabStripLook` of the app's own (the strip, tabs shown or not, the marker, label row, icons, titles, modified dot, detail, close and add buttons, dividers), and its body draws each tab's content in the label row; `headless::tab_label(cx, tabs[index], shown, &look, index, &Main.close_tab)` draws the kit's content in that look. `kit::tab_strip_look(theme)` is the kit's.
+`look_of:` takes a `fn kit::TabStripLook(Theme*)` in place of `kit::tab_strip_look`. `headless::@tab_strip(cx, tabs, self.active, &self.tab_scroll, &Main.show, &Main.close_tab, look; usz index, bool shown) { ... }` keeps that behavior in a `headless::TabStripLook` of the app's own (the strip, tabs shown or not, the marker, label row, icons, titles, modified dot, detail, close and add buttons, dividers), and its body draws each tab's content in the label row; `headless::tab_label(cx, tabs[index], shown, &look, index, &Main.close_tab)` draws the kit's content in that look. `kit::tab_strip_look(theme)` is the kit's.
 
 ## Sliders
 
@@ -56,6 +80,7 @@ cx.textf("volume %.0f", self.volume.get(cx)!!.value);
 
 - Dragging the thumb or pressing the track sets the value; Left and Down, Right and Up move it by `step` (a hundredth of the range when 0), Home and End to its ends.
 - `slider.set(value)` sets it from code, kept within the bounds and on a step.
+- `kit::SliderLook` (`kit::slider_look`): the track, the rail, the fill up to the thumb and the thumb, sized from the slider.
 
 ## Selects
 
@@ -67,6 +92,7 @@ entity::Handle{kit::Select} color = entity::create(&app, kit::select({ "Red", "G
 - `select.selected` is the index of the chosen option. The select keeps copies of the options; `select.set_options(options, selected)` puts others in their place.
 - `icons:`, one `Icon` per option (in `kit::select` and `set_options`), shows each before its option and the chosen one's in the button.
 - The open list is as wide as the select, or its widest option, and at most `select.max_height` (240) tall; it scrolls past that, keeping the highlighted option in view.
+- `kit::SelectLook` (`kit::select_look`): the button, the icons, the arrow, the list, the height of an option, options highlighted or not and the check mark.
 
 ## List boxes
 
@@ -77,6 +103,7 @@ entity::Handle{kit::ListBox} files = entity::create(&app, kit::list_box(names, w
 - A click, or Up, Down, Home and End while it has the focus, selects an item and scrolls it into view. Only the rows in view render, so long lists stay fast.
 - `list.selected` is the index of the selected item. The list box keeps copies of the items; `list.set_items(items, selected)` puts others in their place.
 - `icons:`, one `Icon` per item (in `kit::list_box` and `set_items`), shows each before its item.
+- `kit::ListBoxLook` (`kit::list_box_look`): the box, the row height, rows selected or not, the icon and the text.
 
 ## Tooltips
 
@@ -126,6 +153,7 @@ kit::update_toast(cx, self.toaster, self.building, "Built", kind: SUCCESS);
 - While the pointer is over the stack, it opens from a stack (the newest in front, the two before it peeking out behind, narrower) into a list, and every duration waits; it goes on with what was left when the pointer leaves.
 - Toasts come in and go with a slide and a fade (`TOAST_MOTION`, 250 ms). A toast is focusable: a press or Tab gives it the focus, and Escape dismisses it; the close button is reached with Tab, and Enter or Space presses it.
 - The stack is laid out as a `ToastStack` says; start from `kit::TOAST_STACK`: `kit::toasts(cx, self.toaster, { ...kit::TOAST_STACK, .position = TOP_CENTER })`. Fields: `position` (`TOP_LEFT`, `TOP_CENTER`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_CENTER`, `BOTTOM_RIGHT`), `offset` from the window's edges (24), `width` of a toast (356), `gap` between toasts in a list (12), `peek`, how far each one behind the front shows (10), `max_shown` (3; older ones wait behind them, with their durations running), and `expand` to keep it a list.
+- `kit::toasts(cx, self.toaster, look_of: &my_toast_look)` draws the cards in a look of the app's own.
 - What a toast shows is the app's: `kit::@toasts` calls its body for each toast, which draws anything in the toast's element. `kit::toast_card(cx, toaster, toast, look)` draws the kit's card in a `ToastLook` (`kit::toast_look(theme)`, or one changed or made by the app: the card, icon size, icons and colors per kind, title, description, action button and close button, `closable`). `custom:` marks a toast the body draws itself, as Sonner's `toast.custom`:
 
 ```c3
@@ -159,7 +187,7 @@ kit::@split(cx, self.sidebar; int side) {
 
 - A `Split` holds two panes in a row, or a column with `vertical`. Its `sized` pane (`FIRST` or `SECOND`) is `size` logical pixels along the axis and the other takes the rest. Dragging the splitter between them resizes them, never below `min` and `min_other`, also when the window shrinks.
 - `kit::@split` lays it out: its body renders pane 0 (left or top), then pane 1. Splits nest.
-- A skin of its own draws the splitter with `headless::@splitter`, whose body renders inside the `SPLITTER`-wide grip with whether the pointer is over it or drags it: a 1 px line in a 5 px grip, as in an editor.
+- `kit::SplitLook` (`kit::split_look`) holds the splitter's style. A skin of its own draws the splitter with `headless::@splitter`, whose body renders inside the `SPLITTER`-wide grip with whether the pointer is over it or drags it: a 1 px line in a 5 px grip, as in an editor.
 - A collapsed split shows only the other pane. `cx.on_click(split, kit::SplitToggle.TOGGLE)` collapses or opens it, from a menu item or a button.
 - `kit::@panel` is a docked panel for the sized pane: tabs and a Hide button (`hide:` sets its label) that collapses its split, over the page of the selected tab.
 
@@ -200,7 +228,7 @@ kit::@dock(cx, self.dock ; String id) {
 - New panels go to the first group as its last tab. `dock.move(panel, group, side)` moves one from code; `dock.find(id)` gives a panel's index.
 - `dock.save(allocator)` writes the layout as JSON, a split as `{"split": "row" or "column", "share": 0.5, "first": ..., "second": ...}` and a group as `{"tabs": [ids], "shown": id, "hidden": [ids], "pinned": [ids]}`; `dock.load(text)` reads it back. Ids it does not know are dropped, and panels it does not place go to the first group (documents to the center panel's); documents are saved by id in their groups like the others, so an app that opens its files before `load` gets their splits back, and the groups of files it does not open go; text that is not a layout is an error (`NOT_A_DOCK_LAYOUT` or the JSON reader's) and leaves the dock as it was. Where the text is kept is the app's choice: `examples/editor` keeps it in the user's config folder.
 - Splits in a dock are proportional; a panel that must keep its size in logical pixels stays in a `Split` outside the dock.
-- Groups are 1 px lines apart (`DOCK_LINE`), with a `SPLITTER` wide grip over each line; the line takes `.hover` of its style while the grip is hovered or dragged. `headless::@dock` takes a `DockLook`, the styles of the tab strip and the rule under it, tabs (shown or not), the marker across the shown one, labels, titles (shown or not), tab icons, dividers, the documents' strip, label, modified dot, detail and close button with its icon, stripes, toggle buttons (showing or not) and their tooltips, sheets floating and pinned, with their header and pin button and its icons, lines, grips, drop zones and the preview of a drop; `kit::dock_look(theme)` is the kit's, drawn as `@tab_strip` draws tabs.
+- Groups are 1 px lines apart (`DOCK_LINE`), with a `SPLITTER` wide grip over each line; the line takes `.hover` of its style while the grip is hovered or dragged. `kit::@dock` takes `look_of:`, and `headless::@dock` a `DockLook`: a `TabStripLook` held inline for the tabs (tabs shown or not, the marker across the shown one, icons, titles shown or not, dividers, and a document tab's label row, modified dot, detail and close button with its icon; `look.title` is `look.tab_strip.title`), then the strip of a group's tabs and the rule under it, a tool panel tab's own `label`, the documents' strip, stripes, toggle buttons (showing or not) and their tooltips, sheets floating and pinned, with their header and pin button and its icons, lines, grips, drop zones and the preview of a drop; `kit::dock_look(theme)` is the kit's, drawn as `@tab_strip` draws tabs.
 
 ## File tree
 
@@ -214,7 +242,7 @@ The files and folders under a folder, folders first, without `.git` and `.DS_Sto
 
 A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data, configuration, text, images, archives, shell scripts, else a plain file). Set `icon_of`, a `fn Icon(FileTreeRow* row)`, to choose others; a zero `Icon` from it falls back to `file_icon`.
 
-`kit::FileTree` is `headless::FileTree`; `kit::file_tree` gives it the kit's skin (`kit::file_tree_skin`). `headless::file_tree(folder)` has none, for a skin of the app's own that draws its rows with `@file_tree_list` and `@file_tree_row` (see [below](#your-own-look-kitheadless)).
+`kit::FileTreeLook` (`kit::file_tree_look`): the line shown with no folder or an empty one, the list, the row height and the indent of a level, rows active or not, the chevron, folder and file icons and the names. `kit::FileTree` is `headless::FileTree`; `kit::file_tree` gives it the kit's skin (`kit::file_tree_skin`), which draws in that look. `headless::file_tree(folder)` has none, for a skin of the app's own that draws its rows with `@file_tree_list` and `@file_tree_row` (see [below](#your-own-look-kitheadless)).
 
 ## Fuzzy matching
 
@@ -231,7 +259,7 @@ cx.view(self.palette);
 
 A search field over the items in a dialog near the top of the window. Typing narrows them with `fuzzy_rank` and highlights the matched characters; Up, Down, Page Up and Page Down move, Enter or a click chooses and sends the change, and Escape or a click outside sends `kit::on_palette_dismiss`. `kit::format_chord("primary+s", allocator)` writes a chord as the platform shows it.
 
-`kit::CommandPalette` is `headless::CommandPalette`, with its filtering, keys and messages; `kit::command_palette` gives it the kit's skin (`kit::command_palette_skin`) and its search field a look. A skin of the app's own draws custom rows:
+`kit::CommandPaletteLook` (`kit::command_palette_look`) holds its sizes (the panel's width and offset from the top, the list's height, the row height, the label's font size), which also lay out the list, and the styles of the scrim, panel, header, search icon, rule, list, rows highlighted or not, items, labels, matched characters, details, key caps and the line shown when nothing matches. Sizes given to `kit::command_palette(&app, { .row_height = 26 })` still apply where `look_of` is not set. `kit::CommandPalette` is `headless::CommandPalette`, with its filtering, keys and messages; `kit::command_palette` gives it the kit's skin (`kit::command_palette_skin`) and its search field a look. A skin of the app's own draws custom rows:
 
 ```c3
 fn void my_palette(headless::CommandPalette* self, Cx* cx) {
@@ -257,7 +285,7 @@ kit::title_bar(cx, { .title = "qbed", .detail = "main.c3", .on_minimize = cx.on_
 
 A bar `TITLE_BAR_HEIGHT` tall that drags the window, with a line under it. On macOS the window keeps its traffic lights over a transparent title bar and the bar leaves them room; elsewhere the window has no frame and the bar draws minimize, maximize and close buttons, each shown when its handler is set. The handlers call `cx.minimize_window()`, `cx.toggle_maximized()` and `app.request_close()`.
 
-`headless::@title_bar(cx, bar, look) { ... }` keeps the dragging, the room for the macOS buttons and the window buttons in a `headless::TitleBarLook` of the app's own, and its body draws the content, such as a search field; `headless::title_bar(cx, bar, look)` draws the title, detail and modified dot in that look. `kit::title_bar_look(theme)` is the kit's.
+`kit::title_bar(cx, bar, look_of: &my_title_bar_look)` draws it in a look of the app's own. `headless::@title_bar(cx, bar, look) { ... }` keeps the dragging, the room for the macOS buttons and the window buttons in a `headless::TitleBarLook` of the app's own, and its body draws the content, such as a search field; `headless::title_bar(cx, bar, look)` draws the title, detail and modified dot in that look. `kit::title_bar_look(theme)` is the kit's.
 
 ## Changes
 
@@ -319,7 +347,7 @@ foreach (i, label : SIZES) {
 - Controls without state: `@button`, `@toggle` (checkboxes and switches), `@radio`, `@tab`; `@tooltip_area`, whose body gets whether the tooltip shows and draws it in a `cx.@popup`; `@modal`, the scrim of a dialog.
 - Without state as well: `@tab_strip`, whose body draws each tab's content, and `@title_bar`, whose body draws its content, each with a look of the app's own (`TabStripLook`, `TitleBarLook`).
 - Toasts: `headless::Toaster` keeps the toasts (`toaster`, `add_toast`, `update_toast`, `dismiss_toast`, `dismiss_toasts`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
-- Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...). A skin of your own builds its elements with the macros that put the component's handlers on them:
+- Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
 
 ```c3
 fn void bars(headless::Slider* self, Cx* cx) {
@@ -346,4 +374,4 @@ level.skin = &bars;
 
 ## Text fields, the code editor and menus
 
-See [Elements](elements.md#text-fields) for `TextField`, [Code editor](elements.md#code-editor) for `Editor`, and [Menus](elements.md#menus) for `MenuBar`.
+See [Elements](elements.md#text-fields) for `TextField`, [Code editor](elements.md#code-editor) for `Editor`, and [Menus](elements.md#menus) for `MenuBar`. The menus' look is `kit::MenuBarLook` (`kit::menu_bar_look`): the bar, titles, open menus, separators, items (a disabled one loses `hover` and `cursor`), the check mark or icon, labels, keys, and `format_keys` to show keys as `kit::format_chord` writes them.
