@@ -84,6 +84,18 @@ fn Element* find_red(Element* e) {
 	return null;
 }
 
+// A palette skin of the app's own: the search field over rows 20 px tall, each a box red while highlighted.
+fn void swatches(headless::CommandPalette* self, Cx* cx) {
+	headless::@palette(cx, self, { .grow = 1 }, { .flex = COLUMN, .w = 200 }) {
+		cx.view(self.input);
+		headless::@palette_list(cx, self, { } ; sz row) {
+			headless::@palette_row(cx, self, { .flex = ROW }, row ; headless::PaletteItem* item, bool highlighted) {
+				cx.box({ .w = 20, .h = 20, .bg = highlighted ? qbui::rgb(0xff0000) : { } });
+			};
+		};
+	};
+}
+
 module qbui::kit::headless_parts_test @test;
 import qbui, qbui::kit::headless, qbui::entity, std::io::file, std::io::path;
 
@@ -155,4 +167,34 @@ fn void a_tab_strip_of_the_apps_own_look_draws_its_tabs_with_a_body_and_keeps_it
 	press(&app, 100, 16, qbui::MIDDLE_BUTTON); // closes the third
 	test::eq(h.get(&app)!!.count, (usz)2);
 	test::eq(h.get(&app)!!.squares, 2);
+}
+
+fn void a_palette_with_a_skin_of_its_own_draws_custom_rows_and_keeps_its_keys() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	headless::CommandPalette palette = headless::command_palette(&app);
+	palette.skin = &swatches;
+	entity::Handle{headless::CommandPalette} h = entity::create(&app, palette);
+	app.set_root(h);
+	Cx cx = { .app = &app, .entity = h.index };
+	h.@change(&cx ; headless::CommandPalette* p) {
+		p.open_items(&cx, { { .label = "one" }, { .label = "two", .disabled = true }, { .label = "three" } });
+	};
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 300, 300, tmem, &app.fonts);
+	};
+	test::@check(find_red(app.root_tree()) != null, "the first row is highlighted");
+
+	app.key({ .kind = KEY_DOWN, .key = DOWN });
+	app.key({ .kind = KEY_UP, .key = DOWN });
+	app.frame();
+	test::eq(h.get(&app)!!.highlighted, 2); // past the disabled one
+	app.key({ .kind = KEY_DOWN, .key = ENTER });
+	app.key({ .kind = KEY_UP, .key = ENTER });
+	app.frame();
+	test::eq(h.get(&app)!!.chosen, 2);
+	test::@check(!h.get(&app)!!.open);
 }
