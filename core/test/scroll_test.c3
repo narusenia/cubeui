@@ -208,6 +208,9 @@ fn void a_press_held_on_the_track_pages_until_the_thumb_reaches_it() {
 	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 195, .y = 90 });
 	test::eq(feed.scroll.y, 60);
 	test::@check(app.needs_frame());
+	app.frame();
+	test::@check(!app.needs_frame(), "nothing to do until it pages again");
+	test::eq(app.wait_ms(), 400);
 	for (int i = 0; i <= 4; i++) {
 		@pool() {
 			qbui::layout(app.root_tree(), 200, 400, tmem);

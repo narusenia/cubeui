@@ -304,7 +304,7 @@ fn void App.frame(&self) {
 *>
 fn bool App.needs_frame(&self) {
 	if (self.messages.len() || self.timer_due() || self.task_done() || self.drag.scrolling) return true;
-	foreach (w : self.windows) if (w.track_hold.held) return true;
+	foreach (w : self.windows) if (w.track_hold.held && w.track_hold.next <= self.now()) return true;
 	foreach (w : self.windows) if (w.transitions_running) return true;
 	if (self.theme_moving) return true;
 	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty) return true;

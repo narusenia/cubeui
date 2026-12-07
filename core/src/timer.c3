@@ -61,10 +61,15 @@ fn Duration? App.next_due(&self) {
 	return due;
 }
 
-<* How long the run loop may wait for events: until the next timer is due, else -1 for as long as it takes. *>
+<*
+ How long the run loop may wait for events: until the next timer is due or a press held on a scroll bar's track pages
+ again, else -1 for as long as it takes.
+*>
 fn long App.wait_ms(&self) {
-	if (catch self.next_due()) return -1;
-	Duration left = self.next_due()!! - self.now();
+	Duration due = self.next_due() ?? (Duration)long::max;
+	foreach (w : self.windows) if (w.track_hold.held && w.track_hold.next < due) due = w.track_hold.next;
+	if (due == (Duration)long::max) return -1;
+	Duration left = due - self.now();
 	return (long)left <= 0 ? 0 : ((long)left + 999) / 1000;
 }
 
