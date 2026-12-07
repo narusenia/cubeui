@@ -39,6 +39,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Right-to-left runs are drawn in visual order, but carets, selection and hit testing still walk the text in logical order, so a caret in Hebrew or Arabic moves the wrong way on screen
 - Each line is its own paragraph, its direction taken from its first strong character; there are no explicit embeddings or isolates (U+202A to U+2069), and the alignment does not follow the direction
 - Character classes come from Unicode blocks, not the full UnicodeData.txt table, so rare characters can get the wrong class
+- A stretch of text that the first font lacks is reordered again by the fallback font on its own, so when it begins at a strong character of the other direction from the line, its runs can come out in the other order
 
 ## No hinting (REQ-TEXT-002)
 
