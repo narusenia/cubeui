@@ -8,7 +8,7 @@
   "output": "build",
   "targets": {
     "shader": { "type": "executable" },
-    "shader_test": { "type": "test" }
+    "shader_test": { "type": "test", "features": [ "VMEM_TEMP" ] }
   },
   "opt": "O0"
 }

@@ -8,7 +8,7 @@
   "output": "build",
   "targets": {
     "qbui_kit": { "type": "source-lib" },
-    "qbui_kit_test": { "type": "test" }
+    "qbui_kit_test": { "type": "test", "features": [ "VMEM_TEMP" ] }
   },
   "opt": "O0"
 }

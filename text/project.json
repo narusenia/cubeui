@@ -9,7 +9,7 @@
   "output": "build",
   "targets": {
     "text": { "type": "source-lib" },
-    "text_test": { "type": "test" }
+    "text_test": { "type": "test", "features": [ "VMEM_TEMP" ] }
   },
   "opt": "O0"
 }

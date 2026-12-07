@@ -8,7 +8,7 @@
   "output": "build",
   "targets": {
     "components": { "type": "executable" },
-    "components_test": { "type": "test" }
+    "components_test": { "type": "test", "features": [ "VMEM_TEMP" ] }
   },
   "opt": "O0"
 }

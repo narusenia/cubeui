@@ -8,7 +8,7 @@
   "output": "build",
   "targets": {
     "rope": { "type": "source-lib" },
-    "rope_test": { "type": "test" }
+    "rope_test": { "type": "test", "features": [ "VMEM_TEMP" ] }
   },
   "opt": "O0"
 }
