@@ -31,18 +31,26 @@ fn bool Win32Window.show_menu(&self, MenuItem[] items, float x, float y) @dynami
 	return true;
 }
 
-// Set the platform's menu bar on `w`, unless it is frameless, freeing the one it had.
+// Set the platform's menu bar on `w`, unless it is frameless, freeing the one it had; no menus take it away.
 fn void attach_menu_bar(Win32Window* w) @private {
-	if (w.options.titlebar == NONE || !w.platform.menus.len) return;
+	if (w.options.titlebar == NONE) return;
+	Win32_HMENU old = winapi::get_menu(w.hwnd);
+	if (!w.platform.menus.len) {
+		if (!old) return;
+		winapi::set_menu(w.hwnd, null);
+		winapi::destroy_menu(old);
+		winapi::draw_menu_bar(w.hwnd);
+		return;
+	}
 	Win32_HMENU bar = winapi::create_menu();
 	foreach (&menu : w.platform.menus) {
 		Win32_HMENU popup = winapi::create_popup_menu();
 		append_items(popup, menu.items, 0);
 		@pool() {
-			winapi::append_menu_w(bar, winapi::MF_POPUP, (uptr)popup, (Win32_LPCWSTR)menu.label.to_temp_wstring()!!);
+			winapi::append_menu_w(bar, winapi::MF_POPUP, (uptr)popup, (Win32_LPCWSTR)label_of(menu.label)
+				.to_temp_wstring()!!);
 		};
 	}
-	Win32_HMENU old = winapi::get_menu(w.hwnd);
 	winapi::set_menu(w.hwnd, bar);
 	if (old) winapi::destroy_menu(old);
 	winapi::draw_menu_bar(w.hwnd);
@@ -66,19 +74,27 @@ fn void append_items(Win32_HMENU menu, MenuItem[] items, ulong base) @private {
 		}
 		@pool() {
 			// the chord shows after a tab, right-aligned by Windows
-			String text = item.keys.len ? string::tformat("%s\t%s", item.label, chord_label(item.keys)) : item.label;
+			String label = label_of(item.label);
+			String text = item.keys.len ? string::tformat("%s\t%s", label, chord_label(item.keys)) : label;
 			winapi::append_menu_w(menu, flags, id, (Win32_LPCWSTR)text.to_temp_wstring()!!);
 		};
 	}
 }
 
-// A chord as Windows menus show it: "primary+shift+z" as "Ctrl+Shift+Z". In the temp allocator.
-fn String chord_label(String keys) @private {
+<*
+ A label as Windows menus show it as written: '&' marks the next letter there, and "&&" shows one. In the temp
+ allocator.
+*>
+fn String label_of(String label) => label.treplace("&", "&&");
+
+<* A chord as Windows menus show it: "primary+shift+z" as "Ctrl+Shift+Z", in any case. In the temp allocator. *>
+fn String chord_label(String keys) {
 	DString out;
 	out.tinit();
 	foreach (part : keys.tsplit("+")) {
+		if (!part.len) continue; // around the '+' key, added at the end
 		if (out.len()) out.append_char('+');
-		switch (part) {
+		switch (part.to_lower_tcopy()) {
 			case "primary":
 			case "ctrl": out.append("Ctrl");
 			case "shift": out.append("Shift");
@@ -89,5 +105,6 @@ fn String chord_label(String keys) @private {
 				out.append(part.len == 1 ? part.to_upper_tcopy() : part);
 		}
 	}
+	if (keys.ends_with("+")) out.append(out.len() ? "++" : "+");
 	return out.str_view();
 }

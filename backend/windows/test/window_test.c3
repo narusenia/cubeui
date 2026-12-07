@@ -96,4 +96,18 @@ fn void the_paths_of_a_dialog_are_one_path_or_a_folder_and_names() {
 	test::eq(paths[0], "C:\\d\\x");
 	test::eq(paths[1], "C:\\d\\あ");
 	test::eq(qbui_windows::paths_of((Char16[]) { 0, 0 }, tmem).len, 0);
+	Char16[] rooted = { 'C', ':', '\\', 0, 'x', 0, 0 };
+	test::eq(qbui_windows::paths_of(rooted, tmem)[0], "C:\\x");
+	Char16[] saved = { 'C', ':', '\\', 'a', 0, 'x', 't', 0, 0 }; // what is left of a longer name
+	paths = qbui_windows::paths_of(saved, tmem, multiple: false);
+	test::@check(paths.len == 1 && paths[0] == "C:\\a");
+}
+
+fn void menu_chords_and_labels_show_as_windows_writes_them() {
+	@pool() {
+		test::eq(qbui_windows::chord_label("Primary+Shift+Z"), "Ctrl+Shift+Z");
+		test::eq(qbui_windows::chord_label("+"), "+");
+		test::eq(qbui_windows::chord_label("primary++"), "Ctrl++");
+		test::eq(qbui_windows::label_of("Save & Close"), "Save && Close");
+	};
 }

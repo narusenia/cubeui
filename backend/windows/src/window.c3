@@ -125,7 +125,8 @@ fn Win32_SIZE outer_size(Win32Window* self, uint width, uint height) @private {
 	if (self.options.titlebar == NONE) return { (CInt)width, (CInt)height };
 	Win32_RECT rect = { 0, 0, (CInt)width, (CInt)height };
 	Win32_UINT dpi = (Win32_UINT)(self.pixel_scale * winapi::USER_DEFAULT_SCREEN_DPI);
-	winapi::adjust_window_rect_ex_for_dpi(&rect, style_of(&self.options), 0, 0, dpi);
+	Win32_BOOL menu = winapi::get_menu(self.hwnd) ? 1 : 0; // the menu bar takes height from the window, not the client
+	winapi::adjust_window_rect_ex_for_dpi(&rect, style_of(&self.options), menu, 0, dpi);
 	return { rect.right - rect.left, rect.bottom - rect.top };
 }
 
