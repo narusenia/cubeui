@@ -72,7 +72,11 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 ### Declarations and statements
 
 - C function `int f(int a)` → `fn int f(int a)`. Short body: `fn int f(int a) => a + 1;`
-- `int a[3];` → `int[3] a;`. `int a, b = 4;` → one variable per declaration
+- `int a[3];` → `int[3] a;`. `int a, b = 4;` → one variable per declaration (`int a, b;` without initializers is fine)
+- Closures → lambdas capture nothing: `fn (x) => x * 2` takes its types from the target alias; pass state as a parameter (`examples/syntax/lambdas.c3`)
+- An `else if` chain on one value → `switch (v) { case a: ... case b: ... }`: cases may be runtime values, the first match wins
+- `list[list.len() - 1]` → `list[^1]` (works on `List` too). Element loops to fill or copy → `a[0..1] = 7;`, `a[2..3] = b[..];`
+- A method named like a field (`fn float Foo.width(&self)` beside `float width`) fails: `already has a field with the same name`
 - `var x = 1;` in a normal `fn` → write the type. `var` only works in macros and lambdas
 - `p->x` → `p.x` (`.` dereferences pointers)
 - `if (c) a(); else { ... }` → braces on every branch once there is an `else`; `else if` needs braces too, and `} else foreach (...) {` fails: wrap the loop in `else { }`
@@ -95,6 +99,11 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Arrays do not decay to pointers: `&arr` or `arr[..]` for a slice
 - C `m[2][3]` is C3 `int[3][2] m`. `int[2][3]` is three `int[2]`
 - `0777` is decimal 777 (no octal shorthand); use `0o777`
+- `int c = 0xFF000000;` fails (`out of range for 'int'`): a hex literal above `int::max` is a `uint`. Use `uint`, or `(int)0xFF000000`
+- `.` dereferences `Foo*` and `Foo**`, not `Foo***`: write `(*ppp).x`
+- Vectors: `iv < jv` → `iv.comp_lt(jv)` (`==` gives one bool). Blend with `a.lerp(b, t)` on float vectors (`math::lerp` is private); `math::clamp(v, (float[<4>])0, (float[<4>])255)` needs vector bounds. `.length()`, `.dot`, `.normalize`, `.sum()` exist (`examples/types/vector_math.c3`)
+- Flag sets → a bitstruct of bools: `a | b`, `a & b`, `~a`, `a == b` work on it (structs have no `==`)
+- A loop over `Enum::values` to find a value by an associated field → `Status::lookup_field(code, 404)`, which returns `Status?`
 - Enum values: `Color.RED` or `RED`, not `Color::RED`. No `enum { A = 1 }`: use `constset` for explicit values. Convert with `.ordinal` / `(int)e` / `(Color)n`
 - A character or number passed where a constset is taken needs a cast, even for `: inline uint`: `key_of((Key)'s')`
 - Data per enum value → associated values, not a parallel table or a `switch`: `enum Icon : (String svg) { CHECK { $embed("check.svg") } }`, read `Icon.CHECK.svg`
@@ -150,6 +159,10 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `$eval` of a built name resolves where the macro is written, not at the caller: a library cannot find the caller's constants by name
 - `$assert cond : "msg";`, not `$assert(cond, "msg")`. `$for ...: ... $endfor`, no braces
 - No top-level `$if`: mark declarations with `@feat(NAME)`
+- A wrapper that forwards a format string is not checked unless it has `@format(index)`; the index counts `self` in a method: `macro void Cx.textf(&self, String format, ...) @format(1)`
+- Per-field data for reflection → `@tag("unit", "px")` on members, read in `$foreach $m : T::members:` with `$m.has_tag`, `$m.get_tag`, `$m.name`, `value.$m`. A `$foreach` body is not a scope: wrap locals in `{ }` (`examples/macros/tag_members.c3`)
+- Startup and shutdown code → `fn void f() @init(1024)` / `@finalizer` (best effort; larger numbers run later)
+- `$assignable(v, T)` (in the docs) does not exist → `$defined(T x = v)`. `@assert_always` and `::paramsof` do not exist either (`::params`)
 - `$stringify(param)` of a normal macro parameter gives its name (`"method"`). For the caller's text take the argument through `...` and use `$stringify($vaarg[0])`; it survives forwarding with `...$vaarg`
 
 ### stdlib and tooling
@@ -159,7 +172,12 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `%s` on a struct prints `<struct type:..., addr:...>`. Give the type `fn sz? T.to_format(&self, Formatter* f) @dynamic` (`sz?`, with `import std::io`), or list fields with `$foreach $m : T::members:` and `value.$m`
 - A `DString`'s `str_view()` points into the builder: `copy(alloc)` it to keep it; freeing the view crashes
 - No `equals_ignore_case`: `a.compare_to_ignore_case(b) == 0`
-- `sort::quicksort(&list, cmp)`: pass a list by pointer
+- `sort::quicksort(&list, cmp)`: pass a list by pointer. Also builtins after `import std::sort`: `insertionsort`, `mergesort` (stable), `binarysearch`, `is_sorted`
+- Your own worker pool → `std::thread::ThreadPool` (0.8.4; only `FixedThreadPool` is deprecated): `init(mem, n)!`, `add_task(&f, arg)!`, `destroy()` / `destroy_now()`. Shared counters → `Atomic{int}` (`import std::atomic`) (`examples/stdlib/thread_pool.c3`)
+- Hand-written ASCII ranges and UTF-8 bit tests → `c.is_upper()`, `is_digit()`, `to_lower()`; `conv::is_cont(b)`. `(double)d / 1_000_000` on a `Duration` → `d.to_sec()`, `d.to_ms()`; `nanos.to_duration()`
+- Declaring AppKit, Metal or CoreGraphics constants and structs by hand → `std::os::macos` (`NSEventType`, `NSEventModifierFlags`), `std::os::macos::cg` (`CGRect`), `std::os::darwin` (`MTLPixelFormat`), `std::os::darwin::cf`
+- `@nodiscard` works on functions too: give it to functions that return memory the caller must free
+- Debug builds: `-D VMEM_TEMP` crashes on a temp allocation used after its `@pool`; `"trap-on-wrap": true` in project.json (not a CLI flag) panics on integer overflow; `--sanitize=address` works on macOS
 - `mem` is per thread, and tests track it on the test thread only: free on the thread that allocated
 - `Thread.create` keeps a pointer to the `Thread`: create it where it stays, not in a local pushed into a list later
 - In `module x @test;` every function is a test: put helpers with parameters in another module section
@@ -175,7 +193,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 
 ## Docs versus compiler
 
-The online docs lag behind the compiler in places. Where they disagree, trust c3c 0.8.6 and this skill. Current names since 0.8.5: `excuse`, `constset`, `attrmacro`, `@feat` / `$feat` (older: `faultdef`, `constdef`, `attrdef`, top-level `@if`, `$feature`). Removed: `distinct`, `def`, `.nameof`.
+The online docs lag behind the compiler in places. Where they disagree, trust c3c 0.8.6 and this skill. Current names since 0.8.5: `excuse`, `constset`, `attrmacro`, `@feat` / `$feat` (older: `faultdef`, `constdef`, `attrdef`, top-level `@if`, `$feature`). Removed: `distinct`, `def`, `.nameof`. Doc examples that do not compile: `$assignable`, `@assert_always`, `::paramsof`, `allocator::new` (use `alloc::new`), `int[4].len` (use `int[4]::len`), `typedef Foo = int; Foo f = 0;` (needs a cast).
 
 ## Re-verifying
 

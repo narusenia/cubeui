@@ -149,7 +149,7 @@ defer ch.destroy();
 - `Mutex`: `init()` (optional), `lock()`, `unlock()`, `try_lock()`, `destroy()`; scope form `m.@in_lock() { ... };`. Also `RecursiveMutex`, `ConditionVariable`, `OnceFlag`.
 - Channels: `fn BufferedChannel*? create_buffered(Allocator allocator, sz size = 1)`, `create_unbuffered(alloc)`, `push(val)`, `pop()` (optional; fails after `close()` once drained), `try_push`, `try_pop`, `close()`, `destroy()`.
 - `Thread.create` hands the new thread a pointer to the `Thread` itself, which it reads as it starts: create threads where they stay (a struct field, an array that does not grow), never in a local copied into a list afterwards. A moved `Thread` crashes the new thread at start (a bus error or segfault in `std.thread.os.callback`).
-- Sleep: `thread::sleep_ms(long ms)`, `thread::sleep(Duration)`. `ThreadPool`/`FixedThreadPool` are deprecated.
+- Sleep: `thread::sleep_ms(long ms)`, `thread::sleep(Duration)`. `std::thread::ThreadPool` (0.8.4) is the supported pool: `init(mem, max_threads, queue_capacity = 0, keep_alive = time::MIN)!`, `add_task(fn void(void*), arg)!`, `try_add_task`, `destroy()` (drains the queue), `destroy_now()` (drops queued jobs). `FixedThreadPool` and the old pool (`-D OLD_THREADPOOL`) are deprecated. `Atomic{T}`: `add`, `load`, `store`, `compare_exchange`; `@atomic_load(x)` / `@atomic_store(x, v)` for a plain variable.
 
 ## std::sort
 

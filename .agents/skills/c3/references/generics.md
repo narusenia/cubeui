@@ -102,7 +102,7 @@ struct Cell <Elem>
 ```
 File: `examples/generics/constraints.c3`
 
-- A failing contract reports: "Parameter(s) would violate constraint: @require ... violated: '<message>'".
+- A failing contract reports "Parameter(s) would violate constraint: @require ... violated: '<message>'", or, for a contract on a `module x <A, B>` section, "Parameter(s) failed validation: @require \"...\" violated." Grep for both.
 - Every function of a generic module is checked for every instance, used or not: `fn void Box.speak(&self) => self.v.speak();` makes `Box{int}` fail with `There is no member or method 'speak' on 'int'`. Gate it: `fn void Box.speak(&self) @if($defined(Type.speak)) => ...` (`examples/generics/conditional_members.c3`).
 - Sections of one generic module name with different parameter lists (`module gen <Type>;`, `module gen <Type, Arg>;`) share one namespace: a function `call` in both fails with `would shadow a previous declaration.` Name them apart (`examples/errors/generic_same_name_instances.c3`).
 - Methods as values: `&Foo.bar` is a function pointer of kind `FUNC` whose `params[0].type` is the typeid of `Foo*` (`.inner` gives `Foo`); a macro can dispatch on it and call it through a generic thunk (`examples/macros/method_handler.c3`). Assign it to the thunk's typed alias first: function pointers convert only between identical signatures, so a method of the wrong shape fails at compile time (`examples/errors/fn_pointer_shape.c3`).

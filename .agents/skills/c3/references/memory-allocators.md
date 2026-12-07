@@ -109,7 +109,7 @@ fn int total_len(String a, String b) => @pool()
 ```
 Backed by `examples/memory/temp_pool.c3`.
 
-Docs (memory.md) say the compiler "will try to detect using temporary data after free"; c3c 0.8.6 compiles and runs an escaped temp string without any diagnostic in a default (safe) build.
+Docs (memory.md) say the compiler "will try to detect using temporary data after free"; c3c 0.8.6 compiles and runs an escaped temp string without any diagnostic in a default (safe) build. Build with `-D VMEM_TEMP` (or `"features": ["VMEM_TEMP"]`) to make such a use crash with a backtrace.
 
 ## Containers
 

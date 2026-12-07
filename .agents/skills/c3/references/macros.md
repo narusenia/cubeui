@@ -41,7 +41,7 @@ Parameter kinds:
 | `$Type` | a type |
 | `...` | raw vaargs: `$vaarg.len`, `$vaarg[i]`, `$vaarg[^1]`, splat `...$vaarg` (`examples/macros/misc.c3`) |
 | `Style s = { }, ...; @body()` | typed and defaulted parameters, raw vaargs and a trailing body in one macro; an untyped literal `{ .w = 3 }` still binds to the typed parameter, and `$Typeof($vaarg[i])::typeid == T::typeid` in a `$for` tells the vaargs apart (`examples/macros/vaargs_with_body.c3`) |
-| `macro T m(...) @nodiscard` | a macro whose result must be used: a call on a line of its own fails with "The called macro is marked `@nodiscard`"; useful to turn a statement API into a value API without silent breakage |
+| `macro T m(...) @nodiscard` | a macro (or function) whose result must be used: a call on a line of its own fails with "The called macro is marked `@nodiscard`"; useful to turn a statement API into a value API without silent breakage |
 | `@private` helper in a public macro | names in a macro body resolve where the macro is defined, so a public macro may call `@private` functions and macros of its module from any caller's module |
 | `a = ...` | optional; test with `$defined(a)` |
 

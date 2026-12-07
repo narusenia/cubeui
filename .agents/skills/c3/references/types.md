@@ -79,7 +79,7 @@ double d = 2e3;
   - `double d = i + 2;` fails the same way.
 
   Cast one operand instead: `(long)a + b`.
-- Any narrowing, int or float: `char c = i;` gives `'int' cannot implicitly be narrowed to 'char', but you may use a cast.`
+- Narrowing, int or float, unless every operand already fits the target (`char c = a * b + 1;` with `char a, b` compiles): `char c = i;` gives `'int' cannot implicitly be narrowed to 'char', but you may use a cast.`
   - Exception: `.len` (which is `sz`) may narrow to `int`, so `int n = s.len;` compiles.
 - Signed to unsigned of the same width (`int` to `uint`, `sz` to `usz`), including arrays, slices and vectors (`int[3]` to `uint[3]`, new in 0.8.6).
   A smaller unsigned type still widens into a larger signed one (`uint` to `sz`).
@@ -121,7 +121,7 @@ bool flag = a != 0;
   The C form `struct { int x; } pos;` is an error. Anonymous `union { ... }` members are accessed directly.
 - `inline Base base;` creates a subtype: `Derived*` passes where `Base*` is expected, and `d.id` reaches into `base`.
 - Member access is always `.`, also through pointers (`n.next.v`). `->` does not exist.
-  c3c 0.8.6 even auto-dereferences `Foo**` for `.` (the docs say only one level), but do not rely on it.
+  c3c 0.8.6 also dereferences `Foo**` for `.` (the docs say only one level); `Foo***` fails with `There is no member or method 'x' on 'Foo*'`.
 - Structs do not support `==` (`'Point' does not support comparisons.`). Arrays and slices do.
 - Structs cannot hold C bitfields (`int a : 3;`). Use a bitstruct.
 
@@ -144,6 +144,7 @@ Point r = { ...p, .y = 9 };
 - In an initializer, `.flag` alone sets that bool to true.
 - Cast to the backing type to get the raw bits: `(char)f`.
 - You cannot take the address of a bitstruct member.
+- Bitstructs support `&`, `|`, `^`, `~` and `==` (`examples/types/bitstruct_ops.c3`). `~` also sets the unused backing bits. `@overlap` allows overlapping ranges; `@bigendian` and `char[N]` backing exist.
 
 ```c3
 bitstruct Flags : char { bool visible; bool dirty; bool locked; }
