@@ -97,7 +97,7 @@ fn sz Layout.offset_at(&self, float x, float y) {
 
 	sz best = l.start;
 	for (sz at = l.start; at <= end; at++) {
-		if (at < self.text.len && at > l.start && (self.text[at] & 0xC0) == 0x80) continue; // inside a character
+		if (at < self.text.len && at > l.start && conv::is_cont(self.text[at])) continue; // inside a character
 		// later wins a tie: inside a cluster of several characters the widths stay at its end, where the caret goes
 		if (math::abs(self.prefix[at] - left - x) <= math::abs(self.prefix[best] - left - x)) best = at;
 	}

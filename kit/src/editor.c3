@@ -1,6 +1,6 @@
 // A multi-line text editor for code: a rope buffer, several carets and selections, undo, line numbers.
 module qbui::kit;
-import qbui, qbui::entity, qbui::keymap, rope, std::math, std::time, std::collections::list;
+import qbui, qbui::entity, qbui::keymap, rope, std::math, std::time, std::collections::list, std::sort;
 
 <* What a key press does in an editor; its keymap binds chords to these. *>
 enum EditorAction {
@@ -518,7 +518,7 @@ fn sz line_end(Editor* self, sz line) @private {
 fn sz char_before(Editor* self, sz at) @private {
 	if (at == 0) return 0;
 	at--;
-	while (at > 0 && (self.buffer.text.byte_at(at) & 0xC0) == 0x80) at--;
+	while (at > 0 && conv::is_cont(self.buffer.text.byte_at(at))) at--;
 	return at;
 }
 
@@ -541,7 +541,7 @@ fn sz char_after(Editor* self, sz at) @private {
 	sz len = self.buffer.text.len();
 	if (at >= len) return len;
 	at++;
-	while (at < len && (self.buffer.text.byte_at(at) & 0xC0) == 0x80) at++;
+	while (at < len && conv::is_cont(self.buffer.text.byte_at(at))) at++;
 	return at;
 }
 
@@ -574,14 +574,11 @@ fn sz by_rows(Editor* self, Cx* cx, sz at, sz rows) @private => @pool() {
 fn void normalize(Editor* self) @private {
 	Selection p = self.selections[self.primary];
 	sz n = self.selections.len();
-	for (sz i = 1; i < n; i++) {
-		// insertion sort by start: the list is short and nearly sorted
-		for (sz j = i; j > 0 && low(self.selections[j]) < low(self.selections[j - 1]); j--) {
-			Selection t = self.selections[j];
-			self.selections[j] = self.selections[j - 1];
-			self.selections[j - 1] = t;
-		}
-	}
+	// by start; an insertion sort, since the list is short and nearly sorted
+	insertionsort(
+		&self.selections,
+		fn int (Selection a, Selection b) => low(a) < low(b) ? -1 : low(a) > low(b) ? 1 : 0
+	);
 	sz kept = 0;
 	for (sz i = 0; i < n; i++) {
 		Selection s = self.selections[i];
@@ -756,7 +753,7 @@ fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
 		rope::Rope* r = &self.buffer.text;
 		foreach (&o : self.drag_origin) {
 			*o = math::min(*o, r.len()); // the text may have shrunk
-			while (*o > 0 && *o < r.len() && (r.byte_at(*o) & 0xC0) == 0x80) (*o)--; // to a character's start
+			while (*o > 0 && *o < r.len() && conv::is_cont(r.byte_at(*o))) (*o)--; // to a character's start
 		}
 		bool back = unit[0] < self.drag_origin[0];
 		p.anchor = back ? self.drag_origin[1] : self.drag_origin[0];

@@ -200,7 +200,7 @@ fn void a_word_drag_keeps_to_character_starts_after_the_text_shrank() {
 	pointer(&app, POINTER_MOVE, before_char(0) + 1);
 	String s = f.text();
 	foreach (at : (sz[]) { f.anchor, f.caret }) {
-		test::@check(at == s.len || (s[at] & 0xC0) != 0x80, "offset %d inside a character", at);
+		test::@check(at == s.len || !conv::is_cont(s[at]), "offset %d inside a character", at);
 	}
 }
 

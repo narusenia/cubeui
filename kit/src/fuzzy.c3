@@ -83,33 +83,29 @@ fn int compare_rank_rows(RankRow a, RankRow b) @private {
 	return a.index < b.index ? -1 : (a.index > b.index ? 1 : 0);
 }
 
-fn char ascii_lower(char c) @private => (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
-
-fn bool is_ascii_space(char c) @private => c == ' ' || c == '\t' || c == '\n' || c == '\r';
-
 fn bool is_path_sep(char c) @private => c == '/' || c == '\\';
 
 fn bool is_word_sep(char c) @private => c == ' ' || c == '-' || c == '_' || c == '.' || c == ':';
 
 fn String strip_query_space(String query) @private {
 	sz count = 0;
-	foreach (c : query) if (!is_ascii_space(c)) count++;
+	foreach (c : query) if (!c.is_space()) count++;
 	if (count == query.len) return query;
 	if (!count) return "";
 	char[] buf = mem::temp_array(char, count);
 	sz at = 0;
-	foreach (c : query) if (!is_ascii_space(c)) buf[at++] = c;
+	foreach (c : query) if (!c.is_space()) buf[at++] = c;
 	return (String)buf;
 }
 
 fn bool is_subsequence(String query, String candidate) @private {
 	sz qi = 0;
-	char q = ascii_lower(query[0]);
+	char q = query[0].to_lower();
 	foreach (c : candidate) {
-		if (ascii_lower(c) == q) {
+		if (c.to_lower() == q) {
 			qi++;
 			if (qi == query.len) return true;
-			q = ascii_lower(query[qi]);
+			q = query[qi].to_lower();
 		}
 	}
 	return false;
@@ -137,7 +133,7 @@ fn int[] compute_bonuses(String candidate, sz* basename_start) @private {
 				b = FUZZY_PATH_BOUNDARY;
 			} else if (is_word_sep(prev)) {
 				b = FUZZY_WORD_BOUNDARY;
-			} else if (cur >= 'A' && cur <= 'Z' && prev >= 'a' && prev <= 'z') {
+			} else if (cur.is_upper() && prev.is_lower()) {
 				b = FUZZY_CAMEL_BOUNDARY;
 			}
 		}
@@ -160,9 +156,9 @@ fn FuzzyMatch dp_match(String query, String candidate, List{sz}* positions) @pri
 	sz[] prev_col = positions ? mem::temp_array(sz, q_len * c_len) : (sz[]) { };
 
 	char q0 = query[0];
-	char q0_low = ascii_lower(q0);
+	char q0_low = q0.to_lower();
 	for (sz j = 0; j < c_len; j++) {
-		if (ascii_lower(candidate[j]) == q0_low) {
+		if (candidate[j].to_lower() == q0_low) {
 			sz lead_dist = j >= basename_start ? j - basename_start : j;
 			int lead = math::min((int)lead_dist, FUZZY_LEAD_PENALTY_CAP);
 			int exact = candidate[j] == q0 ? FUZZY_EXACT_CASE : 0;
@@ -194,10 +190,10 @@ fn FuzzyMatch dp_match(String query, String candidate, List{sz}* positions) @pri
 		}
 
 		char qi = query[i];
-		char qi_low = ascii_lower(qi);
+		char qi_low = qi.to_lower();
 		for (sz j = 0; j < c_len; j++) {
 			cur_match[j] = FUZZY_NEG_INF;
-			if (j < i || ascii_lower(candidate[j]) != qi_low) continue;
+			if (j < i || candidate[j].to_lower() != qi_low) continue;
 			int exact = candidate[j] == qi ? FUZZY_EXACT_CASE : 0;
 			int base_gain = FUZZY_BASE + exact;
 
@@ -255,7 +251,7 @@ fn FuzzyMatch greedy_match(String query, String candidate, List{sz}* positions) 
 	sz prev = -1;
 	int score = 0;
 	for (sz j = 0; j < candidate.len && qi < query.len; j++) {
-		if (ascii_lower(candidate[j]) != ascii_lower(query[qi])) continue;
+		if (candidate[j].to_lower() != query[qi].to_lower()) continue;
 		if (positions) positions.push(j);
 		score += FUZZY_BASE;
 		if (candidate[j] == query[qi]) score += FUZZY_EXACT_CASE;

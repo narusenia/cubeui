@@ -311,14 +311,14 @@ fn float? Numbers.next(&self) {
 	bool digits = false;
 	while (self.at < self.s.len) {
 		char c = self.s[self.at];
-		if (c >= '0' && c <= '9') {
+		if (c.is_digit()) {
 			digits = true;
 		} else if (c == '.' && !dot) {
 			dot = true;
 		} else if ((c == 'e' || c == 'E') && digits) {
 			self.at++;
 			if (self.at < self.s.len && (self.s[self.at] == '-' || self.s[self.at] == '+')) self.at++;
-			while (self.at < self.s.len && self.s[self.at] >= '0' && self.s[self.at] <= '9') self.at++;
+			while (self.at < self.s.len && self.s[self.at].is_digit()) self.at++;
 			break;
 		} else {
 			break;
@@ -344,7 +344,7 @@ fn char? Numbers.command(&self) {
 	skip_separators(self);
 	if (self.at >= self.s.len) return NOT_FOUND~;
 	char c = self.s[self.at];
-	if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+	if (c.is_alpha()) {
 		self.at++;
 		return c;
 	}

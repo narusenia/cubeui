@@ -560,7 +560,7 @@ fn void a_word_drag_keeps_to_character_starts_after_the_text_shrank() {
 	@step(&app);
 	rope::Rope* r = &e.buffer.text;
 	foreach (at : (sz[]) { e.selections[0].anchor, e.selections[0].caret }) {
-		test::@check(at == r.len() || (r.byte_at(at) & 0xC0) != 0x80, "offset %d inside a character", at);
+		test::@check(at == r.len() || !conv::is_cont(r.byte_at(at)), "offset %d inside a character", at);
 	}
 }
 

@@ -298,14 +298,14 @@ fn void clear_snapshots(TextField* self, List{TextSnapshot}* list) @private {
 fn sz previous_char(String s, sz at) @private {
 	if (at == 0) return 0;
 	at--;
-	while (at > 0 && (s[at] & 0xC0) == 0x80) at--;
+	while (at > 0 && conv::is_cont(s[at])) at--;
 	return at;
 }
 
 fn sz next_char(String s, sz at) @private {
 	if (at >= s.len) return s.len;
 	at++;
-	while (at < s.len && (s[at] & 0xC0) == 0x80) at++;
+	while (at < s.len && conv::is_cont(s[at])) at++;
 	return at;
 }
 
@@ -345,7 +345,7 @@ fn void TextField.use_pointer(&self, Cx* cx, PointerEvent event) {
 				sz[2] w = word_at(s, at);
 				foreach (&o : self.drag_origin) {
 					*o = math::min(*o, s.len); // the text may have shrunk
-					while (*o > 0 && *o < s.len && (s[*o] & 0xC0) == 0x80) (*o)--; // to a character's start
+					while (*o > 0 && *o < s.len && conv::is_cont(s[*o])) (*o)--; // to a character's start
 				}
 				bool back = w[0] < self.drag_origin[0];
 				self.anchor = back ? self.drag_origin[1] : self.drag_origin[0];
