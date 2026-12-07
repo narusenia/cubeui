@@ -285,3 +285,20 @@ fn void a_key_bound_to_no_message_does_nothing() {
 	app.frame();
 	test::eq(app.messages.len(), 0);
 }
+
+fn void focus_queries_name_the_entity_of_a_handle() {
+	App app;
+	defer app.free();
+	FormHandle form = @open(&app);
+	FieldHandle a = form.get(&app)!!.a;
+	FieldHandle b = form.get(&app)!!.b;
+	Cx cx = { .app = &app, .entity = form.index };
+
+	app.focus(b);
+	test::@check(app.focused(b) && cx.focused(b) && b.focused(&app));
+	test::@check(!app.focused(a));
+	a.focus(&cx);
+	test::@check(a.focused(&app) && !b.focused(&app));
+	app.blur();
+	test::@check(!a.focused(&app));
+}

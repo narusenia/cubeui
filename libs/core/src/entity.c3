@@ -146,6 +146,15 @@ macro Type*? Handle.get(self, ctx) {
 *>
 macro Type*? Handle.peek(self, ctx) => get_in(self, &qbui::app_of(ctx).entities);
 
+<*
+ Give the focus to the entity: to its first focusable element, or the first one it shows later. `ctx` is the App or a
+ Cx.
+*>
+macro void Handle.focus(self, ctx) => qbui::app_of(ctx).set_focus(self.index, self.generation);
+
+<* Whether an element of the entity has the focus in any window. `ctx` is the App or a Cx. *>
+macro bool Handle.focused(self, ctx) => qbui::app_of(ctx).has_focus_at(self.index, self.generation);
+
 <* Free the entity; STALE_HANDLE when it is already gone. `ctx` is the App or a Cx. *>
 macro void? Handle.release(self, ctx) => release_in(self, &qbui::app_of(ctx).entities);
 

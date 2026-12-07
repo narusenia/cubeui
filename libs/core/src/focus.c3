@@ -80,17 +80,30 @@ macro void Cx.focus(&self, handle) => self.app.set_focus(handle.index, handle.ge
 fn void Cx.blur(&self) => self.app.blur();
 
 <* Whether an element of the entity being rendered or updated has the focus in its window. *>
-fn bool Cx.has_focus(&self) {
-	// any window: a render or a timer runs for the entity, not for the window it is shown in
-	App* app = self.app;
-	Window* current = app.window;
-	defer app.window = current;
-	foreach (w : app.windows) {
-		app.window = w;
-		if (app.focused_entity() == (int)self.entity) return true;
+fn bool Cx.has_focus(&self) => self.app.has_focus_at(self.entity, self.app.entities.slots[self.entity].generation);
+
+<*
+ Whether an element of the entity at slot `index` with `generation` has the focus in any window: a render or a timer
+ runs for the entity, not for the window it is shown in.
+*>
+fn bool App.has_focus_at(&self, uint index, uint generation) {
+	Window* current = self.window;
+	defer self.window = current;
+	foreach (w : self.windows) {
+		self.window = w;
+		if (self.focused_entity() == (int)index && w.focus_generation == generation) return true;
 	}
 	return false;
 }
+
+<* Whether an element of the entity of `handle` has the focus in any window: `if (app.focused(self.search)) ...`. *>
+macro bool App.focused(&self, handle) => self.has_focus_at(handle.index, handle.generation);
+
+<* Whether an element of the entity of `handle` has the focus in any window: `if (cx.focused(self.search)) ...`. *>
+macro bool Cx.focused(&self, handle) => self.app.has_focus_at(handle.index, handle.generation);
+
+<* Give the focus to the entity of `handle`: to its first focusable element. *>
+macro void App.focus(&self, handle) => self.set_focus(handle.index, handle.generation);
 
 <* Give the focus to the nearest focusable element from `e` up, or take it away. *>
 fn void App.focus_at(&self, Element* e) {
