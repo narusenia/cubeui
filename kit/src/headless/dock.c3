@@ -8,6 +8,9 @@ import qbui, qbui::entity, std::collections::list, std::collections::object, std
 excuse NOT_A_DOCK_LAYOUT;
 // c3fmt on
 
+<* Thickness of the line between a dock's panes, in logical pixels; the pointer takes it in a `SPLITTER` wide grip. *>
+const float DOCK_LINE = 1;
+
 <* The narrowest a dock's pane gets along a split's axis, in logical pixels. *>
 const float DOCK_MIN = 60;
 
@@ -73,8 +76,10 @@ struct DockLook {
 	Style tab; // a tab that is not shown
 	Style shown_tab; // the tab of the shown panel
 	Style title; // the text of a tab
-	Style splitter; // between a split's children; its thickness along the split is `SPLITTER`
-	Style zone; // a drop zone while a tab is dragged; `.drop_over` marks the one under the pointer
+	Style splitter; // the line between a split's children, `DOCK_LINE` thick
+	Style grip; // over the line, `SPLITTER` thick, where the pointer takes it
+	Style zone; // a drop zone while a tab is dragged
+	Style preview; // where a tab dropped on the zone under the pointer goes: the whole group, or a half of it
 }
 
 <* An empty dock with one group, whose lists are in `allocator`; free it with `free`. *>
@@ -170,7 +175,7 @@ fn void Dock.size(&self, Cx* cx, int split, PointerEvent event) {
 		default:
 			if (self.sizing != split) return cx.skip_render();
 			// `at` is from the splitter as last laid out; every move before the next layout is measured from there
-			float room = (n.vertical ? n.area.h : n.area.w) - SPLITTER;
+			float room = (n.vertical ? n.area.h : n.area.w) - DOCK_LINE;
 			if (room <= 0) return cx.skip_render();
 			n.share = math::clamp((n.laid + at - self.grab) / room, 0f, 1f);
 	}
@@ -207,7 +212,8 @@ fn void? Dock.load(&self, String text) {
 <*
  Lay out the dock `handle` with the style (it grows by default): each group's tabs over its shown panel, whose page
  the body renders from the panel's id, in splits with splitters between them. While a tab of the dock is dragged,
- every group shows five drop zones with `look.zone`.
+ every group shows five drop zones, and `look.preview` over the part of the group a drop on the zone under the
+ pointer gives the tab.
  `headless::@dock(cx, self.dock, look ; String id) { if (id == "files") cx.view(self.files); ... };`
 *>
 macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style = { .grow = 1 }; @body(String id)) {
@@ -227,15 +233,22 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 			}
 			DockNode* n = &d.nodes[step.node];
 			if (step.splitter) {
-				Style s = look.splitter;
+				Style line = look.splitter;
+				Style grip = look.grip;
+				grip.overlay = true; // centered on the line, taking no room
 				if (n.vertical) {
-					s.h = SPLITTER;
+					line.h = DOCK_LINE;
+					grip.h = SPLITTER;
+					grip.y = -(DOCK_LINE + SPLITTER) / 2;
 				} else {
-					s.w = SPLITTER;
+					line.w = DOCK_LINE;
+					grip.w = SPLITTER;
+					grip.x = -(DOCK_LINE + SPLITTER) / 2;
 				}
-				if (s.cursor == DEFAULT) s.cursor = n.vertical ? NS_RESIZE : EW_RESIZE;
+				if (grip.cursor == DEFAULT) grip.cursor = n.vertical ? NS_RESIZE : EW_RESIZE;
+				cx.box(line);
 				cx.box(
-					s,
+					grip,
 					cx.on_pointer_down(handle, &Dock.size, step.node),
 					cx.on_pointer_move(handle, &Dock.size, step.node),
 					cx.on_pointer_up(handle, &Dock.size, step.node)
@@ -265,7 +278,7 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 			cx.@div({ .flex = COLUMN, .grow = 1, .clip = true }) {
 				@body(d.panels[n.shown].id);
 			};
-			if (dragging) zones(cx, handle, look.zone, step.node, n.area);
+			if (dragging) zones(cx, handle, &look, step.node, n.area);
 			cx.close();
 		}
 	};
@@ -290,7 +303,7 @@ fn Style node_style(Dock* d, int node) @private {
 
 	DockNode* p = &d.nodes[n.parent];
 	bool first = p.first == node;
-	float room = (p.vertical ? p.area.h : p.area.w) - SPLITTER;
+	float room = (p.vertical ? p.area.h : p.area.w) - DOCK_LINE;
 	if (room <= 0) {
 		s.grow = first ? p.share : 1 - p.share;
 		return s;
@@ -309,26 +322,45 @@ fn Style node_style(Dock* d, int node) @private {
 	return s;
 }
 
-// The five drop zones over a group `area` in size: the middle and a quarter along each side.
-fn void zones(Cx* cx, entity::Handle{Dock} handle, Style zone, int group, Measure area) @private {
+// The five drop zones over a group `area` in size, the middle and a quarter along each side, under them the preview
+// of the zone under the pointer.
+fn void zones(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int group, Measure area) @private {
 	float w = area.w;
 	float h = area.h;
-	float[4][5] rects = {
+	float[4][5] zones = {
 		{ w / 4, h / 4, w / 2, h / 2 },
 		{ 0, 0, w / 4, h },
 		{ w * 3 / 4, 0, w / 4, h },
 		{ w / 4, 0, w / 2, h / 4 },
 		{ w / 4, h * 3 / 4, w / 2, h / 4 },
 	};
-	foreach (side, r : rects) {
-		Style s = zone;
-		s.overlay = true;
-		s.x = r[0];
-		s.y = r[1] - h; // the zones come after the group's tabs and page, at its bottom
-		s.w = r[2];
-		s.h = r[3];
-		cx.box(s, cx.on_drop(handle, &Dock.drop, (DockZone) { group, DockSide::from_ordinal(side) }));
+	float[4][5] previews = {
+		{ 0, 0, w, h },
+		{ 0, 0, w / 2, h },
+		{ w / 2, 0, w / 2, h },
+		{ 0, 0, w, h / 2 },
+		{ 0, h / 2, w, h / 2 },
+	};
+
+	cx.box({ .overlay = true }); // the preview, styled once the zone under the pointer is known
+	Element* preview = cx.parent.last_child;
+	foreach (side, r : zones) {
+		cx.box(
+			placed(look.zone, r, h),
+			cx.on_drop(handle, &Dock.drop, (DockZone) { group, DockSide::from_ordinal(side) })
+		);
+		if (cx.drop_target()) preview.style = placed(look.preview, previews[side], h);
 	}
+}
+
+// `style` over the rect `r` (x, y, w, h) of a group `h` high, after its tabs and page.
+fn Style placed(Style style, float[4] r, float h) @private {
+	style.overlay = true;
+	style.x = r[0];
+	style.y = r[1] - h; // the group's tabs and page come before, so this starts at its bottom
+	style.w = r[2];
+	style.h = r[3];
+	return style;
 }
 
 // The panels of `group` in tab order, in `allocator`.

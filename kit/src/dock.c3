@@ -12,8 +12,8 @@ alias DockSide = headless::DockSide;
 fn Dock dock(Allocator allocator = mem) => headless::dock(allocator);
 
 <*
- The kit's look of a dock: tabs on the surface color, the shown one on the background like the page under it, lines
- in the border color between groups, and drop zones tinted with the primary color under a dragged tab.
+ The kit's look of a dock: tabs on the surface color, the shown one on the background like the page under it, 1 px
+ lines in the border color between groups, and where a dragged tab would go outlined in the primary color.
 *>
 fn DockLook dock_look(Theme* t) {
 	return {
@@ -27,8 +27,14 @@ fn DockLook dock_look(Theme* t) {
 		},
 		.shown_tab = { .flex = ROW, .align = CENTER, .px = t.space * 2.5f, .bg = t.background, .cursor = POINTER },
 		.title = { .color = t.text, .font_size = t.font_size.sm + 1, .nowrap = true },
-		.splitter = { .bg = t.border, .hover = { .bg = t.focus }, .pressed = { .bg = t.focus } },
-		.zone = { .drop_over = { .bg = t.primary.alpha(56) } },
+		.splitter = { .bg = t.border },
+		.grip = { .hover = { .bg = t.focus }, .pressed = { .bg = t.focus } },
+		.preview = {
+			.bg = t.primary.alpha(40),
+			.border = 1,
+			.border_color = t.primary.alpha(160),
+			.rounded = t.radius.md
+		},
 	};
 }
 

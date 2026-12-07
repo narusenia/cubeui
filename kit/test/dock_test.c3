@@ -102,6 +102,11 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	app.pointer({ .kind = POINTER_MOVE, .x = 390, .y = 150 });
 	@step(&app); // the drag started: the zones are laid out
 	app.pointer({ .kind = POINTER_MOVE, .x = 391, .y = 150 });
+	@step(&app); // over the right zone: the right half shows where the tab goes
+	Element* preview = app.root_tree().first_child.first_child.next.next;
+	test::eq(preview.rect.x, 200f);
+	test::eq(preview.rect.w, 200f);
+	test::eq(preview.rect.h, 300f);
 	app.pointer({ .kind = POINTER_UP, .x = 391, .y = 150, .button = qbui::LEFT_BUTTON });
 	@step(&app);
 	(void)dock.notify(&app); // as drawing the window does when a measured size changed
@@ -112,14 +117,14 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	test::@check(root.split && !root.vertical);
 	test::eq(d.panels[d.find("editor")].group, root.second);
 	Element* split = app.root_tree().first_child;
-	test::eq(split.first_child.rect.w, (400f - kit::SPLITTER) / 2);
-	test::eq(split.first_child.next.next.rect.x, 200f + kit::SPLITTER / 2);
+	test::eq(split.first_child.rect.w, (400f - headless::DOCK_LINE) / 2);
+	test::eq(split.first_child.next.next.next.rect.x, 200f + headless::DOCK_LINE / 2);
 
-	Element* bar = split.first_child.next;
-	x = bar.rect.x + 2;
+	Element* grip = split.first_child.next.next;
+	x = grip.rect.x + 2;
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 150, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_MOVE, .x = x + 40, .y = 150 });
 	app.pointer({ .kind = POINTER_UP, .x = x + 40, .y = 150, .button = qbui::LEFT_BUTTON });
 	@step(&app);
-	test::eq_approx(app.root_tree().first_child.first_child.rect.w, (400f - kit::SPLITTER) / 2 + 40, places: 3);
+	test::eq_approx(app.root_tree().first_child.first_child.rect.w, (400f - headless::DOCK_LINE) / 2 + 40, places: 3);
 }
