@@ -383,3 +383,80 @@ fn void a_list_box_keeps_its_selection_in_view() {
 	test::eq(list.selected, (usz)0);
 	test::eq(list.scroll.y, 0f);
 }
+
+// A parent that counts the changes its slider and select send.
+struct Settings {
+	entity::Handle{kit::Slider} volume;
+	entity::Handle{kit::Select} color;
+	entity::Handle{kit::TextField} name;
+	entity::Handle{kit::Editor} notes;
+	int volume_changes;
+	int color_changes;
+	int text_changes;
+}
+
+fn void Settings.text_changed(&self, Cx* cx) => self.text_changes++;
+
+fn void Settings.volume_changed(&self, Cx* cx) => self.volume_changes++;
+
+fn void Settings.color_changed(&self, Cx* cx) => self.color_changes++;
+
+fn void Settings.render(&self, Cx* cx) {
+	kit::on_change(cx, self.volume, cx.on_click(&Settings.volume_changed));
+	kit::on_change(cx, self.color, cx.on_click(&Settings.color_changed));
+	kit::on_change(cx, self.name, cx.on_click(&Settings.text_changed));
+	kit::on_change(cx, self.notes, cx.on_click(&Settings.text_changed));
+	cx.@div({ .flex = COLUMN, .align = START }) {
+		cx.view(self.volume);
+		cx.view(self.color);
+		cx.view(self.name);
+		cx.@div({ .h = 100, .w = 200 }) {
+			cx.view(self.notes);
+		};
+	};
+}
+
+fn void components_send_on_change_only_when_the_user_changes_them() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	app.set_time((Duration)0);
+	Settings settings = {
+		.volume = entity::create(&app, kit::slider(5, 0, 10, 1)),
+		.color = entity::create(&app, kit::select(mem, { "red", "green" })),
+		.name = entity::create(&app, kit::text_field(mem)),
+		.notes = entity::create(&app, kit::editor(mem)),
+	};
+	entity::Handle{Settings} h = entity::create(&app, settings);
+	app.set_root(h);
+	@step(&app);
+	Settings* s = h.get(&app)!!;
+
+	app.set_focus(s.volume.index, s.volume.generation);
+	press(&app, RIGHT);
+	@step(&app);
+	test::eq(s.volume_changes, 1);
+	press(&app, END);
+	press(&app, END); // already at the end: no change
+	@step(&app);
+	test::eq(s.volume_changes, 2);
+	s.volume.get(&app)!!.set(0); // from code
+	@step(&app);
+	test::eq(s.volume_changes, 2);
+
+	app.set_focus(s.color.index, s.color.generation);
+	press(&app, DOWN);
+	@step(&app);
+	test::eq(s.color_changes, 1);
+
+	foreach (int i, handle : (uint[2]) { s.name.index, s.notes.index }) {
+		uint generation = i ? s.notes.generation : s.name.generation;
+		app.set_focus(handle, generation);
+		app.text({ .kind = TEXT, .text = "ab" });
+		press(&app, LEFT); // moves only
+		press(&app, BACKSPACE);
+		@step(&app);
+		test::eq(s.text_changes, 2 * i + 2);
+	}
+}

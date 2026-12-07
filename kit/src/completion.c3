@@ -66,6 +66,7 @@ fn void Editor.accept(&self, Cx* cx, sz index) {
 		self.insert(text);
 	};
 	self.typing = false;
+	cx.send(self.changed);
 	reveal_primary(self, cx);
 }
 

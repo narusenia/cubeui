@@ -19,6 +19,7 @@ struct Select {
 	Scroll list;
 	float row_height; // of an option, as the last render laid it out
 	bool revealing; // the next render scrolls the list to the highlighted option
+	Kept changed; // sent when the user chooses another option; see `kit::on_change`
 }
 
 <* A select of copies of `options`, with the one at `selected` chosen. Free it with the entity. *>
@@ -32,6 +33,7 @@ fn Select select(Allocator allocator, String[] options, usz selected = 0, float 
 fn void Select.free(&self) {
 	foreach (option : self.options) option.free(self.allocator);
 	alloc::free(self.allocator, self.options.ptr);
+	self.changed.free();
 }
 
 <* Open the list, or choose the highlighted option when it is open. *>
@@ -45,8 +47,10 @@ fn void Select.confirm(&self, Cx* cx) {
 
 <* Choose the option at `index` and close the list. *>
 fn void Select.choose(&self, Cx* cx, usz index) {
+	usz before = self.selected;
 	if (index < self.options.len) self.selected = index;
 	self.open = false;
+	if (self.selected != before) cx.send(self.changed);
 }
 
 <* Close the list without choosing. *>
@@ -56,8 +60,10 @@ fn void Select.close(&self, Cx* cx) => self.open = false;
 fn void Select.step(&self, Cx* cx, int by) {
 	if (!self.options.len) return;
 	usz* at = self.open ? &self.highlighted : &self.selected;
+	usz before = *at;
 	*at = (usz)math::clamp((long)*at + by, 0, (long)self.options.len - 1);
 	if (self.open) self.revealing = true;
+	if (!self.open && *at != before) cx.send(self.changed);
 }
 
 fn void Select.render(&self, Cx* cx) {

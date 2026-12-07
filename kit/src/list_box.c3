@@ -13,6 +13,7 @@ struct ListBox {
 	usz selected;
 	Scroll scroll;
 	float width, height; // 0 = as the parent allows
+	Kept changed; // sent when the user selects another item; see `kit::on_change`
 }
 
 <* A list box of copies of `items`. Free it with the entity. *>
@@ -26,6 +27,7 @@ fn ListBox list_box(Allocator allocator, String[] items, usz selected = 0, float
 fn void ListBox.free(&self) {
 	foreach (item : self.items) item.free(self.allocator);
 	alloc::free(self.allocator, self.items.ptr);
+	self.changed.free();
 }
 
 fn float row_height(Cx* cx) @private => math::round(cx.theme().font_size.md * 2);
@@ -33,7 +35,9 @@ fn float row_height(Cx* cx) @private => math::round(cx.theme().font_size.md * 2)
 <* Select the item at `index`, scrolled into view. *>
 fn void ListBox.choose(&self, Cx* cx, usz index) {
 	if (!self.items.len) return;
+	usz before = self.selected;
 	self.selected = math::min(index, (usz)self.items.len - 1);
+	if (self.selected != before) cx.send(self.changed);
 	float h = row_height(cx);
 	self.scroll.reveal(0, self.selected * h, 1, h);
 }

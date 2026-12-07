@@ -96,6 +96,8 @@ struct Editor {
 	sz chosen; // the word Enter or Tab puts in
 	DString composition; // an input method's text not yet committed, shown at the primary caret
 	sz[2] composition_target; // the part of it the input method converts now, as byte offsets in it
+	ulong revision; // counts the changes to the text
+	Kept changed; // sent when the user changes the text; see `kit::on_change`
 }
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
@@ -180,6 +182,7 @@ fn void Editor.free(&self) {
 	close_completion(self);
 	self.matches.free();
 	self.composition.free();
+	self.changed.free();
 }
 
 <* Put `text` in place of everything, with no undo history, the caret at the start and the text saved. *>
@@ -241,7 +244,9 @@ fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
 	if (!event.text.len) return cx.skip_render();
 	if (!self.typing) self.begin_edit();
 	self.typing = true;
+	ulong before = self.revision;
 	self.insert(event.text);
+	if (self.revision != before) cx.send(self.changed);
 	if (self.completing || self.complete_words) self.complete();
 	self.caret_hidden = false;
 	reveal_primary(self, cx);
@@ -256,6 +261,8 @@ fn void Editor.update(&self, Cx* cx, EditorMsg msg) {
 
 <* Do `action` at every caret. *>
 fn void Editor.act(&self, Cx* cx, EditorAction action) {
+	ulong before = self.revision;
+	defer if (self.revision != before) cx.send(self.changed);
 	switch (action) {
 		case LEFT: self.move_carets(cx, LEFT, false);
 		case RIGHT: self.move_carets(cx, RIGHT, false);
@@ -343,7 +350,9 @@ fn void Editor.insert(&self, String text) {
 	foreach (&s : self.selections) {
 		sz from = math::min(s.anchor, s.caret) + shift;
 		sz to = math::max(s.anchor, s.caret) + shift;
+		if (from == to && !text.len) continue;
 		self.buffer.replace(from, to, text);
+		self.revision++;
 		s.anchor = s.caret = from + text.len;
 		shift += text.len - (to - from);
 	}
@@ -382,6 +391,7 @@ fn void paste(Editor* self, String text) @private {
 			sz from = math::min(s.anchor, s.caret) + shift;
 			sz to = math::max(s.anchor, s.caret) + shift;
 			self.buffer.replace(from, to, lines[i]);
+			self.revision++;
 			s.anchor = s.caret = from + lines[i].len;
 			shift += lines[i].len - (to - from);
 		}
@@ -536,6 +546,7 @@ fn void step_history(Editor* self, bool back) @private {
 	List{Selection[]}* from = back ? &self.undo_carets : &self.redo_carets;
 	List{Selection[]}* to = back ? &self.redo_carets : &self.undo_carets;
 	if (!(back ? self.buffer.undo() : self.buffer.redo())) return;
+	self.revision++;
 
 	Selection[] now = alloc::clone_slice(self.allocator, self.selections.array_view());
 	Selection[]? kept = from.pop();

@@ -68,6 +68,8 @@ struct TextField {
 	sz[2] drag_origin; // the word the double press selected
 	Measure view; // the part of the field the text shows in, from the last layout
 	float offset; // how far the text is scrolled left to keep the caret in view, in logical pixels
+	ulong revision; // counts the changes to the text
+	Kept changed; // sent when the user changes the text; see `kit::on_change`
 }
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
@@ -133,6 +135,7 @@ fn void TextField.free(&self) {
 	clear_snapshots(self, &self.redo);
 	self.undo.free();
 	self.redo.free();
+	self.changed.free();
 }
 
 <* The text in the field; valid until it changes. *>
@@ -167,7 +170,9 @@ fn void TextField.type_text(&self, Cx* cx, TextEvent event) {
 		sz end = start + (sz)event.selection_length;
 		if (start >= 0 && end <= event.text.len) self.composition_target = { start, end };
 	} else {
+		ulong before = self.revision;
 		edit(self, event.text, typed: true);
+		if (self.revision != before) cx.send(self.changed);
 	}
 	self.caret_hidden = false;
 }
@@ -178,6 +183,8 @@ fn void TextField.update(&self, Cx* cx, TextFieldMsg msg) {
 
 <* Do `action` to the text, the caret or the clipboard. *>
 fn void TextField.act(&self, Cx* cx, TextAction action) {
+	ulong before = self.revision;
+	defer if (self.revision != before) cx.send(self.changed);
 	String s = self.content();
 	sz[2] sel = self.selection();
 	switch (action) {
@@ -243,6 +250,7 @@ fn void edit(TextField* self, String text, bool typed = false, sz from = -1) @pr
 	self.typing = typed;
 	if (from >= 0) self.anchor = from;
 	self.replace_selection(text);
+	self.revision++;
 }
 
 // Go back to the newest snapshot of `from`, keeping the present one in `to`.
@@ -256,6 +264,7 @@ fn void step(TextField* self, List{TextSnapshot}* from, List{TextSnapshot}* to) 
 	self.anchor = back.anchor;
 	free_snapshot(self, back);
 	self.typing = false;
+	self.revision++;
 }
 
 fn TextSnapshot snapshot(TextField* self) @private => { self.content().copy(self.allocator), self.caret, self.anchor };

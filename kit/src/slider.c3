@@ -18,6 +18,7 @@ struct Slider {
 	float width;
 	bool dragging;
 	Measure track; // the slider's size from the last layout
+	Kept changed; // sent when the user moves the value; see `kit::on_change`
 }
 
 <* A slider at `value`, from `min` to `max`. *>
@@ -42,11 +43,21 @@ fn float fraction(Slider* self) @private => self.max > self.min ? (self.value - 
 
 fn float key_step(Slider* self) @private => self.step > 0 ? self.step : (self.max - self.min) / 100;
 
+<* Free the message it sends on a change. *>
+fn void Slider.free(&self) => self.changed.free();
+
 <* Move the value by `steps` steps of the arrow keys. *>
-fn void Slider.nudge(&self, Cx* cx, int steps) => self.set(self.value + steps * key_step(self));
+fn void Slider.nudge(&self, Cx* cx, int steps) => move_to(self, cx, self.value + steps * key_step(self));
 
 <* Move the value to `min` (`to_end` false) or `max`. *>
-fn void Slider.to_bound(&self, Cx* cx, bool to_end) => self.set(to_end ? self.max : self.min);
+fn void Slider.to_bound(&self, Cx* cx, bool to_end) => move_to(self, cx, to_end ? self.max : self.min);
+
+// Set the value as the user moved it, and send the change.
+fn void move_to(Slider* self, Cx* cx, float value) @private {
+	float before = self.value;
+	self.set(value);
+	if (self.value != before) cx.send(self.changed);
+}
 
 <* Follow the pointer while the left button is held down on the slider. *>
 fn void Slider.use_pointer(&self, Cx* cx, PointerEvent event) {
@@ -56,7 +67,7 @@ fn void Slider.use_pointer(&self, Cx* cx, PointerEvent event) {
 	if (!held) return cx.skip_render(); // other buttons, and a release of a press that began elsewhere
 	float usable = math::max(track_width(self) - SLIDER_THUMB, 1f);
 	float t = math::clamp((event.x - SLIDER_THUMB / 2) / usable, 0f, 1f);
-	self.set(self.min + t * (self.max - self.min)); // the press gave it the focus
+	move_to(self, cx, self.min + t * (self.max - self.min)); // the press gave it the focus
 }
 
 fn void Slider.render(&self, Cx* cx) {
