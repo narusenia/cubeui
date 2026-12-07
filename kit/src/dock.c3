@@ -12,30 +12,50 @@ alias DockSide = headless::DockSide;
 fn Dock dock(Allocator allocator = mem) => headless::dock(allocator);
 
 <*
- The kit's look of a dock: tabs on the surface color, the shown one on the background like the page under it, 1 px
- lines in the border color between groups, and where a dragged tab would go outlined in the primary color.
+ The kit's look of a dock, as `@tab_strip` draws tabs: the shown one on the background like the page under it with a
+ line in the primary color across its top, muted titles on the others, 1 px lines in the border color between groups
+ and under the tabs, toggle buttons in stripes on the surface color, and where a dragged tab would go outlined in the
+ primary color.
 *>
 fn DockLook dock_look(Theme* t) {
+	Style toggle = {
+		.w = 28,
+		.h = 28,
+		.align = CENTER,
+		.justify = CENTER,
+		.rounded = t.radius.md,
+		.color = t.muted,
+		.hover = { .bg = t.hover },
+		.cursor = POINTER,
+	};
+	Style shown_toggle = toggle;
+	shown_toggle.bg = t.selection;
+	shown_toggle.color = t.text;
 	return {
-		.strip = { .flex = ROW, .h = TAB_STRIP_HEIGHT, .bg = t.surface },
-		.tab = {
-			.flex = ROW,
-			.align = CENTER,
-			.gap = t.space * 1.5f,
-			.px = t.space * 2.5f,
-			.hover = { .bg = t.hover },
-			.cursor = POINTER,
-		},
-		.shown_tab = {
-			.flex = ROW,
-			.align = CENTER,
-			.gap = t.space * 1.5f,
-			.px = t.space * 2.5f,
-			.bg = t.background,
-			.cursor = POINTER
-		},
+		.strip = { .h = TAB_STRIP_HEIGHT, .bg = t.surface },
+		.rule = { .h = 1, .bg = t.border },
+		.tab = { .flex = COLUMN, .hover = { .bg = t.hover }, .cursor = POINTER },
+		.shown_tab = { .flex = COLUMN, .bg = t.background, .cursor = POINTER },
+		.marker = { .h = 2, .bg = t.primary },
+		.label = { .flex = ROW, .align = CENTER, .grow = 1, .gap = t.space * 1.5f, .px = t.space * 2.5f },
+		.divider = { .w = 1, .bg = t.border },
 		.icon = { .w = t.font_size.sm + 2, .color = t.muted },
-		.title = { .color = t.text, .font_size = t.font_size.sm + 1, .nowrap = true },
+		.title = { .color = t.muted, .font_size = t.font_size.sm + 1, .nowrap = true },
+		.shown_title = { .color = t.text, .font_size = t.font_size.sm + 1, .nowrap = true },
+		.stripe = { .align = CENTER, .gap = t.space, .py = t.space * 1.5f, .px = t.space, .bg = t.surface },
+		.toggle = toggle,
+		.shown_toggle = shown_toggle,
+		.toggle_icon = { .w = 16 },
+		.tip = {
+			.px = t.space * 2,
+			.py = t.space,
+			.bg = t.popover,
+			.border = 1,
+			.border_color = t.border,
+			.rounded = t.radius.sm,
+			.shadow = t.shadow,
+		},
+		.tip_text = { .font_size = t.font_size.sm, .color = t.text, .nowrap = true },
 		.splitter = { .bg = t.border, .hover = { .bg = t.focus } },
 		.preview = {
 			.bg = t.primary.alpha(40),

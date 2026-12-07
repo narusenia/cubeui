@@ -74,6 +74,9 @@ fn void Window.render(&self, Cx* cx) {
 	};
 }
 
+// The dock's panes, between its stripes
+macro Element* @panes(App* app) => app.root_tree().first_child;
+
 macro void @step(App* app) {
 	app.frame();
 	@pool() {
@@ -94,9 +97,10 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	@step(&app);
 	@step(&app); // the group renders again at its laid out size
 
-	Element* group = app.root_tree().first_child;
-	Element* tab = group.first_child.first_child.next;
-	test::@check(tab.first_child.icon != null && group.first_child.first_child.first_child.icon == null);
+	Element* group = @panes(&app).first_child;
+	Element* tab = group.first_child.first_child.next.next; // after the first tab and its divider
+	test::@check(tab.last_child.first_child.icon != null, "the icon is first in the label, under the marker");
+	test::@check(group.first_child.first_child.last_child.first_child.icon == null);
 	float x = tab.rect.x + 5;
 	float y = tab.rect.y + 5;
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = qbui::LEFT_BUTTON });
@@ -104,7 +108,7 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	@step(&app); // the drag started: the zones are laid out
 	app.pointer({ .kind = POINTER_MOVE, .x = 391, .y = 150 });
 	@step(&app); // over the right zone: the right half shows where the tab goes
-	Element* preview = app.root_tree().first_child.first_child.next.next;
+	Element* preview = @panes(&app).first_child.first_child.next.next.next; // after the tabs, the rule and the page
 	test::eq(preview.rect.x, 200f);
 	test::eq(preview.rect.w, 200f);
 	test::eq(preview.rect.h, 300f);
@@ -117,7 +121,7 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	DockNode root = d.nodes[d.root];
 	test::@check(root.split && !root.vertical);
 	test::eq(d.panels[d.find("editor")].group, root.second);
-	Element* split = app.root_tree().first_child;
+	Element* split = @panes(&app).first_child;
 	test::eq(split.first_child.rect.w, (400f - headless::DOCK_LINE) / 2);
 	test::eq(split.first_child.next.next.rect.x, 200f + headless::DOCK_LINE / 2);
 
@@ -127,10 +131,106 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	app.pointer({ .kind = POINTER_MOVE, .x = x, .y = 150 });
 	@step(&app);
 	test::eq(d.hovered, d.root);
-	test::eq(app.root_tree().first_child.first_child.next.style.bg, app.theme.focus); // only the line lights up
+	test::eq(@panes(&app).first_child.first_child.next.style.bg, app.theme.focus); // only the line lights up
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 150, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_MOVE, .x = x + 40, .y = 150 });
 	app.pointer({ .kind = POINTER_UP, .x = x + 40, .y = 150, .button = qbui::LEFT_BUTTON });
 	@step(&app);
-	test::eq_approx(app.root_tree().first_child.first_child.rect.w, (400f - headless::DOCK_LINE) / 2 + 40, places: 3);
+	test::eq_approx(@panes(&app).first_child.first_child.rect.w, (400f - headless::DOCK_LINE) / 2 + 40, places: 3);
+}
+
+// files on the left of the editor, with a toggle button in the left stripe; output under the editor, toggled on the right
+macro kit::Dock @ide() {
+	kit::Dock d = kit::dock();
+	int editor = d.add_center("editor");
+	int files = d.add("files", "Files", qbui::icon(Lucide.FOLDER), LEFT);
+	int output = d.add("output", "Output", qbui::icon(Lucide.TERMINAL), RIGHT);
+	d.move(files, d.panels[editor].group, LEFT);
+	d.move(output, d.panels[editor].group, BOTTOM);
+	return d;
+}
+
+fn void a_hidden_panel_gives_its_room_away_and_comes_back_where_it_was() {
+	kit::Dock d = @ide();
+	defer d.free();
+	int files = d.find("files");
+	int group = d.panels[files].group;
+	int split = d.nodes[group].parent;
+	d.nodes[split].share = 0.3;
+
+	d.set_hidden(files, true);
+	test::@check(!d.showing(files));
+	test::@check(d.panels[files].group == group, "it keeps its place");
+	d.set_hidden(d.find("editor"), true);
+	test::@check(d.showing(d.find("editor")), "the center panel is never hidden");
+
+	String saved = d.save(mem);
+	defer saved.free(mem);
+	kit::Dock again = @ide();
+	defer again.free();
+	again.load(saved)!!;
+	test::@check(!again.showing(again.find("files")), "hidden stays hidden across launches");
+
+	d.set_hidden(files, false);
+	test::@check(d.showing(files));
+	test::eq(d.nodes[split].share, 0.3f);
+}
+
+fn void a_tab_dropped_in_the_middle_of_the_center_panel_stays_where_it_was() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
+	kit::Dock* d = dock.get(&app)!!;
+	Cx cx = { .app = &app, .entity = dock.index };
+	int output = d.find("output");
+	int from = d.panels[output].group;
+	d.drop(&cx, { d.panels[d.find("editor")].group, MIDDLE }, { dock.index, output });
+	test::eq(d.panels[output].group, from);
+	d.drop(&cx, { from, LEFT }, { dock.index, d.find("editor") });
+	int editor = d.find("editor");
+	test::@check(
+		d.panels[editor].group != from && d.nodes[from].parent == d.nodes[d.panels[editor].group].parent,
+		"the center panel is not dragged"
+	);
+}
+
+struct Ide {
+	entity::Handle{kit::Dock} dock;
+}
+
+fn void Ide.render(&self, Cx* cx) {
+	kit::@dock(cx, self.dock ; String id) {
+		cx.box({ .grow = 1 });
+	};
+}
+
+fn void a_stripe_button_hides_its_panel_and_the_center_panel_shows_no_tab() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
+	entity::Handle{Ide} ide = entity::create(&app, (Ide) { dock });
+	app.set_root(ide);
+	@step(&app);
+	(void)dock.notify(&app);
+	@step(&app);
+
+	Element* left = app.root_tree().first_child;
+	Element* panes = left.next.next; // after the left stripe and its line
+	Element* root = panes.first_child; // files | (editor / output)
+	Element* editor = root.first_child.next.next.first_child;
+	test::@check(editor.first_child.next == null, "the editor group holds its page alone, with no tabs over it");
+	test::@check(root.first_child.rect.w > 0);
+
+	Element* button = left.first_child;
+	test::@check(button.first_child.icon != null);
+	app.pointer({ .kind = POINTER_DOWN, .x = button.rect.x + 4, .y = button.rect.y + 4, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = button.rect.x + 4, .y = button.rect.y + 4, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	kit::Dock* d = dock.get(&app)!!;
+	test::@check(!d.showing(d.find("files")));
+	panes = app.root_tree().first_child.next.next;
+	test::@check(panes.first_child.style.flex == COLUMN, "the editor over the output fills the panes");
+	test::eq(panes.first_child.rect.w, panes.rect.w);
 }

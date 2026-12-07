@@ -23,11 +23,21 @@ enum DockSide {
 	BOTTOM,
 }
 
+<* Which side of a dock has a panel's toggle button. *>
+enum DockStripe {
+	NONE,
+	LEFT,
+	RIGHT,
+}
+
 <* A panel of a dock: its stable id, the title on its tab, and the group it is in. *>
 struct DockPanel {
 	String id; // kept, not copied
 	String title; // kept, not copied
-	Icon icon; // before the title; zero = none
+	Icon icon; // before the title, and on its toggle button; zero = none
+	DockStripe stripe; // the side whose stripe has its toggle button
+	bool center; // the main area, such as an editor's: no tab of its own when alone, never dragged or hidden
+	bool hidden; // has no tab and takes no room; its group keeps it, so it comes back where it was
 	int group; // the node of its group
 	int order; // place among its group's tabs, lowest first
 }
@@ -75,10 +85,21 @@ struct Dock {
 <* How `@dock` draws a dock: styles of its parts. *>
 struct DockLook {
 	Style strip; // the row of a group's tabs
-	Style tab; // a tab that is not shown
+	Style rule; // a line under the strip; zero height = none
+	Style tab; // a tab that is not shown, a column of its marker and its label
 	Style shown_tab; // the tab of the shown panel
+	Style marker; // across the top of the shown tab, such as an accent line; other tabs get the room empty
+	Style label; // the row of a tab's icon and title
 	Style title; // the text of a tab
+	Style shown_title; // the text of the shown tab
 	Style icon; // a tab's icon, before its title
+	Style divider; // after each tab, as tall as the strip; zero width = none
+	Style stripe; // the column of toggle buttons on a side, apart from the panes by a line in `splitter`'s style
+	Style toggle; // the toggle button of a panel that is not showing
+	Style shown_toggle; // the toggle button of a showing panel
+	Style toggle_icon; // the icon in a toggle button
+	Style tip; // the popup naming a toggle button's panel
+	Style tip_text; // the text in it
 	Style splitter; // the line between a split's children, `DOCK_LINE` thick; `.hover.bg` while its grip is hovered or dragged
 	Style grip; // over the line, `SPLITTER` thick, where the pointer takes it
 	Style zone; // a drop zone while a tab is dragged
@@ -101,15 +122,55 @@ fn void Dock.free(&self) {
 }
 
 <*
- Register a panel, as the last tab of the first group, with `icon` before its title if it has one; returns its index.
- The strings are kept, not copied.
+ Register a panel, as the last tab of the first group, with `icon` before its title if it has one, and a toggle button
+ in the stripe on side `stripe`; returns its index. The strings are kept, not copied.
 *>
-fn int Dock.add(&self, String id, String title, Icon icon = { }) {
+fn int Dock.add(&self, String id, String title, Icon icon = { }, DockStripe stripe = NONE) {
 	int group = first_group(self, self.root);
-	self.panels.push({ .id = id, .title = title, .icon = icon, .group = group, .order = ++self.orders });
+	self.panels.push(
+		{ .id = id, .title = title, .icon = icon, .stripe = stripe, .group = group, .order = ++self.orders }
+	);
 	int panel = (int)self.panels.len() - 1;
 	if (tabs(self, group) == 1) self.nodes[group].shown = panel;
 	return panel;
+}
+
+<*
+ Register the center panel, the main area such as an editor's: alone in its group it has no tab, it is never dragged
+ or hidden, and tabs dropped on its group split it instead of joining it. Returns its index.
+*>
+fn int Dock.add_center(&self, String id) {
+	int panel = self.add(id, "");
+	self.panels[panel].center = true;
+	return panel;
+}
+
+<* Whether `panel` is showing: not hidden, and the shown tab of its group. *>
+fn bool Dock.showing(&self, int panel) {
+	DockPanel* p = &self.panels[panel];
+	return !p.hidden && self.nodes[p.group].shown == panel;
+}
+
+<*
+ Hide `panel`, or show it again where it was, as the shown tab of its group. A hidden panel has no tab, and a group
+ of hidden panels takes no room. The center panel is never hidden.
+*>
+fn void Dock.set_hidden(&self, int panel, bool hidden) {
+	DockPanel* p = &self.panels[panel];
+	if (p.center && hidden) return;
+	p.hidden = hidden;
+	DockNode* group = &self.nodes[p.group];
+	if (!hidden) {
+		group.shown = panel;
+	} else if (group.shown == panel) {
+		int next = first_tab(self, p.group);
+		if (next >= 0) group.shown = next;
+	}
+}
+
+<* What a toggle button does: show `panel` if it is not showing, else hide it. *>
+fn void Dock.toggle(&self, Cx* cx, int panel) {
+	self.set_hidden(panel, self.showing(panel));
 }
 
 <* The index of the panel with `id`, or -1. *>
@@ -119,9 +180,7 @@ fn int Dock.find(&self, String id) {
 }
 
 <* Show `panel` in its group. *>
-fn void Dock.show(&self, Cx* cx, int panel) {
-	self.nodes[self.panels[panel].group].shown = panel;
-}
+fn void Dock.show(&self, Cx* cx, int panel) => self.set_hidden(panel, false);
 
 <*
  Move `panel` to `group`: among its tabs, or into a new group on `side` of it. A group left without tabs is removed,
@@ -150,6 +209,7 @@ fn void Dock.move(&self, int panel, int group, DockSide side) {
 	}
 	self.panels[panel].group = to;
 	self.panels[panel].order = ++self.orders;
+	self.panels[panel].hidden = false;
 	self.nodes[to].shown = panel;
 
 	if (!tabs(self, from)) {
@@ -159,9 +219,13 @@ fn void Dock.move(&self, int panel, int group, DockSide side) {
 	}
 }
 
-<* Move a tab dropped on a zone of this dock; tabs of another dock are left where they are. *>
+<*
+ Move a tab dropped on a zone of this dock; tabs of another dock, the center panel, and tabs dropped among the center
+ panel's are left where they are.
+*>
 fn void Dock.drop(&self, Cx* cx, DockZone zone, DockTab tab) {
 	if (tab.dock != cx.entity || tab.panel < 0 || tab.panel >= self.panels.len()) return;
+	if (self.panels[tab.panel].center || (zone.side == MIDDLE && has_center(self, zone.group))) return;
 	self.move(tab.panel, zone.group, zone.side);
 }
 
@@ -198,7 +262,7 @@ fn void Dock.size(&self, Cx* cx, int split, PointerEvent event) {
 
 <*
  The layout as JSON: a node is `{"split": "row" or "column", "share": 0.5, "first": node, "second": node}` or
- `{"tabs": [ids], "shown": id}`. The text is in `allocator`.
+ `{"tabs": [ids], "shown": id, "hidden": [ids]}`. The text is in `allocator`.
 *>
 fn String Dock.save(&self, Allocator allocator) {
 	@pool() {
@@ -226,9 +290,9 @@ fn void? Dock.load(&self, String text) {
 
 <*
  Lay out the dock `handle` with the style (it grows by default): each group's tabs over its shown panel, whose page
- the body renders from the panel's id, in splits with splitters between them. While a tab of the dock is dragged,
- every group shows five drop zones, and `look.preview` over the part of the group a drop on the zone under the
- pointer gives the tab.
+ the body renders from the panel's id, in splits with splitters between them, and the stripes of toggle buttons on
+ the sides that panels put theirs on. While a tab of the dock is dragged, every group shows drop zones, and
+ `look.preview` over the part of the group a drop on the zone under the pointer gives the tab.
  `headless::@dock(cx, self.dock, look ; String id) { if (id == "files") cx.view(self.files); ... };`
 *>
 macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style = { .grow = 1 }; @body(String id)) {
@@ -236,98 +300,151 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 	bool dragging = cx.dragging(DockTab);
 	List{DockStep} steps;
 	steps.init(cx.elements);
-	steps.push({ .node = d.root });
+	int root = collapse(d, d.root);
+	if (visible(d, root)) steps.push({ .node = root, .parent = -1 });
 	style.flex = ROW;
 	Style strip = look.strip;
 	strip.flex = ROW;
 	cx.@div(style) {
-		while (try step = steps.pop()) {
-			DockNode* n = &d.nodes[step.node];
-			if (step.close) {
-				// the grip comes last in the split, so that no pane is drawn over it or takes its presses
-				Style grip = look.grip;
-				grip.overlay = true; // it takes no room: it starts at the split's end, and moves back over the line
-				float back = (n.vertical ? n.area.h : n.area.w) - n.laid + (SPLITTER - DOCK_LINE) / 2;
-				if (n.vertical) {
-					grip.h = SPLITTER;
-					grip.y = -back;
-				} else {
-					grip.w = SPLITTER;
-					grip.x = -back;
+		stripe(cx, handle, d, &look, LEFT);
+		cx.@div({ .flex = ROW, .grow = 1, .clip = true }) {
+			while (try step = steps.pop()) {
+				DockNode* n = &d.nodes[step.node];
+				if (step.close) {
+					grip(cx, handle, &look, step.node, n);
+					cx.close();
+					continue;
 				}
-				if (grip.cursor == DEFAULT) grip.cursor = n.vertical ? NS_RESIZE : EW_RESIZE;
-				cx.box(
-					grip,
-					cx.on_pointer_down(handle, &Dock.size, step.node),
-					cx.on_pointer_move(handle, &Dock.size, step.node),
-					cx.on_pointer_up(handle, &Dock.size, step.node),
-					cx.on_hover(handle, &Dock.hover, step.node)
-				);
-				cx.close();
-				continue;
-			}
-			if (step.splitter) {
-				Style line = look.splitter;
-				bool active = d.hovered == step.node || d.sizing == step.node;
-				if (active && line.hover.bg.a) line.bg = line.hover.bg;
-				if (n.vertical) {
-					line.h = DOCK_LINE;
-				} else {
-					line.w = DOCK_LINE;
+				if (step.splitter) {
+					Style line = look.splitter;
+					bool active = d.hovered == step.node || d.sizing == step.node;
+					if (active && line.hover.bg.a) line.bg = line.hover.bg;
+					if (n.vertical) {
+						line.h = DOCK_LINE;
+					} else {
+						line.w = DOCK_LINE;
+					}
+					cx.box(line);
+					continue;
 				}
-				cx.box(line);
-				continue;
-			}
-			cx.open(node_style(d, step.node), $$FILE, $$LINE);
-			if (n.split) {
-				steps.push({ .node = step.node, .close = true });
-				steps.push({ .node = n.second });
-				steps.push({ .node = step.node, .splitter = true });
-				steps.push({ .node = n.first });
-				continue;
-			}
-			cx.@div(strip) {
-				foreach (int i : sorted_tabs(d, step.node, cx.elements)) {
-					bool shown = i == n.shown;
-					cx.@div(
-						shown ? look.shown_tab : look.tab,
-						cx.on_click(handle, &Dock.show, i),
-						cx.drag((DockTab) { handle.index, i })
-					) {
-						Icon icon = d.panels[i].icon;
-						if (!icon.is_empty()) cx.icon(icon, look.icon);
-						cx.text(d.panels[i].title, look.title);
+				cx.open(node_style(d, step.node, step.parent), $$FILE, $$LINE);
+				if (n.split) {
+					steps.push({ .node = step.node, .close = true });
+					steps.push({ .node = collapse(d, n.second), .parent = step.node });
+					steps.push({ .node = step.node, .splitter = true });
+					steps.push({ .node = collapse(d, n.first), .parent = step.node });
+					continue;
+				}
+				int[] tabs = sorted_tabs(d, step.node, cx.elements, false);
+				if (tabs.len > 1 || !d.panels[tabs[0]].center) {
+					cx.@div(strip) {
+						foreach (int i : tabs) {
+							bool shown = i == n.shown;
+							Style marker = look.marker;
+							if (!shown) marker.bg = { };
+							On drag; // the center panel stays where it is
+							if (!d.panels[i].center) drag = cx.drag((DockTab) { handle.index, i });
+							cx.@div(shown ? look.shown_tab : look.tab, cx.on_click(handle, &Dock.show, i), drag) {
+								if (marker.h) cx.box(marker);
+								cx.@div(look.label) {
+									Icon icon = d.panels[i].icon;
+									if (!icon.is_empty()) cx.icon(icon, look.icon);
+									cx.text(d.panels[i].title, shown ? look.shown_title : look.title);
+								};
+							};
+							if (look.divider.w) cx.box(look.divider);
+						}
 					};
+					if (look.rule.h) cx.box(look.rule);
 				}
-			};
-			cx.@div({ .flex = COLUMN, .grow = 1, .clip = true }) {
-				@body(d.panels[n.shown].id);
-			};
-			if (dragging) zones(cx, handle, &look, step.node, n.area);
-			cx.close();
-		}
+				cx.@div({ .flex = COLUMN, .grow = 1, .clip = true }) {
+					@body(d.panels[n.shown].id);
+				};
+				if (dragging) zones(cx, handle, &look, step.node, n.area, !has_center(d, step.node));
+				cx.close();
+			}
+		};
+		stripe(cx, handle, d, &look, RIGHT);
 	};
 }
 
 // One step of laying out a dock's tree without recursion: a node, the splitter of a split, or closing a split.
 struct DockStep @private {
 	int node;
+	int parent; // the split laid out around the node; -1 = none, as for the root or a node whose sibling is hidden
 	bool splitter; // the line between a split's children
 	bool close; // the end of a split, with the grip over its line
 }
 
-// The style of the element of `node`: a split's first child has its share of the room, the second the rest. Before
-// the split's first layout, the room is not known yet, and the children grow by their shares.
-fn Style node_style(Dock* d, int node) @private {
+// The grip of `split`, last in it, so that no pane is drawn over it or takes its presses.
+fn void grip(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int split, DockNode* n) @private {
+	Style grip = look.grip;
+	grip.overlay = true; // it takes no room: it starts at the split's end, and moves back over the line
+	float back = (n.vertical ? n.area.h : n.area.w) - n.laid + (SPLITTER - DOCK_LINE) / 2;
+	if (n.vertical) {
+		grip.h = SPLITTER;
+		grip.y = -back;
+	} else {
+		grip.w = SPLITTER;
+		grip.x = -back;
+	}
+	if (grip.cursor == DEFAULT) grip.cursor = n.vertical ? NS_RESIZE : EW_RESIZE;
+	cx.box(
+		grip,
+		cx.on_pointer_down(handle, &Dock.size, split),
+		cx.on_pointer_move(handle, &Dock.size, split),
+		cx.on_pointer_up(handle, &Dock.size, split),
+		cx.on_hover(handle, &Dock.hover, split)
+	);
+}
+
+// The toggle buttons of the panels whose stripe is `side`, in the order they were added; nothing when there are none.
+fn void stripe(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side) @private {
+	bool used;
+	foreach (p : d.panels) if (p.stripe == side) used = true;
+	if (!used) return;
+
+	Style column = look.stripe;
+	column.flex = COLUMN;
+	Style line = look.splitter;
+	line.w = DOCK_LINE;
+	line.hover = { };
+	if (side == RIGHT) cx.box(line);
+	cx.@div(column) {
+		foreach (int i, p : d.panels) {
+			if (p.stripe != side) continue;
+			@tooltip_area(cx, p.title, d.showing(i) ? look.shown_toggle : look.toggle ; bool tip) {
+				cx.attach(cx.on_click(handle, &Dock.toggle, i));
+				if (p.icon.is_empty()) {
+					cx.text(p.title, look.toggle_icon);
+				} else {
+					cx.icon(p.icon, look.toggle_icon);
+				}
+				if (tip) {
+					// beside the button, or on its left at the window's right edge
+					cx.@popup({ .side = RIGHT, .gap = 6 }, look.tip) {
+						cx.text(p.title, look.tip_text);
+					};
+				}
+			};
+		}
+	};
+	if (side == LEFT) cx.box(line);
+}
+
+// The style of the element of `node`, laid out in `parent` (-1 = alone): a split's first child has its share of the
+// room, the second the rest. Before the split's first layout, the room is not known yet, and the children grow by
+// their shares.
+fn Style node_style(Dock* d, int node, int parent) @private {
 	DockNode* n = &d.nodes[node];
 	Style s = { .flex = n.split ? (n.vertical ? COLUMN : ROW) : COLUMN, .clip = true, .measure = &n.area };
-	if (n.parent < 0) {
+	if (parent < 0) {
 		s.grow = 1;
 		return s;
 	}
 
-	DockNode* p = &d.nodes[n.parent];
-	bool first = p.first == node;
+	DockNode* p = &d.nodes[parent];
+	bool first = collapse(d, p.first) == node;
 	float room = (p.vertical ? p.area.h : p.area.w) - DOCK_LINE;
 	if (room <= 0) {
 		s.grow = first ? p.share : 1 - p.share;
@@ -347,9 +464,38 @@ fn Style node_style(Dock* d, int node) @private {
 	return s;
 }
 
-// The five drop zones over a group `area` in size, the middle and a quarter along each side, under them the preview
-// of the zone under the pointer.
-fn void zones(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int group, Measure area) @private {
+// Whether `node` shows anything: a group with a panel that is not hidden, or a split with such a group.
+fn bool visible(Dock* d, int node) @private {
+	DockNode* n = &d.nodes[node];
+	if (n.split) return visible(d, n.first) || visible(d, n.second);
+	foreach (p : d.panels) if (p.group == node && !p.hidden) return true;
+	return false;
+}
+
+// `node`, or what is laid out in its place: the child of a split whose other child shows nothing, and so on down.
+fn int collapse(Dock* d, int node) @private {
+	while (d.nodes[node].split) {
+		DockNode* n = &d.nodes[node];
+		if (!visible(d, n.first)) {
+			node = n.second;
+		} else if (!visible(d, n.second)) {
+			node = n.first;
+		} else {
+			break;
+		}
+	}
+	return node;
+}
+
+// Whether `group` holds the center panel.
+fn bool has_center(Dock* d, int group) @private {
+	foreach (p : d.panels) if (p.group == group && p.center) return true;
+	return false;
+}
+
+// The drop zones over a group `area` in size, the middle unless `middle` is off and a quarter along each side, under
+// them the preview of the zone under the pointer.
+fn void zones(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int group, Measure area, bool middle) @private {
 	float w = area.w;
 	float h = area.h;
 	float[4][5] zones = {
@@ -370,6 +516,7 @@ fn void zones(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int group, Me
 	cx.box({ .overlay = true }); // the preview, styled once the zone under the pointer is known
 	Element* preview = cx.parent.last_child;
 	foreach (side, r : zones) {
+		if (side == 0 && !middle) continue; // tabs do not join the center panel's
 		cx.box(
 			placed(look.zone, r, h),
 			cx.on_drop(handle, &Dock.drop, (DockZone) { group, DockSide::from_ordinal(side) })
@@ -388,11 +535,11 @@ fn Style placed(Style style, float[4] r, float h) @private {
 	return style;
 }
 
-// The panels of `group` in tab order, in `allocator`.
-fn int[] sorted_tabs(Dock* d, int group, Allocator allocator) @private {
+// The panels of `group` in tab order, the hidden ones too with `hidden`, in `allocator`.
+fn int[] sorted_tabs(Dock* d, int group, Allocator allocator, bool hidden = true) @private {
 	List{int} out;
 	out.init(allocator);
-	foreach (i, p : d.panels) if (p.group == group) out.push((int)i);
+	foreach (i, p : d.panels) if (p.group == group && (hidden || !p.hidden)) out.push((int)i);
 	int[] tabs = out.array_view();
 	// insertion sort: a group has a handful of tabs
 	for (usz i = 1; i < tabs.len; i++) {
@@ -410,11 +557,17 @@ fn int tabs(Dock* d, int group) @private {
 	return n;
 }
 
-// The first panel of `group` in tab order, or -1.
+// The first panel of `group` in tab order that is not hidden, else the first hidden one, or -1.
 fn int first_tab(Dock* d, int group) @private {
 	int first = -1;
 	foreach (i, p : d.panels) {
-		if (p.group == group && (first < 0 || p.order < d.panels[first].order)) first = (int)i;
+		if (p.group != group) continue;
+		if (first < 0) {
+			first = (int)i;
+			continue;
+		}
+		DockPanel* f = &d.panels[first];
+		if (f.hidden != p.hidden ? f.hidden : p.order < f.order) first = (int)i;
 	}
 	return first;
 }
@@ -479,7 +632,15 @@ fn void write_node(Dock* d, DString* out, int node) @private {
 	}
 	out.append_string(`], "shown": `);
 	write_string(out, d.panels[n.shown].id);
-	out.append_char('}');
+	out.append_string(`, "hidden": [`);
+	bool listed;
+	foreach (panel : sorted_tabs(d, node, tmem)) {
+		if (!d.panels[panel].hidden) continue;
+		if (listed) out.append_string(", ");
+		write_string(out, d.panels[panel].id);
+		listed = true;
+	}
+	out.append_string("]}");
 }
 
 fn void write_string(DString* out, String s) @private {
@@ -496,7 +657,10 @@ fn void? read_layout(Dock* d, Object* layout) @private {
 	d.nodes.clear();
 	d.sizing = -1;
 	d.hovered = -1;
-	foreach (&p : d.panels) p.group = -1;
+	foreach (&p : d.panels) {
+		p.group = -1;
+		p.hidden = false;
+	}
 	int root = read_node(d, layout, -1)!;
 	if (root < 0) root = new_node(d, { .live = true, .parent = -1 });
 	d.root = root;
@@ -541,7 +705,16 @@ fn int? read_node(Dock* d, Object* o, int parent) @private {
 		d.panels[panel].order = ++d.orders;
 		if (d.nodes[group].shown < 0 || d.panels[panel].id == shown) d.nodes[group].shown = panel;
 	}
-	if (d.nodes[group].shown >= 0) return group;
-	d.nodes[group].live = false;
-	return -1;
+	if (d.nodes[group].shown < 0) {
+		d.nodes[group].live = false;
+		return -1;
+	}
+	if (try hidden = o.get("hidden")) {
+		if (!hidden.is_array()) return NOT_A_DOCK_LAYOUT~;
+		for (sz i = 0; i < hidden.get_len(); i++) {
+			int panel = d.find(hidden.get_string_at(i)!);
+			if (panel >= 0 && d.panels[panel].group == group) d.set_hidden(panel, true);
+		}
+	}
+	return group;
 }

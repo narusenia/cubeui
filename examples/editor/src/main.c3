@@ -13,13 +13,6 @@ fn int main() {
 // Monospace fonts tried in order: macOS, Linux, Windows.
 const String[*] MONOSPACE = { "Menlo", "DejaVu Sans Mono", "Consolas" };
 
-// The panels of the window's dock, as ids and titles.
-const String[2][*] PANELS = {
-	{ "explorer", "Explorer" },
-	{ "editor", "Editor" },
-	{ "output", "Output" },
-	{ "problems", "Problems" },
-};
 
 // The layout before one is saved: the explorer on the left, the editor over the output and problems.
 const String LAYOUT = `{"split": "row", "share": 0.28,
@@ -392,7 +385,10 @@ fn String? layout_file() => (String)env::get_config_dir(tmem)!.tappend("qbui-edi
 // The dock with the layout saved at the last launch, or the first one.
 fn kit::Dock read_layout() {
 	kit::Dock dock = kit::dock();
-	foreach (panel : PANELS) dock.add(panel[0], panel[1]);
+	dock.add_center("editor");
+	dock.add("explorer", "Explorer", qbui::icon(Lucide.FOLDER), LEFT);
+	dock.add("output", "Output", qbui::icon(Lucide.TERMINAL), RIGHT);
+	dock.add("problems", "Problems", qbui::icon(Lucide.TRIANGLE_ALERT), RIGHT);
 	@pool() {
 		String saved;
 		if (try path = layout_file()) saved = (String)file::load_temp(path) ?? "";

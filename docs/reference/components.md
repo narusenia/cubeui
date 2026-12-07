@@ -131,8 +131,8 @@ A `Dock` holds panels in groups of tabs, in nested splits. The user drags a tab 
 
 ```c3
 kit::Dock dock = kit::dock();
-dock.add("files", "Files"); // a stable id and the tab's title, kept, not copied
-dock.add("editor", "Editor");
+dock.add_center("editor"); // the main area: no tab when alone, never dragged or hidden
+dock.add("files", "Files", qbui::icon(Lucide.FOLDER), LEFT); // a stable id and the tab's title, kept, not copied
 if (catch dock.load(saved)) dock.load(DEFAULT_LAYOUT)!!;
 .dock = entity::create(&app, dock),
 
@@ -144,11 +144,13 @@ kit::@dock(cx, self.dock ; String id) {
 };
 ```
 
-- `dock.add(id, title, icon)` takes an optional `Icon` shown before the title.
+- `dock.add(id, title, icon, stripe)` takes an optional `Icon` shown before the title, and a side (`LEFT` or `RIGHT`) whose stripe gets a toggle button for the panel, as an IDE's tool windows have; the button shows the icon (else the title) and the title as a tooltip.
+- A toggle button, or `cx.on_click(dock, &Dock.toggle, panel)` from a menu or a key, hides a showing panel and shows a hidden one; `dock.set_hidden(panel, hidden)` does it from code and `dock.showing(panel)` tells. A hidden panel has no tab and keeps its place in its group, so it comes back where it was; a group of hidden panels takes no room, and its split gives it to the other side.
+- `dock.add_center(id)` registers the main area, such as an editor's own tabs: alone in its group it has no dock tab, it is never dragged or hidden, and tabs dropped on its group split the group instead of joining it.
 - New panels go to the first group as its last tab. `dock.move(panel, group, side)` moves one from code; `dock.find(id)` gives a panel's index.
-- `dock.save(allocator)` writes the layout as JSON, a split as `{"split": "row" or "column", "share": 0.5, "first": ..., "second": ...}` and a group as `{"tabs": [ids], "shown": id}`; `dock.load(text)` reads it back. Ids it does not know are dropped, and panels it does not place go to the first group; text that is not a layout is an error (`NOT_A_DOCK_LAYOUT` or the JSON reader's) and leaves the dock as it was. Where the text is kept is the app's choice: `examples/editor` keeps it in the user's config folder.
+- `dock.save(allocator)` writes the layout as JSON, a split as `{"split": "row" or "column", "share": 0.5, "first": ..., "second": ...}` and a group as `{"tabs": [ids], "shown": id, "hidden": [ids]}`; `dock.load(text)` reads it back. Ids it does not know are dropped, and panels it does not place go to the first group; text that is not a layout is an error (`NOT_A_DOCK_LAYOUT` or the JSON reader's) and leaves the dock as it was. Where the text is kept is the app's choice: `examples/editor` keeps it in the user's config folder.
 - Splits in a dock are proportional; a panel that must keep its size in logical pixels stays in a `Split` outside the dock.
-- Groups are 1 px lines apart (`DOCK_LINE`), with a `SPLITTER` wide grip over each line; the line takes `.hover` of its style while the grip is hovered or dragged. `headless::@dock` takes a `DockLook`, the styles of the tab strip, tabs, titles, tab icons, lines, grips, drop zones and the preview of a drop; `kit::dock_look(theme)` is the kit's.
+- Groups are 1 px lines apart (`DOCK_LINE`), with a `SPLITTER` wide grip over each line; the line takes `.hover` of its style while the grip is hovered or dragged. `headless::@dock` takes a `DockLook`, the styles of the tab strip and the rule under it, tabs (shown or not), the marker across the shown one, labels, titles (shown or not), tab icons, dividers, stripes, toggle buttons (showing or not) and their tooltips, lines, grips, drop zones and the preview of a drop; `kit::dock_look(theme)` is the kit's, drawn as `@tab_strip` draws tabs.
 
 ## File tree
 
