@@ -8,7 +8,7 @@ A GPU-accelerated UI library for [C3](https://c3-lang.org), in the spirit of [gp
 - **Light and fast**: a small binary, few dependencies, GPU drawing
 - **Cross-platform**: native backends on macOS, Linux and Windows
 
-Status: v0.6.0 ([release notes](https://github.com/narusenia/qbui/releases/tag/v0.6.0)), on native backends for macOS (Cocoa and Metal, text by CoreText), Linux (X11 and Vulkan, text by FreeType and fontconfig) and Windows (Win32 and Vulkan, text by DirectWrite): windows (framed, frameless, transparent title bar), styled boxes, text in any script the system has a font for, PNG images, scrolling, pointer and keyboard input, text fields with Japanese input methods, background tasks, timers, global state, nested views, animation (tweens, springs, timelines, style transitions), light and dark themes that follow the system, drag and drop (with files from the system on macOS and Linux), several windows, vector paths, SVG icons and canvases, custom shader elements written in Slang, debugging overlays and an inspector. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
+Status: v0.7.0 ([release notes](https://github.com/narusenia/qbui/releases/tag/v0.7.0)), on native backends for macOS (Cocoa and Metal, text by CoreText), Linux (X11 and Vulkan, text by FreeType and fontconfig) and Windows (Win32 and Vulkan, text by DirectWrite): windows (framed, frameless, transparent title bar), styled boxes, text in any script the system has a font for, PNG images, scrolling, pointer and keyboard input, text fields with Japanese input methods, background tasks, timers, global state, nested views, animation (tweens, springs, timelines, style transitions), light and dark themes that follow the system, drag and drop (with files from the system on macOS and Linux), several windows, vector paths, SVG icons and canvases, custom shader elements written in Slang, debugging overlays and an inspector; for editors, a rope text buffer, styled text runs, popups, menu bars and context menus, file dialogs, and a kit of components (a multi-caret code editor, text fields, buttons, selects, sliders, split panes and more) whose behavior `kit::headless` also gives to controls of an app's own look. See [docs/requirements/overview.md](docs/requirements/overview.md) and [docs/implementation/roadmap.md](docs/implementation/roadmap.md).
 
 To build an app, start with the [reference](docs/reference/README.md).
 
@@ -81,11 +81,11 @@ The first build clones HarfBuzz and builds it with CMake (`recipes/`), and the f
 
 ## Using qbui in another project
 
-Add qbui as a c3ro git dependency (c3ro 0.5.0 or later). The core, flex, text and the default backend come from the same commit, and HarfBuzz is built with the recipe in this repository:
+Add qbui as a c3ro git dependency (c3ro 0.7.0 or later, which picks the backend per platform). The core, flex, text and the default backend come from the same commit, and HarfBuzz is built with the recipe in this repository:
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:narusenia/qbui@v0.6.0"
+c3ro add "github:narusenia/qbui@v0.7.0"
 ```
 
 c3ro 0.6.0 and later run a dependency's recipe only once it is trusted: in a terminal c3ro asks about the HarfBuzz recipe, and without one (CI) it fails and prints the `"recipes"` entry to add to `c3ro.json`.
@@ -95,7 +95,7 @@ Then write `src/main.c3` as in `examples/hello/` (`import qbui;`, `app.open_wind
 To choose the backend yourself, add it by name instead of `qbui`; the core comes with it, and the code names the backend:
 
 ```sh
-c3ro add "github:narusenia/qbui@v0.6.0" --name qbui_macos
+c3ro add "github:narusenia/qbui@v0.7.0" --name qbui_macos
 ```
 
 ```c3
