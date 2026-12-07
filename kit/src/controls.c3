@@ -19,10 +19,41 @@ const Duration CONTROL_TRANSITION @private = qbui::ms(120);
 
 <*
  A button that sends the message of `on` (a handler from `cx.on_click`) when clicked, or with Enter or Space while it
- has the focus. A disabled one is faded and sends nothing.
+ has the focus, with `icon` before the label if it has one. A disabled one is faded and sends nothing.
 *>
-fn void button(Cx* cx, String label, On on, ButtonKind kind = DEFAULT, bool disabled = false) {
+fn void button(Cx* cx, String label, On on, ButtonKind kind = DEFAULT, bool disabled = false, Icon icon = { }) {
 	Theme* t = cx.theme();
+	Style style = button_style(t, kind, disabled);
+	style.gap = t.space * 1.5f;
+	headless::@button(cx, style, on, disabled) {
+		if (icon.id || icon.svg.len) cx.icon(icon, { .w = t.font_size.md });
+		cx.text(label, { .nowrap = true });
+	};
+}
+
+<*
+ A square button showing only `icon`, as in a toolbar: a ghost button unless `kind` says otherwise. With `tip`, a
+ tooltip names what it does, since the icon alone may not.
+*>
+fn void icon_button(Cx* cx, Icon icon, On on, ButtonKind kind = GHOST, bool disabled = false, String tip = "") {
+	Theme* t = cx.theme();
+	Style style = button_style(t, kind, disabled);
+	style.px = style.py = t.space * 1.5f;
+	if (!tip.len) {
+		headless::@button(cx, style, on, disabled) {
+			cx.icon(icon, { .w = t.font_size.md });
+		};
+		return;
+	}
+	@tooltip(cx, tip) {
+		headless::@button(cx, style, on, disabled) {
+			cx.icon(icon, { .w = t.font_size.md });
+		};
+	};
+}
+
+// The look of a button of `kind`; its children draw in the text color it sets.
+fn Style button_style(Theme* t, ButtonKind kind, bool disabled) @private {
 	Color bg;
 	Color fg = t.text;
 	Color border = t.border;
@@ -40,12 +71,14 @@ fn void button(Cx* cx, String label, On on, ButtonKind kind = DEFAULT, bool disa
 	}
 	Color hover = bg.a ? qbui::mix_color(bg, t.text, 0.08) : t.hover;
 	Style style = {
+		.flex = ROW,
 		.px = t.space * CONTROL_PADDING,
 		.py = t.space * 1.5f,
 		.align = CENTER,
 		.justify = CENTER,
 		.rounded = t.radius.md,
 		.bg = bg,
+		.color = fg,
 		.border = 1,
 		.border_color = border,
 		.hover = { .bg = hover },
@@ -61,9 +94,7 @@ fn void button(Cx* cx, String label, On on, ButtonKind kind = DEFAULT, bool disa
 		style.pressed = { };
 		style.cursor = DEFAULT;
 	}
-	headless::@button(cx, style, on, disabled) {
-		cx.text(label, { .color = fg, .nowrap = true });
-	};
+	return style;
 }
 
 <*

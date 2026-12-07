@@ -14,10 +14,13 @@ Every component that takes input is focusable: Tab reaches it, and it shows the 
 ```c3
 kit::button(cx, "Save", cx.on_click(&Form.save), PRIMARY);
 kit::button(cx, "Delete", cx.on_click(&Form.delete), DANGER, disabled: !self.selected);
+kit::button(cx, "New File", cx.on_click(&Form.create), icon: qbui::icon(Lucide.FILE_PLUS));
+kit::icon_button(cx, qbui::icon(Lucide.PANEL_LEFT), cx.on_click(&Main.toggle_sidebar), tip: "Toggle Sidebar");
 ```
 
 - Kinds: `DEFAULT`, `PRIMARY` (the main action), `DANGER` (an action that destroys something), `GHOST` (no background until hovered, for toolbars).
 - A click, or Enter or Space while it has the focus, sends the message. A disabled button is faded and sends nothing.
+- `icon:` puts an icon before the label, in the label's color. `icon_button` is a square around the icon alone, a `GHOST` unless `kind` says otherwise; `tip:` adds a tooltip naming what it does. Icons are `Icon` values (see [Icons as values](drawing.md#icons-as-values)).
 
 ## Checkboxes, radio groups and switches
 

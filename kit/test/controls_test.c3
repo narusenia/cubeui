@@ -521,3 +521,38 @@ fn void a_text_field_draws_in_the_colors_of_its_look() {
 		test::eq(red, 2); // a glyph each
 	};
 }
+
+struct Toolbar {
+	int pressed;
+}
+
+fn void Toolbar.press(&self, Cx* cx) => self.pressed++;
+
+fn void Toolbar.render(&self, Cx* cx) {
+	cx.@div({ .align = START, .gap = 4 }) {
+		kit::icon_button(cx, qbui::icon(Lucide.PANEL_LEFT), cx.on_click(&Toolbar.press));
+		kit::button(cx, "New", cx.on_click(&Toolbar.press), icon: qbui::icon(Lucide.PLUS));
+	};
+}
+
+fn void an_icon_button_is_a_square_around_its_icon_and_a_button_shows_its_icon_before_the_label() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Toolbar} bar = entity::create(&app, (Toolbar) { });
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 300, 100, tmem, &app.fonts);
+	};
+	Element* square = app.root_tree().first_child;
+	test::eq(square.rect.w, square.rect.h);
+	test::@check(square.first_child.icon != null);
+	Element* labelled = square.next;
+	test::@check(labelled.first_child.icon != null, "the icon comes first");
+	test::@check(labelled.first_child.next.text.len > 0);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = square.rect.x + 4, .y = square.rect.y + 4, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = square.rect.x + 4, .y = square.rect.y + 4, .button = qbui::LEFT_BUTTON });
+	app.frame();
+	test::eq(bar.get(&app)!!.pressed, 1);
+}
