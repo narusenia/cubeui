@@ -38,8 +38,8 @@ struct DockPanel {
 	DockStripe stripe; // the side whose stripe has its toggle button
 	bool center; // the main area, such as an editor's: no tab of its own when alone, never dragged or hidden
 	bool hidden; // has no tab and takes no room; its group keeps it, so it comes back where it was
-	bool unpins; // can float as a sheet over the panes, between its toggle button and its place in its group
-	bool sheet; // floats as a sheet now, opened by its toggle button; pinned, it takes its place in its group
+	bool sheet; // shown from its stripe's side, never in a group: floating over the panes, or pinned there taking room
+	bool pinned; // a sheet fixed on its side, as a column beside the panes
 	int group; // the node of its group
 	int order; // place among its group's tabs, lowest first
 }
@@ -82,7 +82,8 @@ struct Dock {
 	int sizing; // the split whose splitter is dragged; -1 = none
 	int hovered; // the split whose grip the pointer is over; -1 = none
 	float grab; // where the pointer took that splitter, from its top-left
-	int open_sheet; // the panel showing as a sheet; -1 = none
+	int open_sheet; // the panel floating as a sheet; -1 = none
+	int[3] pinned_shown; // by DockStripe: the pinned sheet showing on that side; -1 = none
 	Measure panes; // the room between the stripes, from the last layout, which a sheet is as tall as
 }
 
@@ -104,11 +105,12 @@ struct DockLook {
 	Style toggle_icon; // the icon in a toggle button
 	Style tip; // the popup naming a toggle button's panel
 	Style tip_text; // the text in it
-	Style sheet; // a panel floating over the panes from its stripe's side, as wide as its `w`, a column
+	Style sheet; // a sheet floating over the panes from its stripe's side, as wide as its `w`, a column
+	Style pinned; // a pinned sheet: a column beside the panes on its side, as wide as its `w`
 	Style sheet_header; // the row over a sheet's page: its icon, title and pin button
-	Style pin_button; // pins a sheet into its group, or floats a pinned panel that can be a sheet again
-	Icon pin; // in the pin button of a sheet
-	Icon unpin; // in the pin button of a pinned panel, at the end of its group's tabs
+	Style pin_button; // pins a floating sheet on its side, or floats a pinned one again
+	Icon pin; // in the pin button of a floating sheet
+	Icon unpin; // in the pin button of a pinned sheet
 	Style splitter; // the line between a split's children, `DOCK_LINE` thick; `.hover.bg` while its grip is hovered or dragged
 	Style grip; // over the line, `SPLITTER` thick, where the pointer takes it
 	Style zone; // a drop zone while a tab is dragged
@@ -117,7 +119,7 @@ struct DockLook {
 
 <* An empty dock with one group, whose lists are in `allocator`; free it with `free`. *>
 fn Dock dock(Allocator allocator = mem) {
-	Dock d = { .sizing = -1, .hovered = -1, .open_sheet = -1 };
+	Dock d = { .sizing = -1, .hovered = -1, .open_sheet = -1, .pinned_shown = { -1, -1, -1 } };
 	d.panels.init(allocator);
 	d.nodes.init(allocator);
 	d.nodes.push({ .live = true, .parent = -1 });
@@ -132,8 +134,9 @@ fn void Dock.free(&self) {
 
 <*
  Register a panel, as the last tab of the first group, with `icon` before its title if it has one, and a toggle button
- in the stripe on side `stripe`; returns its index. With `sheet`, its toggle button floats it as a sheet over the panes
- from that side, until it is pinned into its group. The strings are kept, not copied.
+ in the stripe on side `stripe`; returns its index. With `sheet`, it is never in a group: its toggle button floats it
+ as a sheet over the panes from that side, and pinned it stays there as a column that takes room. The strings are
+ kept, not copied.
 *>
 fn int Dock.add(&self, String id, String title, Icon icon = { }, DockStripe stripe = NONE, bool sheet = false) {
 	int group = first_group(self, self.root);
@@ -143,7 +146,6 @@ fn int Dock.add(&self, String id, String title, Icon icon = { }, DockStripe stri
 			.title = title,
 			.icon = icon,
 			.stripe = stripe,
-			.unpins = sheet,
 			.sheet = sheet,
 			.group = group,
 			.order = ++self.orders,
@@ -164,10 +166,10 @@ fn int Dock.add_center(&self, String id) {
 	return panel;
 }
 
-<* Whether `panel` is showing: as the open sheet, or not hidden and the shown tab of its group. *>
+<* Whether `panel` is showing: as a sheet, or not hidden and the shown tab of its group. *>
 fn bool Dock.showing(&self, int panel) {
 	DockPanel* p = &self.panels[panel];
-	if (p.sheet) return self.open_sheet == panel;
+	if (p.sheet) return p.pinned ? self.pinned_shown[p.stripe.ordinal] == panel : self.open_sheet == panel;
 	return !p.hidden && self.nodes[p.group].shown == panel;
 }
 
@@ -179,10 +181,12 @@ fn void Dock.set_hidden(&self, int panel, bool hidden) {
 	DockPanel* p = &self.panels[panel];
 	if (p.center && hidden) return;
 	if (p.sheet) {
+		p.hidden = hidden;
+		int* shown = p.pinned ? &self.pinned_shown[p.stripe.ordinal] : &self.open_sheet;
 		if (!hidden) {
-			self.open_sheet = panel;
-		} else if (self.open_sheet == panel) {
-			self.open_sheet = -1;
+			*shown = panel;
+		} else if (*shown == panel) {
+			*shown = -1;
 		}
 		return;
 	}
@@ -196,27 +200,26 @@ fn void Dock.set_hidden(&self, int panel, bool hidden) {
 	}
 }
 
-<* Pin the sheet `panel` into its group, where it takes room and shows; a pinned panel stays as it is. *>
+<*
+ Pin the floating sheet `panel` where it floats: a column on its side beside the panes, taking room and showing, in
+ place of a sheet pinned there before, which stays pinned and hidden.
+*>
 fn void Dock.pin(&self, Cx* cx, int panel) {
 	DockPanel* p = &self.panels[panel];
-	if (!p.sheet) return;
-	p.sheet = false;
+	if (!p.sheet || p.pinned) return;
+	p.pinned = true;
 	p.hidden = false;
 	if (self.open_sheet == panel) self.open_sheet = -1;
-	self.nodes[p.group].shown = panel;
+	self.pinned_shown[p.stripe.ordinal] = panel;
 }
 
-<* Float `panel` as a sheet again, showing, if it can be one; its group keeps its place. *>
+<* Float the pinned sheet `panel` over the panes again, showing. *>
 fn void Dock.unpin(&self, Cx* cx, int panel) {
 	DockPanel* p = &self.panels[panel];
-	if (!p.unpins || p.sheet) return;
-	p.sheet = true;
+	if (!p.pinned) return;
+	p.pinned = false;
+	if (self.pinned_shown[p.stripe.ordinal] == panel) self.pinned_shown[p.stripe.ordinal] = -1;
 	self.open_sheet = panel;
-	DockNode* group = &self.nodes[p.group];
-	if (group.shown == panel) {
-		int next = first_tab(self, p.group);
-		if (next >= 0) group.shown = next;
-	}
 }
 
 <* Close the open sheet. *>
@@ -318,7 +321,7 @@ fn void Dock.size(&self, Cx* cx, int split, PointerEvent event) {
 
 <*
  The layout as JSON: a node is `{"split": "row" or "column", "share": 0.5, "first": node, "second": node}` or
- `{"tabs": [ids], "shown": id, "hidden": [ids], "sheets": [ids]}`. The text is in `allocator`.
+ `{"tabs": [ids], "shown": id, "hidden": [ids], "pinned": [ids]}`. The text is in `allocator`.
 *>
 fn String Dock.save(&self, Allocator allocator) {
 	@pool() {
@@ -364,6 +367,12 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 	cx.@div(style) {
 		stripe(cx, handle, d, &look, LEFT);
 		cx.@div({ .flex = ROW, .grow = 1, .clip = true, .measure = &d.panes }) {
+			int left = d.pinned_shown[DockStripe.LEFT.ordinal];
+			if (left >= 0) {
+				@sheet(cx, handle, d, &look, left ; String id) {
+					@body(id);
+				};
+			}
 			while (try step = steps.pop()) {
 				DockNode* n = &d.nodes[step.node];
 				if (step.close) {
@@ -410,13 +419,6 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 							};
 							if (look.divider.w) cx.box(look.divider);
 						}
-						if (d.panels[n.shown].unpins) {
-							cx.box({ .grow = 1 });
-							Style pin = look.pin_button;
-							cx.@div(pin, cx.on_click(handle, &Dock.unpin, n.shown)) {
-								cx.icon(look.unpin, { .w = look.icon.w });
-							};
-						}
 					};
 					if (look.rule.h) cx.box(look.rule);
 				}
@@ -426,34 +428,74 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 				if (dragging) zones(cx, handle, &look, step.node, n.area, !has_center(d, step.node));
 				cx.close();
 			}
+			int right = d.pinned_shown[DockStripe.RIGHT.ordinal];
+			if (right >= 0) {
+				@sheet(cx, handle, d, &look, right ; String id) {
+					@body(id);
+				};
+			}
 			if (d.open_sheet >= 0) {
-				DockPanel* p = &d.panels[d.open_sheet];
-				Style sheet = look.sheet;
-				sheet.flex = COLUMN;
-				sheet.h = d.panes.h;
-				// anchored to a sliver at the sheet's left edge, so the sheet ends at the panes' right edge on that side
-				float x = p.stripe == RIGHT ? d.panes.w - sheet.w - 1 : -1;
-				cx.@popup(
-					{ .x = x, .w = 1, .h = d.panes.h, .side = RIGHT },
-					sheet,
-					cx.on_key("escape", handle, &Dock.close_sheet)
-				) {
-					cx.@div(look.sheet_header) {
-						if (!p.icon.is_empty()) cx.icon(p.icon, look.icon);
-						cx.text(p.title, look.shown_title);
-						cx.box({ .grow = 1 });
-						cx.@div(look.pin_button, cx.on_click(handle, &Dock.pin, d.open_sheet)) {
-							cx.icon(look.pin, { .w = look.icon.w });
-						};
-					};
-					if (look.rule.h) cx.box(look.rule);
-					cx.@div({ .flex = COLUMN, .grow = 1, .clip = true }) {
-						@body(p.id);
-					};
+				@sheet(cx, handle, d, &look, d.open_sheet ; String id) {
+					@body(id);
 				};
 			}
 		};
 		stripe(cx, handle, d, &look, RIGHT);
+	};
+}
+
+// The sheet `panel`: floating over the panes from its side, or pinned there as a column apart from them by a line;
+// its header has its icon, title and pin button over the page the body renders.
+macro void @sheet(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, int panel; @body(String id)) @private {
+	DockPanel* p = &d.panels[panel];
+	Style column = p.pinned ? look.pinned : look.sheet;
+	column.flex = COLUMN;
+	On escape = cx.on_key("escape", handle, &Dock.close_sheet);
+	if (!p.pinned) {
+		column.h = d.panes.h;
+		// anchored to a sliver at its left edge, so that it ends at the panes' edge on its side
+		float x = p.stripe == RIGHT ? d.panes.w - column.w - 1 : -1;
+		cx.@popup({ .x = x, .w = 1, .h = d.panes.h, .side = RIGHT }, column, escape) {
+			@sheet_page(cx, handle, d, look, panel ; String id) {
+				@body(id);
+			};
+		};
+		return;
+	}
+
+	Style line = look.splitter;
+	line.w = DOCK_LINE;
+	line.hover = { };
+	if (p.stripe == RIGHT) cx.box(line);
+	cx.@div(column, escape) {
+		@sheet_page(cx, handle, d, look, panel ; String id) {
+			@body(id);
+		};
+	};
+	if (p.stripe == LEFT) cx.box(line);
+}
+
+// What a sheet holds: its header with the icon, title and pin button, then its page.
+macro void @sheet_page(
+	Cx* cx,
+	entity::Handle{Dock} handle,
+	Dock* d,
+	DockLook* look,
+	int panel; @body(String id)
+) @private {
+	DockPanel* p = &d.panels[panel];
+	cx.@div(look.sheet_header) {
+		if (!p.icon.is_empty()) cx.icon(p.icon, look.icon);
+		cx.text(p.title, look.shown_title);
+		cx.box({ .grow = 1 });
+		On on = p.pinned ? cx.on_click(handle, &Dock.unpin, panel) : cx.on_click(handle, &Dock.pin, panel);
+		cx.@div(look.pin_button, on) {
+			cx.icon(p.pinned ? look.unpin : look.pin, { .w = look.icon.w });
+		};
+	};
+	if (look.rule.h) cx.box(look.rule);
+	cx.@div({ .flex = COLUMN, .grow = 1, .clip = true }) {
+		@body(p.id);
 	};
 }
 
@@ -624,7 +666,7 @@ fn Style placed(Style style, float[4] r, float h) @private {
 	return style;
 }
 
-// Whether `p` takes room in its group: neither hidden nor floating as a sheet.
+// Whether `p` takes room in its group: neither hidden nor a sheet.
 fn bool laid(DockPanel p) @private => !p.hidden && !p.sheet;
 
 // The panels of `group` in tab order, those hidden or floating as sheets too with `hidden`, in `allocator`.
@@ -726,17 +768,17 @@ fn void write_node(Dock* d, DString* out, int node) @private {
 	write_string(out, d.panels[n.shown].id);
 	out.append_string(`, "hidden": [`);
 	write_ids(d, out, node, false);
-	out.append_string(`], "sheets": [`);
+	out.append_string(`], "pinned": [`);
 	write_ids(d, out, node, true);
 	out.append_string("]}");
 }
 
-// The ids of the panels of `group` that float as sheets, or else of those hidden.
-fn void write_ids(Dock* d, DString* out, int group, bool sheets) @private {
+// The ids of the panels of `group` that are pinned sheets, or else of those hidden.
+fn void write_ids(Dock* d, DString* out, int group, bool pinned) @private {
 	bool listed;
 	foreach (panel : sorted_tabs(d, group, tmem)) {
 		DockPanel* p = &d.panels[panel];
-		if (sheets ? !p.sheet : !p.hidden) continue;
+		if (pinned ? !p.pinned : !p.hidden) continue;
 		if (listed) out.append_string(", ");
 		write_string(out, p.id);
 		listed = true;
@@ -758,10 +800,11 @@ fn void? read_layout(Dock* d, Object* layout) @private {
 	d.sizing = -1;
 	d.hovered = -1;
 	d.open_sheet = -1;
+	d.pinned_shown = { -1, -1, -1 };
 	foreach (&p : d.panels) {
 		p.group = -1;
 		p.hidden = false;
-		p.sheet = p.unpins; // as registered, unless the layout says
+		p.pinned = false;
 	}
 	int root = read_node(d, layout, -1)!;
 	if (root < 0) root = new_node(d, { .live = true, .parent = -1 });
@@ -811,12 +854,11 @@ fn int? read_node(Dock* d, Object* o, int parent) @private {
 		d.nodes[group].live = false;
 		return -1;
 	}
-	if (try sheets = o.get("sheets")) {
-		if (!sheets.is_array()) return NOT_A_DOCK_LAYOUT~;
-		foreach (&p : d.panels) if (p.group == group) p.sheet = false;
-		for (sz i = 0; i < sheets.get_len(); i++) {
-			int panel = d.find(sheets.get_string_at(i)!);
-			if (panel >= 0 && d.panels[panel].group == group) d.panels[panel].sheet = d.panels[panel].unpins;
+	if (try pinned = o.get("pinned")) {
+		if (!pinned.is_array()) return NOT_A_DOCK_LAYOUT~;
+		for (sz i = 0; i < pinned.get_len(); i++) {
+			int panel = d.find(pinned.get_string_at(i)!);
+			if (panel >= 0 && d.panels[panel].group == group && d.panels[panel].sheet) d.pin(null, panel);
 		}
 	}
 	if (d.panels[d.nodes[group].shown].sheet) d.nodes[group].shown = first_tab(d, group);

@@ -245,7 +245,7 @@ fn void Sheets.render(&self, Cx* cx) {
 	};
 }
 
-fn void a_sheet_floats_over_the_panes_until_it_is_pinned_into_its_place() {
+fn void a_sheet_floats_over_the_panes_until_it_is_pinned_where_it_floats() {
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -277,18 +277,25 @@ fn void a_sheet_floats_over_the_panes_until_it_is_pinned_into_its_place() {
 	test::eq(sheet.rect.h, panes.rect.h);
 
 	d.pin(&cx, output);
-	test::@check(d.showing(output) && !d.panels[output].sheet);
+	test::@check(d.showing(output) && d.panels[output].pinned);
 	String saved = d.save(mem);
 	defer saved.free(mem);
 	(void)dock.notify(&app);
 	@step(&app);
-	test::@check(dock_help::find_popup(app.root_tree()) == null, "pinned, it takes its place in the split");
-	test::@check(app.root_tree().first_child.first_child.style.flex == ROW);
+	test::@check(dock_help::find_popup(app.root_tree()) == null, "pinned, it no longer floats");
+	panes = app.root_tree().first_child;
+	Element* column = panes.last_child;
+	test::eq(column.rect.w, 320f); // where the sheet was, taking room now
+	test::eq(column.rect.x + column.rect.w, panes.rect.x + panes.rect.w);
+	test::eq(panes.first_child.rect.w, panes.rect.w - 320 - headless::DOCK_LINE);
 
+	d.toggle(&cx, output);
+	test::@check(!d.showing(output) && d.panels[output].pinned, "its button hides it and it stays pinned");
+	d.toggle(&cx, output);
 	d.unpin(&cx, output);
-	test::@check(d.panels[output].sheet && d.showing(output));
+	test::@check(!d.panels[output].pinned && d.showing(output));
 	d.load(saved)!!;
-	test::@check(!d.panels[output].sheet, "the layout keeps it pinned");
+	test::@check(d.panels[output].pinned && d.showing(output), "the layout keeps it pinned");
 }
 
 module qbui::kit::dock_help;

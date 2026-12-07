@@ -57,7 +57,6 @@ fn void draw_items(MenuBar* self, Cx* cx, Menus* m, MenuItem[] items, int depth)
 			.border_color = t.border,
 			.rounded = t.radius.md,
 			.p = t.space,
-			.min_w = 180,
 			.shadow = t.shadow,
 		}
 	) {

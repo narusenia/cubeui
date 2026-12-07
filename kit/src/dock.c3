@@ -58,6 +58,7 @@ fn DockLook dock_look(Theme* t) {
 		},
 		.tip_text = { .font_size = t.font_size.sm, .color = t.text, .nowrap = true },
 		.sheet = { .w = 320, .bg = t.background, .border = 1, .border_color = t.border, .shadow = t.shadow },
+		.pinned = { .w = 320, .bg = t.background },
 		.sheet_header = {
 			.flex = ROW,
 			.align = CENTER,
