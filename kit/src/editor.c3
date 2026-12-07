@@ -99,7 +99,7 @@ struct Editor {
 	void* highlight_data; // passed to `highlight`
 	TextLook look; // its box and colors in place of the theme's
 	TextLookOf look_of; // when set, makes `look` from the theme on each render
-	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE
+	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE; with `app_completes`, ask
 	bool app_completes; // COMPLETE asks the app (`kit::on_completion_asked`) instead of listing words
 	String complete_after; // with `app_completes`, typed characters that ask too, such as "." and ":"
 	Kept completion_asked; // sent when the app is asked for completions; it answers with `show_completions`
@@ -285,7 +285,8 @@ fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
 	self.insert(event.text);
 	if (self.revision != before) cx.send(self.changed);
 	if (self.app_completes) {
-		bool trigger = self.complete_after.contains(event.text[^1:1]); // the last character typed
+		char last = event.text[^1];
+		bool trigger = self.complete_after.contains(event.text[^1:1]) || (self.complete_words && is_word_byte(last));
 		if (self.completing || trigger) cx.send(self.completion_asked);
 	} else if (self.completing || self.complete_words) {
 		self.complete();

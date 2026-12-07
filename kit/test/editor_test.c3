@@ -750,6 +750,10 @@ fn void an_app_answers_completion_requests_with_items_that_replace_the_typed_wor
 	test::eq(asker.get(&app)!!.asked, 1); // not while the list is closed
 	press(&app, SPACE, { .ctrl = true });
 	test::eq(asker.get(&app)!!.asked, 2);
+	h.get(&app)!!.complete_words = true;
+	type(&app, "i");
+	test::eq(asker.get(&app)!!.asked, 3); // typing a word asks too
+	press(&app, BACKSPACE);
 
 	kit::Editor* e = h.get(&app)!!;
 	e.show_completions(
