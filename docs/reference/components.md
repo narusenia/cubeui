@@ -122,7 +122,7 @@ kit::@split(cx, self.sidebar; int side) {
 
 ## Docks the user rearranges
 
-A `Dock` holds panels in groups of tabs, in nested splits. The user drags a tab to the middle of a group to add it there, or to a side of one to split the group; the zones show while a tab is dragged, and the one under the pointer is tinted. A group left without tabs goes, and its split gives the room to the other child.
+A `Dock` holds panels in groups of tabs, in nested splits. The user drags a tab to the middle of a group to add it there, or to a side of one to split the group; while a tab is dragged, the part of the group it would take (the whole group, or the half on that side) is outlined. A group left without tabs goes, and its split gives the room to the other child.
 
 ```c3
 kit::Dock dock = kit::dock();
@@ -142,7 +142,7 @@ kit::@dock(cx, self.dock ; String id) {
 - New panels go to the first group as its last tab. `dock.move(panel, group, side)` moves one from code; `dock.find(id)` gives a panel's index.
 - `dock.save(allocator)` writes the layout as JSON, a split as `{"split": "row" or "column", "share": 0.5, "first": ..., "second": ...}` and a group as `{"tabs": [ids], "shown": id}`; `dock.load(text)` reads it back. Ids it does not know are dropped, and panels it does not place go to the first group; text that is not a layout is an error (`NOT_A_DOCK_LAYOUT` or the JSON reader's) and leaves the dock as it was. Where the text is kept is the app's choice: `examples/editor` keeps it in the user's config folder.
 - Splits in a dock are proportional; a panel that must keep its size in logical pixels stays in a `Split` outside the dock.
-- `headless::@dock` takes a `DockLook`, the styles of the tab strip, tabs, titles, splitters and drop zones (`.drop_over` marks the zone under the pointer); `kit::dock_look(theme)` is the kit's.
+- Groups are 1 px lines apart (`DOCK_LINE`), with a `SPLITTER` wide grip over each line. `headless::@dock` takes a `DockLook`, the styles of the tab strip, tabs, titles, lines, grips, drop zones and the preview of a drop; `kit::dock_look(theme)` is the kit's.
 
 ## File tree
 
