@@ -97,7 +97,7 @@ fn WindowArea window_area(void* data, float x, float y) @private {
 
 // The element that takes a press of `button`: the nearest one from `e` up with a handler for that button.
 fn Element* clickable(Element* e, uint button) @private {
-	for (Element* p = e; p; p = p.parent) {
+	for (Element* p = e; p; p = up_to_popup(p)) {
 		if (!p.on) continue;
 		if (button == LEFT_BUTTON && (p.on.click || p.on.double_click)) return p;
 		if (button == RIGHT_BUTTON && p.on.right_click) return p;
@@ -178,7 +178,7 @@ fn void App.pointer_to_handlers(&self, Event event, Element* root, Element* hit)
 	Element* held = self.window.held_key && root ? find_key(root, self.window.held_key) : null;
 	if (!held) self.window.held_key = 0; // released, or gone from the tree
 	if (event.kind == POINTER_DOWN && !held) {
-		for (Element* e = hit; e && !held; e = e.parent) {
+		for (Element* e = hit; e && !held; e = up_to_popup(e)) {
 			if (e.on && (e.on.pointer_down || e.on.pointer_move || e.on.pointer_up)) held = e;
 		}
 		self.window.held_key = held ? held.key() : 0;
@@ -186,7 +186,7 @@ fn void App.pointer_to_handlers(&self, Event event, Element* root, Element* hit)
 	}
 
 	Element* target = held;
-	if (!target) for (target = hit; target && !pointer_handler(target, event.kind); target = target.parent);
+	if (!target) for (target = hit; target && !pointer_handler(target, event.kind); target = up_to_popup(target));
 	EventHandler* handler = target ? pointer_handler(target, event.kind) : null;
 	if (handler) {
 		PointerEvent pointer = {
@@ -201,6 +201,9 @@ fn void App.pointer_to_handlers(&self, Event event, Element* root, Element* hit)
 	}
 	if (event.kind == POINTER_UP && event.button == self.window.held_button) self.window.held_key = 0;
 }
+
+// The parent of `e` for pointer events, which do not go from a popup to the element it is made in.
+fn Element* up_to_popup(Element* e) @private => e.popup ? null : e.parent;
 
 // The handler of `e` for pointer events of `kind`, or null.
 fn EventHandler* pointer_handler(Element* e, EventKind kind) @private {
