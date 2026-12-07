@@ -161,7 +161,7 @@ fn void Main.free(&self) {
 }
 
 // Add a line to the Output tab, and to stderr.
-macro void Main.log(&self, String format, ...) {
+macro void Main.log(&self, String format, ...) @format(1) {
 	@pool() {
 		String line = string::tformat(format, ...$vaarg);
 		io::eprintn(line);

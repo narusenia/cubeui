@@ -92,7 +92,7 @@ macro void Cx.styled_text(&self, String s, TextRun[] runs, Style style = { }, ..
 }
 
 <* Formatted text: `cx.textf("%d left", n, style: { .color = ... });` The text is formatted into this render's arena. *>
-macro void Cx.textf(&self, String format, ..., Style style = { }) {
+macro void Cx.textf(&self, String format, ..., Style style = { }) @format(1) {
 	self.open(style, $$FILE, $$LINE);
 	self.parent.text = string::format(self.elements, format, ...$vaarg);
 	self.close();
