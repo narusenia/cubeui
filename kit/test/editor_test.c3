@@ -1,5 +1,5 @@
 module qbui::kit::editor_test;
-import qbui, qbui::kit, qbui::entity, flex, std::time, std::os::env;
+import qbui, qbui::kit, qbui::entity, flex, std::time, std::os::env, std::math, std::collections::list;
 
 alias EditorHandle = entity::Handle{kit::Editor};
 
@@ -79,6 +79,27 @@ fn bool shows_text(Element* e, String text) {
 		if (shows_text(c, text)) return true;
 	}
 	return false;
+}
+
+
+// What a highlighter was asked: the rows, and the line it got for row 0.
+struct Asked {
+	int rows;
+	sz last_row;
+	char[16] first;
+	sz first_len;
+}
+
+// Colors each line as one run, and notes what it was asked.
+fn void color_all(void* data, Theme* theme, sz row, String line, List{TextRun}* runs) {
+	Asked* asked = data;
+	asked.rows++;
+	asked.last_row = row;
+	if (row == 0) {
+		asked.first_len = math::min(line.len, (sz)16);
+		asked.first[:asked.first_len] = line[:asked.first_len];
+	}
+	runs.push({ .start = 0, .end = line.len, .color = theme.primary });
 }
 
 module qbui::kit::editor_test @test;
@@ -654,4 +675,24 @@ fn void the_caret_shows_above_the_bottom_with_the_padding_of_a_box_of_its_own() 
 		bottom,
 		e.scroll.y + e.scroll.view_h
 	);
+}
+
+fn void a_highlighter_gets_its_data_the_row_and_the_line_without_the_composition() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "ab\ncd\nef");
+	Asked asked;
+	kit::Editor* e = h.get(&app)!!;
+	e.highlight = &color_all;
+	e.highlight_data = &asked;
+	(void)h.notify(&app);
+	@step(&app);
+	test::eq(asked.last_row, 2);
+
+	press(&app, RIGHT);
+	app.text({ .kind = COMPOSE, .text = "かな", .selection_start = -1 });
+	@step(&app);
+	test::eq((String)asked.first[:asked.first_len], "ab");
+	Element* line = find_text(app.root_tree(), "aかなb");
+	test::@check(line != null && line.runs.len == 1 && line.runs[0].start == 0 && line.runs[0].end == "aかなb".len);
 }

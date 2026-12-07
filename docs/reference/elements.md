@@ -101,7 +101,7 @@ String name = self.name.get(cx)!!.text(); // also renders the form again when th
 - Undo and redo take back or make again what one key did at all the carets, and put the carets back.
 - Its keys come from `editor.keymap`, bound to `EditorAction`s like a text field's.
 - `editor.set_text(text)` replaces everything (as when opening a file), `editor.modified()` tells whether the text differs from where `editor.mark_saved()` was last called, and undoing back to that point counts as unmodified.
-- Syntax colors: `editor.highlight` is a function that appends the runs of one line (`fn void(String line, List{TextRun}* runs)`), as `examples/editor` does for C3.
+- Syntax colors: `editor.highlight` is a function that appends the runs of one line, `fn void(void* data, Theme* theme, sz row, String line, List{TextRun}* runs)`, with the editor's `highlight_data` and the line's number. The line is the text's own, without an input method's composition. `editor.buffer.on_change` (with `change_data`) is told of every edit, undo and redo as a `rope::Change` (bytes, lines and columns before and after, as tree-sitter takes them), so the highlighter can keep a syntax tree or the state of comments over several lines; `set_text` reports one change of the whole text. `examples/editor` colors C3 with block comments this way.
 - Word completion: Ctrl+Space, or typing a word when `editor.complete_words` is set, opens a list under the primary caret of the words near it that start the same way (above the caret near the bottom of the window). Up and Down choose, Enter or Tab puts the rest of the word in at every caret, Escape closes it.
 
 ## Popups

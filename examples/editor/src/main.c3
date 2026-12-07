@@ -1,5 +1,5 @@
 module editor;
-import qbui, qbui::kit, qbui::entity, std::io, std::io::file, std::math, std::collections::list;
+import qbui, qbui::kit, qbui::entity, rope, std::io, std::io::file, std::math, std::collections::list;
 
 const String SAMPLE = `// Click to place the caret; Alt-click adds one.
 // Cmd+Alt+Up and Down add carets above and below (Ctrl+Alt elsewhere); Escape keeps one.
@@ -60,9 +60,58 @@ const Color STRING = { 0x50, 0xa1, 0x4f, 255 };
 const Color NUMBER = { 0xd1, 0x9a, 0x66, 255 };
 const Color COMMENT = { 0x8a, 0x8f, 0x98, 255 };
 
-// Colors a line of C3: line comments, strings and characters, numbers and keywords.
-fn void highlight(String line, List{TextRun}* runs) {
+// Which lines start inside a block comment, kept up to date from the line an edit starts at.
+List{bool} inside;
+
+// Where the block comment that is open at `from` in `line` ends, after its `*/`; -1 when it goes on past the line.
+fn sz comment_end(String line, sz from) {
+	for (sz i = from; i + 1 < line.len; i++) if (line[i] == '*' && line[i + 1] == '/') return i + 2;
+	return -1;
+}
+
+// Whether a block comment is still open at the end of `line`, which starts inside one or not.
+fn bool ends_inside(String line, bool open) {
+	sz i = open ? comment_end(line, 0) : 0;
+	if (i < 0) return true;
+	while (i + 1 < line.len) {
+		if (line[i] == '/' && line[i + 1] == '/') return false;
+		if (line[i] == '"' || line[i] == '\'') {
+			char quote = line[i++];
+			while (i < line.len && line[i] != quote) i += line[i] == '\\' ? 2 : 1;
+			i++;
+		} else if (line[i] == '/' && line[i + 1] == '*') {
+			i = comment_end(line, i + 2);
+			if (i < 0) return true;
+		} else {
+			i++;
+		}
+	}
+	return false;
+}
+
+// The buffer's change hook: the lines between the change's start and end take its new line count, and the lines from
+// its start get their state again, up to the first one past it whose state stays the same.
+fn void track_comments(void* data, rope::Buffer* buffer, rope::Change c) {
+	for (sz i = c.start_line; i < c.old_end_line; i++) inside.remove_at(c.start_line + 1);
+	for (sz i = c.start_line; i < c.new_end_line; i++) inside.insert_at(c.start_line + 1, false);
+	sz count = inside.len();
+	for (sz i = c.start_line; i + 1 < count; i++) {
+		@pool() {
+			bool next = ends_inside(buffer.text.line(tmem, i), inside[i]);
+			if (i >= c.new_end_line && inside[i + 1] == next) return;
+			inside[i + 1] = next;
+		};
+	}
+}
+
+// Colors a line of C3: comments, also those over several lines, strings and characters, numbers and keywords.
+fn void highlight(void* data, Theme* theme, sz row, String line, List{TextRun}* runs) {
 	sz i = 0;
+	if (row < inside.len() && inside[row]) {
+		sz end = comment_end(line, 0);
+		i = end < 0 ? line.len : end;
+		runs.push({ .start = 0, .end = i, .color = COMMENT });
+	}
 	while (i < line.len) {
 		char c = line[i];
 		sz start = i;
@@ -70,6 +119,10 @@ fn void highlight(String line, List{TextRun}* runs) {
 			case c == '/' && i + 1 < line.len && line[i + 1] == '/':
 				runs.push({ .start = i, .end = line.len, .color = COMMENT });
 				return;
+			case c == '/' && i + 1 < line.len && line[i + 1] == '*':
+				sz end = comment_end(line, i + 2);
+				i = end < 0 ? line.len : end;
+				runs.push({ .start = start, .end = i, .color = COMMENT });
 			case c == '"' || c == '\'' || c == '`':
 				i++;
 				while (i < line.len && line[i] != c) i += line[i] == '\\' ? 2 : 1;
@@ -322,6 +375,12 @@ fn int main(String[] args) {
 
 	kit::Editor code = kit::editor(text, mono, 13);
 	code.highlight = &highlight;
+	inside.init(mem);
+	defer inside.free();
+	inside.push(false);
+	code.buffer.on_change = &track_comments;
+	sz last = code.buffer.text.line_count() - 1;
+	track_comments(null, &code.buffer, { .new_end = code.buffer.text.len(), .new_end_line = last }); // every line
 	code.complete_words = true;
 	entity::Handle{kit::Editor} editor = entity::create(&app, code);
 	if (args.len > 1) free(text);

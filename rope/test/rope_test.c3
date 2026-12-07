@@ -51,7 +51,7 @@ fn void check_lines(Rope* r, String model) {
 }
 
 module rope_test @test;
-import rope, std::core::dstring, std::math;
+import rope, std::core::dstring, std::math, std::collections::list;
 
 fn void lines_split_at_newlines() {
 	Rope r = rope::rope(mem, "one\ntwo\n\nfour");
@@ -199,4 +199,32 @@ fn void undoing_back_to_the_saved_text_is_not_a_modification() {
 	b.redo();
 	b.replace(4, 4, "f"); // the same length as the undone edit, but another one
 	assert(b.modified());
+}
+
+fn void every_change_is_told_with_its_lines_and_columns() {
+	List{rope::Change} told;
+	told.init(mem);
+	defer told.free();
+	rope::Buffer b = rope::buffer(mem, "ab\ncd\nef");
+	defer b.free();
+	b.on_change = fn void (
+		void* data,
+		rope::Buffer* buffer,
+		rope::Change change
+	) => ((List{rope::Change}*)data).push(change);
+	b.change_data = &told;
+
+	b.replace(1, 4, "X\nY\nZ"); // "b\nc" becomes "X\nY\nZ": a, X / Y / Zd / ef
+	rope::Change c = told[0];
+	test::@check(c.start == 1 && c.old_end == 4 && c.new_end == 6);
+	test::@check(c.start_line == 0 && c.start_column == 1);
+	test::@check(c.old_end_line == 1 && c.old_end_column == 1);
+	test::@check(c.new_end_line == 2 && c.new_end_column == 1);
+
+	test::@check(b.undo());
+	test::@check(told.len() == 2 && told[1].start == 1 && told[1].old_end == 6 && told[1].new_end == 4);
+	test::@check(told[1].old_end_line == 2 && told[1].new_end_line == 1);
+	test::@check(b.redo());
+	test::eq(told.len(), 3);
+	test::eq(told[2].new_end_line, 2);
 }

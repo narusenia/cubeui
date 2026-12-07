@@ -39,11 +39,12 @@ enum EditorAction {
 }
 
 <*
- Colors one line of an editor's text: append to `runs` the runs of `line` (offsets in the line, sorted and apart),
- in the temp allocator, such as syntax colors. Runs on one line only: a construct over several lines, such as a block
- comment, needs the highlighter to keep state of its own.
+ Colors line `row` (from 0) of an editor's text: append to `runs` the runs of `line` (offsets in the line, sorted and
+ apart), in the temp allocator, such as syntax colors from `theme`. `data` is the editor's `highlight_data`, such as a
+ syntax tree of the whole text that the buffer's `on_change` keeps up to date. `line` is the text's own, without an
+ input method's composition; the editor moves the runs around it.
 *>
-alias Highlighter = fn void(String line, List{TextRun}* runs);
+alias Highlighter = fn void(void* data, Theme* theme, sz row, String line, List{TextRun}* runs);
 
 <* One caret and the selection it ends: bytes between `anchor` and `caret`, either way round. *>
 struct Selection {
@@ -91,6 +92,7 @@ struct Editor {
 	float wrap_width; // the width the rows were measured at
 	RowHeights rows; // of each line, wrapped; measured as lines come into view
 	Highlighter highlight; // colors the lines; null = plain text
+	void* highlight_data; // passed to `highlight`
 	TextLook look; // its box and colors in place of the theme's
 	TextLookOf look_of; // when set, makes `look` from the theme on each render
 	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE
@@ -192,8 +194,20 @@ fn void Editor.free(&self) {
 
 <* Put `text` in place of everything, with no undo history, the caret at the start and the text saved. *>
 fn void Editor.set_text(&self, String text) {
+	rope::ChangeFn on_change = self.buffer.on_change;
+	void* change_data = self.buffer.change_data;
+	sz old_len = self.buffer.text.len();
+	sz old_lines = self.buffer.text.line_count();
+	sz old_column = old_len - self.buffer.text.line_start(old_lines - 1);
 	self.buffer.free();
 	self.buffer = rope::buffer(self.allocator, text);
+	self.buffer.on_change = on_change;
+	self.buffer.change_data = change_data;
+	if (on_change) on_change(
+		change_data,
+		&self.buffer,
+		whole_change(&self.buffer.text, old_len, old_lines - 1, old_column)
+	);
 	clear_carets(self, &self.undo_carets);
 	clear_carets(self, &self.redo_carets);
 	self.selections.clear();
@@ -609,6 +623,19 @@ fn TextLayout line_layout(Editor* self, Cx* cx, sz line) @private {
 	return cx.app.layout_text(s, self.wrap_width, text_style(self, cx));
 }
 
+// All of a text that was `old_len` bytes long, ending at line `old_line` and column `old_column`, changed into `text`.
+fn rope::Change whole_change(rope::Rope* text, sz old_len, sz old_line, sz old_column) @private {
+	sz last = text.line_count() - 1;
+	return {
+		.old_end = old_len,
+		.new_end = text.len(),
+		.old_end_line = old_line,
+		.new_end_line = last,
+		.old_end_column = old_column,
+		.new_end_column = text.len() - text.line_start(last),
+	};
+}
+
 // Where the composition shows in line `line`, as an offset in it, or -1 when it does not show there.
 fn sz composition_at(Editor* self, sz line) @private {
 	if (!self.composition.len()) return -1;
@@ -862,7 +889,15 @@ fn void Editor.render(&self, Cx* cx) {
 					if (self.highlight) {
 						List{TextRun} runs;
 						runs.tinit();
-						self.highlight(layout.text, &runs);
+						String own = added ? layout.text[:composed].tconcat(layout.text[composed + added..])
+							: layout.text;
+						self.highlight(self.highlight_data, cx.theme(), row, own, &runs);
+						if (added) {
+							foreach (&run : runs) {
+								if (run.start >= composed) run.start += added;
+								if (run.end > composed) run.end += added;
+							}
+						}
 						cx.styled_text(layout.text, runs.array_view(), line);
 					} else {
 						cx.text(layout.text, line);
