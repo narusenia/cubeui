@@ -134,6 +134,17 @@ The files and folders under a folder, folders first, without `.git` and `.DS_Sto
 
 `kit::fuzzy_match(query, candidate, &positions)` tells whether the query's characters appear in order in the candidate, ignoring case and the query's spaces, with a score that favors path and word starts, camelCase, runs and the file name; `positions` gets the matched byte offsets to highlight. `kit::fuzzy_rank(query, candidates, &out)` keeps the matches, best first (shorter, then earlier, on a tie); an empty query keeps them all in order.
 
+## Command palette
+
+```c3
+// in main: .palette = entity::create(&app, kit::command_palette(&app)),
+kit::on_change(cx, self.palette, cx.on_click(&Main.run_chosen)); // reads self.palette.get(cx)!!.chosen
+self.palette.get(cx)!!.open_items(cx, items); // kit::PaletteItem: label, detail, shortcut, search_text, disabled
+cx.view(self.palette);
+```
+
+A search field over the items in a dialog near the top of the window. Typing narrows them with `fuzzy_rank` and highlights the matched characters; Up, Down, Page Up and Page Down move, Enter or a click chooses and sends the change, and Escape or a click outside sends `kit::on_palette_dismiss`. `kit::format_chord("primary+s", allocator)` writes a chord as the platform shows it.
+
 ## Title bar of the app's own
 
 ```c3
