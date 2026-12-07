@@ -195,3 +195,27 @@ fn void a_scroll_region_in_a_popup_keeps_its_position() {
 	test::eq(s.list.max_y, 70);
 	test::@check(!s.list.resized, "laid out once, at its own size");
 }
+
+struct Pointed {
+	int unused;
+}
+
+fn void Pointed.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.@popup({ .x = 120, .y = 40, .w = 1, .h = 1 }) {
+			cx.box({ .w = 40, .h = 30 });
+		};
+	};
+}
+
+fn void a_popup_goes_under_an_anchor_box_inside_its_element() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Pointed} h = entity::create(&app, (Pointed) { });
+	app.set_root(h);
+	@step(&app);
+	Element* popup = app.root_tree().first_child;
+	test::eq(popup.rect.x, 120);
+	test::eq(popup.rect.y, 41);
+}

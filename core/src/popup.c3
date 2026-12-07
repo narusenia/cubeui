@@ -58,7 +58,7 @@ fn void place_popup(Element* p, float width, float height, Allocator scratch, Fo
 
 	Popup* at = p.popup;
 	flex::Rect a = p.parent.rect;
-	a = { a.x + at.x, a.y + at.y, at.w ?: a.w - at.x, at.h ?: a.h - at.y };
+	a = { a.x + at.x, a.y + at.y, at.w ?: (a.w - at.x), at.h ?: (a.h - at.y) }; // `?:` binds tighter than `-`
 	float w = p.rect.w;
 	float h = p.rect.h;
 	float x;
