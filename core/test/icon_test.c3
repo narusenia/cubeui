@@ -138,7 +138,8 @@ fn void every_lucide_icon_reads_into_shapes_inside_its_view_box() {
 		IconData* data = app.icons[(sz)app.icon(name.svg)!!.id - 1];
 		test::@check(data.view_box == (float[4]) { 0, 0, 24, 24 }, "%s", name);
 		foreach (shape : data.shapes) {
-			test::@check(shape.stroked && !shape.filled && shape.stroke_width == 2, "%s", name);
+			bool fills = name.svg.contains(`fill="currentColor"`); // such as the hole of TAG
+			test::@check(shape.stroked && shape.stroke_width == 2 && (!shape.filled || fills), "%s", name);
 			@pool() {
 				Polyline line;
 				line.init(tmem);
