@@ -155,7 +155,7 @@ fn void Main.render(&self, Cx* cx) {
 - `app.draw_context_menus()` has the kit's `MenuBar` draw context menus on macOS and Windows too, in the app's own look and theme, instead of the OS's menus; the menu bar stays the OS's.
 - On macOS and Windows the menus are the OS's own; on Linux the kit's `MenuBar` draws them, and draws nothing where the OS shows them.
 - An item's `keys` is a chord in the keymap's form; the App runs the item when the chord is pressed and no element took the key (a key handler that does not take a key calls `cx.propagate()`). A disabled item takes no key. On macOS the OS's menus take their chords before any element, as in other Mac apps.
-- An item with neither label nor submenu is a separator; `disabled` greys it out, and `checked` puts a check mark before it.
+- An item with neither label nor submenu is a separator; `disabled` greys it out, and `checked` puts a check mark before it. `icon` puts an `Icon` before it in menus qbui draws (the kit's menu bar and context menus), where a check mark takes its place; native menus show no icons.
 - An item with `items` is a submenu; the kit's `MenuBar` opens it beside the item when the pointer rests on it or it is clicked, up to `SUBMENU_DEPTH` (4) levels.
 
 ## Event handlers

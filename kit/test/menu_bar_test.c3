@@ -120,13 +120,22 @@ struct Page {
 	float inset; // the bar is this far from the window's top-left corner, as under a title bar of the app's own
 }
 
-fn void Page.context(&self, Cx* cx) => cx.show_menu({ { .label = "Cut" }, { .label = "Copy" } });
+fn void Page.context(
+	&self,
+	Cx* cx
+) => cx.show_menu({ { .label = "Cut", .icon = qbui::icon(Lucide.SCISSORS) }, { .label = "Copy" } });
 
 fn void Page.render(&self, Cx* cx) {
 	cx.@div({ .flex = COLUMN, .grow = 1, .pt = self.inset, .pl = self.inset }) {
 		cx.view(self.bar);
 		cx.box({ .grow = 1, .p = 20 }, cx.on_right_click(&Page.context));
 	};
+}
+
+fn int count_icons(Element* e) {
+	int n = e.icon ? 1 : 0;
+	for (Element* c = e.first_child; c; c = c.next) n += count_icons(c);
+	return n;
 }
 
 fn Element* find_popup(Element* e) {
@@ -158,6 +167,7 @@ fn void a_context_menu_drawn_by_the_kit_opens_at_the_pointer() {
 	Element* popup = find_popup(app.root_tree());
 	test::@check(popup != null, "the menu is open");
 	test::@check(popup.rect.x == 150 && popup.rect.y > 200 && popup.rect.y < 210, "under the pointer");
+	test::eq(count_icons(popup), 1); // Cut's; Copy gets room to line up with it
 }
 
 fn void a_context_menu_opens_at_the_pointer_wherever_the_bar_sits() {

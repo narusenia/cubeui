@@ -60,8 +60,8 @@ fn void draw_items(MenuBar* self, Cx* cx, Menus* m, MenuItem[] items, int depth)
 			.shadow = t.shadow,
 		}
 	) {
-		bool marks = false; // room for check marks when any item has one, so the labels line up
-		foreach (&item : items) if (item.checked) marks = true;
+		bool marks = false; // room for check marks or icons when any item has one, so the labels line up
+		foreach (&item : items) if (item.checked || !item.icon.is_empty()) marks = true;
 		foreach (i, &item : items) {
 			if (!item.label.len && !item.items.len) {
 				cx.box({ .h = 1, .my = t.space / 2, .bg = t.border });
@@ -73,6 +73,8 @@ fn void draw_items(MenuBar* self, Cx* cx, Menus* m, MenuItem[] items, int depth)
 			headless::@menu_item(cx, self, row, item, depth, (int)i ; bool open) {
 				if (item.checked) {
 					cx.icon(IconName.CHECK, { .w = 12, .color = color });
+				} else if (!item.icon.is_empty()) {
+					cx.icon(item.icon, { .w = 12, .color = item.disabled ? color : t.muted });
 				} else if (marks) {
 					cx.box({ .w = 12 });
 				}

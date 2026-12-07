@@ -13,6 +13,7 @@ struct MenuItem {
 	MenuItem[] items; // a submenu; a menu of the menu bar holds its items here
 	bool disabled;
 	bool checked; // shows a check mark before the label, for settings that are on
+	Icon icon; // before the label in menus qbui draws, where a check mark takes its place; native menus show none
 	ulong id; // set by the App on its copy: what MENU events carry when the item is chosen; 0 = sends nothing
 }
 
@@ -172,7 +173,8 @@ fn MenuItem[] copy_items(Allocator arena, MenuItem[] items, List{MenuEntry}* ent
 			.label = item.label.copy(arena),
 			.keys = item.keys.copy(arena),
 			.disabled = item.disabled,
-			.checked = item.checked
+			.checked = item.checked,
+			.icon = item.icon
 		};
 		if (item.on.envelope) {
 			Envelope e = *item.on.envelope;
@@ -204,6 +206,7 @@ fn ulong hash_items(ulong h, MenuItem[] items) @private {
 		h = hash_bytes(h, item.label);
 		h = hash_bytes(h, item.keys);
 		h = (h ^ (item.disabled ? 1ul : 2ul) ^ (item.checked ? 4ul : 8ul)) * 1099511628211;
+		h = (h ^ item.icon.id ^ (ulong)(uptr)item.icon.svg.ptr) * 1099511628211;
 		Envelope* e = item.on.envelope;
 		if (e) {
 			// the receiver and the handler, so a menu that sends to another entity is copied again
