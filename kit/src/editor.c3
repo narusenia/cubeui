@@ -86,7 +86,8 @@ struct Editor {
 	TimerId drag_timer; // 0 while the drag is inside the editor
 	bool wrap; // lines wrap at the editor's width; on by default
 	float row_height; // of one line of text in the last render, in logical pixels
-	float text_left; // where the text starts in a row, after the line numbers
+	float text_left; // where the text starts in a row, after the box's border and padding and the line numbers
+	float text_top; // the box's border and padding above the first row
 	float wrap_width; // the width the rows were measured at
 	RowHeights rows; // of each line, wrapped; measured as lines come into view
 	Highlighter highlight; // colors the lines; null = plain text
@@ -704,7 +705,7 @@ fn sz[2] unit_at(Editor* self, sz at, uint clicks) @private {
 // The byte nearest to the pointer of `event`, from the lines as last measured; points past the text land on its ends.
 fn sz offset_at_point(Editor* self, Cx* cx, PointerEvent event) @private {
 	rope::Rope* r = &self.buffer.text;
-	float y = math::max(event.y + self.scroll.y, 0f);
+	float y = math::max(event.y + self.scroll.y - self.text_top, 0f);
 	sz line = self.rows.row_at(y);
 	if (line >= r.line_count()) return r.len();
 	@pool() {
@@ -752,17 +753,19 @@ fn void Editor.render(&self, Cx* cx) {
 		TextLayout digits = cx.app.layout_text(string::tformat("%d", r.line_count()), float::inf, text);
 		self.row_height = digits.line_spacing;
 		float gutter = digits.lines[0].width;
-		self.text_left = gutter + GUTTER_GAP;
+		Style box = { .bg = theme.surface };
+		if (self.look.own_box) box = self.look.box;
+		float right = box.layout().padding.right;
+		self.text_left = box.layout().padding.left + gutter + GUTTER_GAP;
+		self.text_top = box.layout().padding.top;
 		// the width of the last layout; lines do not wrap before the first
-		float width = self.wrap && self.scroll.view_w > 0 ? self.scroll.view_w - self.text_left - WRAP_MARGIN
+		float width = self.wrap && self.scroll.view_w > 0 ? self.scroll.view_w - self.text_left - right - WRAP_MARGIN
 			: float::inf;
 		measure_rows(self, cx, math::max(width, 1f));
 		Color highlight = look_color(self.look.selection, theme.selection);
 		if (!focused) highlight.a /= 2;
 		Color text_color = look_color(self.look.text, theme.text);
 		Color caret_color = focused && !self.caret_hidden ? look_color(self.look.caret, text_color) : { 0, 0, 0, 0 };
-		Style box = { .bg = theme.surface };
-		if (self.look.own_box) box = self.look.box;
 		box.grow = 1;
 		box.color = text_color;
 		box.font = self.font;

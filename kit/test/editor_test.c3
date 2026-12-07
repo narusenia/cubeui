@@ -515,3 +515,21 @@ fn void undoing_a_backspace_puts_the_caret_back_without_a_selection() {
 	test::eq(e.selections[0].anchor, 5);
 	test::eq(e.selections[0].caret, 5);
 }
+
+fn void a_press_counts_from_the_padding_of_a_box_of_its_own() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "first\nsecond\nthird");
+	kit::Editor* e = h.get(&app)!!;
+	e.look = { .own_box = true, .box = { .p = 30 } };
+	(void)h.notify(&app);
+	@step(&app);
+	@step(&app);
+
+	float y = 30 + e.row_height * 0.5f; // the middle of the first row, below the padding
+	app.pointer({ .kind = POINTER_DOWN, .x = e.text_left + 1, .y = y, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = e.text_left + 1, .y = y, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(e.selections[0].caret, 0);
+	test::@check(e.text_left > 30, "the text starts after the padding");
+}
