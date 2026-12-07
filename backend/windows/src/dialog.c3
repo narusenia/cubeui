@@ -33,7 +33,7 @@ fn String[] Win32Window.choose_files(&self, FileDialog dialog, Allocator allocat
 	}
 	bool chosen = save ? comdlg::get_save_file_name_w(&ofn) != 0 : comdlg::get_open_file_name_w(&ofn) != 0;
 	if (!chosen) return { };
-	return paths_of(buffer, allocator);
+	return paths_of(buffer, allocator, !save && dialog.multiple);
 }
 
 // "Files (*.txt;*.md)", "*.txt;*.md", "All files", "*.*", as the strings of a filter end to end; null for any file.
@@ -47,14 +47,15 @@ fn Char16* filter_of(String[] extensions) @private {
 }
 
 <*
- The paths in what the dialog wrote: one path, or with several files the folder and then each name, every string
- ending in 0 and the list in another 0.
+ The paths in what the dialog wrote: one path, or with several files (`multiple`) the folder and then each name, every
+ string ending in 0 and the list in another 0. Without `multiple` only the first string counts: a save dialog leaves
+ the rest of the name it was given after it.
 *>
-fn String[] paths_of(Char16[] buffer, Allocator allocator) {
+fn String[] paths_of(Char16[] buffer, Allocator allocator, bool multiple = true) {
 	List{String} found;
 	found.tinit();
 	sz i = 0;
-	while (i < buffer.len && buffer[i]) {
+	while (i < buffer.len && buffer[i] && (multiple || !found.len())) {
 		sz end = i;
 		while (end < buffer.len && buffer[end]) end++;
 		found.push(string::tfrom_utf16(buffer[i:end - i]) ?? "");
@@ -67,6 +68,7 @@ fn String[] paths_of(Char16[] buffer, Allocator allocator) {
 	}
 	if (!found.len()) return { };
 	String[] paths = alloc::new_array(allocator, String, found.len() - 1);
-	foreach (k, name : found.array_view()[1..]) paths[k] = string::format(allocator, "%s\\%s", found[0], name);
+	String folder = found[0].ends_with("\\") ? found[0][:^1] : found[0]; // a drive root ends in one already
+	foreach (k, name : found.array_view()[1..]) paths[k] = string::format(allocator, "%s\\%s", folder, name);
 	return paths;
 }
