@@ -89,3 +89,64 @@ fn void reads_outside_render_are_not_recorded() {
 	app.frame();
 	test::eq(bystander.get(&app)!!.renders, 1);
 }
+
+fn void a_peek_in_render_is_not_recorded() {
+	App app;
+	defer app.free();
+	ScoreHandle score;
+	BoardHandle reader, bystander;
+	@open(&app, &score, &reader, &bystander);
+
+	Cx cx = { .app = &app, .entity = bystander.index, .rendering = true }; // as render gets it
+	test::eq(score.peek(&cx)!!.points, 1);
+	score.notify(&app)!!;
+	app.frame();
+	test::eq(bystander.get(&app)!!.renders, 1);
+}
+
+// Blinks a light that only it shows.
+struct Lamp {
+	bool lit;
+	int renders;
+}
+
+fn void Lamp.update(&self, Cx* cx, bool lit) {
+	self.lit = lit;
+	cx.repaint();
+}
+
+fn void Lamp.render(&self, Cx* cx) {
+	self.renders++;
+	cx.box({ .w = 4, .h = 4 });
+}
+
+struct Room {
+	entity::Handle{Lamp} lamp;
+	int renders;
+}
+
+fn void Room.render(&self, Cx* cx) {
+	self.renders++;
+	(void)self.lamp.get(cx)!!;
+	cx.@div({ }) {
+		cx.view(self.lamp);
+	};
+}
+
+fn void a_repaint_renders_the_entity_but_not_its_readers() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Lamp} lamp = entity::create(&app, (Lamp) { });
+	entity::Handle{Room} room = entity::create(&app, (Room) { .lamp = lamp });
+	app.set_root(room);
+	app.frame();
+
+	lamp.send(&app, true);
+	test::@check(app.needs_frame());
+	app.frame();
+	test::@check(lamp.get(&app)!!.lit);
+	test::eq(lamp.get(&app)!!.renders, 2);
+	test::eq(room.get(&app)!!.renders, 1);
+	test::@check(!app.needs_frame());
+}

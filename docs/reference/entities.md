@@ -22,6 +22,7 @@ A handle is a small value (a slot index and a generation). It never dangles: onc
 |---|---|
 | `entity::create(ctx, value)` | Stores a copy of `value` as a new entity. A type with `render` renders on the next frame |
 | `h.get(ctx)` | The entity as `Type*?`: the pointer, or `STALE_HANDLE`. The pointer stays valid until the entity is released. Read in `render`, it also makes the reader render again whenever this entity changes |
+| `h.peek(ctx)` | As `get`, but a `render` that peeks does not render again when the entity changes: for reaching a field that does not change what the view shows, such as the `Kept` that `kit::on_change` fills |
 | `h.release(ctx)` | Frees the entity (calling its `free` method first, if it has one). `STALE_HANDLE` when it is already gone |
 | `h.notify(ctx)` | Renders the entity again on the next frame |
 | `h.@change(ctx; T* value) { ... };` | Gets the entity, runs the body on it and renders it again; a stale handle stops the app |
@@ -127,6 +128,7 @@ Use messages where a method handler does not fit: to reach another entity, for t
 |---|---|
 | `cx.skip_render()` | In `update` or a handler: this message changed nothing the entity shows. For example, it only forwarded messages to other entities |
 | `cx.notify()` | The entity changed outside a handler or `update` |
+| `cx.repaint()` | In `update` or a handler: render this entity again, but not the views that read it with `h.get(cx)`. For a change only it shows, such as a caret blink or a hover; the kit's text field and editor blink this way |
 
 ## Timers
 

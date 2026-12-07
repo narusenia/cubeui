@@ -275,13 +275,14 @@ fn void App.frame(&self) {
 	bool others_rendered = self.log_changed; // for the inspector
 	self.log_changed = false;
 	foreach (i, &slot : store.slots) {
-		if (!slot.live || !slot.dirty || !slot.render) continue;
+		if (!slot.live || !(slot.dirty || slot.repaint) || !slot.render) continue;
 		if (!slot.arena) {
 			slot.arena = alloc::new(store.allocator, DynamicArenaAllocator);
 			slot.arena.init(store.allocator, ELEMENT_ARENA_PAGE);
 		}
 		slot.arena.reset();
 		slot.dirty = false; // before render, so a notify during render asks for another frame
+		slot.repaint = false;
 		slot.reads.clear(); // render records what it reads again
 		slot.renders++;
 		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena, .rendering = true };
@@ -294,7 +295,11 @@ fn void App.frame(&self) {
 		slot.tree = cx.root;
 		if (i != self.inspector_index || !self.inspector_generation) others_rendered = true;
 	}
-	foreach (&slot : store.slots) if (!slot.render) slot.dirty = false; // its readers were marked above
+	foreach (&slot : store.slots) {
+		if (slot.render) continue;
+		slot.dirty = false; // its readers were marked above
+		slot.repaint = false;
+	}
 	drop_unread_motions(self);
 	$if DEBUG_TOOLS:
 		refresh_inspector(self, others_rendered);
@@ -311,7 +316,7 @@ fn bool App.needs_frame(&self) {
 	foreach (w : self.windows) if (w.track_hold.held && w.track_hold.next <= self.now()) return true;
 	foreach (w : self.windows) if (w.transitions_running) return true;
 	if (self.theme_moving) return true;
-	foreach (&slot : self.entities.slots) if (slot.live && slot.dirty) return true;
+	foreach (&slot : self.entities.slots) if (slot.live && (slot.dirty || slot.repaint)) return true;
 	return false;
 }
 
@@ -641,6 +646,15 @@ fn void Cx.skip_render(&self) => self.skip = true;
 
 <* In a key or text handler: pass the event on to the next handler up the tree, as if this one had none. *>
 fn void Cx.propagate(&self) => self.propagating = true;
+
+<*
+ In update: render the entity of this context again on the next frame, but not the views that read it, for a change
+ only it shows, such as a caret blink or a hover; it skips the render that update asks for by default.
+*>
+fn void Cx.repaint(&self) {
+	self.skip = true;
+	self.app.entities.slots[self.entity].repaint = true;
+}
 
 <* Render the entity of this context again on the next frame. *>
 fn void Cx.notify(&self) => self.app.entities.slots[self.entity].dirty = true;

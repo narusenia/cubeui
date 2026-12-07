@@ -19,6 +19,7 @@ struct Slot {
 	uint generation; // 0 is never live, so a zero Handle is always stale
 	bool live;
 	bool dirty; // render again on the next frame
+	bool repaint; // render again on the next frame, without marking the views that read it
 	uint renders; // how many times it rendered
 	RenderFn render; // null when the type has no render method
 	DeliverFn update; // hands a message to the type's update method; null when it has none
@@ -137,6 +138,13 @@ macro Type*? Handle.get(self, ctx) {
 	$endif
 	return get_in(self, &qbui::app_of(ctx).entities);
 }
+
+<*
+ The entity, or STALE_HANDLE, as `get` gives it, but a render that peeks does not render again when the entity is
+ notified: for reading what does not change what the view shows, such as a field to keep a handler in
+ (`kit::on_change`). `ctx` is the App or a Cx.
+*>
+macro Type*? Handle.peek(self, ctx) => get_in(self, &qbui::app_of(ctx).entities);
 
 <* Free the entity; STALE_HANDLE when it is already gone. `ctx` is the App or a Cx. *>
 macro void? Handle.release(self, ctx) => release_in(self, &qbui::app_of(ctx).entities);
