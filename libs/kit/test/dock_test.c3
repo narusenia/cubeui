@@ -420,6 +420,226 @@ fn void sheets_on_the_top_and_bottom_float_across_the_panes_and_pin_into_rows() 
 	test::@check(d.panels[output].pinned && d.showing(output), "and the bottom one");
 }
 
+fn void documents_open_in_the_editor_group_and_closing_the_last_shows_the_center_panel() {
+	kit::Dock d = @ide();
+	defer d.free();
+	int editor = d.find("editor");
+	int area = d.panels[editor].group;
+	String path = "src/a.c3".copy(mem);
+	int a = d.open(path, "a.c3", detail: "src");
+	path.free(mem); // the dock keeps a copy
+	int b = d.open("src/b.c3", "b.c3");
+	test::eq(d.panels[a].group, area);
+	test::eq(d.panels[b].group, area);
+	test::eq(d.nodes[area].shown, b);
+	test::eq(d.active, b);
+	test::eq(d.find("src/a.c3"), a);
+	test::eq(d.open("src/a.c3", "a.c3"), a); // open already: shown again
+	test::eq(d.nodes[area].shown, a);
+
+	d.remove(a);
+	test::eq(d.find("src/a.c3"), -1);
+	test::eq(d.nodes[area].shown, b);
+	test::eq(d.active, b);
+	d.remove(d.find("files")); // tool panels are not removed
+	test::@check(d.find("files") >= 0);
+	d.remove(b);
+	test::eq(d.panels[editor].group, area);
+	test::eq(d.nodes[area].shown, editor);
+	test::eq(d.active, -1);
+	test::eq(d.open("src/c.c3", "c.c3"), a);
+}
+
+fn void a_document_dragged_to_a_side_splits_the_editor_area_and_dragged_back_joins_it() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
+	kit::Dock* d = dock.get(&app)!!;
+	Cx cx = { .app = &app, .entity = dock.index };
+	int editor = d.find("editor");
+	int area = d.panels[editor].group;
+	int a = d.open("a", "a.c3");
+	int b = d.open("b", "b.c3");
+
+	d.drop_document(&cx, { area, RIGHT }, { dock.index, b });
+	int right = d.panels[b].group;
+	test::@check(right != area && d.nodes[right].parent == d.nodes[area].parent, "side by side");
+	test::eq(d.nodes[area].shown, a);
+	test::eq(d.panels[editor].group, area);
+	int c = d.open("c", "c.c3");
+	test::eq(d.panels[c].group, right);
+
+	d.drop(&cx, { right, MIDDLE }, { dock.index, d.find("output") });
+	test::@check(d.panels[d.find("output")].group != right, "tool panels do not join an editor group");
+	d.drop_document(&cx, { d.panels[d.find("files")].group, MIDDLE }, { dock.index, a });
+	d.drop_document(&cx, { d.panels[d.find("files")].group, RIGHT }, { dock.index, a });
+	test::eq(d.panels[a].group, area);
+
+	d.drop_document(&cx, { right, MIDDLE }, { dock.index, a });
+	test::eq(d.panels[a].group, right);
+	test::eq(d.panels[editor].group, right);
+	test::@check(!d.nodes[area].live, "the emptied group goes");
+	test::eq(d.nodes[right].shown, a);
+
+	d.remove(a);
+	d.remove(b);
+	d.remove(c);
+	test::eq(d.panels[editor].group, right);
+	test::eq(d.nodes[right].shown, editor);
+}
+
+fn void a_saved_layout_keeps_the_split_editor_area_of_the_documents_open_before_loading() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
+	kit::Dock* d = dock.get(&app)!!;
+	Cx cx = { .app = &app, .entity = dock.index };
+	d.open("a", "a.c3");
+	int b = d.open("b", "b.c3");
+	d.drop_document(&cx, { d.panels[d.find("editor")].group, BOTTOM }, { dock.index, b });
+	String saved = d.save(mem);
+	defer saved.free(mem);
+
+	kit::Dock again = @ide();
+	defer again.free();
+	again.open("b", "b.c3");
+	again.open("a", "a.c3");
+	again.load(saved)!!;
+	String read = again.save(mem);
+	defer read.free(mem);
+	test::eq(read, saved);
+	test::eq(again.active, again.find("a"));
+
+	kit::Dock bare = @ide(); // the app opens no documents: the editor area is one group again
+	defer bare.free();
+	bare.load(saved)!!;
+	int editor = bare.find("editor");
+	test::eq(bare.nodes[bare.panels[editor].group].shown, editor);
+	DockNode* split = &bare.nodes[bare.nodes[bare.panels[editor].group].parent];
+	test::@check(split.vertical, "the editor over the output, as before");
+}
+
+struct Editors {
+	entity::Handle{kit::Dock} dock;
+	int closed;
+	int asked;
+}
+
+fn void Editors.render(&self, Cx* cx) {
+	kit::on_dock_close(cx, self.dock, cx.on_click(&Editors.close_document));
+	kit::@dock(cx, self.dock ; String id) {
+		cx.box({ .grow = 1 });
+	};
+}
+
+// The app is asked, then closes it, as after asking to save it.
+fn void Editors.close_document(&self, Cx* cx) {
+	self.asked++;
+	self.dock.@change(cx ; kit::Dock* d) {
+		self.closed = d.closing;
+		d.remove(d.closing);
+	};
+}
+
+fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::Dock value = kit::dock(); // the editor area alone, wide enough for both tabs
+	value.add_center("editor");
+	int a = value.open("a", "a.c3", qbui::icon(Lucide.FILE_CODE), "src");
+	int b = value.open("b", "b.c3");
+	value.panels[b].modified = true;
+	entity::Handle{kit::Dock} dock = entity::create(&app, value);
+	entity::Handle{Editors} window = entity::create(&app, (Editors) { .dock = dock, .closed = -1 });
+	app.set_root(window);
+	@step(&app);
+	(void)dock.notify(&app);
+	@step(&app);
+
+	Element* title = dock_help::find_text(app.root_tree(), "a.c3");
+	test::@check(title.parent.first_child.icon != null, "its icon first");
+	test::@check(dock_help::find_text(app.root_tree(), "src") != null, "the detail after the title");
+	Element* modified = dock_help::find_text(app.root_tree(), "b.c3").parent.first_child;
+	test::eq(modified.style.bg, app.theme.primary);
+
+	Element* close = dock_help::find_text(app.root_tree(), "b.c3").parent.last_child;
+	dock_help::click(&app, close, qbui::LEFT_BUTTON);
+	test::eq(window.get(&app)!!.closed, b);
+	kit::Dock* d = dock.get(&app)!!;
+	test::eq(d.find("b"), -1);
+
+	d.rename(a, "renamed.c3", "lib", "lib/renamed.c3");
+	(void)dock.notify(&app);
+	@step(&app);
+	test::eq(d.find("lib/renamed.c3"), a);
+	test::@check(dock_help::find_text(app.root_tree(), "lib") != null);
+	dock_help::click(&app, dock_help::find_text(app.root_tree(), "renamed.c3"), qbui::MIDDLE_BUTTON);
+	test::eq(window.get(&app)!!.asked, 2);
+	test::eq(d.find("lib/renamed.c3"), -1);
+	test::eq(d.nodes[d.panels[d.find("editor")].group].shown, d.find("editor"));
+}
+
+fn void dragging_a_documents_tab_to_the_right_edge_puts_it_beside_the_others() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::Dock value = kit::dock();
+	value.add_center("editor");
+	value.open("a", "a.c3");
+	int b = value.open("b", "b.c3");
+	entity::Handle{kit::Dock} dock = entity::create(&app, value);
+	entity::Handle{Window} window = entity::create(&app, (Window) { dock });
+	app.set_root(window);
+	@step(&app);
+	(void)dock.notify(&app);
+	@step(&app);
+
+	Element* tab = dock_help::find_text(app.root_tree(), "b.c3").parent.parent;
+	app.pointer({ .kind = POINTER_DOWN, .x = tab.rect.x + 5, .y = tab.rect.y + 5, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_MOVE, .x = 390, .y = 150 });
+	@step(&app); // the drag started: the zones are laid out
+	app.pointer({ .kind = POINTER_MOVE, .x = 391, .y = 150 });
+	@step(&app);
+	app.pointer({ .kind = POINTER_UP, .x = 391, .y = 150, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+
+	kit::Dock* d = dock.get(&app)!!;
+	DockNode root = d.nodes[d.root];
+	test::@check(root.split && !root.vertical);
+	test::eq(d.panels[b].group, root.second);
+	test::eq(d.panels[d.find("a")].group, root.first);
+}
+
+fn void an_editor_group_with_many_documents_scrolls_its_tabs_sideways() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::Dock value = kit::dock();
+	value.add_center("editor");
+	for (int i = 0; i < 20; i++) {
+		@pool() {
+			value.open(string::tformat("%d", i), "document.c3");
+		};
+	}
+	entity::Handle{kit::Dock} dock = entity::create(&app, value);
+	entity::Handle{Window} window = entity::create(&app, (Window) { dock });
+	app.set_root(window);
+	@step(&app);
+	(void)dock.notify(&app);
+	@step(&app);
+
+	kit::Dock* d = dock.get(&app)!!;
+	DockNode* group = &d.nodes[d.panels[0].group];
+	test::@check(group.scroll.max_x > 0);
+	test::eq(group.scroll.view_w, 400f);
+}
+
 module qbui::kit::dock_help;
 import qbui;
 
@@ -429,4 +649,24 @@ fn Element* find_popup(Element* e) {
 		if (Element* p = find_popup(c)) return p;
 	}
 	return null;
+}
+
+fn Element* find_text(Element* e, String text) {
+	if (e.text == text) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (Element* found = find_text(c, text)) return found;
+	}
+	return null;
+}
+
+// Press and let go of `button` over the middle of `e`, then render and lay out again.
+fn void click(App* app, Element* e, uint button) {
+	float x = e.rect.x + e.rect.w / 2;
+	float y = e.rect.y + e.rect.h / 2;
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = button, .clicks = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = button });
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 400, 300, tmem, &app.fonts);
+	};
 }

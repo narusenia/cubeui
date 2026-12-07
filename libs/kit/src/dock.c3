@@ -12,11 +12,18 @@ alias DockSide = headless::DockSide;
 fn Dock dock(Allocator allocator = mem) => headless::dock(allocator);
 
 <*
+ Send the message of `on` (from `cx.on_click`) when a document's close button or a middle click on its tab asks to
+ close it; `dock.closing` is the document. Call it in the render that lays out the dock:
+ `kit::on_dock_close(cx, self.dock, cx.on_click(&Main.close_document));`
+*>
+fn void on_dock_close(Cx* cx, entity::Handle{Dock} handle, On on) => headless::on_dock_close(cx, handle, on);
+
+<*
  The kit's look of a dock, as `@tab_strip` draws tabs: the shown one on the background like the page under it with a
  line in the primary color across its top, muted titles on the others, 1 px lines in the border color between groups
- and under the tabs, toggle buttons in stripes on the surface color, sheets on the background with a shadow, and where a
- dragged
- tab would go outlined in the primary color.
+ and under the tabs, documents' tabs with an icon, a modified dot, a detail and a close button, toggle buttons in
+ stripes on the surface color, sheets on the background with a shadow, and where a dragged tab would go outlined in the
+ primary color.
 *>
 fn DockLook dock_look(Theme* t) {
 	Style toggle = {
@@ -35,11 +42,42 @@ fn DockLook dock_look(Theme* t) {
 	return {
 		.strip = { .h = TAB_STRIP_HEIGHT, .bg = t.surface },
 		.rule = { .h = 1, .bg = t.border },
-		.tab = { .flex = COLUMN, .hover = { .bg = t.hover }, .cursor = POINTER },
-		.shown_tab = { .flex = COLUMN, .bg = t.background, .cursor = POINTER },
+		.tab = {
+			.flex = COLUMN,
+			.hover = { .bg = t.hover },
+			.focused = { .border_color = t.focus },
+			.cursor = POINTER
+		},
+		.shown_tab = { .flex = COLUMN, .bg = t.background, .focused = { .border_color = t.focus }, .cursor = POINTER },
 		.marker = { .h = 2, .bg = t.primary },
 		.label = { .flex = ROW, .align = CENTER, .grow = 1, .gap = t.space * 1.5f, .px = t.space * 2.5f },
 		.divider = { .w = 1, .bg = t.border },
+		.document_strip = {
+			.h = TAB_STRIP_HEIGHT,
+			.bg = t.surface,
+			.scroll_bar = { .width = 3, .color = t.muted.alpha(64) },
+		},
+		.document_label = {
+			.flex = ROW,
+			.align = CENTER,
+			.grow = 1,
+			.gap = t.space * 1.5f,
+			.pl = t.space * 2.5f,
+			.pr = t.space * 1.5f,
+		},
+		.modified = { .w = 6, .h = 6, .rounded = 3, .bg = t.primary },
+		.detail = { .color = t.muted, .font_size = t.font_size.sm, .nowrap = true },
+		.close_button = {
+			.w = 18,
+			.h = 18,
+			.align = CENTER,
+			.justify = CENTER,
+			.rounded = t.radius.sm,
+			.hover = { .bg = t.hover },
+			.cursor = POINTER,
+		},
+		.close_icon = { .w = 10, .color = t.muted },
+		.close = qbui::icon(Lucide.X),
 		.icon = { .w = t.font_size.sm + 2, .color = t.muted },
 		.title = { .color = t.muted, .font_size = t.font_size.sm + 1, .nowrap = true },
 		.shown_title = { .color = t.text, .font_size = t.font_size.sm + 1, .nowrap = true },

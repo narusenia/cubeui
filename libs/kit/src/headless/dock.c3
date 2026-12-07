@@ -34,17 +34,23 @@ enum DockStripe {
 	BOTTOM,
 }
 
-<* A panel of a dock: its stable id, the title on its tab, and the group it is in. *>
+<*
+ A panel of a dock: its stable id, the title on its tab, and the group it is in. A tool panel's strings are kept, not
+ copied; a document's are the dock's copies.
+*>
 struct DockPanel {
-	String id; // kept, not copied
-	String title; // kept, not copied
+	String id;
+	String title;
+	String detail; // a document's, muted after its title, such as the folder that tells two same names apart
 	Icon icon; // before the title, and on its toggle button; zero = none
 	DockStripe stripe; // the side whose stripe has its toggle button
 	bool center; // the main area, such as an editor's: no tab of its own when alone, never dragged or hidden
 	bool hidden; // has no tab and takes no room; its group keeps it, so it comes back where it was
 	bool sheet; // shown from its stripe's side, never in a group: floating over the panes, or pinned there taking room
 	bool pinned; // a sheet fixed on its side, as a column beside the panes, or a row above or below them
-	int group; // the node of its group
+	bool document; // opened with `open`: it has a close button and is only in editor groups; closed = no id
+	bool modified; // a document with changes not saved: a dot before its title
+	int group; // the node of its group; -1 = a closed document
 	int order; // place among its group's tabs, lowest first
 }
 
@@ -59,11 +65,18 @@ struct DockNode {
 	int parent; // -1 = the root
 	int shown; // a group's shown panel
 	Measure area; // the node's size from the last layout
+	Scroll scroll; // an editor group's strip of documents, which scrolls sideways
 }
 
 <* The value a dragged tab carries. *>
 struct DockTab {
 	uint dock; // the entity of the dock the tab is in
+	int panel;
+}
+
+<* The value a dragged document's tab carries. *>
+struct DockDocument {
+	uint dock; // the entity of the dock the document is in
 	int panel;
 }
 
@@ -95,6 +108,9 @@ struct Dock {
 	// the room between the stripes, from the last layout, which a sheet on the left or right is as tall as and one on
 	// the top or bottom as wide
 	Measure panes;
+	int active; // the document shown last, which `open` puts the next one beside; -1 = none
+	int closing; // the document whose close button or middle click sent `on_close`; -1 = none
+	Kept on_close; // sent when a document's close button or a middle click on its tab asks to close it
 }
 
 <* How `@dock` draws a dock: styles of its parts. *>
@@ -109,6 +125,13 @@ struct DockLook {
 	Style shown_title; // the text of the shown tab
 	Style icon; // a tab's icon, before its title
 	Style divider; // after each tab, as tall as the strip; zero width = none
+	Style document_strip; // the row of an editor group's tabs, which scrolls sideways under its `scroll_bar`
+	Style document_label; // the row of a document tab's icon, modified dot, title, detail and close button
+	Style modified; // the dot of a document with changes not saved
+	Style detail; // the text after a document's title
+	Style close_button; // closes a document
+	Style close_icon; // the icon in it
+	Icon close; // in the close button
 	// the column of toggle buttons on the left or right, apart from the panes by a line in `splitter`'s style; on the
 	// top or bottom a row, with its `px` and `py` swapped
 	Style stripe;
@@ -138,11 +161,15 @@ fn Dock dock(Allocator allocator = mem) {
 	d.panels.init(allocator);
 	d.nodes.init(allocator);
 	d.nodes.push({ .live = true, .parent = -1 });
+	d.active = -1;
+	d.closing = -1;
 	return d;
 }
 
-<* Free the dock's lists; the ids and titles are the caller's. *>
+<* Free the dock's lists and its copies of the documents' strings; the tool panels' ids and titles are the caller's. *>
 fn void Dock.free(&self) {
+	foreach (&p : self.panels) if (p.document) free_strings(self, p);
+	self.on_close.free();
 	self.panels.free();
 	self.nodes.free();
 }
@@ -194,7 +221,7 @@ fn bool Dock.showing(&self, int panel) {
 *>
 fn void Dock.set_hidden(&self, int panel, bool hidden) {
 	DockPanel* p = &self.panels[panel];
-	if (p.center && hidden) return;
+	if ((p.center || p.document) && hidden) return;
 	if (p.sheet) {
 		p.hidden = hidden;
 		int* shown = p.pinned ? &self.pinned_shown[p.stripe.ordinal] : &self.open_sheet;
@@ -209,6 +236,7 @@ fn void Dock.set_hidden(&self, int panel, bool hidden) {
 	DockNode* group = &self.nodes[p.group];
 	if (!hidden) {
 		group.shown = panel;
+		if (p.document) self.active = panel;
 	} else if (group.shown == panel) {
 		int next = first_tab(self, p.group);
 		if (next >= 0) group.shown = next;
@@ -278,7 +306,7 @@ fn void Dock.toggle(&self, Cx* cx, int panel) {
 
 <* The index of the panel with `id`, or -1. *>
 fn int Dock.find(&self, String id) {
-	foreach (i, p : self.panels) if (p.id == id) return (int)i;
+	foreach (i, p : self.panels) if (p.id == id && !closed(p)) return (int)i;
 	return -1;
 }
 
@@ -314,12 +342,14 @@ fn void Dock.move(&self, int panel, int group, DockSide side) {
 	self.panels[panel].order = ++self.orders;
 	self.panels[panel].hidden = false;
 	self.nodes[to].shown = panel;
+	if (self.panels[panel].document) self.active = panel;
 
 	if (!tabs(self, from)) {
 		remove_group(self, from);
 	} else if (self.nodes[from].shown == panel) {
 		self.nodes[from].shown = first_tab(self, from);
 	}
+	settle_center(self);
 }
 
 <*
@@ -328,9 +358,118 @@ fn void Dock.move(&self, int panel, int group, DockSide side) {
 *>
 fn void Dock.drop(&self, Cx* cx, DockZone zone, DockTab tab) {
 	if (tab.dock != cx.entity || tab.panel < 0 || tab.panel >= self.panels.len()) return;
-	if (self.panels[tab.panel].center || (zone.side == MIDDLE && has_center(self, zone.group))) return;
+	DockPanel* p = &self.panels[tab.panel];
+	if (p.center || p.document || (zone.side == MIDDLE && editor_group(self, zone.group))) return;
 	self.move(tab.panel, zone.group, zone.side);
 }
+
+<* Move a document whose tab was dropped on a zone of an editor group of this dock; other drops are left. *>
+fn void Dock.drop_document(&self, Cx* cx, DockZone zone, DockDocument doc) {
+	if (doc.dock != cx.entity || doc.panel < 0 || doc.panel >= self.panels.len()) return;
+	DockPanel* p = &self.panels[doc.panel];
+	if (!p.document || closed(*p) || !editor_group(self, zone.group)) return;
+	self.move(doc.panel, zone.group, zone.side);
+}
+
+<*
+ Open a document, such as a file, as the shown tab of `group`: by default the group of the active document, else the
+ center panel's, else the first. The dock copies the strings; a document with `id` already open is shown instead.
+ Documents are only in editor groups, with the center panel: tool panels do not join them, and they do not join tool
+ panels. Returns its index, which stays the same until it is closed.
+*>
+fn int Dock.open(&self, String id, String title, Icon icon = { }, String detail = "", int group = -1) {
+	int panel = self.find(id);
+	if (panel >= 0) {
+		self.set_hidden(panel, false);
+		return panel;
+	}
+
+	if (group < 0) group = self.active >= 0 ? self.panels[self.active].group : center_group(self);
+	Allocator a = self.panels.allocator;
+	DockPanel p = {
+		.id = id.copy(a),
+		.title = title.copy(a),
+		.detail = detail.copy(a),
+		.icon = icon,
+		.document = true,
+		.group = group,
+		.order = ++self.orders,
+	};
+	panel = -1;
+	foreach (i, slot : self.panels) {
+		if (closed(slot)) {
+			panel = (int)i;
+			break;
+		}
+	}
+	if (panel < 0) {
+		self.panels.push(p);
+		panel = (int)self.panels.len() - 1;
+	} else {
+		self.panels[panel] = p;
+	}
+	self.nodes[group].shown = panel;
+	self.active = panel;
+	return panel;
+}
+
+<*
+ Close the document `panel` and free its strings; tool panels are left. Its group shows the next tab, and a group left
+ without documents goes, unless it is the last editor group, which stays and shows the center panel.
+*>
+fn void Dock.remove(&self, int panel) {
+	DockPanel* p = &self.panels[panel];
+	if (!p.document || closed(*p)) return;
+	int group = p.group;
+	free_strings(self, p);
+	*p = { .document = true, .group = -1 };
+
+	if (self.nodes[group].shown == panel) self.nodes[group].shown = first_tab(self, group);
+	if (!tabs(self, group)) remove_group(self, group);
+	settle_center(self);
+	if (self.closing == panel) self.closing = -1;
+	if (self.active == panel) self.active = shown_document(self, group);
+}
+
+<*
+ Give the document `panel` a new title and detail, copied, as when its file is renamed; a non-empty `id` replaces its
+ id too, as when it is saved under another path.
+*>
+fn void Dock.rename(&self, int panel, String title, String detail = "", String id = "") {
+	DockPanel* p = &self.panels[panel];
+	if (!p.document || closed(*p)) return;
+	Allocator a = self.panels.allocator;
+	String new_title = title.copy(a); // before freeing, in case `title` is the old one
+	String new_detail = detail.copy(a);
+	p.title.free(a);
+	p.detail.free(a);
+	p.title = new_title;
+	p.detail = new_detail;
+	if (!id.len) return;
+	String new_id = id.copy(a);
+	p.id.free(a);
+	p.id = new_id;
+}
+
+<*
+ What a document's close button and a middle click on its tab do: send `on_close` with `closing` set to `panel`, for
+ the app to ask about unsaved changes and `remove` it; without `on_close`, remove it at once.
+*>
+fn void Dock.ask_close(&self, Cx* cx, int panel) {
+	if (!self.on_close.envelope.deliver) {
+		self.remove(panel);
+		return;
+	}
+	self.closing = panel;
+	cx.send(self.on_close);
+}
+
+<*
+ Send the message of `on` (from `cx.on_click`) when a document's close button or a middle click on its tab asks to
+ close it; `dock.closing` is the document. Call it in the render that lays out the dock:
+ `headless::on_dock_close(cx, self.dock, cx.on_click(&Main.close_document));`
+*>
+fn void on_dock_close(Cx* cx, entity::Handle{Dock} handle, On on) => cx.keep(&handle.get(cx)!!.on_close, on);
 
 <* Note whether the pointer is over the grip of `split`, whose line shows it. *>
 fn void Dock.hover(&self, Cx* cx, int split, bool over) {
@@ -402,6 +541,7 @@ fn void? Dock.load(&self, String text) {
 macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style = { .grow = 1 }; @body(String id)) {
 	Dock* d = handle.get(cx)!!; // read, so that changes lay the dock out again
 	bool dragging = cx.dragging(DockTab);
+	bool dragging_document = cx.dragging(DockDocument);
 	List{DockStep} steps;
 	steps.init(cx.elements);
 	int root = collapse(d, d.root);
@@ -456,8 +596,12 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 					steps.push({ .node = collapse(d, n.first), .parent = step.node });
 					continue;
 				}
-				int[] tabs = sorted_tabs(d, step.node, cx.elements, false);
-				if (tabs.len > 1 || !d.panels[tabs[0]].center) {
+				int[] tabs = strip_tabs(d, step.node, cx.elements);
+				bool editor = editor_group(d, step.node);
+				if (has_documents(d, step.node)) {
+					document_strip(cx, handle, d, &look, step.node, tabs);
+					if (look.rule.h) cx.box(look.rule);
+				} else if (tabs.len > 1 || !d.panels[tabs[0]].center) {
 					cx.@div(strip) {
 						foreach (int i : tabs) {
 							bool shown = i == n.shown;
@@ -481,7 +625,8 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 				cx.@div({ .flex = COLUMN, .grow = 1, .clip = true }) {
 					@body(d.panels[n.shown].id);
 				};
-				if (dragging) zones(cx, handle, &look, step.node, n.area, !has_center(d, step.node));
+				if (dragging) zones(cx, handle, &look, step.node, n.area, !editor, false);
+				if (dragging_document && editor) zones(cx, handle, &look, step.node, n.area, true, true);
 				cx.close();
 			}
 			if (rows) {
@@ -780,9 +925,137 @@ fn bool has_center(Dock* d, int group) @private {
 	return false;
 }
 
+// Whether `group` holds a document.
+fn bool has_documents(Dock* d, int group) @private {
+	foreach (p : d.panels) if (p.group == group && p.document) return true;
+	return false;
+}
+
+// Whether `group` is an editor group, of documents and the center panel, which tool panels do not join.
+fn bool editor_group(Dock* d, int group) @private => has_center(d, group) || has_documents(d, group);
+
+// Whether `p` is a closed document, a free slot for the next one.
+fn bool closed(DockPanel p) @private => p.document && !p.id.len;
+
+// The center panel, or -1.
+fn int center_panel(Dock* d) @private {
+	foreach (i, p : d.panels) if (p.center) return (int)i;
+	return -1;
+}
+
+// The group of the center panel, else the first group.
+fn int center_group(Dock* d) @private {
+	int center = center_panel(d);
+	return center >= 0 ? d.panels[center].group : first_group(d, d.root);
+}
+
+// The shown document of `group`, else of the first group that shows one, or -1.
+fn int shown_document(Dock* d, int group) @private {
+	DockNode* n = &d.nodes[group];
+	if (n.live && n.shown >= 0 && d.panels[n.shown].document) return n.shown;
+	foreach (node : d.nodes) {
+		if (node.live && !node.split && node.shown >= 0 && d.panels[node.shown].document) return node.shown;
+	}
+	return -1;
+}
+
+// Keep the center panel with documents: when its group has none left and another group has, it moves there and its
+// emptied group goes, so only the last editor group stays empty, showing the center panel.
+fn void settle_center(Dock* d) @private {
+	int center = center_panel(d);
+	if (center < 0) return;
+	int group = d.panels[center].group;
+	if (has_documents(d, group)) return;
+	foreach (p : d.panels) {
+		if (!p.document || p.group < 0) continue;
+		d.panels[center].group = p.group;
+		d.panels[center].order = ++d.orders;
+		if (!tabs(d, group)) {
+			remove_group(d, group);
+		} else if (d.nodes[group].shown == center) {
+			d.nodes[group].shown = first_tab(d, group);
+		}
+		return;
+	}
+}
+
+// Free the dock's copies of the strings of the document `p`.
+fn void free_strings(Dock* d, DockPanel* p) @private {
+	Allocator a = d.panels.allocator;
+	p.id.free(a);
+	p.title.free(a);
+	p.detail.free(a);
+}
+
+// The panels on the strip of `group` in tab order, in `allocator`: those that take room, but the center panel in an
+// editor group with documents, where it has no tab.
+fn int[] strip_tabs(Dock* d, int group, Allocator allocator) @private {
+	int[] tabs = sorted_tabs(d, group, allocator, false);
+	if (!has_documents(d, group)) return tabs;
+	usz n;
+	foreach (panel : tabs) {
+		if (!d.panels[panel].center) tabs[n++] = panel;
+	}
+	return tabs[:n];
+}
+
+// The strip of the editor group `group`, with the documents' tabs `tabs`, which scrolls sideways: each tab with its
+// icon, modified dot, title, detail and close button, and closed by a middle click as well.
+fn void document_strip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, int group, int[] tabs) @private {
+	DockNode* n = &d.nodes[group];
+	Style strip = look.document_strip;
+	strip.flex = ROW;
+	strip.scroll = &n.scroll;
+	// Left and Right on a focused tab show the one before or after the shown one, wrapping around, as `@tab` does
+	usz at;
+	foreach (usz i, panel : tabs) {
+		if (panel == n.shown) at = i;
+	}
+	int before = tabs[at ? at - 1 : tabs.len - 1];
+	int after = tabs[at + 1 < tabs.len ? at + 1 : 0];
+	cx.@div(strip) {
+		foreach (int panel : tabs) {
+			DockPanel* p = &d.panels[panel];
+			bool shown = panel == n.shown;
+			Style tab = shown ? look.shown_tab : look.tab;
+			tab.focusable = true;
+			cx.@div(
+				tab,
+				cx.on_click(handle, &Dock.show, panel),
+				cx.on_key("left", handle, &Dock.show, before),
+				cx.on_key("right", handle, &Dock.show, after),
+				cx.on_middle_click(handle, &Dock.ask_close, panel),
+				cx.drag((DockDocument) { handle.index, panel })
+			) {
+				Style marker = look.marker;
+				if (!shown) marker.bg = { };
+				if (marker.h) cx.box(marker);
+				cx.@div(look.document_label) {
+					if (!p.icon.is_empty()) cx.icon(p.icon, look.icon);
+					if (p.modified) cx.box(look.modified);
+					cx.text(p.title, shown ? look.shown_title : look.title);
+					if (p.detail.len) cx.text(p.detail, look.detail);
+					cx.@div(look.close_button, cx.on_click(handle, &Dock.ask_close, panel)) {
+						cx.icon(look.close, look.close_icon);
+					};
+				};
+			};
+			if (look.divider.w) cx.box(look.divider);
+		}
+	};
+}
+
 // The drop zones over a group `area` in size, the middle unless `middle` is off and a quarter along each side, under
-// them the preview of the zone under the pointer.
-fn void zones(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int group, Measure area, bool middle) @private {
+// them the preview of the zone under the pointer; with `document`, for a dragged document's tab.
+fn void zones(
+	Cx* cx,
+	entity::Handle{Dock} handle,
+	DockLook* look,
+	int group,
+	Measure area,
+	bool middle,
+	bool document
+) @private {
 	float w = area.w;
 	float h = area.h;
 	float[4][5] zones = {
@@ -803,11 +1076,10 @@ fn void zones(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int group, Me
 	cx.box({ .overlay = true }); // the preview, styled once the zone under the pointer is known
 	Element* preview = cx.parent.last_child;
 	foreach (side, r : zones) {
-		if (side == 0 && !middle) continue; // tabs do not join the center panel's
-		cx.box(
-			placed(look.zone, r, h),
-			cx.on_drop(handle, &Dock.drop, (DockZone) { group, DockSide::from_ordinal(side) })
-		);
+		if (side == 0 && !middle) continue; // tool panels do not join an editor group
+		DockZone zone = { group, DockSide::from_ordinal(side) };
+		On drop = document ? cx.on_drop(handle, &Dock.drop_document, zone) : cx.on_drop(handle, &Dock.drop, zone);
+		cx.box(placed(look.zone, r, h), drop);
 		if (cx.drop_target()) preview.style = placed(look.preview, previews[side], h);
 	}
 }
@@ -824,6 +1096,9 @@ fn Style placed(Style style, float[4] r, float h) @private {
 
 // Whether `p` takes room in its group: neither hidden nor a sheet.
 fn bool laid(DockPanel p) @private => !p.hidden && !p.sheet;
+
+// Whether `p` takes room and has a tab of its own among others: not the center panel.
+fn bool tabbed(DockPanel p) @private => laid(p) && !p.center;
 
 // The panels of `group` in tab order, those hidden or floating as sheets too with `hidden`, in `allocator`.
 fn int[] sorted_tabs(Dock* d, int group, Allocator allocator, bool hidden = true) @private {
@@ -847,7 +1122,7 @@ fn int tabs(Dock* d, int group) @private {
 	return n;
 }
 
-// The first panel of `group` in tab order that takes room in it, else the first other one, or -1.
+// The first panel of `group` in tab order that takes room in it and has a tab, else the first other one, or -1.
 fn int first_tab(Dock* d, int group) @private {
 	int first = -1;
 	foreach (i, p : d.panels) {
@@ -857,7 +1132,7 @@ fn int first_tab(Dock* d, int group) @private {
 			continue;
 		}
 		DockPanel* f = &d.panels[first];
-		if (laid(*f) != laid(p) ? laid(p) : p.order < f.order) first = (int)i;
+		if (tabbed(*f) != tabbed(p) ? tabbed(p) : p.order < f.order) first = (int)i;
 	}
 	return first;
 }
@@ -921,7 +1196,7 @@ fn void write_node(Dock* d, DString* out, int node) @private {
 		write_string(out, d.panels[panel].id);
 	}
 	out.append_string(`], "shown": `);
-	write_string(out, d.panels[n.shown].id);
+	write_string(out, n.shown >= 0 ? d.panels[n.shown].id : "");
 	out.append_string(`, "hidden": [`);
 	write_ids(d, out, node, false);
 	out.append_string(`], "pinned": [`);
@@ -957,7 +1232,10 @@ fn void? read_layout(Dock* d, Object* layout) @private {
 	d.hovered = -1;
 	d.open_sheet = -1;
 	d.pinned_shown = { -1, -1, -1, -1, -1 };
+	d.active = -1;
+	d.closing = -1;
 	foreach (&p : d.panels) {
+		if (closed(*p)) continue;
 		p.group = -1;
 		p.hidden = false;
 		p.pinned = false;
@@ -966,12 +1244,29 @@ fn void? read_layout(Dock* d, Object* layout) @private {
 	if (root < 0) root = new_node(d, { .live = true, .parent = -1 });
 	d.root = root;
 
+	// panels the text does not place: documents with the center panel, the rest in the first group
 	int first = first_group(d, root);
-	foreach (i, &p : d.panels) {
-		if (p.group >= 0) continue;
-		p.group = first;
-		p.order = ++d.orders;
-		if (tabs(d, first) == 1) d.nodes[first].shown = (int)i;
+	int center = center_panel(d);
+	if (center >= 0 && d.panels[center].group < 0) place(d, center, first);
+	int home = center >= 0 ? d.panels[center].group : first;
+	foreach (i, p : d.panels) {
+		if (p.group < 0 && !p.document) place(d, (int)i, first);
+	}
+	foreach (i, p : d.panels) {
+		if (p.group < 0 && p.document && !closed(p)) place(d, (int)i, home);
+	}
+	settle_center(d);
+	d.active = shown_document(d, home);
+}
+
+// Put `panel`, which the layout did not place, last in `group`; it is shown when it is the group's first tab, or a
+// document where the center panel shows.
+fn void place(Dock* d, int panel, int group) @private {
+	d.panels[panel].group = group;
+	d.panels[panel].order = ++d.orders;
+	int shown = d.nodes[group].shown;
+	if (tabs(d, group) == 1 || (shown >= 0 && d.panels[shown].center && d.panels[panel].document)) {
+		d.nodes[group].shown = panel;
 	}
 }
 
