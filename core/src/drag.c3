@@ -66,7 +66,9 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 				render_all(self); // views may show drop targets while it lasts (`cx.dragging`)
 			}
 			Element* target = drop_target(hit, d.type);
-			d.target = target ? target.key() : 0;
+			ulong key = target ? target.key() : 0;
+			if (key != d.target) render_all(self); // for `cx.drop_target`
+			d.target = key;
 			d.scrolling = drag_scroll(self, hit, event.x, event.y);
 			return true;
 		case POINTER_UP:
@@ -129,6 +131,15 @@ fn void App.end_drag(&self) {
  again when it starts and ends.
 *>
 macro bool Cx.dragging(&self, $Type) => self.app.drag.moving && self.app.drag.type == $Type::typeid;
+
+<*
+ Whether the element just placed, the last one in the element being built, is where the moving drag would drop, such
+ as to show what a drop there does beyond the element; the views render again when that place changes.
+*>
+fn bool Cx.drop_target(&self) {
+	Element* e = self.parent ? self.parent.last_child : null;
+	return e && self.app.drag.moving && self.app.drag.target && e.key() == self.app.drag.target;
+}
 
 // Render every live entity again on the next frame.
 fn void render_all(App* self) @private {

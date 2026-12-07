@@ -184,6 +184,7 @@ fn void a_drag_resting_near_the_edge_of_a_scroll_region_scrolls_it() {
 struct Lane {
 	bool showed_target; // a CardId drag was moving at the last render
 	bool showed_float; // a float drag was
+	bool targeted; // the zone was where the drag would drop, at the last render
 	int dropped;
 	int pressed; // the button went down on its zone, and with which button
 }
@@ -197,6 +198,7 @@ fn void Lane.render(&self, Cx* cx) {
 	cx.@div({ .align = START }) {
 		cx.box({ .w = 20, .h = 20 }, cx.drag((CardId) { 3 }));
 		if (self.showed_target) cx.box({ .ml = 30, .w = 50, .h = 50 }, cx.on_drop(&Lane.drop));
+		self.targeted = cx.drop_target();
 	};
 }
 
@@ -213,7 +215,10 @@ fn void targets_can_show_only_while_a_value_of_their_type_is_dragged() {
 	app.pointer({ .kind = POINTER_MOVE, .x = 70, .y = 10 });
 	@step(&app); // the drag started: the lane renders again, with its zone
 	test::@check(lane.showed_target && !lane.showed_float);
+	test::@check(!lane.targeted);
 	app.pointer({ .kind = POINTER_MOVE, .x = 75, .y = 10 }); // over the zone now laid out
+	@step(&app);
+	test::@check(lane.targeted, "the lane renders again when the drop target changes");
 	app.pointer({ .kind = POINTER_UP, .x = 75, .y = 10, .button = 1 });
 	@step(&app);
 	test::eq(lane.dropped, 3);
