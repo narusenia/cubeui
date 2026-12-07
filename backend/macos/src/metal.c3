@@ -240,6 +240,13 @@ fn void Renderer.encode(
 					encoder.send_void("setFragmentTexture:atIndex:", self.layers[layer].texture, CONTENT_TEXTURE);
 					draw_run(self, encoder, quads, end, end + 1, shaders);
 					encoder.send_void("setFragmentTexture:atIndex:", self.images.texture, CONTENT_TEXTURE);
+				} else {
+					// no texture for it: the content shows without the effect
+					for (sz i = start + 1; i < end;) {
+						sz run_end = qbui::shader_run_end(quads, i, end);
+						draw_run(self, encoder, quads, i, run_end, shaders);
+						i = run_end;
+					}
 				}
 				layer++;
 				start = end + 1;
@@ -321,7 +328,9 @@ fn void encode_layer(
 		desc.send_void("setStorageMode:", STORAGE_PRIVATE);
 		ObjId texture = self.device.send(ObjId, "newTextureWithDescriptor:", desc);
 		if (!texture) {
-			logging::warn("no texture for an effect of %dx%d; it is not drawn", width, height);
+			logging::warn("no texture for an effect of %dx%d; its content is drawn without it", width, height);
+			if (layer.texture) layer.texture.release();
+			*layer = { }; // not the last frame's content
 			return;
 		}
 		if (layer.texture) layer.texture.release();

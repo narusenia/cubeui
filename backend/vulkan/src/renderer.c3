@@ -245,6 +245,13 @@ fn void Renderer.draw(
 					bind(self, self.layers[layer].read_set, width, height);
 					draw_run(self, quads, end, end + 1, shaders);
 					bind(self, self.set, width, height);
+				} else {
+					// no image for it: the content shows without the effect
+					for (sz i = start + 1; i < end;) {
+						sz run_end = qbui::shader_run_end(quads, i, end);
+						draw_run(self, quads, i, run_end, shaders);
+						i = run_end;
+					}
 				}
 				layer++;
 				start = end + 1;

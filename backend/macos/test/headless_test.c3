@@ -608,6 +608,46 @@ fn void an_effect_over_children_matches_reference_and_keeps_its_texture() {
 	}
 }
 
+// More effects than the renderer has textures for, each over a red box.
+struct ManyEffects {
+	Shader frost;
+}
+
+fn void ManyEffects.render(&self, Cx* cx) {
+	cx.@div({ .bg = qbui::rgb(0x000000), .gap = 4, .align = START }) {
+		for (int i = 0; i < 6; i++) {
+			cx.@shader(self.frost, { .w = 16, .h = 16 }, a: { 1, 1, 1, 0 }) {
+				cx.box({ .grow = 1, .bg = qbui::rgb(0xff0000) });
+			};
+		}
+	};
+}
+
+fn void the_content_of_effects_past_the_last_texture_shows_without_them() {
+	Headless target;
+	open_headless(&target, 120, 16, 1)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::Handle{ManyEffects} h = entity::create(&app, (ManyEffects) { app.shader(shaders::FROST) });
+	app.set_root(h);
+	app.frame();
+	Element* root = app.root_tree();
+	@pool() {
+		qbui::layout(root, 120, 16, tmem);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem, shaders: app.shaders.array_view())!!;
+		for (int i = 0; i < 6; i++) {
+			usz at = ((usz)8 * target.width + (usz)(i * 20 + 8)) * 4;
+			test::@check(pixels[at] > 128, "effect %d shows its red box: %d", i, pixels[at]);
+		}
+	};
+}
+
 module qbui_macos::reference;
 import std::io, std::os::env;
 
