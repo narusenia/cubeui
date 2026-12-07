@@ -147,6 +147,21 @@ fn void tab_keeps_the_focus_inside_an_open_dialog() {
 	}
 }
 
+fn void keys_do_not_reach_the_focused_control_behind_an_open_dialog() {
+	App app;
+	entity::Handle{Form} h = @form(&app);
+	defer app.free();
+	Form* f = h.get(&app)!!;
+	press(&app, TAB); // the button
+	f.confirming = true;
+	(void)h.notify(&app);
+	@step(&app);
+
+	press(&app, ENTER);
+	press(&app, SPACE);
+	test::eq(f.pressed, 0);
+}
+
 fn void a_tooltip_shows_once_the_pointer_rests_and_hides_when_it_leaves() {
 	App app;
 	entity::Handle{Form} h = @form(&app);

@@ -552,7 +552,7 @@ fn bool App.key(&self, Event event) {
 			return true;
 		}
 	}
-	Element* start = self.focused_element(root);
+	Element* start = keys_start(root, self.focused_element(root));
 	KeyEvent key = { .key = event.key, .mods = event.mods, .down = event.kind == KEY_DOWN, .repeat = event.repeat };
 	Chain chain = { .arena = &self.message_arena };
 	for (Element* e = start ? start : root; e; e = e.parent) {

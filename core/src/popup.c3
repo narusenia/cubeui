@@ -134,6 +134,12 @@ fn bool under_top_cover(Element* root, Element* e) @private {
 	return !modal;
 }
 
+// Where keys and text start: the focused element, or the top popup that covers the window when the focus is behind it.
+fn Element* keys_start(Element* root, Element* focused) @private {
+	if (!root || under_top_cover(root, focused)) return focused;
+	return top_cover(root);
+}
+
 // Sends `on_dismiss` of every popup under `e` that `hit`, the element a press landed on, is not inside; whether it
 // sent any.
 fn bool dismiss_outside(App* app, Element* e, Element* hit) @private {

@@ -8,7 +8,8 @@ import qbui::entity;
  next only when it calls `cx.propagate()`. True when one was queued.
 *>
 fn bool App.text(&self, Event event) {
-	Element* start = self.focused_element(self.root_tree());
+	Element* root = self.root_tree();
+	Element* start = keys_start(root, self.focused_element(root));
 	TextEvent text = {
 		.text = event.text.copy(&self.message_arena),
 		.composing = event.kind == COMPOSE,
