@@ -116,6 +116,25 @@ fn void Asker.render(&self, Cx* cx) {
 	cx.view(self.editor);
 }
 
+
+// An app that answers where the pointer rests in an editor with the byte it is at.
+struct Hoverer {
+	EditorHandle editor;
+	int asked;
+}
+
+fn void Hoverer.ask(&self, Cx* cx) {
+	self.asked++;
+	kit::Editor* e = self.editor.get(cx)!!;
+	e.show_hover(e.hover_at == 7 ? "fn void world()" : "other");
+	(void)self.editor.notify(cx);
+}
+
+fn void Hoverer.render(&self, Cx* cx) {
+	kit::on_hover_asked(cx, self.editor, cx.on_click(&Hoverer.ask));
+	cx.view(self.editor);
+}
+
 module qbui::kit::editor_test @test;
 import qbui, qbui::kit, qbui::entity, flex, rope, std::time, std::os::env;
 
@@ -743,4 +762,36 @@ fn void an_app_answers_completion_requests_with_items_that_replace_the_typed_wor
 	press(&app, DOWN);
 	press(&app, ENTER);
 	@expect(&app, h, "io.printn()");
+}
+
+fn void resting_the_pointer_on_a_word_asks_the_app_and_shows_its_answer_until_the_pointer_leaves_the_word() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	app.set_time((Duration)0);
+	EditorHandle h = entity::create(&app, kit::editor("hello world\nnext"));
+	entity::Handle{Hoverer} hoverer = entity::create(&app, (Hoverer) { .editor = h });
+	app.set_root(hoverer);
+	@step(&app);
+	@step(&app);
+
+	Element* line = find_text(app.root_tree(), "hello world");
+	float[<2>] at = { line.rect.x + line.rect.w * 7.5f / 11, line.rect.y + 2 }; // over the 'o' of world, byte 7
+	float hello = line.rect.x + 2; // the tree is made again by the frames below
+	app.pointer({ .kind = POINTER_MOVE, .x = at.x, .y = at.y });
+	@step(&app);
+	test::eq(hoverer.get(&app)!!.asked, 0);
+	app.set_time(kit::HOVER_DELAY + qbui::ms(10));
+	@step(&app);
+	@step(&app);
+	test::eq(hoverer.get(&app)!!.asked, 1);
+	test::@check(find_popup(app.root_tree()) != null && shows_text(app.root_tree(), "fn void world()"));
+
+	app.pointer({ .kind = POINTER_MOVE, .x = at.x + 3, .y = at.y }); // still in world
+	@step(&app);
+	test::@check(find_popup(app.root_tree()) != null);
+	app.pointer({ .kind = POINTER_MOVE, .x = hello, .y = at.y });
+	@step(&app);
+	test::@check(find_popup(app.root_tree()) == null);
 }

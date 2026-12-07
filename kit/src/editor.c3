@@ -56,7 +56,11 @@ struct Selection {
 enum EditorMsg {
 	BLINK,
 	DRAG_SCROLL, // a drag rests past the edge: scroll on
+	HOVER, // the pointer rested on the text for HOVER_DELAY
 }
+
+<* How long the pointer rests on an editor's text before it asks the app what to show there. *>
+const Duration HOVER_DELAY = qbui::ms(500);
 
 const Duration DRAG_SCROLL_EVERY @private = qbui::ms(16);
 
@@ -104,6 +108,11 @@ struct Editor {
 	TextLookOf completion_look_of; // when set, makes `completion_look` from the theme on each render
 	List{Completion} matches; // its items, owned
 	sz completion_from; // where the text the chosen item replaces starts, up to the primary caret
+	Kept hover_asked; // sent when the pointer rests on the text for HOVER_DELAY; `hover_at` is the byte under it
+	sz hover_at; // the byte the pointer rested on; -1 = none
+	String hover_text; // shown in a popup at `hover_at`, set with `show_hover`; owned
+	sz hover_pending; // the byte under the pointer now, waiting for HOVER_DELAY; -1 = none
+	TimerId hover_timer;
 	sz chosen; // the word Enter or Tab puts in
 	DString composition; // an input method's text not yet committed, shown at the primary caret
 	sz[2] composition_target; // the part of it the input method converts now, as byte offsets in it
@@ -122,6 +131,7 @@ fn Editor editor(String text = "", FontId font = 0, float font_size = 0, Allocat
 	e.redo_carets.init(allocator);
 	e.keymap.init(allocator);
 	e.matches.init(allocator);
+	e.hover_at = e.hover_pending = -1;
 	e.composition.init(allocator);
 	foreach (binding : DEFAULT_EDITOR_KEYS) e.keymap.bind(binding.chord, binding.action)!!;
 	return e;
@@ -195,6 +205,8 @@ fn void Editor.free(&self) {
 	self.composition.free();
 	self.changed.free();
 	self.completion_asked.free();
+	self.hover_asked.free();
+	self.hover_text.free(self.allocator);
 }
 
 <* Put `text` in place of everything, with no undo history, the caret at the start and the text saved. *>
@@ -266,6 +278,7 @@ fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
 		if (!composed) cx.skip_render(); // else the composition goes away
 		return;
 	}
+	close_hover(self);
 	if (!self.typing) self.begin_edit();
 	self.typing = true;
 	ulong before = self.revision;
@@ -285,6 +298,11 @@ fn void Editor.update(&self, Cx* cx, EditorMsg msg) {
 	switch (msg) {
 		case BLINK: self.caret_hidden = !self.caret_hidden;
 		case DRAG_SCROLL: self.drag(cx, self.drag_event);
+		case HOVER:
+			self.hover_timer = (TimerId)0;
+			self.hover_at = self.hover_pending;
+			cx.send(self.hover_asked);
+			cx.skip_render();
 	}
 }
 
@@ -293,6 +311,7 @@ fn void Editor.act(&self, Cx* cx, EditorAction action) {
 	ulong before = self.revision;
 	if (action != UNDO && action != REDO) self.typing = false;
 	if (action != COMPLETE) close_completion(self);
+	close_hover(self);
 	defer {
 		if (self.revision != before) cx.send(self.changed);
 		self.caret_hidden = false;
@@ -706,6 +725,7 @@ fn void Editor.press(&self, Cx* cx, PointerEvent event) {
 fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
 	if (!self.dragging || self.rows.len() != self.buffer.text.line_count()) {
 		stop_drag_scroll(self, cx);
+		if (!self.dragging && self.rows.len() == self.buffer.text.line_count()) return track_hover(self, cx, event);
 		return cx.skip_render();
 	}
 	self.drag_event = event;
@@ -740,6 +760,70 @@ fn void Editor.release(&self, Cx* cx, PointerEvent event) {
 	self.dragging = false;
 	stop_drag_scroll(self, cx);
 	cx.skip_render();
+}
+
+<*
+ Show `text` in a popup at `hover_at`, as the app's answer to `hover_asked`; empty closes it. Render the editor again
+ to show it, as `handle.notify(cx)` does.
+*>
+fn void Editor.show_hover(&self, String text) {
+	close_hover(self);
+	if (self.hover_at >= 0 && text.len) self.hover_text = text.copy(self.allocator);
+}
+
+<* Listen for an editor asking what to show where the pointer rests, from a render: `kit::on_hover_asked(cx, h, on)`. *>
+fn void on_hover_asked(Cx* cx, entity::Handle{Editor} handle, On on) => cx.keep(&handle.get(cx)!!.hover_asked, on);
+
+// The editor's `on_hover`: the pointer leaving the text forgets where it rested.
+fn void Editor.pointer_over(&self, Cx* cx, bool over) {
+	if (over) return cx.skip_render();
+	if ((ulong)self.hover_timer) cx.cancel_timer(self.hover_timer);
+	self.hover_timer = (TimerId)0;
+	self.hover_pending = -1;
+	if (!self.hover_text.len) cx.skip_render();
+	close_hover(self);
+}
+
+// A pointer move without a drag: wait for it to rest, and close the popup once it leaves the word it was shown for.
+fn void track_hover(Editor* self, Cx* cx, PointerEvent event) @private {
+	if (!self.hover_asked.envelope.deliver) return cx.skip_render(); // no app listens
+	sz at = event.x < self.text_left ? -1 : offset_at_point(self, cx, event);
+	bool shown = self.hover_text.len > 0;
+	if (shown) {
+		sz[2] word = unit_at(self, self.hover_at, 2);
+		if (at >= word[0] && at <= word[1]) return cx.skip_render();
+		close_hover(self);
+	}
+	if (at != self.hover_pending) {
+		self.hover_pending = at;
+		if ((ulong)self.hover_timer) cx.cancel_timer(self.hover_timer);
+		self.hover_timer = (TimerId)0;
+		if (at >= 0) self.hover_timer = entity::current{Editor}(cx).send_after(cx, HOVER_DELAY, EditorMsg.HOVER);
+	}
+	if (!shown) cx.skip_render();
+}
+
+fn void close_hover(Editor* self) @private {
+	self.hover_text.free(self.allocator);
+	self.hover_text = { };
+}
+
+// The hover text, in a popup under the box it is made in.
+fn void hover_popup(Editor* self, Cx* cx) @private {
+	Theme* t = cx.theme();
+	Style box = {
+		.max_w = 480,
+		.px = t.space * 2,
+		.py = t.space,
+		.bg = t.popover,
+		.border = 1,
+		.border_color = t.border,
+		.rounded = t.radius.sm,
+		.shadow = t.shadow,
+	};
+	cx.@popup({ .side = BELOW, .gap = 2 }, box) {
+		cx.text(self.hover_text, { .color = t.text, .font_size = t.font_size.sm });
+	};
 }
 
 fn void stop_drag_scroll(Editor* self, Cx* cx) @private {
@@ -842,7 +926,8 @@ fn void Editor.render(&self, Cx* cx) {
 			cx.on_text(&Editor.type_text),
 			cx.on_pointer_down(&Editor.press),
 			cx.on_pointer_move(&Editor.drag),
-			cx.on_pointer_up(&Editor.release) ; sz row
+			cx.on_pointer_up(&Editor.release),
+			cx.on_hover(&Editor.pointer_over) ; sz row
 		) {
 			sz start = r.line_start(row);
 			sz end = line_end(self, row);
@@ -889,6 +974,12 @@ fn void Editor.render(&self, Cx* cx) {
 								cx.box(bar);
 							}
 						}
+					}
+					if (self.hover_text.len && self.hover_at >= start && self.hover_at <= end) {
+						float[<2>] p = layout.position_of(self.hover_at - start);
+						cx.@div({ .w = 1, .h = self.row_height, .overlay = true, .x = p.x, .y = p.y }) {
+							hover_popup(self, cx);
+						};
 					}
 					if (composed >= 0) {
 						// underlined as input methods show it: thin under all of it, thick under the part converted now
