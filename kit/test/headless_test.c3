@@ -1,3 +1,13 @@
+module qbui::kit::headless_test;
+import qbui, qbui::kit::headless;
+
+// A slider skin of the app's own: one box per step, still moved by the kit's keys.
+fn void dots(headless::Slider* self, Cx* cx) {
+	headless::@slider_track(cx, self, { .h = 10 } ; float at) {
+		cx.box({ .w = 10, .h = 10, .x = at });
+	};
+}
+
 module qbui::kit::headless_test @test;
 import qbui, qbui::kit::headless, qbui::entity;
 
@@ -58,4 +68,23 @@ fn void headless_controls_answer_keys_and_clicks_in_any_look() {
 	test::eq(p.size, (usz)2);
 	@key(&app, DOWN); // wraps around
 	test::eq(p.size, (usz)0);
+}
+
+fn void a_slider_with_a_skin_of_its_own_keeps_its_behavior() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	headless::Slider s = headless::slider(0, 0, 10, 1, width: 110);
+	s.skin = &headless_test::dots;
+	s.thumb = 10; // the boxes are 10 wide
+	entity::Handle{headless::Slider} h = entity::create(&app, s);
+	app.frame();
+	app.set_focus(h.index, h.generation);
+	@key(&app, RIGHT);
+	@key(&app, END);
+	test::eq(h.get(&app)!!.value, 10f);
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 100, tmem);
+	};
+	test::eq(app.root_tree().first_child.rect.x, 100f); // the thumb at the end of the track: 110 - 10
 }
