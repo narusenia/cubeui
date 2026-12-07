@@ -70,6 +70,7 @@ struct TextField {
 	sz[2] drag_origin; // the word the double press selected
 	Measure view; // the part of the field the text shows in, from the last layout
 	float offset; // how far the text is scrolled left to keep the caret in view, in logical pixels
+	float text_left; // the border and padding before the text, as the last render laid them out
 	ulong revision; // counts the changes to the text
 	Kept changed; // sent when the user changes the text; see `kit::on_change`
 }
@@ -376,7 +377,7 @@ fn sz TextField.offset_at(&self, Cx* cx, float x) {
 	App* app = cx.app;
 	if (!app.fonts.loaded) return self.caret;
 	String s = self.text();
-	x += self.offset - cx.theme().space; // the border is drawn over the padding
+	x += self.offset - self.text_left;
 	@pool() {
 		return app.layout_text(s, float::inf, { .font_size = cx.theme().font_size.md }).offset_at(x, 0);
 	};
@@ -427,7 +428,9 @@ fn void TextField.render(&self, Cx* cx) {
 		field.flex = ROW;
 		field.align = CENTER;
 		if (!field.w) field.w = self.width;
-		field.font_size = theme.font_size.md; // the widths of the caret positions are measured at it
+		field.font_size = theme.font_size.md; // the widths of the caret positions are measured at it, in the main font
+		field.font = { };
+		self.text_left = field.layout().padding.left;
 		field.cursor = TEXT;
 		field.focusable = true;
 		cx.@div(

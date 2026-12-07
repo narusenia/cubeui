@@ -344,3 +344,19 @@ fn void moving_the_caret_and_selecting_do_not_move_the_characters() {
 		}
 	};
 }
+
+fn void a_press_counts_from_the_padding_and_border_of_a_box_of_its_own() {
+	App app;
+	defer app.free();
+	FieldHandle h = @open(&app, "日本語です");
+	app.load_font(NOTO)!!;
+	h.get(&app)!!.look = { .own_box = true, .box = { .h = 26, .px = 16, .border = 2 } };
+	(void)h.notify(&app);
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 300, 40, tmem, &app.fonts);
+	};
+
+	pointer(&app, POINTER_DOWN, 18 + 13.0f * 2 + 3);
+	test::eq(h.get(&app)!!.caret, 6);
+}
