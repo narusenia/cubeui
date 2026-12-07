@@ -29,6 +29,89 @@ struct FileTree {
 	String selected_path; // heap path of the file last clicked by the user
 	Scroll scroll;
 	Kept changed; // sent when a file row is clicked; read `selected_path` in the handler
+	FileIconFn icon_of; // the icon of a file's row; null, or a zero Icon from it, = `file_icon` of its name
+}
+
+<* The icon a file tree shows for the file of `row`, such as one by its language. *>
+alias FileIconFn = fn Icon(FileTreeRow* row);
+
+<*
+ An icon for a file named `name`, by its extension: source code, data, configuration, text, images, archives and
+ shell scripts each have one; other files get a plain file icon. Extensions are compared as written, in lower case.
+*>
+fn Icon file_icon(String name) {
+	sz? dot = name.rindex_of_char('.');
+	if (catch dot) return qbui::icon(Lucide.FILE);
+	switch (name[dot + 1..]) {
+		case "c3":
+		case "c3i":
+		case "c":
+		case "h":
+		case "cc":
+		case "cpp":
+		case "hpp":
+		case "m":
+		case "mm":
+		case "rs":
+		case "go":
+		case "zig":
+		case "py":
+		case "rb":
+		case "lua":
+		case "js":
+		case "jsx":
+		case "ts":
+		case "tsx":
+		case "java":
+		case "kt":
+		case "swift":
+		case "cs":
+		case "html":
+		case "css":
+		case "glsl":
+		case "wgsl":
+		case "metal":
+			return qbui::icon(Lucide.FILE_CODE);
+		case "json":
+		case "jsonc":
+			return qbui::icon(Lucide.FILE_BRACES);
+		case "toml":
+		case "yaml":
+		case "yml":
+		case "ini":
+		case "xml":
+			return qbui::icon(Lucide.FILE_COG);
+		case "md":
+		case "txt":
+		case "rst":
+			return qbui::icon(Lucide.FILE_TEXT);
+		case "png":
+		case "jpg":
+		case "jpeg":
+		case "gif":
+		case "svg":
+		case "webp":
+		case "ico":
+		case "ppm":
+			return qbui::icon(Lucide.FILE_IMAGE);
+		case "zip":
+		case "tar":
+		case "gz":
+		case "tgz":
+		case "xz":
+		case "zst":
+		case "7z":
+			return qbui::icon(Lucide.FILE_ARCHIVE);
+		case "sh":
+		case "bash":
+		case "zsh":
+		case "fish":
+		case "ps1":
+		case "bat":
+			return qbui::icon(Lucide.FILE_TERMINAL);
+		default:
+			return qbui::icon(Lucide.FILE);
+	}
 }
 
 <* A file tree of the folder at `root`, or of no folder when empty. Released with its entity. *>
@@ -129,7 +212,9 @@ fn void FileTree.render(&self, Cx* cx) {
 				cx.icon(entry.expanded ? Lucide.FOLDER_OPEN : Lucide.FOLDER, { .w = 14, .color = t.muted });
 			} else {
 				cx.box({ .w = 12 });
-				cx.icon(Lucide.FILE, { .w = 13, .color = active ? t.primary : t.muted });
+				Icon icon = self.icon_of ? self.icon_of(entry) : { };
+				if (icon.is_empty()) icon = file_icon(entry.name);
+				cx.icon(icon, { .w = 13, .color = active ? t.primary : t.muted });
 			}
 			cx.text(entry.name, { .color = t.text, .font_size = font_size, .ellipsis = true, .grow = 1 });
 		};

@@ -42,7 +42,7 @@ kit::icon_button(cx, qbui::icon(Lucide.PANEL_LEFT), cx.on_click(&Main.toggle_sid
 TabItem tab = { .id = 1, .label = "main.c3", .icon = qbui::icon(Lucide.FILE_CODE) };
 ```
 
-The zero `Icon` is no icon and draws nothing. An `Icon` made from an enum value holds its SVG text and is read the first time it is drawn, so the text must live as long as the App, as enum constants and `$embed`ded files do.
+The zero `Icon` is no icon and draws nothing; `icon.is_empty()` tells. An `Icon` made from an enum value holds its SVG text and is read the first time it is drawn, so the text must live as long as the App, as enum constants and `$embed`ded files do.
 
 ### What SVG is read
 

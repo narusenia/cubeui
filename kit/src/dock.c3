@@ -21,11 +21,20 @@ fn DockLook dock_look(Theme* t) {
 		.tab = {
 			.flex = ROW,
 			.align = CENTER,
+			.gap = t.space * 1.5f,
 			.px = t.space * 2.5f,
 			.hover = { .bg = t.hover },
 			.cursor = POINTER,
 		},
-		.shown_tab = { .flex = ROW, .align = CENTER, .px = t.space * 2.5f, .bg = t.background, .cursor = POINTER },
+		.shown_tab = {
+			.flex = ROW,
+			.align = CENTER,
+			.gap = t.space * 1.5f,
+			.px = t.space * 2.5f,
+			.bg = t.background,
+			.cursor = POINTER
+		},
+		.icon = { .w = t.font_size.sm + 2, .color = t.muted },
 		.title = { .color = t.text, .font_size = t.font_size.sm + 1, .nowrap = true },
 		.splitter = { .bg = t.border, .hover = { .bg = t.focus } },
 		.preview = {

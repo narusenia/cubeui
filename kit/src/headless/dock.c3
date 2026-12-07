@@ -27,6 +27,7 @@ enum DockSide {
 struct DockPanel {
 	String id; // kept, not copied
 	String title; // kept, not copied
+	Icon icon; // before the title; zero = none
 	int group; // the node of its group
 	int order; // place among its group's tabs, lowest first
 }
@@ -77,6 +78,7 @@ struct DockLook {
 	Style tab; // a tab that is not shown
 	Style shown_tab; // the tab of the shown panel
 	Style title; // the text of a tab
+	Style icon; // a tab's icon, before its title
 	Style splitter; // the line between a split's children, `DOCK_LINE` thick; `.hover.bg` while its grip is hovered or dragged
 	Style grip; // over the line, `SPLITTER` thick, where the pointer takes it
 	Style zone; // a drop zone while a tab is dragged
@@ -98,10 +100,13 @@ fn void Dock.free(&self) {
 	self.nodes.free();
 }
 
-<* Register a panel, as the last tab of the first group; returns its index. The strings are kept, not copied. *>
-fn int Dock.add(&self, String id, String title) {
+<*
+ Register a panel, as the last tab of the first group, with `icon` before its title if it has one; returns its index.
+ The strings are kept, not copied.
+*>
+fn int Dock.add(&self, String id, String title, Icon icon = { }) {
 	int group = first_group(self, self.root);
-	self.panels.push({ .id = id, .title = title, .group = group, .order = ++self.orders });
+	self.panels.push({ .id = id, .title = title, .icon = icon, .group = group, .order = ++self.orders });
 	int panel = (int)self.panels.len() - 1;
 	if (tabs(self, group) == 1) self.nodes[group].shown = panel;
 	return panel;
@@ -289,6 +294,8 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 						cx.on_click(handle, &Dock.show, i),
 						cx.drag((DockTab) { handle.index, i })
 					) {
+						Icon icon = d.panels[i].icon;
+						if (!icon.is_empty()) cx.icon(icon, look.icon);
 						cx.text(d.panels[i].title, look.title);
 					};
 				}

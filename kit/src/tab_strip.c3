@@ -11,6 +11,7 @@ struct TabItem {
 	String label;
 	String detail; // muted beside the label, such as the folder that tells two same names apart; empty = none
 	bool modified; // a dot in the primary color before the label
+	Icon icon; // before the label, such as `kit::file_icon(name)`; zero = none
 }
 
 <*
@@ -65,6 +66,10 @@ macro void @tab_strip(
 						},
 						cx.on_middle_click(close, i)
 					) {
+						if (!item.icon.is_empty()) cx.icon(
+							item.icon,
+							{ .w = t.font_size.sm + 2, .color = on ? t.text : t.muted }
+						);
 						if (item.modified) cx.box({ .w = 6, .h = 6, .rounded = 3, .bg = t.primary });
 						cx.text(
 							item.label,

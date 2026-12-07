@@ -26,7 +26,7 @@ fn void button(Cx* cx, String label, On on, ButtonKind kind = DEFAULT, bool disa
 	Style style = button_style(t, kind, disabled);
 	style.gap = t.space * 1.5f;
 	headless::@button(cx, style, on, disabled) {
-		if (icon.id || icon.svg.len) cx.icon(icon, { .w = t.font_size.md });
+		if (!icon.is_empty()) cx.icon(icon, { .w = t.font_size.md });
 		cx.text(label, { .nowrap = true });
 	};
 }

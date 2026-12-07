@@ -159,3 +159,13 @@ fn void a_click_opens_a_folder_or_sends_the_file_it_chose() {
 		test::eq(tree.get(&app)!!.rows.len(), 1);
 	};
 }
+
+fn void files_get_an_icon_by_their_extension() {
+	test::eq(kit::file_icon("main.c3").svg, Lucide.FILE_CODE.svg);
+	test::eq(kit::file_icon("project.json").svg, Lucide.FILE_BRACES.svg);
+	test::eq(kit::file_icon("mise.toml").svg, Lucide.FILE_COG.svg);
+	test::eq(kit::file_icon("README.md").svg, Lucide.FILE_TEXT.svg);
+	test::eq(kit::file_icon("logo.png").svg, Lucide.FILE_IMAGE.svg);
+	test::eq(kit::file_icon("Makefile").svg, Lucide.FILE.svg);
+	test::eq(kit::file_icon(".gitignore").svg, Lucide.FILE.svg);
+}

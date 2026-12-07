@@ -87,7 +87,7 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	defer app.free();
 	kit::Dock value = kit::dock();
 	value.add("files", "Files");
-	value.add("editor", "Editor");
+	value.add("editor", "Editor", qbui::icon(Lucide.FILE_CODE));
 	entity::Handle{kit::Dock} dock = entity::create(&app, value);
 	entity::Handle{Window} window = entity::create(&app, (Window) { dock });
 	app.set_root(window);
@@ -96,6 +96,7 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 
 	Element* group = app.root_tree().first_child;
 	Element* tab = group.first_child.first_child.next;
+	test::@check(tab.first_child.icon != null && group.first_child.first_child.first_child.icon == null);
 	float x = tab.rect.x + 5;
 	float y = tab.rect.y + 5;
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = qbui::LEFT_BUTTON });

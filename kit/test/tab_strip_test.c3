@@ -85,7 +85,7 @@ fn void a_tab_strip_selects_closes_on_a_middle_click_and_adds_tabs() {
 	TabHost init_host = { .active = 0, .last_closed = -1 };
 	init_host.items.init(mem);
 	init_host.items.push({ .id = 1, .label = "one.c3", .detail = "src", .modified = true });
-	init_host.items.push({ .id = 2, .label = "two.c3" });
+	init_host.items.push({ .id = 2, .label = "two.c3", .icon = kit::file_icon("two.c3") });
 	init_host.items.push({ .id = 3, .label = "three.c3" });
 	entity::Handle{TabHost} host = entity::create(&app, init_host);
 	app.set_root(host);
@@ -93,6 +93,12 @@ fn void a_tab_strip_selects_closes_on_a_middle_click_and_adds_tabs() {
 
 	// detail label renders alongside tab title
 	test::@check(find_strip_text(app.root_tree(), "src") != null);
+	Element* two = find_strip_text(app.root_tree(), "two.c3");
+	test::@check(two.parent.first_child.icon != null, "the icon comes before the label");
+	test::@check(
+		find_strip_text(app.root_tree(), "one.c3").parent.first_child.icon == null,
+		"no icon, no room for one"
+	);
 
 	// clicking second tab selects it
 	click_strip_el(&app, find_strip_text(app.root_tree(), "two.c3"));

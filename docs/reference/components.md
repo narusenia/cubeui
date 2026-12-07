@@ -41,7 +41,7 @@ kit::@tabs(cx, { "General", "Editor", "Keys" }, self.tab, &Form.show);
 
 The selected tab is underlined in the theme's `primary`. A click, or Left and Right while a tab has the focus, runs the method with the tab's index, named as for a radio group; the app shows the page.
 
-Document tabs, as in an editor, are `kit::@tab_strip(cx, tabs, self.active, &self.tab_scroll, &Main.show, &Main.close_tab, on_add: ...)` over `kit::TabItem`s (`id`, `label`, `detail`, `modified`): the strip scrolls sideways, each tab has a close button that a middle click also presses, and `on_add` puts a + button after them.
+Document tabs, as in an editor, are `kit::@tab_strip(cx, tabs, self.active, &self.tab_scroll, &Main.show, &Main.close_tab, on_add: ...)` over `kit::TabItem`s (`id`, `label`, `detail`, `modified`, and an `icon` before the label, such as `kit::file_icon(label)`): the strip scrolls sideways, each tab has a close button that a middle click also presses, and `on_add` puts a + button after them.
 
 ## Sliders
 
@@ -142,10 +142,11 @@ kit::@dock(cx, self.dock ; String id) {
 };
 ```
 
+- `dock.add(id, title, icon)` takes an optional `Icon` shown before the title.
 - New panels go to the first group as its last tab. `dock.move(panel, group, side)` moves one from code; `dock.find(id)` gives a panel's index.
 - `dock.save(allocator)` writes the layout as JSON, a split as `{"split": "row" or "column", "share": 0.5, "first": ..., "second": ...}` and a group as `{"tabs": [ids], "shown": id}`; `dock.load(text)` reads it back. Ids it does not know are dropped, and panels it does not place go to the first group; text that is not a layout is an error (`NOT_A_DOCK_LAYOUT` or the JSON reader's) and leaves the dock as it was. Where the text is kept is the app's choice: `examples/editor` keeps it in the user's config folder.
 - Splits in a dock are proportional; a panel that must keep its size in logical pixels stays in a `Split` outside the dock.
-- Groups are 1 px lines apart (`DOCK_LINE`), with a `SPLITTER` wide grip over each line; the line takes `.hover` of its style while the grip is hovered or dragged. `headless::@dock` takes a `DockLook`, the styles of the tab strip, tabs, titles, lines, grips, drop zones and the preview of a drop; `kit::dock_look(theme)` is the kit's.
+- Groups are 1 px lines apart (`DOCK_LINE`), with a `SPLITTER` wide grip over each line; the line takes `.hover` of its style while the grip is hovered or dragged. `headless::@dock` takes a `DockLook`, the styles of the tab strip, tabs, titles, tab icons, lines, grips, drop zones and the preview of a drop; `kit::dock_look(theme)` is the kit's.
 
 ## File tree
 
@@ -156,6 +157,8 @@ cx.view(self.files);
 ```
 
 The files and folders under a folder, folders first, without `.git` and `.DS_Store`. A folder is read when it is opened. A click on a file makes it the active one, highlighted, and sends the change; `set_active(path)` highlights the file an app shows, and `load(folder)` shows another folder.
+
+A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data, configuration, text, images, archives, shell scripts, else a plain file). Set `icon_of`, a `fn Icon(FileTreeRow* row)`, to choose others; a zero `Icon` from it falls back to `file_icon`.
 
 ## Fuzzy matching
 

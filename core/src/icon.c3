@@ -16,6 +16,9 @@ struct Icon {
 	String svg; // read on first use and kept, by its address, until the App is freed: it must live as long
 }
 
+<* Whether the icon is the zero one, which draws nothing. *>
+fn bool Icon.is_empty(self) => !self.id && !self.svg.len;
+
 <*
  An Icon of `value`: a value of an icon enum (an enum whose values hold SVG text in a field named `svg`), or an Icon,
  returned as it is. For fields that take any icon: `.icon = qbui::icon(Lucide.FILE)`.
