@@ -10,7 +10,7 @@ This reference is for people who build applications with qbui. It explains every
 | [Styles and layout](style.md) | Every `Style` field, colors, flex layout, scrolling, shared styles |
 | [Animation](animation.md) | `cx.tween`, `cx.spring`, tweens and springs in fields, timelines, easing, style transitions |
 | [Icons and canvases](drawing.md) | `cx.icon` with SVG icons and icon enums, `cx.canvas` with paths, fills and strokes |
-| [Components](components.md) | The kit: buttons, checkboxes, radio groups, switches, tabs, sliders, selects, list boxes, tooltips, dialogs |
+| [Components](components.md) | The kit: buttons, checkboxes, radio groups, switches, tabs, sliders, selects, list boxes, tooltips, dialogs, a language server client |
 | [Themes](themes.md) | Theme tokens, light and dark themes, following the system appearance |
 | [Input](input.md) | Pointer, keyboard, focus, key bindings, scrolling, cursors, the clipboard |
 | [Apps, windows and tools](app.md) | `App`, windows, fonts, images, testing without a window, debugging tools |

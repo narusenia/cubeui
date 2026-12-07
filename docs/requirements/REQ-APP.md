@@ -130,3 +130,31 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 ### Dependencies
 
 - REQ-DBG-004 to 007
+
+## REQ-APP-006: Language server client
+
+| Item | Value |
+|------|-------|
+| ID | REQ-APP-006 |
+| Priority | Should |
+| Stage | v0.8 |
+| Status | Draft |
+
+### Description
+
+- A client of the Language Server Protocol in the kit (`qbui::kit::lsp`), moved from qbed (ADR-0038): it starts a language server as a child process, talks to it over standard input and output, and gives diagnostics, completions, definitions and hover text as events
+- Reading runs on a worker thread, one message at a time; decoding and requests run on the thread that owns the client, so an app hands frames to its entities as messages (ADR-0013)
+- JSON-RPC framing with `Content-Length` headers (`qbui::kit::jsonrpc`), read in pieces as they arrive and refusing broken headers and oversized messages
+- Positions in UTF-16 columns convert to and from byte offsets in UTF-8 lines; paths convert to and from `file://` URIs, Windows drive paths included
+- No qbui types in its API, nothing drawn; tree-sitter and its grammars stay in the application
+
+### Acceptance criteria
+
+- [x] Unit test: framed messages are read whole, batched and byte by byte, with LF headers, and broken headers are refused
+- [x] Unit test: diagnostics, completion, definition and hover messages decode into events; URIs and UTF-16 columns convert both ways
+- [x] Unit test: against `ccu-lsp`, when it is on the PATH, a definition in another file, hover text, completion and a diagnostic after a save arrive (skipped without it)
+- [ ] qbed uses the kit's client in place of its own
+
+### Dependencies
+
+- REQ-CORE-008, REQ-APP-003

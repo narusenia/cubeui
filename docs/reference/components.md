@@ -214,6 +214,30 @@ cx.view(self.volume);
 
 To change a component from a handler and render it again, use `handle.@change(cx; kit::Editor* e) { e.wrap = !e.wrap; };`.
 
+## Language servers
+
+```c3
+import qbui::kit::lsp;
+
+lsp::LspClient* client = lsp::start({ "ccu-lsp" }, root_dir, mem)!; // spawns it and sends `initialize`
+String uri = lsp::path_to_uri(mem, file_path);
+client.did_open(uri, "c3", 1, text)!;
+long id = client.request_completion(uri, { .line = 3, .character = 12 })!;
+
+// on a worker, e.g. a task from `handle.spawn`: one call in flight at a time
+String raw = client.read_next_frame(); // empty at EOF
+// back on the entity's thread, with the frame in a message
+List{lsp::LspEvent} events;
+client.process_frame(raw, &events); // frees `raw`; free each event with `ev.free(mem)`, the client's allocator
+client.stop();
+```
+
+`qbui::kit::lsp` runs a language server as a child process and talks the Language Server Protocol to it over its standard input and output. It draws nothing and takes no qbui types, so an app wires it to its own entities. `start` spawns the command, drains its standard error and sends `initialize`; `is_ready()` turns true once the server answered, and `is_trigger_char(ch)` tells the server's completion trigger characters. `did_open`, `did_change` (the whole text), `did_save` and `did_close` notify it; `request_completion`, `request_definition` and `request_hover` return the request's id, which comes back in the `LspEvent` that answers it. `read_next_frame` blocks until a message arrives, so it runs on a worker (see [background tasks](entities.md#background-tasks)); `process_frame` decodes the message on the thread that owns the client, answers the server's own requests and `initialize`, and appends events: `DIAGNOSTICS` (`uri`, `diagnostics`), `COMPLETION` (`completions`), `DEFINITION` (`locations`), `HOVER` (`hover`, Markdown), `ERROR` (`error_message`) and `SERVER_EXITED`. A frame not handed to `process_frame` is freed with `lsp::free_raw_frame`. `stop` sends `shutdown` and `exit`, ends the process if it does not, waits for a `read_next_frame` in flight and frees the client.
+
+Positions are LSP's: zero-based lines and UTF-16 columns. `lsp::utf16_col_to_byte(line, col)` and `lsp::byte_to_utf16_col(line, byte)` convert within a line of UTF-8; `lsp::path_to_uri` and `lsp::uri_to_path` convert `file://` URIs, Windows drive paths included. The JSON builders (`build_*`) and `decode_lsp_message(allocator, payload, kind)` are public for apps that send other requests.
+
+`qbui::kit::jsonrpc` holds the framing under it: `FrameReader` (`init(allocator)`, `feed(bytes)`, `next_frame(allocator)`, which gives `NOT_FOUND` until a whole message arrived and `INVALID_FRAME` for broken headers or a body over `MAX_FRAME_BYTES`), `frame_message(allocator, body)` to write one, and `append_json_string(&out, value)` to quote a string into JSON.
+
 ## Your own look: kit::headless
 
 `qbui::kit::headless` (`import qbui::kit::headless;`) is the kit without a look: focus, keys, pointer handling and messages. The kit's components are built on it, and an app builds controls of its own look on it the same way.

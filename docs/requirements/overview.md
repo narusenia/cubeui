@@ -24,7 +24,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Animation (`REQ-ANIM`)
 - Debugging and inspection (`REQ-DBG`)
 - Building blocks for a text editor, toward a code editor written with qbui (`REQ-EDIT`)
-- What qbed, a code editor written with qbui, finds missing: highlighter state, bundled icons, child processes and file watching, docking by drag, a more readable inspector (`REQ-APP`)
+- What qbed, a code editor written with qbui, finds missing: highlighter state, bundled icons, child processes and file watching, docking by drag, a more readable inspector, a language server client (`REQ-APP`)
 - Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
 - C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
 - Platforms: macOS first; Linux and Windows x64 with their native backends (v0.6)
@@ -136,6 +136,7 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart wid
 | REQ-APP-003 | Child processes, pipes and file watching | Should | v0.8 | Draft |
 | REQ-APP-004 | Docking by drag | Should | v0.8 | Draft |
 | REQ-APP-005 | Inspector as readable as a browser's | Should | v0.8 | Draft |
+| REQ-APP-006 | Language server client | Should | v0.8 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |

@@ -1,6 +1,6 @@
 # ADR-0031: Dogfooding with qbed
 
-- Status: Accepted
+- Status: Accepted; the language server client moved into the kit by ADR-0038
 - Date: 2026-12-07
 
 ## Context
