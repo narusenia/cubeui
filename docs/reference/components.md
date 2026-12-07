@@ -43,6 +43,8 @@ The selected tab is underlined in the theme's `primary`. A click, or Left and Ri
 
 Document tabs, as in an editor, are `kit::@tab_strip(cx, tabs, self.active, &self.tab_scroll, &Main.show, &Main.close_tab, on_add: ...)` over `kit::TabItem`s (`id`, `label`, `detail`, `modified`, and an `icon` before the label, such as `kit::file_icon(label)`): the strip scrolls sideways, each tab has a close button that a middle click also presses, and `on_add` puts a + button after them.
 
+`headless::@tab_strip(cx, tabs, self.active, &self.tab_scroll, &Main.show, &Main.close_tab, look; usz index, bool shown) { ... }` keeps that behavior in a `headless::TabStripLook` of the app's own (the strip, tabs shown or not, the marker, label row, icons, titles, modified dot, detail, close and add buttons, dividers), and its body draws each tab's content in the label row; `headless::tab_label(cx, tabs[index], shown, &look, index, &Main.close_tab)` draws the kit's content in that look. `kit::tab_strip_look(theme)` is the kit's.
+
 ## Sliders
 
 ```c3
@@ -212,6 +214,8 @@ The files and folders under a folder, folders first, without `.git` and `.DS_Sto
 
 A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data, configuration, text, images, archives, shell scripts, else a plain file). Set `icon_of`, a `fn Icon(FileTreeRow* row)`, to choose others; a zero `Icon` from it falls back to `file_icon`.
 
+`kit::FileTree` is `headless::FileTree`; `kit::file_tree` gives it the kit's skin (`kit::file_tree_skin`). `headless::file_tree(folder)` has none, for a skin of the app's own that draws its rows with `@file_tree_list` and `@file_tree_row` (see [below](#your-own-look-kitheadless)).
+
 ## Fuzzy matching
 
 `kit::fuzzy_match(query, candidate, &positions)` tells whether the query's characters appear in order in the candidate, ignoring case and the query's spaces, with a score that favors path and word starts, camelCase, runs and the file name; `positions` gets the matched byte offsets to highlight. `kit::fuzzy_rank(query, candidates, &out)` keeps the matches, best first (shorter, then earlier, on a tie); an empty query keeps them all in order.
@@ -227,6 +231,23 @@ cx.view(self.palette);
 
 A search field over the items in a dialog near the top of the window. Typing narrows them with `fuzzy_rank` and highlights the matched characters; Up, Down, Page Up and Page Down move, Enter or a click chooses and sends the change, and Escape or a click outside sends `kit::on_palette_dismiss`. `kit::format_chord("primary+s", allocator)` writes a chord as the platform shows it.
 
+`kit::CommandPalette` is `headless::CommandPalette`, with its filtering, keys and messages; `kit::command_palette` gives it the kit's skin (`kit::command_palette_skin`) and its search field a look. A skin of the app's own draws custom rows:
+
+```c3
+fn void my_palette(headless::CommandPalette* self, Cx* cx) {
+	headless::@palette(cx, self, SCRIM, PANEL) {
+		cx.view(self.input); // the search field, a TextField with a look of its own
+		headless::@palette_list(cx, self, LIST ; sz row) {
+			headless::@palette_row(cx, self, ROW, row ; headless::PaletteItem* item, bool highlighted) {
+				cx.text(item.label, { .color = highlighted ? ACCENT : TEXT });
+			};
+		};
+	};
+}
+headless::CommandPalette palette = headless::command_palette(&app);
+palette.skin = &my_palette;
+```
+
 ## Title bar of the app's own
 
 ```c3
@@ -235,6 +256,8 @@ kit::title_bar(cx, { .title = "qbed", .detail = "main.c3", .on_minimize = cx.on_
 ```
 
 A bar `TITLE_BAR_HEIGHT` tall that drags the window, with a line under it. On macOS the window keeps its traffic lights over a transparent title bar and the bar leaves them room; elsewhere the window has no frame and the bar draws minimize, maximize and close buttons, each shown when its handler is set. The handlers call `cx.minimize_window()`, `cx.toggle_maximized()` and `app.request_close()`.
+
+`headless::@title_bar(cx, bar, look) { ... }` keeps the dragging, the room for the macOS buttons and the window buttons in a `headless::TitleBarLook` of the app's own, and its body draws the content, such as a search field; `headless::title_bar(cx, bar, look)` draws the title, detail and modified dot in that look. `kit::title_bar_look(theme)` is the kit's.
 
 ## Changes
 
@@ -294,8 +317,9 @@ foreach (i, label : SIZES) {
 ```
 
 - Controls without state: `@button`, `@toggle` (checkboxes and switches), `@radio`, `@tab`; `@tooltip_area`, whose body gets whether the tooltip shows and draws it in a `cx.@popup`; `@modal`, the scrim of a dialog.
+- Without state as well: `@tab_strip`, whose body draws each tab's content, and `@title_bar`, whose body draws its content, each with a look of the app's own (`TabStripLook`, `TitleBarLook`).
 - Toasts: `headless::Toaster` keeps the toasts (`toaster`, `add_toast`, `update_toast`, `dismiss_toast`, `dismiss_toasts`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
-- Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...). A skin of your own builds its elements with the macros that put the component's handlers on them:
+- Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...). A skin of your own builds its elements with the macros that put the component's handlers on them:
 
 ```c3
 fn void bars(headless::Slider* self, Cx* cx) {
@@ -315,8 +339,10 @@ level.skin = &bars;
 | `Split` | `@splitter` (the panes are laid out by `@split`) |
 | `Dock` | a `DockLook` given to `@dock` |
 | `MenuBar` | `@menu_title`, `@menu_popup`, `@menu_item` |
+| `FileTree` | `@file_tree_list` holding an `@file_tree_row` for each row in view (the body gets the row and whether it is the active file) |
+| `CommandPalette` | `@palette` (the scrim and panel with the keys), holding `cx.view(palette.input)` and `@palette_list` with an `@palette_row` for each match |
 
-- `TextField` and `Editor` draw their text, caret, selection and input method composition themselves. Their `look` (`kit::TextLook`) sets the style of their box (with `own_box`) and the colors of the text, the placeholder or line numbers, the selection and the caret. An editor's `completion_look` does the same for its completion list: the list's box (with `own_box`), the color of the words and the background of the chosen one. To follow theme changes, set `look_of` (and the editor's `completion_look_of`) to a `fn TextLook(Theme* theme)`: the component makes its look from the current theme on each render.
+- `TextField` and `Editor` draw their text, caret, selection and input method composition themselves (`kit::TextField` is `headless::TextField`, which the palette's search field is). Their `look` (`kit::TextLook`) sets the style of their box (with `own_box`) and the colors of the text, the placeholder or line numbers, the selection and the caret. An editor's `completion_look` does the same for its completion list: the list's box (with `own_box`), the color of the words and the background of the chosen one. To follow theme changes, set `look_of` (and the editor's `completion_look_of`) to a `fn TextLook(Theme* theme)`: the component makes its look from the current theme on each render.
 
 ## Text fields, the code editor and menus
 
