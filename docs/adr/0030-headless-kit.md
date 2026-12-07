@@ -11,9 +11,10 @@ Every kit component (ADR-0029) builds its look from the theme inside the compone
 
 - A module `qbui::kit::headless` in the same library holds the behavior of the components without any look: focus, keys, pointer handling, and the messages they send
 - Controls without state are macros that put that behavior on an element whose style and children the application gives, and pass the body what it needs to draw the state: `headless::@button`, `headless::@toggle` (checkboxes and switches), `headless::@radio`, `headless::@tab`
-- Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`) keep their state and input methods, and take a `skin`: the function that renders them, with the component as `self`. Without one they render in the kit's look. A skin builds its elements with headless macros that put the component's handlers on them (`headless::@slider_track`, `headless::@select_button`, `headless::@option`, `headless::@list_row`, `headless::@splitter`)
+- Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`) live in `headless` with their state, input methods and messages, and take a `skin`: the function that renders them, with the component as `self`; without one they draw nothing. A skin builds its elements with headless macros that put the component's handlers on them (`@slider_track`, `@select_button`, `@select_list`, `@option`, `@list_box`, `@list_row`, `@splitter`, `@menu_title`, `@menu_popup`, `@menu_item`)
+- `headless` never imports the styled kit; `mise run check:deps` checks it
 - `TextField` and `Editor` draw their text, caret, selection and composition themselves, which an application should not have to write again; they take a `Style` for their box and the colors of their parts instead
-- `qbui::kit` keeps its API and look, built on `headless`
+- `qbui::kit` keeps its API and look, built on `headless`: `kit::Slider` is an alias of `headless::Slider`, and `kit::slider` makes one with the kit's skin (`kit::slider_skin`), which an app may also call from a skin of its own
 - Rejected: one function that returns the style of every part of every component (an application cannot change the elements a control is made of, only their styles)
 - Rejected: a separate library (`qbui_headless`): the styled kit needs headless, and applications would add two libraries
 
