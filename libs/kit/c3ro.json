@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "qbui_core": { "path": "../core" },
+    "qbui_lucide": { "path": "../lucide" },
     "rope": { "path": "../rope" }
   }
 }

@@ -55,6 +55,7 @@ The repository is a [c3ro](https://github.com/narusenia/c3ro) workspace:
 | `libs/kit/` | Components (`qbui_kit`, module `qbui::kit`): buttons, choices, sliders, selects, lists, tabs, tooltips, dialogs, the text field, the code editor and the menu bar, built on the core's public API |
 | `libs/flex/` | The flex layout engine; does not import qbui, so it can be split out |
 | `libs/text/` | Fonts, shaping and the glyph atlas; does not import qbui, so it can be split out |
+| `libs/lucide/` | The Lucide icons (`qbui_lucide`, module `qbui::lucide`, so `import qbui;` reaches `Lucide.X`), under their ISC and MIT licences; no dependencies, so it can be used without the rest of qbui |
 | `libs/rope/` | The text buffer of the editor: a rope with undo and redo; does not import qbui, so it can be split out |
 | `libs/backend/macos/` | The macOS backend (Cocoa windows and events, Metal); the default on macOS |
 | `libs/backend/vulkan/` | The Vulkan renderer that the Linux and Windows backends share |

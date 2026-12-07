@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "flex": { "path": "../flex" },
+    "qbui_lucide": { "path": "../lucide" },
     "text": { "path": "../text" }
   }
 }

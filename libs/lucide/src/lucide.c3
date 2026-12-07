@@ -43,7 +43,7 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-module qbui;
+module qbui::lucide;
 
 <*
  Icons from Lucide for application chrome such as file trees, tabs and command palettes, 24 x 24, stroked 2 units

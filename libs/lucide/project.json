@@ -1,0 +1,12 @@
+{
+  "dependencies": [ ],
+  "dependency-search-paths": [ "../../.c3ro/deps" ],
+  "langrev": "1",
+  "version": "0.5.0",
+  "sources": [ "src/**" ],
+  "output": "build",
+  "targets": {
+    "qbui_lucide": { "type": "source-lib" }
+  },
+  "opt": "O0"
+}

@@ -37,7 +37,7 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 
 ### Description
 
-- Icons from Lucide (ISC license) shipped with qbui, chosen for applications such as file trees, tabs and command palettes, named by the enum `Lucide` (`cx.icon(Lucide.FOLDER)`)
+- Icons from Lucide (ISC license) shipped with qbui, chosen for applications such as file trees, tabs and command palettes, named by the enum `Lucide` (`cx.icon(Lucide.FOLDER)`), in the member `libs/lucide/` (module `qbui::lucide`, reached by `import qbui;`), which has no dependencies
 - Drawn at any size in the color of the text around them
 - The license text ships with the icons
 
@@ -63,7 +63,7 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 
 - Start a child process with arguments, write to its standard input, read its standard output and standard error, and learn when it exits
 - Watch a folder tree for created, changed, removed and renamed files
-- A workspace member that does not import qbui, like `rope/`; an application runs it on worker threads and hands its results to entities as messages (ADR-0013)
+- A workspace member that does not import qbui, like `libs/rope/`; an application runs it on worker threads and hands its results to entities as messages (ADR-0013)
 - On macOS, Linux and Windows
 - Coroutines and an await equivalent stay for later (REQ-FUT-009)
 

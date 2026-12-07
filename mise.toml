@@ -48,10 +48,10 @@ fetch OFL.txt "$base/OFL.txt" 1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd
 
 [tasks."check:deps"]
 shell = "bash -c"
-description = "libs/flex, libs/text and libs/rope never import qbui; the core and the kit never import a backend, and the kit not the core's internals, and kit::headless not the styled kit; examples reach backends only through qbui"
+description = "libs/flex, libs/text, libs/rope and libs/lucide never import qbui; the core and the kit never import a backend, and the kit not the core's internals, and kit::headless not the styled kit; examples reach backends only through qbui"
 run = '''
 set -eu
-if grep -rnE '^\s*import[^;]*\bqbui' libs/flex libs/text libs/rope --include='*.c3' --exclude-dir=build; then echo "flex, text or rope imports qbui"; exit 1; fi
+if grep -rnE '^\s*import[^;]*\bqbui' libs/flex libs/text libs/rope libs/lucide --include='*.c3' --exclude-dir=build; then echo "flex, text, rope or lucide imports qbui"; exit 1; fi
 if grep -rnE '^\s*import[^;]*\bqbui_' libs/core libs/kit --include='*.c3' --exclude-dir=build; then echo "the core or the kit imports a backend"; exit 1; fi
 if grep -rnE '\bqbui::internal\b' libs/kit --include='*.c3' --exclude-dir=build; then echo "the kit uses the core's internals"; exit 1; fi
 if grep -rnE '^[^/]*\bkit::' libs/kit/src/headless --include='*.c3' | grep -v 'kit::headless'; then echo "kit::headless uses the styled kit"; exit 1; fi
