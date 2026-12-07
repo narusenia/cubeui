@@ -204,3 +204,18 @@ fn void a_handler_runs_a_method_of_another_entity() {
 	}
 	test::eq(tally.get(&app)!!.total, 6);
 }
+
+fn void a_method_handler_with_an_empty_handle_renders_and_sends_nothing() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Pad} pad = entity::create(&app, (Pad) { }); // its tally handle is zero, pointing at the pad's slot
+	app.set_root(pad);
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 100, 100, tmem);
+	};
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
+	app.frame();
+}

@@ -357,7 +357,9 @@ macro Envelope Cx.envelope(&self, msg) {
 macro Envelope* new_envelope(Cx* cx, ...) @private {
 	$assert $vaarg.len >= 1 && $vaarg.len <= 3 : "a handler takes one to three arguments";
 	$if $Typeof($vaarg[0])::kind == FUNC:
+		var $Type = $Typefrom($Typeof($vaarg[0])::params[0].type.inner);
 		entity::Slot* slot = &cx.app.entities.slots[cx.entity];
+		assert(slot.value.type == $Type::typeid, "a method handler of %s for an entity of another type", $Type::name);
 		Envelope* e = method_envelope(cx, cx.entity, slot.generation, ...$vaarg);
 		e.label = $stringify($vaarg[0]);
 		return e;
@@ -366,6 +368,9 @@ macro Envelope* new_envelope(Cx* cx, ...) @private {
 			return alloc::new(cx.elements, Envelope, cx.envelope($vaarg[0]));
 		$else
 			$if $Typeof($vaarg[1])::kind == FUNC:
+				// a stale handle is fine: the message is dropped on delivery
+				$assert $Typeof($vaarg[0])
+					== entity::Handle{$Typefrom($Typeof($vaarg[1])::params[0].type.inner)} : "the handle is not of the method's type";
 				Envelope* e = method_envelope(cx, $vaarg[0].index, $vaarg[0].generation, ...$vaarg[1..]);
 				e.label = $stringify($vaarg[1]);
 				return e;
@@ -380,8 +385,6 @@ macro Envelope* new_envelope(Cx* cx, ...) @private {
 // `method` of the entity at `index`, and its argument if it takes one, as a message in the element arena.
 macro Envelope* method_envelope(Cx* cx, uint index, uint generation, method, ...) @private {
 	var $Type = $Typefrom($Typeof(method)::params[0].type.inner); // the method's self
-	entity::Slot* slot = &cx.app.entities.slots[index];
-	assert(slot.value.type == $Type::typeid, "a method handler of %s for an entity of another type", $Type::name);
 	Envelope e = { .index = index, .generation = generation, .type = $Type::typeid };
 	$assert $vaarg.len <= 1 : "a method handler takes at most one argument";
 	// assigning to the handler's own type makes a method of another shape a compile error
