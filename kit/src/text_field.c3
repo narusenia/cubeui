@@ -342,7 +342,10 @@ fn void TextField.use_pointer(&self, Cx* cx, PointerEvent event) {
 				self.caret = at;
 			} else {
 				sz[2] w = word_at(s, at);
-				foreach (&o : self.drag_origin) *o = math::min(*o, s.len); // the text may have shrunk
+				foreach (&o : self.drag_origin) {
+					*o = math::min(*o, s.len); // the text may have shrunk
+					while (*o > 0 && *o < s.len && (s[*o] & 0xC0) == 0x80) (*o)--; // to a character's start
+				}
 				bool back = w[0] < self.drag_origin[0];
 				self.anchor = back ? self.drag_origin[1] : self.drag_origin[0];
 				self.caret = back ? w[0] : math::max(w[1], self.drag_origin[1]);

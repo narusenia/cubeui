@@ -672,7 +672,11 @@ fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
 		p.caret = at;
 	} else {
 		sz[2] unit = unit_at(self, at, self.drag_clicks);
-		foreach (&o : self.drag_origin) *o = math::min(*o, self.buffer.text.len()); // the text may have shrunk
+		rope::Rope* r = &self.buffer.text;
+		foreach (&o : self.drag_origin) {
+			*o = math::min(*o, r.len()); // the text may have shrunk
+			while (*o > 0 && *o < r.len() && (r.byte_at(*o) & 0xC0) == 0x80) (*o)--; // to a character's start
+		}
 		bool back = unit[0] < self.drag_origin[0];
 		p.anchor = back ? self.drag_origin[1] : self.drag_origin[0];
 		p.caret = back ? unit[0] : math::max(unit[1], self.drag_origin[1]);
