@@ -140,6 +140,7 @@ struct Cx {
 	Element* parent; // element that new elements go into
 	bool skip; // update: skip_render was called
 	bool propagating; // a key or text handler: propagate was called
+	bool rendering; // in render, where reading an entity makes the view render again when it changes
 }
 
 <* Set up an empty App whose entities, messages and fonts use `allocator`; free it with `free`. *>
@@ -279,7 +280,7 @@ fn void App.frame(&self) {
 		slot.dirty = false; // before render, so a notify during render asks for another frame
 		slot.reads.clear(); // render records what it reads again
 		slot.renders++;
-		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena };
+		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena, .rendering = true };
 		foreach (w : self.windows) w.hovered = null; // it pointed into a tree that is being rebuilt
 		@pool() {
 			slot.render(slot.value.ptr, &cx);

@@ -125,8 +125,8 @@ macro Handle create(ctx, Type value) => add(&qbui::app_of(ctx).entities, value);
  inside render, the view is rendered again whenever the entity is notified.
 *>
 macro Type*? Handle.get(self, ctx) {
-	$if $defined(ctx.elements):
-		if (ctx.elements) ctx.app.note_read(ctx.entity, self.index, self.generation);
+	$if $defined(ctx.rendering):
+		if (ctx.rendering) ctx.app.note_read(ctx.entity, self.index, self.generation);
 	$endif
 	return get_in(self, &qbui::app_of(ctx).entities);
 }

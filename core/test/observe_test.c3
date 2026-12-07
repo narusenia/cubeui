@@ -83,7 +83,7 @@ fn void reads_outside_render_are_not_recorded() {
 	BoardHandle reader, bystander;
 	@open(&app, &score, &reader, &bystander);
 
-	Cx cx = { .app = &app, .entity = bystander.index }; // as update gets it
+	Cx cx = { .app = &app, .entity = bystander.index, .elements = &app.message_arena }; // as update gets it
 	(void)score.get(&cx)!!;
 	score.notify(&app)!!;
 	app.frame();
