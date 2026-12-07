@@ -32,6 +32,61 @@ struct Gallery {
 	entity::Handle{headless::Slider} level; // a slider in a look of the gallery's own
 	bool pill;
 	int presses;
+	entity::Handle{kit::Toaster} toaster;
+	ulong building; // the loading toast, until its work is done
+	int undone;
+}
+
+// What the gallery's timers tell it.
+enum GalleryMsg {
+	BUILT, // the loading toast's work is done
+}
+
+fn void Gallery.update(&self, Cx* cx, GalleryMsg msg) {
+	switch (msg) {
+		case BUILT:
+			kit::update_toast(cx, self.toaster, self.building, "Built", description: "in 2 seconds", kind: SUCCESS);
+	}
+}
+
+fn void Gallery.toast(&self, Cx* cx) => kit::toast(cx, self.toaster, "Event created", description: "Sunday at 9:00");
+
+fn void Gallery.toast_kind(&self, Cx* cx, usz kind) {
+	String[*] titles = { "", "Saved", "Update available", "Disk almost full", "Could not connect" };
+	kit::toast(cx, self.toaster, titles[kind], kind: (kit::ToastKind)kind);
+}
+
+fn void Gallery.toast_action(&self, Cx* cx) {
+	kit::toast(cx, self.toaster, "File deleted", action: "Undo", on_action: cx.on_click(&Gallery.undo));
+}
+
+fn void Gallery.undo(&self, Cx* cx) => self.undone++;
+
+fn void Gallery.toast_loading(&self, Cx* cx) {
+	self.building = kit::toast(cx, self.toaster, "Building…", kind: LOADING);
+	entity::current{Gallery}(cx).send_after(cx, qbui::ms(2000), GalleryMsg.BUILT);
+}
+
+fn void Gallery.toast_kept(&self, Cx* cx) {
+	kit::toast(
+		cx,
+		self.toaster,
+		"Stays until closed",
+		description: "Escape or × closes it",
+		duration: kit::TOAST_FOREVER
+	);
+}
+
+fn void Gallery.toast_custom(&self, Cx* cx) => kit::toast(cx, self.toaster, "Uploading", custom: 1);
+
+// The custom toast: content of the gallery's own in place of the kit's card.
+fn void upload_toast(Cx* cx, kit::Toast* toast) {
+	cx.@div({ .flex = COLUMN, .grow = 1, .gap = 8, .p = 14, .rounded = 10, .bg = OWN, .shadow = cx.theme().shadow }) {
+		cx.text(toast.title, { .color = qbui::rgb(0xffffff) });
+		cx.@div({ .h = 6, .rounded = 3, .bg = qbui::rgb(0xffffff).alpha(80) }) {
+			cx.box({ .w = 200, .rounded = 3, .bg = qbui::rgb(0xffffff) });
+		};
+	};
 }
 
 fn void Gallery.press_own(&self, Cx* cx) => self.presses++;
@@ -160,6 +215,20 @@ fn void Gallery.render(&self, Cx* cx) {
 					};
 				};
 			};
+			@section(cx, "Toasts") {
+				cx.@div({ .flex = ROW, .wrap = true, .gap = t.space * 2, .align = CENTER }) {
+					kit::button(cx, "Default", cx.on_click(&Gallery.toast));
+					kit::button(cx, "Success", cx.on_click(&Gallery.toast_kind, (usz)1));
+					kit::button(cx, "Info", cx.on_click(&Gallery.toast_kind, (usz)2));
+					kit::button(cx, "Warning", cx.on_click(&Gallery.toast_kind, (usz)3));
+					kit::button(cx, "Error", cx.on_click(&Gallery.toast_kind, (usz)4));
+					kit::button(cx, "Action", cx.on_click(&Gallery.toast_action));
+					kit::button(cx, "Loading", cx.on_click(&Gallery.toast_loading));
+					kit::button(cx, "Until closed", cx.on_click(&Gallery.toast_kept));
+					kit::button(cx, "Custom", cx.on_click(&Gallery.toast_custom));
+					cx.textf("undone %d times", self.undone, style: { .color = t.muted });
+				};
+			};
 			@section(cx, "Your own look, with kit::headless") {
 				cx.@div({ .flex = ROW, .gap = t.space * 4, .align = CENTER }) {
 					Style own = {
@@ -251,6 +320,14 @@ fn void Gallery.render(&self, Cx* cx) {
 				};
 			}
 		};
+		kit::ToastLook look = kit::toast_look(t);
+		kit::@toasts(cx, self.toaster ; kit::Toast* toast) {
+			if (toast.custom) {
+				upload_toast(cx, toast);
+			} else {
+				kit::toast_card(cx, self.toaster, toast, look);
+			}
+		};
 	};
 }
 
@@ -269,6 +346,7 @@ fn Gallery new_gallery(App* app) {
 		.split = entity::create(app, kit::split(80, min: 40, min_other: 40, sized: SECOND, vertical: true)),
 		.code = entity::create(app, code),
 		.level = entity::create(app, level),
+		.toaster = entity::create(app, kit::toaster()),
 	};
 }
 
