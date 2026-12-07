@@ -53,6 +53,8 @@ A window without a frame, or with a transparent title bar, is moved by elements 
 cx.box({ .h = 36, .drag = true, .bg = t.surface }); // a title bar of your own
 ```
 
+Its buttons call `cx.minimize_window()`, `cx.toggle_maximized()` (zoom on macOS) and `app.request_close()` or `cx.close_window()`.
+
 ### Title, unsaved changes and closing
 
 The root view of a window sets its title and its mark for unsaved changes, and may refuse to close while there are some:

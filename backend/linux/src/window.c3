@@ -173,6 +173,14 @@ fn void set_properties(XlibWindow* self) @private {
 }
 
 <* Close and release the window. *>
+fn void XlibWindow.minimize(&self) @dynamic {
+	Xlib* p = self.platform;
+	x11::iconify_window(p.display, self.window, x11::default_screen(p.display));
+	x11::flush(p.display);
+}
+
+fn void XlibWindow.toggle_maximized(&self) @dynamic => toggle_maximized(self);
+
 fn void XlibWindow.close(&self) @dynamic {
 	Xlib* p = self.platform;
 	self.swapchain.free();

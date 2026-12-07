@@ -33,6 +33,18 @@ fn void Cx.guard_close(&self, On on) {
 <* Close the window once this frame is drawn, guarded or not. *>
 fn void Cx.close_window(&self) => self.window().close_asked = true;
 
+<* Minimize the window, as a title bar of the app's own draws its button. *>
+fn void Cx.minimize_window(&self) {
+	Window* w = self.window();
+	if (w.surface) w.surface.minimize();
+}
+
+<* Maximize the window, or restore it when it is, as a title bar of the app's own draws its button. *>
+fn void Cx.toggle_maximized(&self) {
+	Window* w = self.window();
+	if (w.surface) w.surface.toggle_maximized();
+}
+
 <* Show `title` in the window's title bar. *>
 fn void Cx.set_title(&self, String title) {
 	Window* w = self.window();

@@ -212,3 +212,27 @@ fn void a_window_whose_guard_was_released_closes() {
 	app.run();
 	test::@check(!app.has_windows());
 }
+
+struct TitleBar {
+	int unused;
+}
+
+fn void TitleBar.render(&self, Cx* cx) {
+	cx.minimize_window();
+	cx.toggle_maximized();
+	cx.box({ .w = 10, .h = 10 });
+}
+
+fn void a_title_bar_of_the_apps_own_minimizes_and_maximizes_its_window() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{TitleBar} bar = entity::create(&app, (TitleBar) { });
+	Stub stub;
+	app.set_platform(&stub);
+	app.add_window(&stub, bar.index, bar.generation);
+	app.frame();
+
+	test::@check(stub.minimized);
+	test::@check(stub.maximized);
+}

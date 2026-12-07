@@ -251,6 +251,10 @@ interface Surface {
 	 `allocator`; empty when cancelled or where there is none.
 	*>
 	fn String[] choose_files(FileDialog dialog, Allocator allocator);
+	<* Minimize the window to the Dock or the taskbar. *>
+	fn void minimize();
+	<* Maximize the window (zoom it on macOS), or restore it when it is. *>
+	fn void toggle_maximized();
 	<* Close the window. *>
 	fn void close();
 }

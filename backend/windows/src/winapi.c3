@@ -14,6 +14,9 @@ const Win32_UINT WM_APP = 0x8000;
 const Win32_DWORD WS_OVERLAPPEDWINDOW = 0x00CF0000;
 const Win32_DWORD WS_THICKFRAME = 0x00040000;
 const Win32_DWORD WS_MAXIMIZEBOX = 0x00010000;
+const CInt SW_MAXIMIZE = 3;
+const CInt SW_MINIMIZE = 6;
+const CInt SW_RESTORE = 9;
 const Win32_DWORD WS_POPUP = 0x80000000;
 const Win32_DWORD WS_EX_TOPMOST = 0x00000008;
 const Win32_DWORD WS_EX_APPWINDOW = 0x00040000;
@@ -129,6 +132,7 @@ extern fn Win32_LRESULT send_message_w(
 	Win32_WPARAM wparam,
 	Win32_LPARAM lparam
 ) @cname("SendMessageW");
+extern fn Win32_BOOL is_zoomed(Win32_HWND window) @cname("IsZoomed");
 extern fn Win32_HMENU create_menu() @cname("CreateMenu");
 extern fn Win32_HMENU create_popup_menu() @cname("CreatePopupMenu");
 extern fn Win32_BOOL append_menu_w(

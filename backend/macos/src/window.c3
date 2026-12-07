@@ -118,6 +118,10 @@ fn void create_view(MacWindow* self, NSRect rect) @private {
 }
 
 <* Close and release the window. *>
+fn void MacWindow.minimize(&self) @dynamic => self.window.send_void("miniaturize:", (ObjId)null);
+
+fn void MacWindow.toggle_maximized(&self) @dynamic => self.window.send_void("zoom:", (ObjId)null);
+
 fn void MacWindow.close(&self) @dynamic {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);

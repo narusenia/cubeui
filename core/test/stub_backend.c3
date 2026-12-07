@@ -16,6 +16,8 @@ struct Stub (Platform, Surface) {
 	char[64] title; // the last set_title, cut to 64 bytes
 	sz title_len;
 	bool edited;
+	bool minimized;
+	bool maximized;
 	int draws;
 	bool native_menus; // show_menu shows them, as macOS and Windows do
 	int menus_shown;
@@ -92,5 +94,9 @@ fn void Stub.set_title(&self, String title) @dynamic {
 }
 
 fn void Stub.set_edited(&self, bool edited) @dynamic => self.edited = edited;
+
+fn void Stub.minimize(&self) @dynamic => self.minimized = true;
+
+fn void Stub.toggle_maximized(&self) @dynamic => self.maximized = !self.maximized;
 
 fn String[] Stub.choose_files(&self, FileDialog dialog, Allocator allocator) @dynamic => { };

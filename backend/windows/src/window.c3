@@ -142,6 +142,12 @@ fn void Win32Window.set_dark_frame(&self, bool dark) {
 }
 
 <* Close and release the window. *>
+fn void Win32Window.minimize(&self) @dynamic => win32::showWindow(self.hwnd, winapi::SW_MINIMIZE);
+
+fn void Win32Window.toggle_maximized(&self) @dynamic {
+	win32::showWindow(self.hwnd, winapi::is_zoomed(self.hwnd) != 0 ? winapi::SW_RESTORE : winapi::SW_MAXIMIZE);
+}
+
 fn void Win32Window.close(&self) @dynamic {
 	Win32* p = self.platform;
 	self.swapchain.free();
