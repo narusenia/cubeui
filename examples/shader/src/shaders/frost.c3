@@ -46,7 +46,7 @@ struct vertexInput_0
 };
 
 
-#line 4 "shaders/common.slang"
+#line 4 "tools/shaders/common.slang"
 struct Viewport_0
 {
     float2 size_0;
@@ -311,7 +311,7 @@ struct Varyings_0
 #include <metal_texture>
 using namespace metal;
 
-#line 4 "shaders/common.slang"
+#line 4 "tools/shaders/common.slang"
 struct Viewport_0
 {
     float2 size_0;
@@ -331,7 +331,7 @@ struct KernelContext_0
 };
 
 
-#line 25 "shaders/qbui.slang"
+#line 25 "tools/shaders/qbui.slang"
 float4 content_0(float2 uv_0, KernelContext_0 thread* kernelContext_0)
 {
     float4 c_0 = ((kernelContext_0->content_texture_0).sample((kernelContext_0->content_sampler_0), (uv_0)));
@@ -470,7 +470,7 @@ float4 custom_0(const ShaderInput_0 thread* input_0, KernelContext_0 thread* ker
 }
 
 
-#line 154 "shaders/common.slang"
+#line 154 "tools/shaders/common.slang"
 float rounded_box_0(float2 p_0, float2 half_size_0, float radius_0)
 {
     float2 q_0 = abs(p_0) - half_size_0 + float2(radius_0) ;
@@ -499,7 +499,7 @@ struct Varyings_0
 };
 
 
-#line 31 "shaders/qbui.slang"
+#line 31 "tools/shaders/qbui.slang"
 float4 shade_0(const Varyings_0 thread* v_0, KernelContext_0 thread* kernelContext_2)
 {
     thread ShaderInput_0 input_1;
@@ -567,7 +567,7 @@ struct pixelInput_0
 };
 
 
-#line 161 "shaders/common.slang"
+#line 161 "tools/shaders/common.slang"
 [[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S15 [[stage_in]], float4 position_2 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]], texture2d<float, access::sample> content_texture_1 [[texture(2)]], sampler content_sampler_1 [[sampler(2)]])
 {
 

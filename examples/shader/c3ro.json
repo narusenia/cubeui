@@ -1,5 +1,5 @@
 {
   "dependencies": {
-    "qbui": { "path": "../../qbui" }
+    "qbui": { "path": "../../libs/qbui" }
   }
 }

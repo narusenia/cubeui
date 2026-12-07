@@ -13,7 +13,7 @@ fn void the_gradient_at_a_fixed_time_matches_the_reference_image() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	app.set_time(1500 * time::MS);
 	entity::create{Waves}(&app, { app.shader(shaders::GRADIENT), app.shader(shaders::FROST), 0 });
 

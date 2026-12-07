@@ -1,6 +1,6 @@
 # shader
 
-A panel filled by a custom fragment shader, `shaders/gradient.slang`: a diagonal gradient between two colors that sways with time. The shader defines `custom` after including `shaders/qbui.slang` from the repository root; `mise run shaders` turns it into `src/shaders/gradient.c3`, the `ShaderSource` the App adds with `app.shader`.
+A panel filled by a custom fragment shader, `shaders/gradient.slang`: a diagonal gradient between two colors that sways with time. The shader defines `custom` after including `tools/shaders/qbui.slang` from the repository root; `mise run shaders` turns it into `src/shaders/gradient.c3`, the `ShaderSource` the App adds with `app.shader`.
 
 ```sh
 c3ro run -p shader   # from the repository root

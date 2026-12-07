@@ -6,4 +6,4 @@ Opens a window with the default backend and draws a line of text and three boxes
 c3ro run -p hello   # from the repository root
 ```
 
-The first build clones HarfBuzz and builds it with CMake (`recipes/`), so it needs `cmake`, a C compiler and network access.
+The first build clones HarfBuzz and builds it with CMake (`tools/recipes/`), so it needs `cmake`, a C compiler and network access.

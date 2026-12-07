@@ -14,7 +14,7 @@ An icon element is a square the size of its text unless the style sets `w` or `h
 | Value | What it is |
 |---|---|
 | `IconName.CHECK`, `CLOSE`, `PLUS`, `MINUS`, `CHEVRON_UP`, `CHEVRON_DOWN`, `CHEVRON_LEFT`, `CHEVRON_RIGHT` | The icons qbui ships, 24 x 24 strokes 2 units wide |
-| `Lucide.FOLDER`, `FILE`, `PANEL_LEFT`, `SEARCH`, … | Icons from Lucide for application chrome (file trees, tabs, palettes), each named as its Lucide icon; `examples/components` shows them all. Their licence text is at the top of `core/src/lucide.c3` |
+| `Lucide.FOLDER`, `FILE`, `PANEL_LEFT`, `SEARCH`, … | Icons from Lucide for application chrome (file trees, tabs, palettes), each named as its Lucide icon; `examples/components` shows them all. Their licence text is at the top of `libs/core/src/lucide.c3` |
 | A value of your own icon enum | See below |
 | `Icon` from `app.icon(svg)` or `app.load_icon(path)` | One icon read at run time; fails with `ICON_UNREADABLE` when the SVG has no path qbui reads |
 

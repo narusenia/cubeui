@@ -188,7 +188,7 @@
 ### Description
 
 - Platform layer on Win32 with IMM for input methods, renderer on the Vulkan renderer shared with Linux, without SDL3 (ADR-0027)
-- `backend/windows/` is the default on Windows: windows with per-monitor pixel density (dark title bars as the apps theme is), pointer, wheel and keys, typed text and input methods (IMM), the clipboard, cursors, window areas for frameless windows, and the apps theme from the registry, followed while running
+- `libs/backend/windows/` is the default on Windows: windows with per-monitor pixel density (dark title bars as the apps theme is), pointer, wheel and keys, typed text and input methods (IMM), the clipboard, cursors, window areas for frameless windows, and the apps theme from the registry, followed while running
 
 ### Acceptance criteria
 
@@ -278,7 +278,7 @@
 
 - Users fill an element with their own fragment shader written in Slang, with parameters (ADR-0009)
 - Users who write shaders need Slang; users who do not, do not
-- A shader includes `shaders/qbui.slang` and defines `float4 custom(ShaderInput input)`, which gets the element's uv, size, the App time and two `float4` parameters; qbui rounds the corners and clips around it
+- A shader includes `tools/shaders/qbui.slang` and defines `float4 custom(ShaderInput input)`, which gets the element's uv, size, the App time and two `float4` parameters; qbui rounds the corners and clips around it
 - `mise run shaders` (or the same `slangc` commands) turns it into a `ShaderSource`; `app.shader(source)` adds it and `cx.shader(shader, style, a:, b:, animated:)` draws it
 
 ### Acceptance criteria

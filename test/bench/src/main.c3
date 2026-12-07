@@ -98,7 +98,7 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	if (catch app.load_font("assets/fonts/NotoSansJP.ttf")) {
+	if (catch app.load_font("test/fonts/NotoSansJP.ttf")) {
 		io::eprintn("cannot load the font; run `mise run fonts` first");
 		return 1;
 	}

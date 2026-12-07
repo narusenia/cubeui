@@ -150,4 +150,4 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart wid
 ## Open questions
 
 - Add a Tailwind-like string notation for styles, if C3 macros can check it at compile time
-- Final names of the `flex/` and `text/` members when they are split out
+- Final names of the `libs/flex/` and `libs/text/` members when they are split out

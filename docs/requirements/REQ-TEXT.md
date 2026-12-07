@@ -84,7 +84,7 @@
 
 ### Acceptance criteria
 
-- [x] A character missing from the chosen font is shown through a fallback font (`text/test/fallback_test.c3`; Korean, Thai and Hebrew in `examples/text_demo`)
+- [x] A character missing from the chosen font is shown through a fallback font (`libs/text/test/fallback_test.c3`; Korean, Thai and Hebrew in `examples/text_demo`)
 - [x] An installed font loads by its family name on macOS, Linux and Windows
 
 ### Dependencies
@@ -152,7 +152,7 @@
 
 - A CoreText implementation behind the same text interface as the HarfBuzz one (ADR-0008)
 - The interface is `text::Face`; `text::Engine` picks the implementation, CoreText by default on macOS, and the HarfBuzz one stays for every OS
-- Threshold: for a font without optical sizes (Noto Sans JP), vertical metrics are equal and line widths differ by at most 0.5%; checked by `text/test/engine_test.c3`
+- Threshold: for a font without optical sizes (Noto Sans JP), vertical metrics are equal and line widths differ by at most 0.5%; checked by `libs/text/test/engine_test.c3`
 
 ### Acceptance criteria
 
@@ -179,7 +179,7 @@
 
 ### Acceptance criteria
 
-- [x] `examples/text_demo` is shown with the DirectWrite implementation, within the same threshold as REQ-TEXT-007 (Windows CI; metrics and widths are HarfBuzz's, `text/test/engine_test.c3`)
+- [x] `examples/text_demo` is shown with the DirectWrite implementation, within the same threshold as REQ-TEXT-007 (Windows CI; metrics and widths are HarfBuzz's, `libs/text/test/engine_test.c3`)
 
 ### Dependencies
 
@@ -199,7 +199,7 @@
 
 - On Linux the native stack is HarfBuzz for shaping, FreeType for rasterizing with hinting, and fontconfig for finding system fonts
 - The HarfBuzz-only implementation stays as the default where no native implementation exists and for headless tests
-- `text::Engine.FREETYPE`, the default on Linux, keeps HarfBuzz for opening, shaping and metrics, so they equal the HarfBuzz implementation's; FreeType (libfreetype opened at run time) draws glyph bitmaps with the hint style and auto-hinter fontconfig sets for the font file; checked by `text/test/engine_test.c3`
+- `text::Engine.FREETYPE`, the default on Linux, keeps HarfBuzz for opening, shaping and metrics, so they equal the HarfBuzz implementation's; FreeType (libfreetype opened at run time) draws glyph bitmaps with the hint style and auto-hinter fontconfig sets for the font file; checked by `libs/text/test/engine_test.c3`
 
 ### Acceptance criteria
 

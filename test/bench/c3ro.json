@@ -1,7 +1,7 @@
 {
   "platforms": [ "macos" ],
   "dependencies": {
-    "qbui_core": { "path": "../../core" },
-    "qbui_macos": { "path": "../../backend/macos" }
+    "qbui_core": { "path": "../../libs/core" },
+    "qbui_macos": { "path": "../../libs/backend/macos" }
   }
 }

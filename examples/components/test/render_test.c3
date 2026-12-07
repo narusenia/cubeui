@@ -6,7 +6,7 @@ fn void the_gallery_renders_in_both_themes() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	entity::create{Gallery}(&app, components::new_gallery(&app));
 	foreach (Theme theme : { qbui::LIGHT, qbui::DARK }) {
 		app.set_theme(theme);

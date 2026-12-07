@@ -1,6 +1,0 @@
-{
-  "dependencies": {
-    "qbui_core": { "path": "../../core" },
-    "qbui_vulkan": { "path": "../vulkan" }
-  }
-}

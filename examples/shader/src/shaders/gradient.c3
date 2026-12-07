@@ -8,7 +8,7 @@ const ShaderSource GRADIENT = {
 #include <metal_texture>
 using namespace metal;
 
-#line 20 "shaders/common.slang"
+#line 20 "tools/shaders/common.slang"
 struct vertex_main_Result_0
 {
     float4 position_0 [[position]];
@@ -311,7 +311,7 @@ struct Varyings_0
 #include <metal_texture>
 using namespace metal;
 
-#line 9 "shaders/qbui.slang"
+#line 9 "tools/shaders/qbui.slang"
 struct ShaderInput_0
 {
     float2 uv_0;
@@ -332,7 +332,7 @@ float4 custom_0(const ShaderInput_0 thread* input_0)
 }
 
 
-#line 154 "shaders/common.slang"
+#line 154 "tools/shaders/common.slang"
 float rounded_box_0(float2 p_0, float2 half_size_0, float radius_0)
 {
     float2 q_0 = abs(p_0) - half_size_0 + float2(radius_0) ;
@@ -379,7 +379,7 @@ struct KernelContext_0
 };
 
 
-#line 31 "shaders/qbui.slang"
+#line 31 "tools/shaders/qbui.slang"
 float4 shade_0(const Varyings_0 thread* v_0, KernelContext_0 thread* kernelContext_0)
 {
     thread ShaderInput_0 input_1;
@@ -438,7 +438,7 @@ struct pixelInput_0
 };
 
 
-#line 161 "shaders/common.slang"
+#line 161 "tools/shaders/common.slang"
 [[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S5 [[stage_in]], float4 position_2 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]])
 {
 

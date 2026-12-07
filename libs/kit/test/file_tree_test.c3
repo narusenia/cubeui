@@ -1,0 +1,171 @@
+module qbui::kit::file_tree_test;
+import qbui, qbui::kit, qbui::entity, std::io::file, std::io::path;
+
+struct TreeHost {
+	entity::Handle{kit::FileTree} tree;
+	String opened;
+	int opens;
+}
+
+fn void TreeHost.free(&self) {
+	if (self.opened.ptr) self.opened.free(mem);
+}
+
+fn void TreeHost.on_tree_open(&self, Cx* cx) {
+	String sel = self.tree.get(cx)!!.selected_path;
+	if (self.opened.ptr) self.opened.free(mem);
+	self.opened = sel.len ? sel.copy(mem) : (String) { };
+	self.opens++;
+}
+
+fn void TreeHost.render(&self, Cx* cx) {
+	kit::on_change(cx, self.tree, cx.on_click(&TreeHost.on_tree_open));
+	cx.@div({ .flex = COLUMN, .grow = 1 }) {
+		cx.view(self.tree);
+	};
+}
+
+fn Element* find_tree_text(Element* e, String target) {
+	if (!e) return null;
+	if (e.text == target) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = find_tree_text(c, target);
+		if (found) return found;
+	}
+	return null;
+}
+
+fn void tree_step(App* app) {
+	app.frame();
+	@pool() {
+		Element* root = app.root_tree();
+		if (root) qbui::layout(root, 300, 400, tmem, &app.fonts);
+	};
+}
+
+fn void click_tree_label(App* app, String label) {
+	Element* found = find_tree_text(app.root_tree(), label);
+	test::@check(found != null, "tree label %s not found", label);
+	float x = found.rect.x + found.rect.w / 2;
+	float y = found.rect.y + found.rect.h / 2;
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = qbui::LEFT_BUTTON, .clicks = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = qbui::LEFT_BUTTON });
+	tree_step(app);
+}
+
+module qbui::kit::file_tree_test @test;
+import qbui, qbui::kit, qbui::entity, std::io::file, std::io::path;
+
+fn void a_file_tree_puts_folders_before_files_and_skips_git() {
+	@pool() {
+		path::Path root = path::temp_directory(tmem)!!.tappend("qbui_kit_tree_sort")!!;
+		if (path::exists(root)) (void)path::rmtree(root);
+		path::mkdir(root, recursive: true)!!;
+		defer (void)path::rmtree(root);
+
+		path::mkdir(root.tappend("z_dir")!!)!!;
+		path::mkdir(root.tappend("A_dir")!!)!!;
+		path::mkdir(root.tappend(".git")!!)!!;
+		file::save(root.tappend("b.txt")!!, "b")!!;
+		file::save(root.tappend("A.c3")!!, "a")!!;
+		file::save(root.tappend(".DS_Store")!!, "junk")!!;
+
+		kit::FileTree ft = kit::file_tree(root);
+		defer ft.free();
+
+		test::eq(ft.rows.len(), 4);
+		test::eq(ft.rows[0].name, "A_dir");
+		test::@check(ft.rows[0].is_dir);
+		test::eq(ft.rows[1].name, "z_dir");
+		test::@check(ft.rows[1].is_dir);
+		test::eq(ft.rows[2].name, "A.c3");
+		test::@check(!ft.rows[2].is_dir);
+		test::eq(ft.rows[3].name, "b.txt");
+		test::@check(!ft.rows[3].is_dir);
+	};
+}
+
+fn void a_file_tree_opens_and_closes_nested_folders() {
+	@pool() {
+		path::Path root = path::temp_directory(tmem)!!.tappend("qbui_kit_tree_fold")!!;
+		if (path::exists(root)) (void)path::rmtree(root);
+		path::mkdir(root.tappend("src", "nested")!!, recursive: true)!!;
+		defer (void)path::rmtree(root);
+
+		file::save(root.tappend("README.md")!!, "readme")!!;
+		file::save(root.tappend("src", "main.c3")!!, "main")!!;
+		file::save(root.tappend("src", "nested", "deep.c3")!!, "deep")!!;
+
+		kit::FileTree ft = kit::file_tree(root);
+		defer ft.free();
+
+		test::eq(ft.rows.len(), 2);
+		test::eq(ft.rows[0].name, "src");
+		test::eq(ft.rows[1].name, "README.md");
+
+		test::@check(ft.toggle(0));
+		test::eq(ft.rows.len(), 4);
+		test::@check(ft.rows[0].expanded);
+		test::eq(ft.rows[1].name, "nested");
+		test::eq(ft.rows[1].depth, 1);
+		test::eq(ft.rows[2].name, "main.c3");
+		test::eq(ft.rows[2].depth, 1);
+		test::eq(ft.rows[3].name, "README.md");
+		test::eq(ft.rows[3].depth, 0);
+
+		test::@check(ft.toggle(1));
+		test::eq(ft.rows.len(), 5);
+		test::eq(ft.rows[2].name, "deep.c3");
+		test::eq(ft.rows[2].depth, 2);
+
+		test::@check(!ft.toggle(2));
+
+		test::@check(ft.toggle(0));
+		test::eq(ft.rows.len(), 2);
+		test::@check(!ft.rows[0].expanded);
+		test::eq(ft.rows[1].name, "README.md");
+	};
+}
+
+fn void a_click_opens_a_folder_or_sends_the_file_it_chose() {
+	@pool() {
+		path::Path root = path::temp_directory(tmem)!!.tappend("qbui_kit_tree_click")!!;
+		if (path::exists(root)) (void)path::rmtree(root);
+		path::mkdir(root.tappend("lib")!!, recursive: true)!!;
+		defer (void)path::rmtree(root);
+
+		path::Path file_path = root.tappend("lib", "util.c3")!!;
+		file::save(file_path, "module util;\n")!!;
+
+		App app;
+		app.init(mem);
+		defer app.free();
+		app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+		entity::Handle{kit::FileTree} tree = entity::create(&app, kit::file_tree(root));
+		entity::Handle{TreeHost} host = entity::create(&app, (TreeHost) { .tree = tree });
+		app.set_root(host);
+		tree_step(&app);
+
+		click_tree_label(&app, "lib");
+		test::eq(tree.get(&app)!!.rows.len(), 2);
+		test::eq(host.get(&app)!!.opens, 0);
+
+		click_tree_label(&app, "util.c3");
+		test::eq(host.get(&app)!!.opens, 1);
+		test::eq(host.get(&app)!!.opened, (String)file_path);
+		test::eq(tree.get(&app)!!.active_path, (String)file_path);
+
+		click_tree_label(&app, "lib");
+		test::eq(tree.get(&app)!!.rows.len(), 1);
+	};
+}
+
+fn void files_get_an_icon_by_their_extension() {
+	test::eq(kit::file_icon("main.c3").svg, Lucide.FILE_CODE.svg);
+	test::eq(kit::file_icon("project.json").svg, Lucide.FILE_BRACES.svg);
+	test::eq(kit::file_icon("mise.toml").svg, Lucide.FILE_COG.svg);
+	test::eq(kit::file_icon("README.md").svg, Lucide.FILE_TEXT.svg);
+	test::eq(kit::file_icon("logo.png").svg, Lucide.FILE_IMAGE.svg);
+	test::eq(kit::file_icon("Makefile").svg, Lucide.FILE.svg);
+	test::eq(kit::file_icon(".gitignore").svg, Lucide.FILE.svg);
+}

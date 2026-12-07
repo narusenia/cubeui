@@ -2,5 +2,5 @@ build/
 /.c3ro/
 .DS_Store
 *.actual.ppm
-/assets/fonts/
+/test/fonts/
 /dist/

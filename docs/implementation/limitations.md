@@ -4,8 +4,8 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Fonts (REQ-TEXT-001)
 
-- The bundled font, Noto Sans JP (SIL OFL), is not committed: `mise run fonts` downloads it into `assets/fonts/` from a pinned google/fonts commit and checks its hash, so the first test run needs network access
-- HarfBuzz is built from source by `recipes/harfbuzz.lua`
+- The bundled font, Noto Sans JP (SIL OFL), is not committed: `mise run fonts` downloads it into `test/fonts/` from a pinned google/fonts commit and checks its hash, so the first test run needs network access
+- HarfBuzz is built from source by `tools/recipes/harfbuzz.lua`
 
 ## Glyph atlas (REQ-TEXT-002)
 
@@ -255,7 +255,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - An effect reads only its own children, drawn on transparency, not what lies behind it, so it cannot blur a backdrop; and pixels it moves keep their old place for clicks
 - The content texture is as large as the element at the display scale, made again only when that size changes, and is not cut to a clip or a scroll region around the effect
 - The time is taken when the element renders, so a shader that should move needs `animated: true`, which renders its entity every frame
-- Outside this repository, shaders are converted with the `slangc` commands of `mise run shaders`, with `-I` pointing at `shaders/` of the qbui checkout
+- Outside this repository, shaders are converted with the `slangc` commands of `mise run shaders`, with `-I` pointing at `tools/shaders/` of the qbui checkout
 
 ## No Tailwind class strings (REQ-STYLE-001)
 

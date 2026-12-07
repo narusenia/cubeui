@@ -13,7 +13,7 @@ fn void the_chart_matches_the_reference_image() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	entity::create{Chart}(
 		&app,
 		{ .title = "Visitors per month", .values = { 42, 48, 61, 58, 72, 90, 104, 98, 83, 70, 55, 63 } }

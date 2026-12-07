@@ -153,7 +153,7 @@
 
 ### Acceptance criteria
 
-- [x] Unit tests edit a large buffer and look lines up within limits: 10 MiB in at least 200 000 lines, edited 10 000 times, after which a lookup visits at most 64 nodes (`rope/`)
+- [x] Unit tests edit a large buffer and look lines up within limits: 10 MiB in at least 200 000 lines, edited 10 000 times, after which a lookup visits at most 64 nodes (`libs/rope/`)
 
 ### Dependencies
 
@@ -299,7 +299,7 @@
 
 ### Description
 
-- A shader element with children: `cx.@shader(effect, style) { ... };` draws its children into an offscreen texture first, and the shader reads that texture (such as `content(uv)` in `shaders/qbui.slang`), in the spirit of HTML in Canvas
+- A shader element with children: `cx.@shader(effect, style) { ... };` draws its children into an offscreen texture first, and the shader reads that texture (such as `content(uv)` in `tools/shaders/qbui.slang`), in the spirit of HTML in Canvas
 - Placed at the root, it is an effect over the whole window; placed lower, an effect over that part only, like a CSS filter
 - Layout and pointer input stay with the children; the shader changes only how they look, so effects that move pixels do not move where clicks land
 
@@ -325,7 +325,7 @@
 
 - The components applications and the editor build on: button, checkbox, radio buttons, switch, slider, select, list, tabs, tooltip, dialog, with the existing text field
 - Built from qbui's own elements and the theme, so they follow light and dark themes and transitions
-- In the kit (`kit/`, module `qbui::kit`), on the core's public API only (ADR-0029)
+- In the kit (`libs/kit/`, module `qbui::kit`), on the core's public API only (ADR-0029)
 - Moved here from REQ-FUT-003 so the editor stage builds the library it needs
 
 ### Acceptance criteria

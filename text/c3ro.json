@@ -1,5 +1,0 @@
-{
-  "dependencies": {
-    "harfbuzz": { "git": "https://github.com/harfbuzz/harfbuzz.git", "tag": "15.2.0" }
-  }
-}

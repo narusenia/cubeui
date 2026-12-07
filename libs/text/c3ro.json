@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "harfbuzz": { "git": "https://github.com/harfbuzz/harfbuzz.git", "tag": "15.2.0", "build": "../../tools/recipes/harfbuzz.lua" }
+  }
+}

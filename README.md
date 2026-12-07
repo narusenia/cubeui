@@ -50,16 +50,16 @@ The repository is a [c3ro](https://github.com/narusenia/c3ro) workspace:
 
 | Member | Content |
 |---|---|
-| `qbui/` | The library applications add: the core, the kit and the platform's default backend, with `app.open_window` |
-| `core/` | The core (`qbui_core`): App, entities, element tree, styles, input, animation, debugging |
-| `kit/` | Components (`qbui_kit`, module `qbui::kit`): buttons, choices, sliders, selects, lists, tabs, tooltips, dialogs, the text field, the code editor and the menu bar, built on the core's public API |
-| `flex/` | The flex layout engine; does not import qbui, so it can be split out |
-| `text/` | Fonts, shaping and the glyph atlas; does not import qbui, so it can be split out |
-| `rope/` | The text buffer of the editor: a rope with undo and redo; does not import qbui, so it can be split out |
-| `backend/macos/` | The macOS backend (Cocoa windows and events, Metal); the default on macOS |
-| `backend/vulkan/` | The Vulkan renderer that the Linux and Windows backends share |
-| `backend/linux/` | The Linux backend (X11 windows and events, XIM, on the Vulkan renderer); the default on Linux |
-| `backend/windows/` | The Windows backend (Win32 windows and events, IMM, on the Vulkan renderer); the default on Windows |
+| `libs/qbui/` | The library applications add: the core, the kit and the platform's default backend, with `app.open_window` |
+| `libs/core/` | The core (`qbui_core`): App, entities, element tree, styles, input, animation, debugging |
+| `libs/kit/` | Components (`qbui_kit`, module `qbui::kit`): buttons, choices, sliders, selects, lists, tabs, tooltips, dialogs, the text field, the code editor and the menu bar, built on the core's public API |
+| `libs/flex/` | The flex layout engine; does not import qbui, so it can be split out |
+| `libs/text/` | Fonts, shaping and the glyph atlas; does not import qbui, so it can be split out |
+| `libs/rope/` | The text buffer of the editor: a rope with undo and redo; does not import qbui, so it can be split out |
+| `libs/backend/macos/` | The macOS backend (Cocoa windows and events, Metal); the default on macOS |
+| `libs/backend/vulkan/` | The Vulkan renderer that the Linux and Windows backends share |
+| `libs/backend/linux/` | The Linux backend (X11 windows and events, XIM, on the Vulkan renderer); the default on Linux |
+| `libs/backend/windows/` | The Windows backend (Win32 windows and events, IMM, on the Vulkan renderer); the default on Windows |
 | `examples/hello/` | Opens a window with text and rounded, bordered and shadowed boxes: `c3ro run -p hello` |
 | `examples/counter/` | Buttons that send messages to an entity, under a transparent title bar: `c3ro run -p counter` |
 | `examples/frameless/` | A window without a frame, moved by its top bar: `c3ro run -p frameless` |
@@ -77,7 +77,7 @@ The repository is a [c3ro](https://github.com/narusenia/c3ro) workspace:
 | `examples/editor/` | A code editor with several carets, menus, a context menu, file dialogs and a question before closing with unsaved changes: `c3ro run -p editor` |
 | `examples/components/` | Every component of the kit, from buttons to the editor, in light and dark themes: `c3ro run -p components` |
 
-The first build clones HarfBuzz and builds it with CMake (`recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `assets/fonts/`, so they need `cmake`, a C compiler (MSVC on Windows) and network access. On Linux the backend opens libX11, the Vulkan loader, fontconfig and FreeType at run time; on Windows it needs the Vulkan runtime (`vulkan-1.dll`), which GPU drivers install.
+The first build clones HarfBuzz and builds it with CMake (`tools/recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `test/fonts/` (used by the tests and some examples), so they need `cmake`, a C compiler (MSVC on Windows) and network access. On Linux the backend opens libX11, the Vulkan loader, fontconfig and FreeType at run time; on Windows it needs the Vulkan runtime (`vulkan-1.dll`), which GPU drivers install.
 
 ## Using qbui in another project
 

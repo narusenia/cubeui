@@ -1,7 +1,7 @@
 module text_demo;
 import qbui, std::io;
 
-const String FONT = "assets/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
+const String FONT = "test/fonts/NotoSansJP.ttf"; // from the repository root, where `c3ro run` is started
 
 struct Article {
 	int unused;

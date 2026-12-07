@@ -9,7 +9,7 @@ fn void layout_matches_the_snapshot() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	app.load_font("../../assets/fonts/NotoSansJP.ttf")!!;
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	entity::create{Gallery}(&app, { });
 	app.frame();
 
