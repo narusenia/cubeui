@@ -183,14 +183,15 @@ fn String name_of(String path) {
 }
 
 fn void Main.edit(&self, Cx* cx, kit::EditorAction action) {
-	self.editor.get(cx)!!.act(cx, action);
-	(void)self.editor.notify(cx);
+	self.editor.@change(cx ; kit::Editor* e) {
+		e.act(cx, action);
+	};
 }
 
 fn void Main.toggle_wrap(&self, Cx* cx) {
-	kit::Editor* e = self.editor.get(cx)!!;
-	e.wrap = !e.wrap;
-	(void)self.editor.notify(cx);
+	self.editor.@change(cx ; kit::Editor* e) {
+		e.wrap = !e.wrap;
+	};
 }
 
 fn void Main.context_menu(&self, Cx* cx) {
