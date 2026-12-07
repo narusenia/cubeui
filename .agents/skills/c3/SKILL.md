@@ -177,7 +177,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Hand-written ASCII ranges and UTF-8 bit tests → `c.is_upper()`, `is_digit()`, `to_lower()`; `conv::is_cont(b)`. `(double)d / 1_000_000` on a `Duration` → `d.to_sec()`, `d.to_ms()`; `nanos.to_duration()`
 - Declaring AppKit, Metal or CoreGraphics constants and structs by hand → `std::os::macos` (`NSEventType`, `NSEventModifierFlags`), `std::os::macos::cg` (`CGRect`), `std::os::darwin` (`MTLPixelFormat`), `std::os::darwin::cf`
 - `@nodiscard` works on functions too: give it to functions that return memory the caller must free
-- Debug builds: `-D VMEM_TEMP` crashes on a temp allocation used after its `@pool`; `"trap-on-wrap": true` in project.json (not a CLI flag) panics on integer overflow; `--sanitize=address` works on macOS
+- Debug builds: `-D VMEM_TEMP` crashes on a temp allocation used after its `@pool`; `"trap-on-wrap": true` in project.json (not a CLI flag) panics on integer overflow, unsigned too, so it also stops at intended wraps such as FNV hashing (`Integer multiplication overflow`), std's included: impractical for code that hashes; `--sanitize=address` works on macOS
 - `mem` is per thread, and tests track it on the test thread only: free on the thread that allocated
 - `Thread.create` keeps a pointer to the `Thread`: create it where it stays, not in a local pushed into a list later
 - In `module x @test;` every function is a test: put helpers with parameters in another module section
