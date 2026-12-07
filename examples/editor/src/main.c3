@@ -387,7 +387,7 @@ fn kit::Dock read_layout() {
 	kit::Dock dock = kit::dock();
 	dock.add_center("editor");
 	dock.add("explorer", "Explorer", qbui::icon(Lucide.FOLDER), LEFT);
-	dock.add("output", "Output", qbui::icon(Lucide.TERMINAL), RIGHT, sheet: true);
+	dock.add("output", "Output", qbui::icon(Lucide.TERMINAL), BOTTOM, sheet: true);
 	dock.add("problems", "Problems", qbui::icon(Lucide.TRIANGLE_ALERT), RIGHT, sheet: true);
 	@pool() {
 		String saved;
