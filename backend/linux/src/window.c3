@@ -59,10 +59,8 @@ fn Surface? Xlib.open_window(&self, WindowOptions options) @dynamic {
 	w.window_id = ++self.last_window_id;
 	w.preedit.init(self.allocator);
 	w.feedback.init(self.allocator);
-	if (catch err = create(w)) {
-		w.close();
-		return err~;
-	}
+	defer catch w.close();
+	create(w)!;
 	self.windows.push(w);
 	float[<2>] size = w.size();
 	logging::info("opened window \"%s\" %.0fx%.0f at pixel density %.2f", options.title, size.x, size.y, self.scale);

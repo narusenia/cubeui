@@ -316,3 +316,10 @@ fn void a_wavy_underline_is_a_chain_of_segments_in_the_underline_color() {
 		test::@check(straight, "a straight underline in its own color");
 	};
 }
+
+fn void a_font_file_that_cannot_load_is_an_error_and_leaks_nothing() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	test::@check(!@ok(app.add_font("no such font.ttf")), "added a missing font");
+}

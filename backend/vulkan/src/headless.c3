@@ -17,10 +17,8 @@ struct Headless {
 <* A `width` x `height` logical-pixel target at `scale` physical pixels per logical pixel; cleans up when it fails. *>
 fn Headless*? open_headless(Headless* self, uint width, uint height, float scale = 1) {
 	*self = { };
-	if (catch err = open_target(self, width, height, scale)) {
-		self.close();
-		return err~;
-	}
+	defer catch self.close();
+	open_target(self, width, height, scale)!;
 	return self;
 }
 

@@ -221,10 +221,8 @@ fn void? Xlib.init_renderer(&self) {
 	if (self.renderer.device) return;
 	ZString[2] instance_extensions = qbui_vulkan::XLIB_INSTANCE_EXTENSIONS;
 	ZString[1] device_extensions = qbui_vulkan::PRESENT_DEVICE_EXTENSIONS;
-	if (catch err = init_renderer(self, &instance_extensions, &device_extensions)) {
-		self.renderer.free();
-		return err~;
-	}
+	defer catch self.renderer.free();
+	init_renderer(self, &instance_extensions, &device_extensions)!;
 }
 
 fn void? init_renderer(Xlib* self, ZString[] instance_extensions, ZString[] device_extensions) @private {

@@ -134,20 +134,16 @@ fn text::Font* Fonts.get(&self, FontId id) => id > 0 && id <= self.more.len() ? 
 *>
 fn FontId? App.add_font(&self, String path, float weight = 400) {
 	text::Font* f = alloc::new(self.allocator, text::Font);
-	if (catch err = f.load(self.allocator, path)) {
-		alloc::free(self.allocator, f);
-		return err~;
-	}
+	defer catch alloc::free(self.allocator, f);
+	f.load(self.allocator, path)!;
 	return keep_font(self, f, weight);
 }
 
 <* As `add_font`, with the installed font named `name` (as in `load_system_font`). *>
 fn FontId? App.add_system_font(&self, String name, float weight = 400) {
 	text::Font* f = alloc::new(self.allocator, text::Font);
-	if (catch err = f.load_system(self.allocator, name)) {
-		alloc::free(self.allocator, f);
-		return err~;
-	}
+	defer catch alloc::free(self.allocator, f);
+	f.load_system(self.allocator, name)!;
 	return keep_font(self, f, weight);
 }
 

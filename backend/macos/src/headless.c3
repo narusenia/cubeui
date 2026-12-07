@@ -19,10 +19,8 @@ struct Headless {
 fn Headless*? open_headless(Headless* self, uint width, uint height, float scale = 1) {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);
-	if (catch err = open_target(self, width, height, scale)) {
-		self.close();
-		return err~;
-	}
+	defer catch self.close();
+	open_target(self, width, height, scale)!;
 	return self;
 }
 

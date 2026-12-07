@@ -98,10 +98,8 @@ fn Font*? Font.load_system_ui(&self, Allocator allocator, Engine engine = DEFAUL
 <* Load the font file at `path` as the last fallback of this chain; this font frees it. *>
 fn Font*? Font.add_fallback(&self, String path, uint index = 0) {
 	Font* f = alloc::new(self.allocator, Font);
-	if (catch err = f.load(self.allocator, path, index, self.engine)) {
-		alloc::free(self.allocator, f);
-		return err~;
-	}
+	defer catch alloc::free(self.allocator, f);
+	f.load(self.allocator, path, index, self.engine)!;
 	append(self, f);
 	forget_shapes(self);
 	return f;

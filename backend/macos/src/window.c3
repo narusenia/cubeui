@@ -46,10 +46,8 @@ fn Surface? Mac.open_window(&self, WindowOptions options) @dynamic {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);
 	if (!self.renderer.device) {
-		if (catch err = self.renderer.init(MTLPixelFormat.BGRA8_UNORM)) {
-			self.renderer.free();
-			return err~;
-		}
+		defer catch self.renderer.free();
+		self.renderer.init(MTLPixelFormat.BGRA8_UNORM)!;
 	}
 
 	MacWindow* w = alloc::new(self.allocator, MacWindow);
