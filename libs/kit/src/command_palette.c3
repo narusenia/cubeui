@@ -109,6 +109,7 @@ fn void CommandPalette.open_items(
 				.detail = copy_non_empty(item.detail),
 				.shortcut = copy_non_empty(item.shortcut),
 				.search_text = copy_non_empty(item.search_text),
+				.icon = item.icon,
 				.disabled = item.disabled,
 			}
 		);

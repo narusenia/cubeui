@@ -188,9 +188,14 @@ fn void command_palette_shows_empty_message_when_nothing_matches() {
 
 	Cx cx = { .app = &app, .entity = host.index };
 	pal.@change(&cx ; kit::CommandPalette* p) {
-		p.open_items(&cx, { { .label = "File: Save" } }, empty_message: "No matching commands");
+		p.open_items(
+			&cx,
+			{ { .label = "File: Save", .icon = qbui::icon(Lucide.SEARCH) } },
+			empty_message: "No matching commands"
+		);
 	};
 	palette_step(&app);
+	test::@check(!pal.get(&app)!!.items[0].icon.is_empty());
 
 	palette_type(&app, "zzzz");
 	test::eq(pal.get(&app)!!.filtered.len(), 0);
