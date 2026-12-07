@@ -34,7 +34,7 @@ struct Split {
 	SplitLookOf look_of; // the look the styled kit's skin draws in, made on each render; null = `kit::split_look`
 }
 
-<* How the styled kit's skin draws a split's splitter. Make one with `kit::split_look` and change what differs. *>
+<* How the styled kit's skin draws a split's splitter; its `split_look` makes one, to change what differs. *>
 struct SplitLook {
 	Style splitter; // the splitter, `SPLITTER` thick across the split
 }

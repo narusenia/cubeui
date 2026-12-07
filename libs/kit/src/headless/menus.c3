@@ -16,7 +16,7 @@ struct MenuBar {
 
 <*
  How the styled kit's skin draws the menus: styles of the bar and of the open menus, and the check mark. Make one with
- `kit::menu_bar_look` and change the fields that differ.
+ the styled kit's `menu_bar_look` and change the fields that differ.
 *>
 struct MenuBarLook {
 	Style bar; // the row of the menus' titles where the OS has none; without its `bg` when only a context menu is open

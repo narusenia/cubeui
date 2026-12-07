@@ -35,7 +35,7 @@ struct FileTree {
 
 <*
  How the styled kit's skin draws a file tree: styles of its parts, the size of its rows and its icons. Make one with
- `kit::file_tree_look` and change the fields that differ.
+ the styled kit's `file_tree_look` and change the fields that differ.
 *>
 struct FileTreeLook {
 	Style empty; // the column of the line shown when no folder is open or the folder is empty

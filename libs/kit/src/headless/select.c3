@@ -28,7 +28,7 @@ struct Select {
 <*
  How the styled kit's skin draws a select: styles of its button and its list, and its icons. The skin makes the button
  `width` wide and the list as wide as the button or its widest option, whichever is wider. Make one with
- `kit::select_look` and change the fields that differ.
+ the styled kit's `select_look` and change the fields that differ.
 *>
 struct SelectLook {
 	Style button; // the button, a row of the chosen option's icon and text and the arrow

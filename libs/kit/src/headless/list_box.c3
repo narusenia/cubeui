@@ -23,7 +23,7 @@ struct ListBox {
 
 <*
  How the styled kit's skin draws a list box: styles of its parts and the height of its rows. Make one with
- `kit::list_box_look` and change the fields that differ.
+ the styled kit's `list_box_look` and change the fields that differ.
 *>
 struct ListBoxLook {
 	Style box; // the list; its size is the list box's `width` and `height`

@@ -29,8 +29,8 @@ struct Slider {
 <*
  How the styled kit's skin draws a slider: styles of its parts. The skin sizes them from the slider: the track is as
  wide as the slider and 4 logical pixels taller than the thumb, the rail as wide as the track, the fill reaches the
- thumb's middle, and the thumb is `thumb` wide and tall. Make one with `kit::slider_look` and change the fields that
- differ.
+ thumb's middle, and the thumb is `thumb` wide and tall. Make one with the styled kit's `slider_look` and change the
+ fields that differ.
 *>
 struct SliderLook {
 	Style track; // the element that takes the pointer and the focus, a row that centers the rail and the thumb

@@ -21,7 +21,7 @@ const float PALETTE_FONT_SIZE = 13;
 <*
  How a command palette is laid out, and how the styled kit's skin draws it: its sizes, where zero fields use the
  defaults above, and styles of its parts. The skin sizes the parts from the sizes. Make one with
- `kit::command_palette_look` and change the fields that differ.
+ the styled kit's `command_palette_look` and change the fields that differ.
 *>
 struct CommandPaletteLook {
 	float width; // of the panel
