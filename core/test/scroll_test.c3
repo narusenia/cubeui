@@ -524,3 +524,49 @@ fn void only_new_and_changed_rows_are_shaped() {
 	};
 	test::eq(font.shapes - before, (ulong)11); // only the changed row
 }
+
+struct ShrinkingList {
+	Scroll scroll;
+	sz count;
+}
+
+fn void ShrinkingList.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		cx.@uniform_list(&self.scroll, self.count, 20, { .h = 100 } ; sz row) {
+			cx.box({ .key = (ulong)row });
+		};
+	};
+}
+
+fn void a_list_that_shrinks_under_its_scroll_position_shows_its_last_rows() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{ShrinkingList} h = entity::create(&app, { .scroll = { .y = 19_900 }, .count = 1000 });
+	for (int i = 0; i < 2; i++) {
+		app.frame();
+		@pool() {
+			qbui::layout(app.root_tree(), 200, 400, tmem);
+		};
+	}
+
+	h.get(&app)!!.scroll.resized = false; // the App clears it when it draws
+	h.get(&app)!!.count = 50;
+	(void)h.notify(&app);
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 400, tmem);
+	};
+	ShrinkingList* l = h.get(&app)!!;
+	test::eq(l.scroll.y, 900f);
+	test::@check(l.scroll.resized, "the rows were picked for the old position: the list renders again");
+
+	(void)h.notify(&app); // as the App does for a resized region when it draws
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 400, tmem);
+	};
+	sz rows = 0;
+	for (Element* c = app.root_tree().first_child.first_child; c; c = c.next) if (c.style.key >= 45) rows++;
+	test::@check(rows == 5, "the last rows show: %s", rows);
+}

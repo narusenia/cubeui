@@ -180,8 +180,12 @@ fn void apply_moves(Element* e) @private {
 		if (scroll.view_w != e.rect.w || scroll.view_h != e.rect.h) scroll.resized = true;
 		scroll.view_w = e.rect.w;
 		scroll.view_h = e.rect.h;
-		scroll.x = math::clamp(scroll.x, 0f, scroll.max_x);
-		scroll.y = math::clamp(scroll.y, 0f, scroll.max_y);
+		float x = math::clamp(scroll.x, 0f, scroll.max_x);
+		float y = math::clamp(scroll.y, 0f, scroll.max_y);
+		if (x != scroll.x
+			|| y != scroll.y) scroll.resized = true; // rows picked for the old position may be out of view
+		scroll.x = x;
+		scroll.y = y;
 
 		for (Element* c = e.first_child; c; c = c.next) if (!c.popup) move(c, -scroll.x, -scroll.y);
 	}
