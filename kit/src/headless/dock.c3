@@ -67,6 +67,7 @@ struct Dock {
 	int root;
 	int orders; // the last order given to a tab
 	int sizing; // the split whose splitter is dragged; -1 = none
+	int hovered; // the split whose grip the pointer is over; -1 = none
 	float grab; // where the pointer took that splitter, from its top-left
 }
 
@@ -76,7 +77,7 @@ struct DockLook {
 	Style tab; // a tab that is not shown
 	Style shown_tab; // the tab of the shown panel
 	Style title; // the text of a tab
-	Style splitter; // the line between a split's children, `DOCK_LINE` thick
+	Style splitter; // the line between a split's children, `DOCK_LINE` thick; `.hover.bg` while its grip is hovered or dragged
 	Style grip; // over the line, `SPLITTER` thick, where the pointer takes it
 	Style zone; // a drop zone while a tab is dragged
 	Style preview; // where a tab dropped on the zone under the pointer goes: the whole group, or a half of it
@@ -84,7 +85,7 @@ struct DockLook {
 
 <* An empty dock with one group, whose lists are in `allocator`; free it with `free`. *>
 fn Dock dock(Allocator allocator = mem) {
-	Dock d = { .sizing = -1 };
+	Dock d = { .sizing = -1, .hovered = -1 };
 	d.panels.init(allocator);
 	d.nodes.init(allocator);
 	d.nodes.push({ .live = true, .parent = -1 });
@@ -157,6 +158,15 @@ fn void Dock.move(&self, int panel, int group, DockSide side) {
 fn void Dock.drop(&self, Cx* cx, DockZone zone, DockTab tab) {
 	if (tab.dock != cx.entity || tab.panel < 0 || tab.panel >= self.panels.len()) return;
 	self.move(tab.panel, zone.group, zone.side);
+}
+
+<* Note whether the pointer is over the grip of `split`, whose line shows it. *>
+fn void Dock.hover(&self, Cx* cx, int split, bool over) {
+	if (over) {
+		self.hovered = split;
+	} else if (self.hovered == split) {
+		self.hovered = -1;
+	}
 }
 
 <* Follow the pointer while the left button is held down on the splitter of `split`. *>
@@ -245,13 +255,16 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 					grip,
 					cx.on_pointer_down(handle, &Dock.size, step.node),
 					cx.on_pointer_move(handle, &Dock.size, step.node),
-					cx.on_pointer_up(handle, &Dock.size, step.node)
+					cx.on_pointer_up(handle, &Dock.size, step.node),
+					cx.on_hover(handle, &Dock.hover, step.node)
 				);
 				cx.close();
 				continue;
 			}
 			if (step.splitter) {
 				Style line = look.splitter;
+				bool active = d.hovered == step.node || d.sizing == step.node;
+				if (active && line.hover.bg.a) line.bg = line.hover.bg;
 				if (n.vertical) {
 					line.h = DOCK_LINE;
 				} else {
@@ -439,6 +452,7 @@ fn void remove_group(Dock* d, int group) @private {
 	d.nodes[group].live = false;
 	d.nodes[split].live = false;
 	if (d.sizing == split) d.sizing = -1;
+	if (d.hovered == split) d.hovered = -1;
 }
 
 fn void write_node(Dock* d, DString* out, int node) @private {
@@ -474,6 +488,7 @@ fn void write_string(DString* out, String s) @private {
 fn void? read_layout(Dock* d, Object* layout) @private {
 	d.nodes.clear();
 	d.sizing = -1;
+	d.hovered = -1;
 	foreach (&p : d.panels) p.group = -1;
 	int root = read_node(d, layout, -1)!;
 	if (root < 0) root = new_node(d, { .live = true, .parent = -1 });

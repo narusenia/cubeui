@@ -27,8 +27,7 @@ fn DockLook dock_look(Theme* t) {
 		},
 		.shown_tab = { .flex = ROW, .align = CENTER, .px = t.space * 2.5f, .bg = t.background, .cursor = POINTER },
 		.title = { .color = t.text, .font_size = t.font_size.sm + 1, .nowrap = true },
-		.splitter = { .bg = t.border },
-		.grip = { .hover = { .bg = t.focus }, .pressed = { .bg = t.focus } },
+		.splitter = { .bg = t.border, .hover = { .bg = t.focus } },
 		.preview = {
 			.bg = t.primary.alpha(40),
 			.border = 1,

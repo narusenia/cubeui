@@ -142,7 +142,7 @@ kit::@dock(cx, self.dock ; String id) {
 - New panels go to the first group as its last tab. `dock.move(panel, group, side)` moves one from code; `dock.find(id)` gives a panel's index.
 - `dock.save(allocator)` writes the layout as JSON, a split as `{"split": "row" or "column", "share": 0.5, "first": ..., "second": ...}` and a group as `{"tabs": [ids], "shown": id}`; `dock.load(text)` reads it back. Ids it does not know are dropped, and panels it does not place go to the first group; text that is not a layout is an error (`NOT_A_DOCK_LAYOUT` or the JSON reader's) and leaves the dock as it was. Where the text is kept is the app's choice: `examples/editor` keeps it in the user's config folder.
 - Splits in a dock are proportional; a panel that must keep its size in logical pixels stays in a `Split` outside the dock.
-- Groups are 1 px lines apart (`DOCK_LINE`), with a `SPLITTER` wide grip over each line. `headless::@dock` takes a `DockLook`, the styles of the tab strip, tabs, titles, lines, grips, drop zones and the preview of a drop; `kit::dock_look(theme)` is the kit's.
+- Groups are 1 px lines apart (`DOCK_LINE`), with a `SPLITTER` wide grip over each line; the line takes `.hover` of its style while the grip is hovered or dragged. `headless::@dock` takes a `DockLook`, the styles of the tab strip, tabs, titles, lines, grips, drop zones and the preview of a drop; `kit::dock_look(theme)` is the kit's.
 
 ## File tree
 

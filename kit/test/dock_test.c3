@@ -123,6 +123,10 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	Element* grip = split.last_child;
 	test::eq(grip.rect.x, split.first_child.rect.w - 2); // centered on the line, over both panes
 	x = grip.rect.x + 2;
+	app.pointer({ .kind = POINTER_MOVE, .x = x, .y = 150 });
+	@step(&app);
+	test::eq(d.hovered, d.root);
+	test::eq(app.root_tree().first_child.first_child.next.style.bg, app.theme.focus); // only the line lights up
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 150, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_MOVE, .x = x + 40, .y = 150 });
 	app.pointer({ .kind = POINTER_UP, .x = x + 40, .y = 150, .button = qbui::LEFT_BUTTON });
