@@ -97,17 +97,18 @@ fn void checkbox(Cx* cx, String label, bool checked, On on, bool disabled = fals
 
 <*
  One radio button for each of `labels`, the one at `selected` chosen. Choosing one, by clicking it or with Up and Down
- while one has the focus, runs `method` of the rendering entity with its index: `fn void T.choose(&self, Cx* cx, usz
- index)`.
+ while one has the focus, runs the method the arguments after `selected` name, as `cx.on_click` takes them, with its
+ index added: `&T.choose` of the rendering entity, or `handle, &T.choose` of another, for
+ `fn void T.choose(&self, Cx* cx, usz index)`.
 *>
-macro void @radio_group(Cx* cx, String[] labels, usz selected, method, bool disabled = false) {
+macro void @radio_group(Cx* cx, String[] labels, usz selected, ..., bool disabled = false) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = t.space }) {
 		foreach (usz i, label : labels) {
 			// from the selected one, as the focus stays where it was
 			usz before = selected ? selected - 1 : (usz)labels.len - 1;
 			usz after = selected + 1 < (usz)labels.len ? selected + 1 : 0;
-			On choose = cx.on_click(method, i);
+			On choose = cx.on_click(...$vaarg, i);
 			Style row = choice_style(cx, disabled);
 			if (disabled) {
 				cx.@div(row) {
@@ -119,8 +120,8 @@ macro void @radio_group(Cx* cx, String[] labels, usz selected, method, bool disa
 				row,
 				choose,
 				cx.key_sends("space", choose),
-				cx.on_key("up", method, before),
-				cx.on_key("down", method, after)
+				cx.on_key("up", ...$vaarg, before),
+				cx.on_key("down", ...$vaarg, after)
 			) {
 				radio_mark(cx, i == selected, label);
 			};
@@ -179,16 +180,17 @@ fn void toggle_switch(Cx* cx, String label, bool is_on, On on, bool disabled = f
 
 <*
  A row of tabs, the one at `selected` underlined. Choosing one, by clicking it or with Left and Right while one has the
- focus, runs `method` of the rendering entity with its index: `fn void T.show(&self, Cx* cx, usz index)`.
+ focus, runs the method the arguments after `selected` name, as in `@radio_group`, with its index:
+ `fn void T.show(&self, Cx* cx, usz index)`.
 *>
-macro void @tabs(Cx* cx, String[] labels, usz selected, method) {
+macro void @tabs(Cx* cx, String[] labels, usz selected, ...) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = ROW }) {
 		foreach (usz i, label : labels) {
 			// from the selected one, as the focus stays where it was
 			usz before = selected ? selected - 1 : (usz)labels.len - 1;
 			usz after = selected + 1 < (usz)labels.len ? selected + 1 : 0;
-			On choose = cx.on_click(method, i);
+			On choose = cx.on_click(...$vaarg, i);
 			cx.@div(
 				{
 					.flex = COLUMN,
@@ -201,8 +203,8 @@ macro void @tabs(Cx* cx, String[] labels, usz selected, method) {
 					.focusable = true,
 				},
 				choose,
-				cx.on_key("left", method, before),
-				cx.on_key("right", method, after)
+				cx.on_key("left", ...$vaarg, before),
+				cx.on_key("right", ...$vaarg, after)
 			) {
 				cx.text(
 					label,
