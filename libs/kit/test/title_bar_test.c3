@@ -3,6 +3,7 @@ import qbui, qbui::kit, qbui::entity;
 
 struct Host {
 	Titlebar frame;
+	kit::TitleBarLookOf look_of;
 	int minimizes, maximizes, closes;
 }
 
@@ -23,9 +24,17 @@ fn void Host.render(&self, Cx* cx) {
 				.on_minimize = cx.on_click(&Host.minimize),
 				.on_maximize = cx.on_click(&Host.maximize),
 				.on_close = cx.on_click(&Host.close),
-			}
+			},
+			self.look_of
 		);
 	};
+}
+
+// An app's own look: the kit's, with a taller bar.
+fn kit::TitleBarLook tall_bar(Theme* t) {
+	kit::TitleBarLook look = kit::title_bar_look(t);
+	look.bar.h = 40;
+	return look;
 }
 
 macro void @step(App* app) {
@@ -85,4 +94,18 @@ fn void a_frameless_title_bar_has_window_buttons_that_do_not_drag() {
 	}
 	Host* h = host.get(&app)!!;
 	test::@check(h.minimizes == 1 && h.maximizes == 1 && h.closes == 1);
+}
+
+fn void an_app_changes_the_height_of_the_title_bar_in_its_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{Host} host = entity::create(&app, (Host) { .frame = NONE, .look_of = &tall_bar });
+	app.set_root(host);
+	@step(&app);
+
+	Element* bar = find_text(app.root_tree(), "project").parent.parent;
+	test::eq(bar.rect.h, 40f);
+	test::eq(app.window_area(300, 36), WindowArea.DRAG);
 }

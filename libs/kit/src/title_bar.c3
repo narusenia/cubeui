@@ -17,6 +17,12 @@ const float WINDOW_BUTTON_WIDTH = headless::WINDOW_BUTTON_WIDTH;
 <* What `title_bar` shows, and the handlers of its window buttons; see `kit::headless::TitleBar`. *>
 alias TitleBar = headless::TitleBar;
 
+<* How `title_bar` draws a title bar; see `kit::headless::TitleBarLook`. *>
+alias TitleBarLook = headless::TitleBarLook;
+
+<* Makes a title bar's look from the theme, on each render. *>
+alias TitleBarLookOf = headless::TitleBarLookOf;
+
 <* The frame a window with `title_bar` asks for: `TRANSPARENT` on macOS, `NONE` elsewhere. *>
 fn Titlebar title_bar_frame() => headless::title_bar_frame();
 
@@ -56,7 +62,9 @@ fn TitleBarLook title_bar_look(Theme* t) {
 <*
  A title bar of the app's own that drags the window, and a line under it, for a window opened with `.titlebar =
  kit::title_bar_frame(),
- .traffic_lights = kit::TRAFFIC_LIGHTS`: the title and detail, and on a frameless window its own buttons on the right.
- `kit::headless::@title_bar` draws one in a look of the app's own, with content of its own.
+ .traffic_lights = kit::TRAFFIC_LIGHTS`: the title and detail, and on a frameless window its own buttons on the right,
+ in `look_of` or in `title_bar_look` of the theme. `kit::headless::@title_bar` draws one with content of its own.
 *>
-fn void title_bar(Cx* cx, TitleBar bar) => headless::title_bar(cx, bar, title_bar_look(cx.theme()));
+fn void title_bar(Cx* cx, TitleBar bar, TitleBarLookOf look_of = null) {
+	headless::title_bar(cx, bar, look_of ? look_of(cx.theme()) : title_bar_look(cx.theme()));
+}

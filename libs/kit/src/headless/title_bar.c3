@@ -41,6 +41,9 @@ struct TitleBarLook {
 	Style rule; // a line under the bar; zero height = none
 }
 
+<* Makes a title bar's look from the theme, on each render. *>
+alias TitleBarLookOf = fn TitleBarLook(Theme* theme);
+
 <* The frame a window with a title bar of the app's own asks for: `TRANSPARENT` on macOS, `NONE` elsewhere. *>
 fn Titlebar title_bar_frame() => env::DARWIN ? Titlebar.TRANSPARENT : Titlebar.NONE;
 
