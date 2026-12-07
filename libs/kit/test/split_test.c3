@@ -136,3 +136,29 @@ fn void a_splitter_skin_draws_a_thin_line_that_lights_up_under_the_pointer() {
 	pointer(&app, POINTER_MOVE, bar.rect.x + 4); // over the grip, beside the line
 	test::eq(app.root_tree().first_child.next.first_child.style.bg.r, 1f);
 }
+
+fn void an_app_changes_the_splitter_color_in_its_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	kit::Split s = kit::split(150);
+	s.look_of = &red_splitter;
+	entity::Handle{kit::Split} split = entity::create(&app, s);
+	entity::Handle{Panes} panes = entity::create(&app, (Panes) { split });
+	app.set_root(panes);
+	@step(&app);
+	Element* bar = app.root_tree().first_child.next;
+	test::eq(bar.rect.x, 150f);
+	test::eq(bar.rect.w, kit::SPLITTER);
+	test::eq(bar.style.bg.r, 1f);
+}
+
+module qbui::kit::split_test;
+import qbui, qbui::kit;
+
+// An app's own look: the kit's, with a red splitter.
+fn kit::SplitLook red_splitter(Theme* t) {
+	kit::SplitLook look = kit::split_look(t);
+	look.splitter.bg = { 1, 0, 0, 1 };
+	return look;
+}

@@ -31,7 +31,16 @@ struct Split {
 	float laid; // the size the splitter was last laid out at, which pointer positions are measured from
 	bool dragging;
 	bool hovered; // the pointer is over the splitter
+	SplitLookOf look_of; // the look the styled kit's skin draws in, made on each render; null = `kit::split_look`
 }
+
+<* How the styled kit's skin draws a split's splitter. Make one with `kit::split_look` and change what differs. *>
+struct SplitLook {
+	Style splitter; // the splitter, `SPLITTER` thick across the split
+}
+
+<* Makes a split's look from the theme, on each render. *>
+alias SplitLookOf = fn SplitLook(Theme* theme);
 
 <* How a split draws the splitter between its panes: with `@splitter`. *>
 alias SplitSkin = fn void(Split* self, Cx* cx);
