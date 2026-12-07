@@ -53,7 +53,7 @@ fn void Tips.update(&self, Cx* cx, TipMsg msg) {
 *>
 macro void @tooltip(Cx* cx, String text, Style style = { }, PopupSide side = BELOW; @body()) {
 	entity::Handle{Tips} tips = tips_handle(cx);
-	ulong key = tip_key(text, $$LINE);
+	ulong key = tip_key(cx, text, $$LINE);
 	bool shown = cx.global(Tips)!!.shown == key; // read, so that the view renders again when it shows
 	cx.@div(
 		style,
@@ -91,9 +91,14 @@ fn entity::Handle{Tips} tips_handle(Cx* cx) @private {
 	return qbui::set_global(cx, (Tips) { });
 }
 
-// Tooltips are told apart by their text and the line that makes them; 0 is kept for none.
-fn ulong tip_key(String text, ulong line) @private {
+// Tooltips are told apart by their text, the line that makes them and where in the tree they go, as rows made in a
+// loop are; 0 is kept for none.
+fn ulong tip_key(Cx* cx, String text, ulong line) @private {
 	ulong h = 1469598103934665603ul ^ line;
+	if (cx.parent) {
+		h = (h ^ cx.parent.key()) * 1099511628211ul;
+		for (Element* c = cx.parent.first_child; c; c = c.next) h = (h ^ 1) * 1099511628211ul; // the index it gets
+	}
 	foreach (c : text) h = (h ^ c) * 1099511628211ul;
 	return h ?: 1;
 }

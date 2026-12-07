@@ -1,3 +1,12 @@
+module qbui::kit::controls_test;
+import qbui;
+
+fn int count_popups(Element* e) {
+	int n = e.popup ? 1 : 0;
+	for (Element* c = e.first_child; c; c = c.next) n += count_popups(c);
+	return n;
+}
+
 module qbui::kit::controls_test @test;
 import qbui, qbui::kit, qbui::entity, std::time;
 
@@ -193,6 +202,37 @@ fn void a_tooltip_shows_while_the_focus_is_inside_it() {
 	test::ne(tips.shown, (usz)0);
 	press(&app, TAB); // back to "Before"
 	test::eq(tips.shown, (usz)0);
+}
+
+struct TipRows {
+	int pressed;
+}
+
+fn void TipRows.press(&self, Cx* cx) => self.pressed++;
+
+fn void TipRows.render(&self, Cx* cx) {
+	cx.@div({ .gap = 4 }) {
+		for (int i = 0; i < 2; i++) {
+			kit::@tooltip(cx, "delete") {
+				kit::button(cx, "Delete", cx.on_click(&TipRows.press));
+			};
+		}
+	};
+}
+
+fn void tooltips_made_in_a_loop_show_one_at_a_time() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time((Duration)0);
+	entity::Handle{TipRows} h = entity::create(&app, (TipRows) { });
+	app.set_root(h);
+	@step(&app);
+	press(&app, TAB); // to the first row
+	app.set_time(kit::TOOLTIP_DELAY + qbui::ms(10));
+	@step(&app);
+	@step(&app);
+	test::eq(count_popups(app.root_tree()), 1);
 }
 
 fn void a_slider_moves_by_steps_and_to_its_ends_and_follows_the_pointer() {
