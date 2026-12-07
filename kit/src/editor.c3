@@ -223,11 +223,7 @@ fn void Editor.press_key(&self, Cx* cx, KeyEvent event) {
 		cx.skip_render();
 		return;
 	}
-	if (action != UNDO && action != REDO) self.typing = false;
-	if (action != COMPLETE) close_completion(self);
 	self.act(cx, action);
-	self.caret_hidden = false;
-	reveal_primary(self, cx);
 }
 
 <* The editor's `on_text`: inserts typed text at every caret, or shows an input method's composition. *>
@@ -263,7 +259,13 @@ fn void Editor.update(&self, Cx* cx, EditorMsg msg) {
 <* Do `action` at every caret. *>
 fn void Editor.act(&self, Cx* cx, EditorAction action) {
 	ulong before = self.revision;
-	defer if (self.revision != before) cx.send(self.changed);
+	if (action != UNDO && action != REDO) self.typing = false;
+	if (action != COMPLETE) close_completion(self);
+	defer {
+		if (self.revision != before) cx.send(self.changed);
+		self.caret_hidden = false;
+		reveal_primary(self, cx);
+	}
 	switch (action) {
 		case LEFT: self.move_carets(cx, LEFT, false);
 		case RIGHT: self.move_carets(cx, RIGHT, false);
@@ -351,7 +353,10 @@ fn void Editor.insert(&self, String text) {
 	foreach (&s : self.selections) {
 		sz from = math::min(s.anchor, s.caret) + shift;
 		sz to = math::max(s.anchor, s.caret) + shift;
-		if (from == to && !text.len) continue;
+		if (from == to && !text.len) {
+			s.anchor = s.caret = from; // moved by the deletions before it
+			continue;
+		}
 		self.buffer.replace(from, to, text);
 		self.revision++;
 		s.anchor = s.caret = from + text.len;
@@ -366,6 +371,8 @@ fn void Editor.insert(&self, String text) {
  WORD_RIGHT) on that side of the caret.
 *>
 fn void Editor.delete(&self, EditorAction side) {
+	sz before = self.buffer.done.len();
+	self.begin_edit(); // before the carets grow into what they delete, so undo puts them back as they were
 	foreach (&s : self.selections) {
 		if (s.anchor != s.caret) continue;
 		switch (side) {
@@ -377,7 +384,8 @@ fn void Editor.delete(&self, EditorAction side) {
 		}
 	}
 	normalize(self); // carets whose words overlap delete them once
-	self.edit("");
+	self.insert("");
+	if (self.buffer.done.len() == before) alloc::free(self.allocator, self.undo_carets.pop()!!.ptr); // nothing changed
 }
 
 // Paste `text` at every caret, one line at each when it has as many lines as there are carets.

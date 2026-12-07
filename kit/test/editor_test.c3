@@ -485,3 +485,33 @@ fn void an_editor_without_a_font_shows_an_empty_box() {
 	app.frame();
 	test::@check(app.root_tree() != null);
 }
+
+fn void a_caret_with_nothing_to_delete_moves_with_the_deletions_before_it() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "ab\ncd");
+
+	press(&app, RIGHT);
+	press(&app, RIGHT);
+	add_caret_below(&app); // carets at the end of both lines; the second has nothing after it
+	press(&app, DELETE);
+	@expect(&app, h, "abcd");
+	kit::Editor* e = h.get(&app)!!;
+	test::eq(e.selections.len(), 2);
+	test::eq(e.selections[0].caret, 2);
+	test::eq(e.selections[1].caret, 4); // was 5, past the end
+}
+
+fn void undoing_a_backspace_puts_the_caret_back_without_a_selection() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "hello");
+
+	press(&app, END);
+	press(&app, BACKSPACE);
+	undo_or_redo(&app, false);
+	@expect(&app, h, "hello");
+	kit::Editor* e = h.get(&app)!!;
+	test::eq(e.selections[0].anchor, 5);
+	test::eq(e.selections[0].caret, 5);
+}
