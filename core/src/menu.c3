@@ -157,7 +157,12 @@ fn MenuItem[] copy_items(Allocator arena, MenuItem[] items, List{MenuEntry}* ent
 	MenuItem[] out = alloc::new_array(arena, MenuItem, items.len);
 	foreach (i, item : items) {
 		MenuItem* c = &out[i];
-		*c = { .label = item.label.copy(arena), .keys = item.keys.copy(arena), .disabled = item.disabled };
+		*c = {
+			.label = item.label.copy(arena),
+			.keys = item.keys.copy(arena),
+			.disabled = item.disabled,
+			.checked = item.checked
+		};
 		if (item.on.envelope) {
 			Envelope e = *item.on.envelope;
 			if (e.size) {
@@ -187,11 +192,14 @@ fn ulong hash_items(ulong h, MenuItem[] items) @private {
 	foreach (item : items) {
 		h = hash_bytes(h, item.label);
 		h = hash_bytes(h, item.keys);
-		h = (h ^ (item.disabled ? 1ul : 2ul)) * 1099511628211;
-		if (item.on.envelope && item.on.envelope.size) h = hash_bytes(
-			h,
-			((char*)item.on.envelope.msg)[:item.on.envelope.size]
-		);
+		h = (h ^ (item.disabled ? 1ul : 2ul) ^ (item.checked ? 4ul : 8ul)) * 1099511628211;
+		Envelope* e = item.on.envelope;
+		if (e) {
+			// the receiver and the handler, so a menu that sends to another entity is copied again
+			h = (h ^ ((ulong)e.index << 32 | e.generation)) * 1099511628211;
+			h = (h ^ (ulong)(uptr)e.deliver) * 1099511628211;
+			if (e.size) h = hash_bytes(h, ((char*)e.msg)[:e.size]);
+		}
 		h = (h ^ (ulong)item.items.len) * 1099511628211;
 		h = hash_items(h, item.items);
 	}

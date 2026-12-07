@@ -13,7 +13,13 @@ fn void Doc.copy(&self, Cx* cx) => self.copied++;
 
 fn void Doc.render(&self, Cx* cx) {
 	MenuItem[] file = {
-		{ .label = "Save", .keys = "primary+s", .on = cx.on_click(&Doc.save), .disabled = !self.can_save },
+		{
+			.label = "Save",
+			.keys = "primary+s",
+			.on = cx.on_click(&Doc.save),
+			.disabled = !self.can_save,
+			.checked = self.can_save
+		},
 		{ }, // a separator
 	};
 	cx.set_menu_bar({ { .label = "File", .items = file } });
@@ -44,9 +50,11 @@ fn void a_menu_item_runs_from_its_chord_unless_disabled() {
 	press_save(&app);
 	test::eq(doc.saved, 0);
 
+	test::@check(!app.menus.bar[0].items[0].checked);
 	doc.can_save = true;
 	(void)h.notify(&app);
 	app.frame();
+	test::@check(app.menus.bar[0].items[0].checked, "the copy keeps the check mark, and changing it copies again");
 	press_save(&app);
 	test::eq(doc.saved, 1);
 }
