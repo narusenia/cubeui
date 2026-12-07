@@ -24,7 +24,12 @@ fn Split split(float size, float min = 80, float min_other = 80, SplitPane sized
 <* The kit's look of a splitter: a line in the border color that takes the focus color under the pointer. *>
 fn void split_skin(Split* self, Cx* cx) {
 	Theme* t = cx.theme();
-	headless::@splitter(cx, self, { .bg = t.border, .hover = { .bg = t.focus }, .pressed = { .bg = t.focus } });
+	headless::@splitter(
+		cx,
+		self,
+		{ .bg = t.border, .hover = { .bg = t.focus }, .pressed = { .bg = t.focus } } ; bool active
+	) {
+	};
 }
 
 <*

@@ -30,6 +30,7 @@ struct Split {
 	float grab; // where the pointer took the splitter, from its top-left
 	float laid; // the size the splitter was last laid out at, which pointer positions are measured from
 	bool dragging;
+	bool hovered; // the pointer is over the splitter
 }
 
 <* How a split draws the splitter between its panes: with `@splitter`. *>
@@ -70,6 +71,10 @@ fn void Split.drag(&self, Cx* cx, PointerEvent event) {
 	}
 }
 
+fn void Split.hover(&self, Cx* cx, bool over) {
+	self.hovered = over;
+}
+
 fn void Split.render(&self, Cx* cx) {
 	if (self.skin) return self.skin(self, cx);
 	cx.box();
@@ -77,16 +82,26 @@ fn void Split.render(&self, Cx* cx) {
 
 <*
  The splitter of a split's skin, with `style`: as thick as `SPLITTER` across the split, it follows the pointer while
- the left button is held down on it. A style without a cursor gets the resize cursor of the split's axis.
+ the left button is held down on it. A style without a cursor gets the resize cursor of the split's axis. The body
+ renders inside it, with whether the pointer is over it or drags it, such as a thin line in a wider grip:
+ `headless::@splitter(cx, self, { .justify = CENTER } ; bool active) { cx.box({ .w = 1, .bg = ... }); };`
 *>
-macro void @splitter(Cx* cx, Split* split, Style style) {
+macro void @splitter(Cx* cx, Split* split, Style style; @body(bool active)) {
 	if (split.vertical) {
 		style.h = SPLITTER;
 	} else {
 		style.w = SPLITTER;
 	}
 	if (style.cursor == DEFAULT) style.cursor = split.vertical ? NS_RESIZE : EW_RESIZE;
-	cx.box(style, cx.on_pointer_down(&Split.drag), cx.on_pointer_move(&Split.drag), cx.on_pointer_up(&Split.drag));
+	cx.@div(
+		style,
+		cx.on_pointer_down(&Split.drag),
+		cx.on_pointer_move(&Split.drag),
+		cx.on_pointer_up(&Split.drag),
+		cx.on_hover(&Split.hover)
+	) {
+		@body(split.hovered || split.dragging);
+	};
 }
 
 <*

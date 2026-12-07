@@ -112,6 +112,7 @@ kit::@split(cx, self.sidebar; int side) {
 
 - A `Split` holds two panes in a row, or a column with `vertical`. Its `sized` pane (`FIRST` or `SECOND`) is `size` logical pixels along the axis and the other takes the rest. Dragging the splitter between them resizes them, never below `min` and `min_other`, also when the window shrinks.
 - `kit::@split` lays it out: its body renders pane 0 (left or top), then pane 1. Splits nest.
+- A skin of its own draws the splitter with `headless::@splitter`, whose body renders inside the `SPLITTER`-wide grip with whether the pointer is over it or drags it: a 1 px line in a 5 px grip, as in an editor.
 - A collapsed split shows only the other pane. `cx.on_click(split, kit::SplitToggle.TOGGLE)` collapses or opens it, from a menu item or a button.
 - `kit::@panel` is a docked panel for the sized pane: tabs and a Hide button (`hide:` sets its label) that collapses its split, over the page of the selected tab.
 

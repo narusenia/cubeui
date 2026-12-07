@@ -110,3 +110,29 @@ fn void collapsing_a_split_while_its_splitter_is_dragged_ends_the_drag() {
 	s.update(null, kit::SplitToggle.TOGGLE);
 	test::@check(!s.dragging);
 }
+
+fn void kit::Split.line_skin(&self, Cx* cx) {
+	kit::headless::@splitter(cx, self, { .justify = CENTER } ; bool active) {
+		cx.box({ .w = 1, .bg = active ? (Color) { 1, 0, 0, 1 } : (Color) { 0, 0, 0, 1 } });
+	};
+}
+
+fn void a_splitter_skin_draws_a_thin_line_that_lights_up_under_the_pointer() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	kit::Split s = kit::split(150);
+	s.skin = &kit::Split.line_skin;
+	entity::Handle{kit::Split} split = entity::create(&app, s);
+	entity::Handle{Panes} panes = entity::create(&app, (Panes) { split });
+	app.set_root(panes);
+	@step(&app);
+	@step(&app);
+	Element* bar = app.root_tree().first_child.next;
+	test::eq(bar.rect.w, kit::SPLITTER);
+	test::eq(bar.first_child.rect.w, 1f);
+	test::eq(bar.first_child.rect.x, bar.rect.x + 2);
+	test::eq(bar.first_child.style.bg.r, 0f);
+	pointer(&app, POINTER_MOVE, bar.rect.x + 4); // over the grip, beside the line
+	test::eq(app.root_tree().first_child.next.first_child.style.bg.r, 1f);
+}
