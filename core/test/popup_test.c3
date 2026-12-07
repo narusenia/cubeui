@@ -157,3 +157,33 @@ fn void a_press_that_dismisses_a_popup_does_not_click() {
 	@step(&app);
 	test::eq(menu.clicked, 1); // with no popup open, the press clicks
 }
+
+struct Scrolled {
+	Scroll list;
+}
+
+fn void Scrolled.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.@div({ .w = 40, .h = 20 }) {
+			cx.@popup({ }, { .h = 30, .w = 40, .scroll = &self.list, .flex = COLUMN }) {
+				cx.box({ .h = 100 });
+			};
+		};
+	};
+}
+
+fn void a_scroll_region_in_a_popup_keeps_its_position() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Scrolled} h = entity::create(&app, { });
+	@step(&app);
+	Scrolled* s = h.get(&app)!!;
+	s.list.y = 20;
+	s.list.resized = false;
+	(void)h.notify(&app);
+	@step(&app);
+	test::eq(s.list.y, 20);
+	test::eq(s.list.max_y, 70);
+	test::@check(!s.list.resized, "laid out once, at its own size");
+}

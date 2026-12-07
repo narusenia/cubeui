@@ -155,7 +155,7 @@ fn void layout(Element* root, float width, float height, Allocator scratch, Font
 	place_popups(root, width, height, scratch, fonts);
 }
 
-// Top-down: move each element with an x or y offset, with its children; then clamp each scroll region's position
+// Top-down, popups left out: move each element with an x or y offset, with its children; then clamp each scroll region's position
 // to its content and move its descendants by it. Offsets are left out of the content a region scrolls over.
 fn void apply_moves(Element* e) @private {
 	if (e.style.x || e.style.y) move(e, e.style.x, e.style.y);
@@ -171,6 +171,7 @@ fn void apply_moves(Element* e) @private {
 		float right = e.rect.x;
 		float bottom = e.rect.y;
 		for (Element* c = e.first_child; c; c = c.next) {
+			if (c.popup) continue; // placed later, over the window, not in the content
 			right = math::max(right, c.rect.x + c.rect.w);
 			bottom = math::max(bottom, c.rect.y + c.rect.h);
 		}
@@ -182,10 +183,11 @@ fn void apply_moves(Element* e) @private {
 		scroll.x = math::clamp(scroll.x, 0f, scroll.max_x);
 		scroll.y = math::clamp(scroll.y, 0f, scroll.max_y);
 
-		for (Element* c = e.first_child; c; c = c.next) move(c, -scroll.x, -scroll.y);
+		for (Element* c = e.first_child; c; c = c.next) if (!c.popup) move(c, -scroll.x, -scroll.y);
 	}
 
-	for (Element* c = e.first_child; c; c = c.next) apply_moves(c);
+	// popups are moved once `place_popups` has placed them
+	for (Element* c = e.first_child; c; c = c.next) if (!c.popup) apply_moves(c);
 }
 
 fn void move(Element* e, float dx, float dy) @private {
