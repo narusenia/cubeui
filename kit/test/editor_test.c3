@@ -1,5 +1,5 @@
 module qbui::kit::editor_test;
-import qbui, qbui::kit, qbui::entity, std::time, std::os::env;
+import qbui, qbui::kit, qbui::entity, flex, std::time, std::os::env;
 
 alias EditorHandle = entity::Handle{kit::Editor};
 
@@ -68,7 +68,7 @@ fn bool shows_text(Element* e, String text) {
 }
 
 module qbui::kit::editor_test @test;
-import qbui, qbui::kit, qbui::entity, std::time, std::os::env;
+import qbui, qbui::kit, qbui::entity, flex, std::time, std::os::env;
 
 fn void typing_goes_in_at_every_caret_and_undoes_at_once() {
 	App app;
@@ -368,4 +368,84 @@ fn void dragging_selects_and_a_double_press_selects_a_word() {
 	@step(&app);
 	test::eq(e.selections[0].anchor, 12);
 	test::eq(e.selections[0].caret, 0); // back to the start of "first"
+}
+
+macro void undo_or_redo(App* app, bool redo) {
+	$if env::DARWIN:
+		press(app, (Key)'z', { .cmd = true, .shift = redo });
+	$else
+		press(app, (Key)'z', { .ctrl = true, .shift = redo });
+	$endif
+}
+
+fn void a_delete_that_changes_nothing_keeps_the_redo() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "abcdef");
+	press(&app, (Key)'a', { .cmd = env::DARWIN, .ctrl = !env::DARWIN });
+	press(&app, BACKSPACE);
+	undo_or_redo(&app, false);
+	@expect(&app, h, "abcdef");
+	press(&app, END);
+	press(&app, DELETE); // nothing after the caret
+	undo_or_redo(&app, true);
+	@expect(&app, h, "");
+	test::eq(h.get(&app)!!.selections[0].caret, 0);
+}
+
+fn void carets_whose_words_overlap_delete_them_once() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "hello world");
+	kit::Editor* e = h.get(&app)!!;
+	e.set_caret(2);
+	e.add_caret(4);
+	press(&app, BACKSPACE, { .alt = true });
+	@expect(&app, h, "o world");
+}
+
+fn void a_press_past_a_composition_lands_in_the_text() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "ab");
+	kit::Editor* e = h.get(&app)!!;
+	press(&app, RIGHT);
+	app.text({ .kind = COMPOSE, .text = "かな", .selection_start = -1 });
+	@step(&app);
+	app.pointer({ .kind = POINTER_DOWN, .x = 390, .y = e.row_height * 0.5f, .button = qbui::LEFT_BUTTON, .clicks = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = 390, .y = e.row_height * 0.5f, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(e.selections[0].caret, 2);
+}
+
+fn void clicking_a_completion_puts_it_in() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "alpha alphabet al");
+	press(&app, END);
+	press(&app, SPACE, { .ctrl = true });
+	Element* popup = find_popup(app.root_tree());
+	test::@check(popup != null);
+	flex::Rect item = popup.first_child.next.rect; // "alphabet"
+	float x = item.x + item.w / 2;
+	float y = item.y + item.h / 2;
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = qbui::LEFT_BUTTON, .clicks = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	@expect(&app, h, "alpha alphabet alphabet");
+}
+
+fn void a_word_drag_goes_on_after_the_text_shrank() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "one two");
+	kit::Editor* e = h.get(&app)!!;
+	float y = e.row_height * 0.5f;
+	app.pointer({ .kind = POINTER_DOWN, .x = 390, .y = y, .button = qbui::LEFT_BUTTON, .clicks = 2 });
+	@step(&app);
+	press(&app, BACKSPACE);
+	@expect(&app, h, "one ");
+	app.pointer({ .kind = POINTER_MOVE, .x = 395, .y = y, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::@check(e.selections[0].caret <= 4 && e.selections[0].anchor <= 4);
 }

@@ -315,6 +315,7 @@ fn void TextField.use_pointer(&self, Cx* cx, PointerEvent event) {
 				self.caret = at;
 			} else {
 				sz[2] w = word_at(s, at);
+				foreach (&o : self.drag_origin) *o = math::min(*o, s.len); // the text may have shrunk
 				bool back = w[0] < self.drag_origin[0];
 				self.anchor = back ? self.drag_origin[1] : self.drag_origin[0];
 				self.caret = back ? w[0] : math::max(w[1], self.drag_origin[1]);
@@ -367,6 +368,7 @@ fn void TextField.render(&self, Cx* cx) {
 		cx.cancel_timer(self.blink);
 		self.blink = (TimerId)0;
 		self.caret_hidden = false;
+		self.composition.clear(); // the input method let go of it with the focus
 	}
 
 	// The text is one element, shaped whole, so kerning and glyph positions never change with the selection; the

@@ -192,6 +192,9 @@ fn void Editor.set_text(&self, String text) {
 	self.selections.push({ 0, 0 });
 	self.primary = 0;
 	self.typing = false;
+	self.dragging = false; // its origin was in the old text; a running drag scroll stops at its next step
+	close_completion(self);
+	self.composition.clear();
 	self.rows.reset(0, self.row_height); // every line is measured again
 	self.scroll.x = 0;
 	self.scroll.y = 0;
@@ -235,6 +238,7 @@ fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
 		self.caret_hidden = false;
 		return reveal_primary(self, cx);
 	}
+	if (!event.text.len) return cx.skip_render();
 	if (!self.typing) self.begin_edit();
 	self.typing = true;
 	self.insert(event.text);
@@ -318,7 +322,11 @@ fn void Editor.begin_edit(&self) {
 	self.buffer.checkpoint();
 	Selection[] before = alloc::clone_slice(self.allocator, self.selections.array_view());
 	self.undo_carets.push(before);
-	clear_carets(self, &self.redo_carets);
+}
+
+// Forgets the carets of undone edits once the buffer has, after an edit that changed the text.
+fn void forget_redo(Editor* self) @private {
+	if (!self.buffer.undone.len()) clear_carets(self, &self.redo_carets);
 }
 
 <* Puts `text` in place of every selection, as one undo step. *>
@@ -339,6 +347,7 @@ fn void Editor.insert(&self, String text) {
 		s.anchor = s.caret = from + text.len;
 		shift += text.len - (to - from);
 	}
+	forget_redo(self);
 	normalize(self);
 }
 
@@ -357,6 +366,7 @@ fn void Editor.delete(&self, EditorAction side) {
 			default: unreachable("not a side");
 		}
 	}
+	normalize(self); // carets whose words overlap delete them once
 	self.edit("");
 }
 
@@ -375,6 +385,7 @@ fn void paste(Editor* self, String text) @private {
 			s.anchor = s.caret = from + lines[i].len;
 			shift += lines[i].len - (to - from);
 		}
+		forget_redo(self);
 		normalize(self);
 	};
 }
@@ -636,6 +647,7 @@ fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
 		p.caret = at;
 	} else {
 		sz[2] unit = unit_at(self, at, self.drag_clicks);
+		foreach (&o : self.drag_origin) *o = math::min(*o, self.buffer.text.len()); // the text may have shrunk
 		bool back = unit[0] < self.drag_origin[0];
 		p.anchor = back ? self.drag_origin[1] : self.drag_origin[0];
 		p.caret = back ? unit[0] : math::max(unit[1], self.drag_origin[1]);
@@ -677,7 +689,10 @@ fn sz offset_at_point(Editor* self, Cx* cx, PointerEvent event) @private {
 	if (line >= r.line_count()) return r.len();
 	@pool() {
 		TextLayout layout = line_layout(self, cx, line);
-		return r.line_start(line) + layout.offset_at(event.x + self.scroll.x - self.text_left, y - self.rows.top(line));
+		sz at = layout.offset_at(event.x + self.scroll.x - self.text_left, y - self.rows.top(line));
+		sz composed = composition_at(self, line);
+		if (composed >= 0 && at > composed) at = math::max(at - self.composition.len(), composed); // not in the rope
+		return r.line_start(line) + at;
 	};
 }
 
@@ -706,6 +721,7 @@ fn void Editor.render(&self, Cx* cx) {
 		cx.cancel_timer(self.blink);
 		self.blink = (TimerId)0;
 		self.caret_hidden = false;
+		self.composition.clear(); // the input method let go of it with the focus
 	}
 
 	rope::Rope* r = &self.buffer.text;
