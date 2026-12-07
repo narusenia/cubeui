@@ -293,15 +293,11 @@ fn void shape_into(Font* self, List{Glyph}* out, String s, uint base, float size
 		uint run = i;
 		while (run < count && infos[run].id == 0) run++;
 		if (run > i) {
-			// bytes of the missing run: from its lowest cluster to the next cluster after its highest, either direction
-			uint start = uint::max;
-			uint high = 0;
-			for (uint j = i; j < run; j++) {
-				start = min(start, infos[j].cluster);
-				high = max(high, infos[j].cluster);
-			}
-			uint end = (uint)s.len;
-			for (uint j = 0; j < count; j++) if (infos[j].cluster > high) end = min(end, infos[j].cluster);
+			uint[2] span = missing_span(infos, i, run, (uint)s.len);
+			// glyphs of runs that bidi put side by side may be apart in the text, around ones this font has
+			while (run > i + 1 && holds_present(infos, span)) span = missing_span(infos, i, --run, (uint)s.len);
+			uint start = span[0];
+			uint end = span[1];
 			Font* next = self.fallback ?: find_installed(first, s[start:end - start]);
 			if (next) {
 				shape_into(next, out, s[start:end - start], base + start, size, first);
@@ -322,6 +318,26 @@ fn void shape_into(Font* self, List{Glyph}* out, String s, uint base, float size
 		);
 		i++;
 	}
+}
+
+// The bytes of the missing glyphs [i, run): from their lowest cluster to the next cluster after their highest, in
+// either direction.
+fn uint[2] missing_span(Shaped[] infos, uint i, uint run, uint len) @private {
+	uint start = uint::max;
+	uint high = 0;
+	for (uint j = i; j < run; j++) {
+		start = min(start, infos[j].cluster);
+		high = max(high, infos[j].cluster);
+	}
+	uint end = len;
+	foreach (g : infos) if (g.cluster > high) end = min(end, g.cluster);
+	return { start, end };
+}
+
+// Whether a glyph the font has lies in the bytes of `span`.
+fn bool holds_present(Shaped[] infos, uint[2] span) @private {
+	foreach (g : infos) if (g.id && g.cluster >= span[0] && g.cluster < span[1]) return true;
+	return false;
 }
 
 // With system fallback on: an installed font for `chars`, added to the chain; null when there is none or it is

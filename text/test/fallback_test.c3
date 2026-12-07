@@ -134,6 +134,29 @@ fn void turning_system_fallback_on_shapes_cached_text_again() {
 	};
 }
 
+// Text from fallback fonts between right-to-left runs shows each character once.
+fn void fallbacks_inside_reordered_runs_add_no_glyphs_twice() {
+	Font f;
+	f.load_system(mem, "Helvetica", engine: HARFBUZZ)!!;
+	defer f.free();
+
+	foreach (String s : (String[]) { "a漢字א ٠", "aא ٠ב c" }) {
+		@pool() {
+			Glyph[] glyphs = f.shape(s, 16, tmem);
+			foreach (i, g : glyphs) {
+				for (sz j = i + 1; j < glyphs.len; j++) {
+					test::@check(
+						glyphs[j].cluster != g.cluster || glyphs[j].font == g.font,
+						"%s: byte %d twice",
+						s,
+						g.cluster
+					);
+				}
+			}
+		};
+	}
+}
+
 module text::fallback_test_linux @test @feat(LINUX);
 import text;
 
