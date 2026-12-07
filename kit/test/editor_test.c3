@@ -58,6 +58,16 @@ fn Element* find_popup(Element* e) {
 	return null;
 }
 
+// The first element under `e` that shows `text`, or null.
+fn Element* find_text(Element* e, String text) {
+	if (e.text == text) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = find_text(c, text);
+		if (found) return found;
+	}
+	return null;
+}
+
 // Whether an element under `e` shows `text`.
 fn bool shows_text(Element* e, String text) {
 	if (e.text == text) return true;
@@ -572,6 +582,19 @@ fn void a_press_counts_from_the_padding_of_a_box_of_its_own() {
 	@step(&app);
 	test::eq(e.selections[0].caret, 0);
 	test::@check(e.text_left > 30, "the text starts after the padding");
+}
+
+fn void line_numbers_line_up_on_the_right() {
+	App app;
+	defer app.free();
+	@open(&app, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10");
+	@step(&app);
+
+	Element* one = find_text(app.root_tree(), "1");
+	Element* ten = find_text(app.root_tree(), "10");
+	test::@check(one && ten);
+	test::@check(one.rect.w < ten.rect.w, "each number is as wide as its digits");
+	test::eq(one.rect.x + one.rect.w, ten.rect.x + ten.rect.w);
 }
 
 fn void rows_take_the_line_height_of_a_box_of_its_own() {

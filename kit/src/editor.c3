@@ -805,10 +805,13 @@ fn void Editor.render(&self, Cx* cx) {
 			sz added = composed >= 0 ? self.composition.len() : 0;
 			end += added;
 			cx.@div({ .flex = ROW, .align = START, .h = self.rows.height(row) }) {
-				cx.text(
-					string::tformat("%d", row + 1),
-					{ .w = gutter, .color = look_color(self.look.muted, theme.muted), .nowrap = true }
-				);
+				// right-aligned, so the ones line up under the widest number
+				cx.@div({ .flex = ROW, .justify = END, .w = gutter }) {
+					cx.text(
+						string::tformat("%d", row + 1),
+						{ .color = look_color(self.look.muted, theme.muted), .nowrap = true }
+					);
+				};
 				cx.box({ .w = GUTTER_GAP });
 				cx.@div({ .flex = COLUMN, .align = START, .grow = 1 }) {
 					foreach (i, s : self.selections) {
