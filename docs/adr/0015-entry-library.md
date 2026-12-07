@@ -19,7 +19,7 @@ The core (`qbui`) opens no window, because backends depend on it and not the oth
 
 ## Consequences
 
-- `c3ro add github:NaruseNia/qbui` without `--name` gives a working application setup
+- `c3ro add github:narusenia/qbui` without `--name` gives a working application setup
 - Choosing the backend per OS is done once, in `qbui/`
 - `qbui` always brings its default backend; an application that adds it cannot drop SDL3
 - The library name (`qbui_core`) and the module name (`qbui`) of the core differ

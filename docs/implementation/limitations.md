@@ -289,7 +289,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Use from other projects (REQ-OPS-005)
 
-- Checked with a scaffold that adds `github:NaruseNia/qbui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
+- Checked with a scaffold that adds `github:narusenia/qbui#<commit>` with c3ro 0.5.0 and builds `examples/hello`; releases are tagged from v0.1.0
 - stb_image in the text library (where color emoji images are decoded too) is compiled for macOS 12 through `MACOSX_DEPLOYMENT_TARGET` in `mise.toml`, since `project.json` has no per-OS `cflags`; builds outside mise (plain c3c with the release zip) get a linker warning about a newer macOS version unless they set it
 - The `.c3l` files from `c3ro package` do not include HarfBuzz; the release zip, made with `--bundle`, does (REQ-OPS-009). Releases up to v0.4 also bundled SDL3
 - Release zips are built for macOS on Apple silicon, Linux x86-64 and Windows x86-64; Intel Macs and Linux and Windows on ARM have none and add qbui with c3ro

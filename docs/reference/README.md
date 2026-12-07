@@ -21,11 +21,11 @@ The code in this reference is C3 for c3c 0.8. Names without a module prefix are 
 
 ### Add qbui to a project
 
-With [c3ro](https://github.com/NaruseNia/c3ro) 0.5.0 or later:
+With [c3ro](https://github.com/narusenia/c3ro) 0.5.0 or later:
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:NaruseNia/qbui@v0.5.0"
+c3ro add "github:narusenia/qbui@v0.5.0"
 ```
 
 The first build clones and builds HarfBuzz, so it needs `cmake`, a C compiler and network access. c3ro 0.6.0 and later ask before running that build recipe. Without c3ro, use the `qbui.c3l` library from a release zip (see the repository README).
