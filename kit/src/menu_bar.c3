@@ -56,7 +56,8 @@ fn void draw_items(MenuBar* self, Cx* cx, Menus* m, MenuItem[] items, int depth)
 			.border = 1,
 			.border_color = t.border,
 			.rounded = t.radius.md,
-			.py = t.space / 2,
+			.p = t.space,
+			.min_w = 180,
 			.shadow = t.shadow,
 		}
 	) {
@@ -64,11 +65,18 @@ fn void draw_items(MenuBar* self, Cx* cx, Menus* m, MenuItem[] items, int depth)
 		foreach (&item : items) if (item.checked || !item.icon.is_empty()) marks = true;
 		foreach (i, &item : items) {
 			if (!item.label.len && !item.items.len) {
-				cx.box({ .h = 1, .my = t.space / 2, .bg = t.border });
+				cx.box({ .h = 1, .my = t.space, .bg = t.border });
 				continue;
 			}
 			Color color = item.disabled ? t.muted : t.text;
-			Style row = { .flex = ROW, .gap = t.space * 3, .px = t.space * 1.5f, .py = t.space / 2 };
+			Style row = {
+				.flex = ROW,
+				.align = CENTER,
+				.gap = t.space * 2,
+				.px = t.space * 2,
+				.py = t.space * 1.5f,
+				.rounded = t.radius.sm,
+			};
 			if (!item.disabled) row.hover = { .bg = t.hover };
 			headless::@menu_item(cx, self, row, item, depth, (int)i ; bool open) {
 				if (item.checked) {
@@ -84,7 +92,10 @@ fn void draw_items(MenuBar* self, Cx* cx, Menus* m, MenuItem[] items, int depth)
 					item.items.len ? " ›" : "",
 					style: { .color = color, .nowrap = true, .grow = 1 }
 				);
-				if (item.keys.len) cx.text(item.keys, { .color = t.muted, .nowrap = true });
+				if (item.keys.len) cx.text(
+					item.keys,
+					{ .ml = t.space * 4, .color = t.muted, .font_size = t.font_size.sm, .nowrap = true }
+				);
 				if (open) {
 					cx.@popup({ .side = RIGHT, .gap = 2 }, { }) {
 						draw_items(self, cx, m, item.items, depth + 1);
