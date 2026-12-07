@@ -91,7 +91,7 @@ fn void on_completion_asked(
 	Cx* cx,
 	entity::Handle{Editor} handle,
 	On on
-) => cx.keep(&handle.get(cx)!!.completion_asked, on);
+) => cx.keep(&handle.peek(cx)!!.completion_asked, on);
 
 <*
  Put in the item at `index` of the completion list, in place of the text from where the list starts up to the caret,
