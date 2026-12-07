@@ -94,7 +94,7 @@ macro void @tab_strip(
 
 <*
  The content of a tab of `@tab_strip` drawn with `look`: the icon, the modified dot, the title, the detail and a close
- button that runs `close` with `index`, as in `kit::@tab_strip`.
+ button that runs `close` with `index`, as the styled kit's tab strip shows them.
 *>
 macro void tab_label(Cx* cx, TabItem item, bool shown, TabStripLook* look, usz index, close) {
 	if (!item.icon.is_empty()) cx.icon(item.icon, shown ? look.shown_icon : look.icon);
