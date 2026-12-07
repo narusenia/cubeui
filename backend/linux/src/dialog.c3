@@ -63,12 +63,13 @@ fn dbus::Message* ask_portal(XlibWindow* self, FileDialog dialog) @private {
 	};
 }
 
-// The options, an a{sv}: modal, multiple, current_name, current_folder and filters.
+// The options, an a{sv}: modal, multiple, directory, current_name, current_folder and filters.
 fn void append_options(dbus::MessageIter* args, FileDialog dialog) @private {
 	dbus::MessageIter options;
 	dbus::message_iter_open_container(args, dbus::TYPE_ARRAY, "{sv}", &options);
 	append_bool(&options, "modal", true);
-	if (dialog.kind == OPEN) append_bool(&options, "multiple", dialog.multiple);
+	if (dialog.kind != SAVE) append_bool(&options, "multiple", dialog.multiple);
+	if (dialog.kind == FOLDER) append_bool(&options, "directory", true);
 	if (dialog.kind == SAVE && dialog.name.len) {
 		dbus::MessageIter entry, value;
 		open_entry(&options, "current_name", "s", &entry, &value);

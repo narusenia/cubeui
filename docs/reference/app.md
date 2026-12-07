@@ -83,19 +83,20 @@ fn void Main.close_anyway(&self, Cx* cx) => cx.close_window();
 	String[] paths = cx.choose_files({ .title = "Open", .extensions = { "txt", "md" } }, tmem);
 	if (paths.len) open_file(paths[0]);
 	String[] target = cx.choose_files({ .kind = SAVE, .name = "untitled.txt" }, tmem);
+	String[] project = cx.choose_files({ .kind = FOLDER }, tmem);
 };
 ```
 
 | `FileDialog` field | Meaning |
 |---|---|
-| `kind` | `OPEN` (files to open, the default) or `SAVE` (a path to save to; the dialog asks before replacing a file) |
+| `kind` | `OPEN` (files to open, the default), `SAVE` (a path to save to; the dialog asks before replacing a file) or `FOLDER` (folders, such as a project to open) |
 | `title` | The dialog's title; empty = the system's |
 | `directory` | Where it starts; empty = where the system chooses |
 | `name` | With `SAVE`: the file name it suggests |
 | `extensions` | The files it offers, without dots; empty = any |
-| `multiple` | With `OPEN`: more than one file |
+| `multiple` | With `OPEN` or `FOLDER`: more than one (Windows picks one folder) |
 
-The dialogs are NSOpenPanel and NSSavePanel on macOS, the common dialogs on Windows, and the desktop portal's FileChooser on Linux (GNOME's or KDE's own dialog).
+The dialogs are NSOpenPanel and NSSavePanel on macOS, the common dialogs and the shell's folder dialog on Windows, and the desktop portal's FileChooser on Linux (GNOME's or KDE's own dialog).
 
 `app.platform.dark()` tells, once a window is open, whether the system appearance is dark; the theme follows it by default (see [Themes](themes.md)).
 

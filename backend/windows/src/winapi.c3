@@ -123,6 +123,12 @@ const Win32_UINT MF_SEPARATOR = 0x0800;
 const Win32_UINT TPM_RIGHTBUTTON = 0x0002;
 const Win32_UINT TPM_RETURNCMD = 0x0100;
 
+extern fn Win32_LRESULT send_message_w(
+	Win32_HWND window,
+	Win32_UINT msg,
+	Win32_WPARAM wparam,
+	Win32_LPARAM lparam
+) @cname("SendMessageW");
 extern fn Win32_HMENU create_menu() @cname("CreateMenu");
 extern fn Win32_HMENU create_popup_menu() @cname("CreatePopupMenu");
 extern fn Win32_BOOL append_menu_w(
@@ -214,6 +220,38 @@ extern fn Win32_UINT drag_query_file_w(
 ) @cname("DragQueryFileW");
 extern fn Win32_BOOL drag_query_point(Win32_HANDLE drop, Win32_POINT* point) @cname("DragQueryPoint");
 extern fn void drag_finish(Win32_HANDLE drop) @cname("DragFinish");
+
+const Win32_UINT BIF_RETURNONLYFSDIRS = 0x0001;
+const Win32_UINT BIF_NEWDIALOGSTYLE = 0x0040;
+const Win32_UINT BFFM_INITIALIZED = 1;
+const Win32_UINT BFFM_SETSELECTIONW = 0x0400 + 103;
+
+<* SHBrowseForFolderW's callback: told when the dialog is up, to select its first folder. *>
+alias BrowseCallback = fn CInt(Win32_HWND window, Win32_UINT msg, Win32_LPARAM param, Win32_LPARAM data);
+
+<* BROWSEINFOW. *>
+struct BrowseInfo {
+	Win32_HWND owner;
+	void* root; // null = the desktop
+	Char16* display_name; // MAX_PATH units for the chosen folder's name, or null
+	Char16* title; // the text over the folders
+	Win32_UINT flags;
+	BrowseCallback callback;
+	Win32_LPARAM data;
+	CInt image;
+}
+
+extern fn void* browse_for_folder_w(BrowseInfo* info) @cname("SHBrowseForFolderW");
+extern fn Win32_BOOL get_path_from_id_list_w(void* list, Char16* path) @cname("SHGetPathFromIDListW");
+
+module qbui_windows::ole @link("ole32") @feat(WIN32);
+import std::os::win32;
+
+const Win32_DWORD COINIT_APARTMENTTHREADED = 0x2;
+
+extern fn Win32_HRESULT co_initialize_ex(void* reserved, Win32_DWORD flags) @cname("CoInitializeEx");
+extern fn void co_uninitialize() @cname("CoUninitialize");
+extern fn void co_task_mem_free(void* memory) @cname("CoTaskMemFree");
 
 module qbui_windows::comdlg @link("comdlg32") @feat(WIN32);
 import std::os::win32;

@@ -1,10 +1,11 @@
-// The system's dialogs for choosing files to open and a path to save to.
+// The system's dialogs for choosing files to open, a path to save to and folders.
 module qbui;
 
-<* Whether a file dialog picks files to open or a path to save to. *>
+<* Whether a file dialog picks files to open, a path to save to or folders. *>
 enum FileDialogKind {
 	OPEN,
 	SAVE,
+	FOLDER, // folders, such as a project to open; without `extensions`
 }
 
 <* What a file dialog asks for, as a struct literal: `{ .kind = SAVE, .name = "untitled.txt" }`. *>
@@ -14,7 +15,7 @@ struct FileDialog {
 	String directory; // where it starts; empty = where the system chooses
 	String name; // SAVE: the file name it suggests
 	String[] extensions; // the files it offers, without dots: { "txt", "md" }; empty = any
-	bool multiple; // OPEN: more than one file
+	bool multiple; // OPEN, FOLDER: more than one; Windows picks one folder
 }
 
 <*

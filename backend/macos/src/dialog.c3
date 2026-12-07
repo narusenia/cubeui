@@ -1,4 +1,4 @@
-// File dialogs: NSOpenPanel and NSSavePanel, run as modal windows.
+// File dialogs: NSOpenPanel (files or folders) and NSSavePanel, run as modal windows.
 module qbui_macos;
 import qbui, std::os::darwin::objc;
 
@@ -26,8 +26,10 @@ fn String[] MacWindow.choose_files(&self, FileDialog dialog, Allocator allocator
 	if (save) {
 		if (dialog.name.len) panel.send_void("setNameFieldStringValue:", nsstring(dialog.name));
 	} else {
-		panel.send_void("setCanChooseFiles:", true);
-		panel.send_void("setCanChooseDirectories:", false);
+		bool folders = dialog.kind == FOLDER;
+		panel.send_void("setCanChooseFiles:", !folders);
+		panel.send_void("setCanChooseDirectories:", folders);
+		panel.send_void("setCanCreateDirectories:", folders);
 		panel.send_void("setAllowsMultipleSelection:", dialog.multiple);
 	}
 

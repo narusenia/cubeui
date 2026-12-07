@@ -111,7 +111,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A file dialog is modal and blocking: nothing draws, and no timer, task or message is handled, until it closes
 - On Linux it needs the desktop portal (xdg-desktop-portal with a GTK or KDE backend) on the session bus; without one `choose_files` logs a warning and returns no paths. Not yet tried by hand on a Linux desktop
 - On macOS the offered files are set with `allowedFileTypes`, deprecated since macOS 12 but still honored
-- On Windows the dialogs are the common dialogs of comdlg32, not the newer IFileDialog; they look the same on Windows 10 and 11. Not yet tried by hand
+- On Windows the dialogs are the common dialogs of comdlg32, not the newer IFileDialog; they look the same on Windows 10 and 11. A folder is picked in the shell's older folder tree (SHBrowseForFolder), one at a time, with paths under 260 characters. Not yet tried by hand
 - Quitting with guarded windows closes the other windows at once, so cancelling in one leaves only the guarded windows open
 - There is no message box of the system: an app asks in its own elements, as `examples/editor` does in a bar
 
