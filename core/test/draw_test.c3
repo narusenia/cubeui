@@ -135,3 +135,17 @@ fn void Outlined.render(&self, Cx* cx) {
 		};
 	};
 }
+
+fn void a_gradient_fades_with_its_element() {
+	GradientStop[2] stops = { { qbui::rgb(0xffffff), 0 }, { qbui::rgb(0x000000), 1 } };
+	Element e = { .style = { .bg_gradient = qbui::linear_gradient(0, stops[..]), .fade = 0.5 } };
+	e.rect = { 0, 0, 10, 10 };
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(&e, &quads);
+		test::eq(quads.len(), 1);
+		test::eq(quads[0].stop_alpha[0], 0.5f);
+		test::eq(quads[0].stop_alpha[1], 0.5f);
+	};
+}

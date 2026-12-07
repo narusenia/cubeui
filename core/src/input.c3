@@ -258,7 +258,12 @@ fn bool App.drag_thumb(&self, Event event) {
 	if (!found.scroll) {
 		if (!page_at(self, root, event.x, event.y)) return false;
 		self.window.pressed_button = 0;
-		self.window.track_hold = { true, event.x, event.y, self.time + TRACK_REPEAT_DELAY };
+		self.window.track_hold = {
+			true,
+			event.x,
+			event.y,
+			self.now() + TRACK_REPEAT_DELAY
+		}; // the frame time may be long ago
 		return true;
 	}
 	*drag = found;

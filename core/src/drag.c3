@@ -108,7 +108,10 @@ fn bool drag_scroll(App* self, Element* hit, float x, float y) @private {
 
 // The step toward the nearer edge when the pointer is `before` and `after` pixels in from the two edges, else 0.
 fn float edge_step(float before, float after) @private {
-	if (before < DRAG_SCROLL_EDGE) return -DRAG_SCROLL_STEP * (1 - math::max(before, 0f) / DRAG_SCROLL_EDGE);
+	if (before < DRAG_SCROLL_EDGE && before <= after) return -DRAG_SCROLL_STEP * (1 - math::max(
+		before,
+		0f
+	) / DRAG_SCROLL_EDGE);
 	if (after < DRAG_SCROLL_EDGE) return DRAG_SCROLL_STEP * (1 - math::max(after, 0f) / DRAG_SCROLL_EDGE);
 	return 0;
 }

@@ -198,6 +198,7 @@ fn void push_clipped(List{Quad}* out, Quad quad, Clip clip) @private {
 	} else {
 		quad.background[3] *= 1 - clip.fade;
 		quad.border_color[3] *= 1 - clip.fade;
+		foreach (&a : quad.stop_alpha) *a *= 1 - clip.fade; // a gradient's colors
 	}
 	out.push(quad);
 }
