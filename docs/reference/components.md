@@ -38,6 +38,8 @@ kit::@tabs(cx, { "General", "Editor", "Keys" }, self.tab, &Form.show);
 
 The selected tab is underlined in the theme's `primary`. A click, or Left and Right while a tab has the focus, runs the method with the tab's index, named as for a radio group; the app shows the page.
 
+Document tabs, as in an editor, are `kit::@tab_strip(cx, tabs, self.active, &self.tab_scroll, &Main.show, &Main.close_tab, on_add: ...)` over `kit::TabItem`s (`id`, `label`, `detail`, `modified`): the strip scrolls sideways, each tab has a close button that a middle click also presses, and `on_add` puts a + button after them.
+
 ## Sliders
 
 ```c3
