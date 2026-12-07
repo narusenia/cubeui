@@ -185,6 +185,7 @@ struct Lane {
 	bool showed_target; // a CardId drag was moving at the last render
 	bool showed_float; // a float drag was
 	int dropped;
+	int pressed; // the button went down on its zone, and with which button
 }
 
 fn void Lane.drop(&self, Cx* cx, CardId card) => self.dropped = card.id;
@@ -217,4 +218,44 @@ fn void targets_can_show_only_while_a_value_of_their_type_is_dragged() {
 	@step(&app);
 	test::eq(lane.dropped, 3);
 	test::@check(!lane.showed_target, "the zone goes with the drag");
+}
+
+struct Tray {
+	entity::Handle{Lane} lane;
+}
+
+fn void Lane.press(&self, Cx* cx, int times, PointerEvent event) {
+	if (event.kind == POINTER_DOWN) self.pressed += times;
+}
+
+// a card at 0..20 and a drop zone at 50..100 whose handlers belong to the lane, not to the tray rendering them
+fn void Tray.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.box({ .w = 20, .h = 20 }, cx.drag((CardId) { 9 }));
+		cx.box(
+			{ .ml = 30, .w = 50, .h = 50 },
+			cx.on_drop(self.lane, &Lane.drop),
+			cx.on_pointer_down(self.lane, &Lane.press, 2)
+		);
+	};
+}
+
+fn void handlers_rendered_by_one_entity_can_run_methods_of_another() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::Handle{Lane} lane = entity::create(&app, (Lane) { });
+	entity::Handle{Tray} tray = entity::create(&app, (Tray) { .lane = lane });
+	app.set_root(tray);
+	@step(&app);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = 1 });
+	app.pointer({ .kind = POINTER_MOVE, .x = 70, .y = 10 });
+	app.pointer({ .kind = POINTER_UP, .x = 70, .y = 10, .button = 1 });
+	app.pointer({ .kind = POINTER_DOWN, .x = 70, .y = 10, .button = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = 70, .y = 10, .button = 1 });
+	@step(&app);
+
+	test::eq(lane.get(&app)!!.dropped, 9);
+	test::eq(lane.get(&app)!!.pressed, 2);
 }

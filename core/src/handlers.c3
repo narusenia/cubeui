@@ -179,28 +179,30 @@ macro On Cx.on_leave(&self, ...) @nodiscard => { .kind = LEAVE, .envelope = new_
  `fn void Row.hovered(&self, Cx* cx, int i, bool over)`.
 *>
 macro On Cx.on_hover(&self, ...) @nodiscard {
-	return { .kind = HOVER, .event = event_handler(self, bool, $stringify($vaarg[0]), ...$vaarg) };
+	return { .kind = HOVER, .event = event_handler(self, bool, ...$vaarg) };
 }
 
 <*
  A handler for an element's arguments: when a pointer button goes down on the element, run a method of the rendering
  entity with the PointerEvent, its position from the element's top-left corner. The element then gets the moves and
- the release (`on_pointer_move`, `on_pointer_up`), also outside it, until the button goes up.
+ the release (`on_pointer_move`, `on_pointer_up`), also outside it, until the button goes up. With a handle first, the
+ method is of that entity, as with `on_click`: `cx.on_pointer_down(self.dock, &Dock.drag, i)`; every handler of an
+ event takes this form.
 *>
 macro On Cx.on_pointer_down(&self, ...) @nodiscard {
-	return { .kind = POINTER_DOWN, .event = event_handler(self, PointerEvent, $stringify($vaarg[0]), ...$vaarg) };
+	return { .kind = POINTER_DOWN, .event = event_handler(self, PointerEvent, ...$vaarg) };
 }
 
 <*
  As `on_pointer_down`, when the pointer moves: over the element, or anywhere while a press on the element lasts.
 *>
 macro On Cx.on_pointer_move(&self, ...) @nodiscard {
-	return { .kind = POINTER_MOVE, .event = event_handler(self, PointerEvent, $stringify($vaarg[0]), ...$vaarg) };
+	return { .kind = POINTER_MOVE, .event = event_handler(self, PointerEvent, ...$vaarg) };
 }
 
 <* As `on_pointer_down`, when a button goes up over the element, or anywhere after a press on it. *>
 macro On Cx.on_pointer_up(&self, ...) @nodiscard {
-	return { .kind = POINTER_UP, .event = event_handler(self, PointerEvent, $stringify($vaarg[0]), ...$vaarg) };
+	return { .kind = POINTER_UP, .event = event_handler(self, PointerEvent, ...$vaarg) };
 }
 
 <*
@@ -209,7 +211,7 @@ macro On Cx.on_pointer_up(&self, ...) @nodiscard {
  do not move.
 *>
 macro On Cx.on_scroll(&self, ...) @nodiscard {
-	return { .kind = SCROLL, .event = event_handler(self, ScrollEvent, $stringify($vaarg[0]), ...$vaarg) };
+	return { .kind = SCROLL, .event = event_handler(self, ScrollEvent, ...$vaarg) };
 }
 
 <* As `on_click`, when the element takes the focus: pressed, reached with Tab, or given it with `cx.focus`. *>
@@ -255,12 +257,12 @@ fn On Cx.key_sends(&self, String keys, On on) {
  method calls `cx.propagate()` to pass it to the next one up, and keys no one takes scroll the window.
 *>
 macro On Cx.on_key_down(&self, ...) @nodiscard {
-	return { .kind = KEY_DOWN, .event = event_handler(self, KeyEvent, $stringify($vaarg[0]), ...$vaarg) };
+	return { .kind = KEY_DOWN, .event = event_handler(self, KeyEvent, ...$vaarg) };
 }
 
 <* As `on_key_down`, when a key goes up. *>
 macro On Cx.on_key_up(&self, ...) @nodiscard {
-	return { .kind = KEY_UP, .event = event_handler(self, KeyEvent, $stringify($vaarg[0]), ...$vaarg) };
+	return { .kind = KEY_UP, .event = event_handler(self, KeyEvent, ...$vaarg) };
 }
 
 <*
@@ -268,7 +270,7 @@ macro On Cx.on_key_up(&self, ...) @nodiscard {
  focused element's entity shows an element with `.text_caret`.
 *>
 macro On Cx.on_text(&self, ...) @nodiscard {
-	return { .kind = TEXT, .event = event_handler(self, TextEvent, $stringify($vaarg[0]), ...$vaarg) };
+	return { .kind = TEXT, .event = event_handler(self, TextEvent, ...$vaarg) };
 }
 
 <*
@@ -290,8 +292,9 @@ macro On Cx.drag(&self, value) @nodiscard {
  system. The innermost element under the pointer that takes the type gets it.
 *>
 macro On Cx.on_drop(&self, ...) @nodiscard {
-	var $Value = $Typefrom($Typeof($vaarg[0])::params[$Typeof($vaarg[0])::params.len - 1].type);
-	return { .kind = DROP, .event = event_handler(self, $Value, $stringify($vaarg[0]), ...$vaarg) };
+	var $Method = $Typeof($vaarg[$Typeof($vaarg[0])::kind == FUNC ? 0 : 1]); // after a handle, if one comes first
+	var $Value = $Typefrom($Method::params[$Method::params.len - 1].type);
+	return { .kind = DROP, .event = event_handler(self, $Value, ...$vaarg) };
 }
 
 <* Attach `on` to the current element. *>
@@ -404,17 +407,32 @@ macro Envelope* method_envelope(Cx* cx, uint index, uint generation, method, ...
 	return alloc::new(cx.elements, Envelope, e);
 }
 
-// `method` of the entity rendering, and its argument if it takes one, as a handler of `$Event`s in the element arena.
-macro EventHandler* event_handler(Cx* cx, $Event, String label, method, ...) @private {
+// A method of the entity rendering, or of the entity of a handle before it, and the method's argument if it takes one,
+// as a handler of `$Event`s in the element arena.
+macro EventHandler* event_handler(Cx* cx, $Event, ...) @private {
+	$if $Typeof($vaarg[0])::kind == FUNC:
+		var $Type = $Typefrom($Typeof($vaarg[0])::params[0].type.inner);
+		entity::Slot* slot = &cx.app.entities.slots[cx.entity];
+		assert(slot.value.type == $Type::typeid, "a method handler of %s in the render of another type", $Type::name);
+		return method_event_handler(cx, $Event, cx.entity, slot.generation, ...$vaarg);
+	$else
+		$assert $vaarg.len >= 2 && $Typeof($vaarg[1])::kind == FUNC : "a handle takes a method";
+		// a stale handle is fine: the event is dropped on delivery
+		$assert $Typeof($vaarg[0])
+			== entity::Handle{$Typefrom($Typeof($vaarg[1])::params[0].type.inner)} : "the handle is not of the method's type";
+		return method_event_handler(cx, $Event, $vaarg[0].index, $vaarg[0].generation, ...$vaarg[1..]);
+	$endif
+}
+
+// `method` of the entity at `index`, and its argument if it takes one, as a handler of `$Event`s.
+macro EventHandler* method_event_handler(Cx* cx, $Event, uint index, uint generation, method, ...) @private {
 	var $Type = $Typefrom($Typeof(method)::params[0].type.inner); // the method's self
-	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
-	assert(slot.value.type == $Type::typeid, "a method handler of %s in the render of another type", $Type::name);
 	EventHandler h = {
-		.index = cx.entity,
-		.generation = slot.generation,
-		.type = slot.value.type,
+		.index = index,
+		.generation = generation,
+		.type = $Type::typeid,
 		.event_type = $Event::typeid,
-		.label = label,
+		.label = $stringify(method),
 	};
 	$assert $vaarg.len <= 1 : "a method handler takes at most one argument before the event";
 	// assigning to the handler's own type makes a method of another shape a compile error
