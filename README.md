@@ -106,7 +106,7 @@ app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.
 
 The App runs on any backend that implements the core's `Platform` and `Surface` interfaces, so the rest of the application is the same. The default backend on macOS is `qbui_macos` (Cocoa and Metal), on Linux `qbui_linux` (X11 and Vulkan) and on Windows `qbui_windows` (Win32 and Vulkan).
 
-Without c3ro on macOS, take `qbui-<version>-macos-aarch64.zip` from a [release](https://github.com/narusenia/qbui/releases) (from v0.2.0); there is no zip for Linux and Windows yet. Its `lib/qbui.c3l` holds every qbui library with HarfBuzz built in, so it is the only dependency:
+Without c3ro, take `qbui-<version>-<target>.zip` from a [release](https://github.com/narusenia/qbui/releases): `macos-aarch64` (from v0.2.0), `linux-x86_64` and `windows-x86_64` (from v0.7.0). Its `lib/qbui.c3l` holds every qbui library with HarfBuzz built in, so it is the only dependency:
 
 ```json
 {
