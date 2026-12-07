@@ -585,8 +585,13 @@ const float GUTTER_GAP @private = 12;
 const float WRAP_MARGIN @private = 16;
 
 // How text in the editor is set, for measuring it as it is drawn.
+// The rows are measured with the `line_height` they are drawn with, which they take from the box of the editor's own.
 fn Style text_style(Editor* self, Cx* cx) @private {
-	return { .font = self.font, .font_size = self.font_size ?: cx.theme().font_size.md };
+	return {
+		.font = self.font,
+		.font_size = self.font_size ?: cx.theme().font_size.md,
+		.line_height = self.look.own_box ? self.look.box.line_height : 0
+	};
 }
 
 <*
@@ -623,7 +628,7 @@ fn void reveal_primary(Editor* self, Cx* cx) @private {
 	sz line = self.buffer.text.line_of(caret);
 	@pool() {
 		float[<2>] p = line_layout(self, cx, line).position_of(caret - self.buffer.text.line_start(line));
-		self.scroll.reveal(self.text_left + p.x, self.rows.top(line) + p.y, 2, self.row_height);
+		self.scroll.reveal(self.text_left + p.x, self.text_top + self.rows.top(line) + p.y, 2, self.row_height);
 	};
 }
 

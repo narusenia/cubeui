@@ -533,3 +533,42 @@ fn void a_press_counts_from_the_padding_of_a_box_of_its_own() {
 	test::eq(e.selections[0].caret, 0);
 	test::@check(e.text_left > 30, "the text starts after the padding");
 }
+
+fn void rows_take_the_line_height_of_a_box_of_its_own() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "first\nsecond");
+	kit::Editor* e = h.get(&app)!!;
+	e.look = { .own_box = true, .box = { .line_height = 3 } };
+	(void)h.notify(&app);
+	@step(&app);
+
+	test::eq(e.row_height, app.theme.font_size.md * 3);
+}
+
+fn void the_caret_shows_above_the_bottom_with_the_padding_of_a_box_of_its_own() {
+	App app;
+	defer app.free();
+	DString lines;
+	lines.init(mem);
+	defer lines.free();
+	for (int i = 0; i < 100; i++) lines.appendf("line %d\n", i);
+	EditorHandle h = @open(&app, lines.str_view());
+	kit::Editor* e = h.get(&app)!!;
+	e.look = { .own_box = true, .box = { .p = 30 } };
+	(void)h.notify(&app);
+	@step(&app);
+	@step(&app);
+
+	e.set_caret(lines.len() - 1);
+	press(&app, LEFT);
+	@step(&app);
+	sz line = e.buffer.text.line_of(e.selections[0].caret);
+	float bottom = e.text_top + e.rows.top(line) + e.row_height;
+	test::@check(
+		bottom <= e.scroll.y + e.scroll.view_h,
+		"row bottom %f below the view %f",
+		bottom,
+		e.scroll.y + e.scroll.view_h
+	);
+}
