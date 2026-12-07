@@ -163,6 +163,7 @@ fn void Board.move(&self, Cx* cx, int column, CardId card) => self.cards[card.in
 - A drag starts when the pointer moves 4 px (`DRAG_THRESHOLD`) with the left button down on the element; a press that hardly moves stays a click.
 - While dragging, a translucent copy of the element follows the pointer, and the element under it whose `on_drop` takes the value's type shows its `.drop_over` colors. Near the edge of a scroll region (`DRAG_SCROLL_EDGE`, 24 logical pixels) the drag scrolls it, faster closer to the edge. Escape cancels the drag.
 - On the release, the innermost element under the pointer that takes the type gets the value; elsewhere the drag ends with nothing.
+- `cx.dragging(CardId)` tells a render whether a drag carrying that type is moving; the views render again when a drag starts and ends, so drop targets can be shown only while it lasts, and take no presses otherwise.
 - The value is copied byte for byte when the press starts; pointers inside it must stay valid until the drop. Give a small struct type of its own, so targets take only what they expect.
 
 Files dragged in from Finder drop as `Paths` (`paths`, a `String[]` valid during the handler) on the innermost element under the drop whose method takes `Paths`: `fn void Board.drop_files(&self, Cx* cx, Paths dropped)`.

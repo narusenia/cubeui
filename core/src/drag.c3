@@ -63,6 +63,7 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 				d.moving = true;
 				self.window.pressed_button = 0; // no click on the release
 				self.window.press_hit = 0;
+				render_all(self); // views may show drop targets while it lasts (`cx.dragging`)
 			}
 			Element* target = drop_target(hit, d.type);
 			d.target = target ? target.key() : 0;
@@ -118,8 +119,20 @@ fn float edge_step(float before, float after) @private {
 
 <* Forget the drag and free its value. *>
 fn void App.end_drag(&self) {
+	if (self.drag.moving) render_all(self); // drop targets shown while it lasted go
 	if (self.drag.value.ptr) alloc::free(self.allocator, self.drag.value.ptr);
 	self.drag = { };
+}
+
+<*
+ Whether a drag that carries a value of `$Type` is moving, such as to show drop targets only then; the views render
+ again when it starts and ends.
+*>
+macro bool Cx.dragging(&self, $Type) => self.app.drag.moving && self.app.drag.type == $Type::typeid;
+
+// Render every live entity again on the next frame.
+fn void render_all(App* self) @private {
+	foreach (&slot : self.entities.slots) if (slot.live) slot.dirty = true;
 }
 
 // The innermost element from `e` up whose `on_drop` takes values of `type`.

@@ -180,3 +180,41 @@ fn void a_drag_resting_near_the_edge_of_a_scroll_region_scrolls_it() {
 	test::@check(!app.drag.scrolling);
 	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 50, .button = 1 });
 }
+
+struct Lane {
+	bool showed_target; // a CardId drag was moving at the last render
+	bool showed_float; // a float drag was
+	int dropped;
+}
+
+fn void Lane.drop(&self, Cx* cx, CardId card) => self.dropped = card.id;
+
+// a card at 0..20; a drop zone at 50..100 only while a card is dragged
+fn void Lane.render(&self, Cx* cx) {
+	self.showed_target = cx.dragging(CardId);
+	self.showed_float = cx.dragging(float);
+	cx.@div({ .align = START }) {
+		cx.box({ .w = 20, .h = 20 }, cx.drag((CardId) { 3 }));
+		if (self.showed_target) cx.box({ .ml = 30, .w = 50, .h = 50 }, cx.on_drop(&Lane.drop));
+	};
+}
+
+fn void targets_can_show_only_while_a_value_of_their_type_is_dragged() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::Handle{Lane} h = entity::create(&app, (Lane) { });
+	@step(&app);
+	Lane* lane = h.get(&app)!!;
+	test::@check(!lane.showed_target);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = 1 });
+	app.pointer({ .kind = POINTER_MOVE, .x = 70, .y = 10 });
+	@step(&app); // the drag started: the lane renders again, with its zone
+	test::@check(lane.showed_target && !lane.showed_float);
+	app.pointer({ .kind = POINTER_MOVE, .x = 75, .y = 10 }); // over the zone now laid out
+	app.pointer({ .kind = POINTER_UP, .x = 75, .y = 10, .button = 1 });
+	@step(&app);
+	test::eq(lane.dropped, 3);
+	test::@check(!lane.showed_target, "the zone goes with the drag");
+}
