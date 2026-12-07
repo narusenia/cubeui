@@ -260,3 +260,35 @@ fn void the_wheel_over_a_popup_leaves_the_region_behind_it() {
 	@step(&app);
 	test::@check(h.get(&app)!!.page.y > 0, "outside the popup the region scrolls");
 }
+
+struct Field {
+	bool open;
+}
+
+fn void Field.close(&self, Cx* cx) => self.open = false;
+
+fn void Field.render(&self, Cx* cx) {
+	cx.@div({ .align = START, .flex = ROW }) {
+		cx.box({ .w = 40, .h = 20, .focusable = true });
+		if (self.open) {
+			cx.@div({ .w = 40, .h = 20 }) {
+				cx.@popup({ }, { }, cx.on_dismiss(&Field.close)) {
+					cx.box({ .w = 40, .h = 20 });
+				};
+			};
+		}
+	};
+}
+
+fn void a_press_that_closes_a_popup_leaves_the_focus() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Field} h = entity::create(&app, (Field) { .open = true });
+	@step(&app);
+	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::@check(!h.get(&app)!!.open, "the popup closed");
+	test::eq(app.focused_entity(), -1);
+}

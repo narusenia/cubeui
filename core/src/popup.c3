@@ -127,6 +127,13 @@ fn Element* top_cover(Element* e) @private {
 	return top;
 }
 
+// Whether `e` is inside the top popup that covers the window under `root`, or there is none: a dialog keeps the keys.
+fn bool under_top_cover(Element* root, Element* e) @private {
+	Element* modal = top_cover(root);
+	for (; e && modal; e = e.parent) if (e == modal) return true;
+	return !modal;
+}
+
 // Sends `on_dismiss` of every popup under `e` that `hit`, the element a press landed on, is not inside; whether it
 // sent any.
 fn bool dismiss_outside(App* app, Element* e, Element* hit) @private {

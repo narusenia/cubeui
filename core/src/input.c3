@@ -141,7 +141,7 @@ fn bool App.pointer(&self, Event event) {
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
-			if (event.button == LEFT_BUTTON) {
+			if (event.button == LEFT_BUTTON && !dismissed) {
 				self.focus_at(hit);
 				self.window.press_hit = hit ? hit.key() : 0;
 			}
@@ -534,7 +534,7 @@ fn bool App.key(&self, Event event) {
 	if (menu_key(self, event)) return true;
 	Modifiers m = event.mods;
 	Element* focused = self.focused_element(self.root_tree());
-	bool typed = focused && focused.style.takes_tab;
+	bool typed = focused && focused.style.takes_tab && under_top_cover(self.root_tree(), focused);
 	if (event.key == TAB && m.ctrl == typed && !m.alt && !m.cmd) {
 		if (event.kind == KEY_DOWN && self.focus_next(m.shift)) return true;
 		if (event.kind == KEY_UP && self.has_focusable()) return false; // its press moved the focus
