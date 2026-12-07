@@ -70,7 +70,7 @@ fn void Main.close_anyway(&self, Cx* cx) => cx.close_window();
 ```
 
 - While a guard is set, the close button and quitting the app (Cmd+Q, the Dock) send its message instead of closing. The handler asks the user, then calls `cx.close_window()` or leaves the window open.
-- Quitting closes the windows without a guard at once, and asks the others.
+- Quitting closes the windows without a guard at once, and asks the others. SIGINT and SIGTERM quit the same way, once per signal: a guarded window stays open until the user answers.
 - `cx.window()` is the window of the view: the one it is the root of, or the window of the event being handled.
 
 ### File dialogs
