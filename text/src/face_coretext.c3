@@ -274,12 +274,23 @@ fn Bitmap CtFace.render_color(&self, uint id, float size, Allocator allocator) @
 	CGPoint pen = { (double)-b.left, (double)b.height - (double)b.top };
 	ct_font_draw_glyphs(at(self, size), &glyph, &pen, 1, context);
 	cg_context_release(context);
+	if (all_black(b.pixels)) {
+		// an outline glyph of a font with color ones draws in the default black; the caller draws it in the text color
+		alloc::free(allocator, b.pixels.ptr);
+		return { };
+	}
 	for (sz i = 0; i < b.pixels.len; i += 4) {
 		float a = b.pixels[i + 3];
 		if (a == 0 || a == 255) continue;
 		for (sz c = i; c < i + 3; c++) b.pixels[c] = (char)math::min(255f, math::round((float)b.pixels[c] * 255f / a));
 	}
 	return b;
+}
+
+// Whether RGBA `pixels` show nothing but black, at any coverage.
+fn bool all_black(char[] pixels) @private {
+	for (sz i = 0; i < pixels.len; i += 4) if (pixels[i] || pixels[i + 1] || pixels[i + 2]) return false;
+	return true;
 }
 
 fn void CtFace.draw(&self, uint id, float size, GlyphDraw* d) @dynamic {
