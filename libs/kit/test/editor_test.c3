@@ -892,3 +892,39 @@ fn void resting_the_pointer_on_a_word_asks_the_app_and_shows_its_answer_until_th
 	@step(&app);
 	test::@check(find_popup(app.root_tree()) == null);
 }
+
+fn void select_moves_the_caret_and_reveals_it_once_the_editor_is_laid_out() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	DString lines;
+	lines.init(mem);
+	defer lines.free();
+	for (int i = 0; i < 100; i++) lines.appendf("line %d\n", i);
+	EditorHandle h = entity::create(&app, kit::editor(lines.str_view()));
+	kit::Editor* e = h.get(&app)!!;
+	sz at = lines.str_view().index_of("line 80")!!;
+	e.select(at, at + 4); // before the first render and layout
+
+	app.step(400, 300); // the layout sizes it, so it renders again and reveals
+	test::eq(e.caret(), at + 4);
+	test::eq(e.selection().anchor, at);
+	test::@check(!e.revealing);
+	sz line = e.buffer.text.line_of(e.caret());
+	float top = e.text_top + e.rows.top(line);
+	test::@check(top >= e.scroll.y && top + e.row_height <= e.scroll.y + e.scroll.view_h, "line %d not in view", line);
+
+	h.@change(&app ; kit::Editor* changed) {
+		changed.select(0, 0);
+	};
+	app.step();
+	test::eq(e.scroll.y, 0f);
+	e.select(at, at, reveal: false);
+	(void)h.notify(&app);
+	app.step();
+	test::eq(e.scroll.y, 0f);
+	e.select(-5, 1_000_000, reveal: false);
+	test::eq(e.selection().anchor, 0);
+	test::eq(e.caret(), lines.len());
+}

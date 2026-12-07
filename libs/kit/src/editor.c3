@@ -88,6 +88,7 @@ struct Editor {
 	float font_size; // 0 = the theme's
 	sz tab_width; // spaces Tab inserts
 	Scroll scroll;
+	bool revealing; // scroll the primary caret into view once a layout has sized the editor; see `reveal_caret`
 	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
 	TimerId blink;
 	bool caret_hidden;
@@ -391,6 +392,30 @@ fn void Editor.set_caret(&self, sz caret, sz anchor = -1) {
 	self.selections.push({ anchor < 0 ? caret : anchor, caret });
 	self.primary = 0;
 }
+
+<* The primary selection: the one the last caret added ends, or the only one. *>
+fn Selection Editor.selection(&self) => self.selections[self.primary];
+
+<* The byte offset of the primary caret. *>
+fn sz Editor.caret(&self) => self.selections[self.primary].caret;
+
+<*
+ One caret at `caret`, selecting from `anchor` (both byte offsets, kept within the text), and with `reveal` scrolled
+ into view on the next render, as `reveal_caret` does. Render the editor again to show it, as `handle.@change` does.
+*>
+fn void Editor.select(&self, sz anchor, sz caret, bool reveal = true) {
+	sz len = self.buffer.text.len();
+	self.set_caret(math::clamp(caret, (sz)0, len), math::clamp(anchor, (sz)0, len));
+	self.caret_hidden = false;
+	if (reveal) self.reveal_caret();
+}
+
+<*
+ Scroll the primary caret into view on the next render, or, while the editor was never laid out, on the first render
+ after a layout sized it: a caret set before the editor is shown, or far from the lines measured so far, still lands
+ in view. Render the editor again to do it.
+*>
+fn void Editor.reveal_caret(&self) => self.revealing = true;
 
 <* Adds a caret at `at`, merged with a selection it falls in. *>
 fn void Editor.add_caret(&self, sz at) {
@@ -930,6 +955,11 @@ fn void Editor.render(&self, Cx* cx) {
 		float width = self.wrap && self.scroll.view_w > 0 ? self.scroll.view_w - self.text_left - right - WRAP_MARGIN
 			: float::inf;
 		measure_rows(self, cx, math::max(width, 1f));
+		if (self.revealing && self.scroll.view_h > 0) {
+			self.revealing = false;
+			reveal_primary(self, cx);
+			measure_rows(self, cx, math::max(width, 1f)); // the lines scrolled into view
+		}
 		Color highlight = look_color(self.look.selection, theme.selection);
 		if (!focused) highlight.a /= 2;
 		Color text_color = look_color(self.look.text, theme.text);
