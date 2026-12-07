@@ -130,6 +130,10 @@ cx.view(self.files);
 
 The files and folders under a folder, folders first, without `.git` and `.DS_Store`. A folder is read when it is opened. A click on a file makes it the active one, highlighted, and sends the change; `set_active(path)` highlights the file an app shows, and `load(folder)` shows another folder.
 
+## Fuzzy matching
+
+`kit::fuzzy_match(query, candidate, &positions)` tells whether the query's characters appear in order in the candidate, ignoring case and the query's spaces, with a score that favors path and word starts, camelCase, runs and the file name; `positions` gets the matched byte offsets to highlight. `kit::fuzzy_rank(query, candidates, &out)` keeps the matches, best first (shorter, then earlier, on a tie); an empty query keeps them all in order.
+
 ## Title bar of the app's own
 
 ```c3
