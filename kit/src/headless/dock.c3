@@ -84,6 +84,10 @@ struct Dock {
 	float grab; // where the pointer took that splitter, from its top-left
 	int open_sheet; // the panel floating as a sheet; -1 = none
 	int[3] pinned_shown; // by DockStripe: the pinned sheet showing on that side; -1 = none
+	float[3] pinned_width; // by DockStripe: the width of the pinned sheet on that side; 0 = the look's
+	float[3] pinned_laid; // by DockStripe: that width as last laid out, which pointer moves are measured from
+	DockStripe pin_sizing; // the side whose pinned sheet's line is dragged; NONE = none
+	DockStripe pin_hovered; // the side whose pinned sheet's grip the pointer is over; NONE = none
 	Measure panes; // the room between the stripes, from the last layout, which a sheet is as tall as
 }
 
@@ -225,6 +229,35 @@ fn void Dock.unpin(&self, Cx* cx, int panel) {
 <* Close the open sheet. *>
 fn void Dock.close_sheet(&self, Cx* cx) {
 	self.open_sheet = -1;
+}
+
+<* Follow the pointer while the left button is held down on the line of the pinned sheet on `side`. *>
+fn void Dock.size_pinned(&self, Cx* cx, DockStripe side, PointerEvent event) {
+	switch (event.kind) {
+		case POINTER_DOWN:
+			if (event.button != qbui::LEFT_BUTTON) return cx.skip_render();
+			self.pin_sizing = side;
+			self.grab = event.x;
+			return cx.skip_render();
+		case POINTER_UP:
+			self.pin_sizing = NONE;
+			return cx.skip_render();
+		default:
+			if (self.pin_sizing != side) return cx.skip_render();
+			// `event.x` is from the grip as last laid out; every move before the next layout is measured from there
+			float moved = event.x - self.grab;
+			float width = self.pinned_laid[side.ordinal] + (side == RIGHT ? -moved : moved);
+			self.pinned_width[side.ordinal] = pinned_clamp(self, width);
+	}
+}
+
+<* Note whether the pointer is over the grip of the pinned sheet on `side`, whose line shows it. *>
+fn void Dock.hover_pinned(&self, Cx* cx, DockStripe side, bool over) {
+	if (over) {
+		self.pin_hovered = side;
+	} else if (self.pin_hovered == side) {
+		self.pin_hovered = NONE;
+	}
 }
 
 <* What a toggle button does: show `panel` if it is not showing, else hide it. *>
@@ -434,6 +467,8 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 					@body(id);
 				};
 			}
+			if (left >= 0) pinned_grip(cx, handle, d, &look, LEFT);
+			if (right >= 0) pinned_grip(cx, handle, d, &look, RIGHT);
 			if (d.open_sheet >= 0) {
 				@sheet(cx, handle, d, &look, d.open_sheet ; String id) {
 					@body(id);
@@ -442,6 +477,30 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 		};
 		stripe(cx, handle, d, &look, RIGHT);
 	};
+}
+
+// `width` of a pinned sheet, leaving the panes beside it at least DOCK_MIN once their room is known.
+fn float pinned_clamp(Dock* d, float width) @private {
+	float most = d.panes.w - DOCK_MIN;
+	return most > DOCK_MIN ? math::clamp(width, DOCK_MIN, most) : math::max(width, DOCK_MIN);
+}
+
+// The grip over the line of the pinned sheet on `side`, last in the panes so that nothing is drawn over it.
+fn void pinned_grip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side) @private {
+	float laid = d.pinned_laid[side.ordinal];
+	float line = side == LEFT ? laid : d.panes.w - laid - DOCK_LINE; // the line's left edge in the panes
+	Style grip = look.grip;
+	grip.overlay = true; // it takes no room: it starts at the panes' end, and moves back over the line
+	grip.w = SPLITTER;
+	grip.x = line - (SPLITTER - DOCK_LINE) / 2 - d.panes.w;
+	if (grip.cursor == DEFAULT) grip.cursor = EW_RESIZE;
+	cx.box(
+		grip,
+		cx.on_pointer_down(handle, &Dock.size_pinned, side),
+		cx.on_pointer_move(handle, &Dock.size_pinned, side),
+		cx.on_pointer_up(handle, &Dock.size_pinned, side),
+		cx.on_hover(handle, &Dock.hover_pinned, side)
+	);
 }
 
 // The sheet `panel`: floating over the panes from its side, or pinned there as a column apart from them by a line;
@@ -463,8 +522,14 @@ macro void @sheet(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, 
 		return;
 	}
 
+	float width = pinned_clamp(d, d.pinned_width[p.stripe.ordinal] ?: column.w);
+	d.pinned_laid[p.stripe.ordinal] = width;
+	column.w = width;
+	column.min_w = width; // a set width the panes beside it do not squeeze
 	Style line = look.splitter;
 	line.w = DOCK_LINE;
+	bool active = d.pin_hovered == p.stripe || d.pin_sizing == p.stripe;
+	if (active && line.hover.bg.a) line.bg = line.hover.bg;
 	line.hover = { };
 	if (p.stripe == RIGHT) cx.box(line);
 	cx.@div(column, escape) {

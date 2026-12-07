@@ -278,16 +278,26 @@ fn void a_sheet_floats_over_the_panes_until_it_is_pinned_where_it_floats() {
 
 	d.pin(&cx, output);
 	test::@check(d.showing(output) && d.panels[output].pinned);
+	d.pinned_width[DockStripe.RIGHT.ordinal] = 200; // narrower than the look's 320, which the 400 wide window squeezes
 	String saved = d.save(mem);
 	defer saved.free(mem);
 	(void)dock.notify(&app);
 	@step(&app);
 	test::@check(dock_help::find_popup(app.root_tree()) == null, "pinned, it no longer floats");
 	panes = app.root_tree().first_child;
-	Element* column = panes.last_child;
-	test::eq(column.rect.w, 320f); // where the sheet was, taking room now
+	Element* column = panes.first_child.next.next; // after the editor and the line
+	test::eq(column.rect.w, 200f); // where the sheet was, taking room now
 	test::eq(column.rect.x + column.rect.w, panes.rect.x + panes.rect.w);
-	test::eq(panes.first_child.rect.w, panes.rect.w - 320 - headless::DOCK_LINE);
+	test::eq(panes.first_child.rect.w, panes.rect.w - 200 - headless::DOCK_LINE);
+
+	Element* grip = panes.last_child; // over the line, last so that nothing covers it
+	float x = grip.rect.x + 2;
+	test::eq(grip.rect.x, column.rect.x - headless::DOCK_LINE - 2); // centered on the line
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 100, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_MOVE, .x = x - 40, .y = 100 });
+	app.pointer({ .kind = POINTER_UP, .x = x - 40, .y = 100, .button = qbui::LEFT_BUTTON });
+	@step(&app);
+	test::eq(app.root_tree().first_child.first_child.next.next.rect.w, 240f); // dragged 40 to the left
 
 	d.toggle(&cx, output);
 	test::@check(!d.showing(output) && d.panels[output].pinned, "its button hides it and it stays pinned");
