@@ -241,7 +241,7 @@ struct Sheets {
 
 fn void Sheets.render(&self, Cx* cx) {
 	kit::@dock(cx, self.dock ; String id) {
-		cx.box({ .grow = 1 });
+		cx.box({ .grow = 1, .min_h = id == "editor" ? 100 : 0 }); // an editor taller than DOCK_MIN at the least
 	};
 }
 
@@ -387,9 +387,15 @@ fn void sheets_on_the_top_and_bottom_float_across_the_panes_and_pin_into_rows() 
 	@drag(&app, 200, grip.rect.y + 2, -40);
 	rows = app.root_tree().first_child.first_child.next.next.first_child;
 	test::eq(rows.first_child.next.next.rect.h, 280f); // dragged 40 up
-	@drag(&app, 200, rows.last_child.rect.y + 2, -1000);
-	rows = app.root_tree().first_child.first_child.next.next.first_child;
-	test::eq(rows.first_child.next.next.rect.h, panes.rect.h - headless::DOCK_MIN); // the editor keeps its least
+	for (int i = 0; i < 2; i++) {
+		// the panes keep their height, so a second drag finds the same limit
+		@drag(&app, 200, rows.last_child.rect.y + 2, -1000);
+		rows = app.root_tree().first_child.first_child.next.next.first_child;
+		test::eq(rows.first_child.next.next.rect.h, panes.rect.h - headless::DOCK_LINE - headless::DOCK_MIN);
+		test::eq(rows.first_child.rect.h, headless::DOCK_MIN);
+		bottom = app.root_tree().first_child.last_child;
+		test::eq(bottom.rect.y + bottom.rect.h, 500f); // the bottom stripe stays in the window
+	}
 
 	d.pinned_size[DockStripe.BOTTOM.ordinal] = 100;
 	d.pin(&cx, search);

@@ -415,7 +415,9 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 		stripe(cx, handle, d, &look, LEFT);
 		if (rows) cx.open({ .flex = COLUMN, .grow = 1 }, $$FILE, $$LINE);
 		stripe(cx, handle, d, &look, TOP);
-		cx.@div({ .flex = ROW, .grow = 1, .clip = true, .measure = &d.panes }) {
+		// in the column, a set height of 1 that grows: the panes get the room the stripes leave, not their content's
+		// height, which the pinned rows would otherwise push past the window on every drag
+		cx.@div({ .flex = ROW, .grow = 1, .h = rows ? 1 : 0, .clip = true, .measure = &d.panes }) {
 			@pinned(cx, handle, d, &look, LEFT ; String id) {
 				@body(id);
 			};
@@ -444,7 +446,9 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 					cx.box(line);
 					continue;
 				}
-				cx.open(node_style(d, step.node, step.parent), $$FILE, $$LINE);
+				Style node = node_style(d, step.node, step.parent);
+				if (rows && step.node == root) node.h = 1; // between the pinned rows, the room they leave
+				cx.open(node, $$FILE, $$LINE);
 				if (n.split) {
 					steps.push({ .node = step.node, .close = true });
 					steps.push({ .node = collapse(d, n.second), .parent = step.node });
@@ -532,7 +536,7 @@ fn bool has_stripe(Dock* d, DockStripe side) @private {
 
 // `size` of the pinned sheet on `side`, leaving the panes beside it at least DOCK_MIN once their room is known.
 fn float pinned_clamp(Dock* d, DockStripe side, float size) @private {
-	float most = (is_row(side) ? d.panes.h : d.panes.w) - DOCK_MIN;
+	float most = (is_row(side) ? d.panes.h : d.panes.w) - DOCK_LINE - DOCK_MIN; // the line takes room too
 	return most > DOCK_MIN ? math::clamp(size, DOCK_MIN, most) : math::max(size, DOCK_MIN);
 }
 
