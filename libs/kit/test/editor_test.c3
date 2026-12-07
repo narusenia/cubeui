@@ -62,6 +62,13 @@ fn kit::TextLook look_from(
 	Theme* theme
 ) => { .own_box = true, .box = { .bg = theme.background }, .caret = theme.primary };
 
+// Row `i` of a completion popup, when it is in view; else null.
+fn Element* completion_row(Element* popup, sz i) {
+	for (Element* c = popup.first_child.first_child; c; c = c.next) if (c.style.key
+		== (ulong)i + 1) return c.first_child;
+	return null;
+}
+
 // The first element under `e` that shows `text`, or null.
 fn Element* find_text(Element* e, String text) {
 	if (e.text == text) return e;
@@ -507,9 +514,65 @@ fn void the_completion_list_takes_a_look_of_its_own() {
 	Element* popup = find_popup(app.root_tree());
 	test::@check(popup != null);
 	test::eq(popup.style.bg, green);
-	Element* first = popup.first_child;
+	Element* first = completion_row(popup, 0);
 	test::eq(first.style.bg, blue); // the chosen word
-	test::eq(first.first_child.first_child.style.color, red); // the label, beside its detail
+	test::eq(first.first_child.style.color, red); // the label, beside its detail
+}
+
+fn void choosing_past_the_shown_rows_scrolls_the_completion_list() {
+	App app;
+	defer app.free();
+	DString words;
+	defer words.free();
+	for (int i = 0; i < 30; i++) words.appendf("w%02d ", i);
+	words.append("w");
+	EditorHandle h = @open(&app, words.str_view());
+	kit::Editor* e = h.get(&app)!!;
+	press(&app, END);
+	press(&app, SPACE, { .ctrl = true });
+	test::eq(e.matches.len(), 30);
+	Element* popup = find_popup(app.root_tree());
+	float shown = popup.first_child.rect.h;
+	test::eq(shown, (float)kit::COMPLETION_ROWS * 25); // rows of 13 px text and 12 px padding
+	test::eq(e.completion_scroll.y, 0);
+
+	for (int i = 0; i < 15; i++) press(&app, DOWN);
+	@step(&app); // the list reveals the chosen row as it renders
+	popup = find_popup(app.root_tree());
+	Element* row = completion_row(popup, 15);
+	test::@check(row != null, "the chosen row renders");
+	flex::Rect list = popup.first_child.rect;
+	test::@check(row.rect.y >= list.y && row.rect.y + row.rect.h <= list.y + list.h, "the chosen row is in view");
+
+	press(&app, PAGE_DOWN);
+	press(&app, PAGE_DOWN);
+	@step(&app);
+	test::eq(e.chosen, 29); // stops at the last
+	popup = find_popup(app.root_tree());
+	test::@check(completion_row(popup, 29) != null);
+	press(&app, PAGE_UP);
+	test::@check(e.chosen < 29);
+}
+
+fn void a_long_completion_detail_ends_in_an_ellipsis_within_the_widest_list() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "x");
+	kit::Editor* e = h.get(&app)!!;
+	DString detail;
+	defer detail.free();
+	for (int i = 0; i < 40; i++) detail.appendf("int arg%d, ", i);
+	e.show_completions({ { .label = "call", .detail = detail.str_view() } }, 0);
+	(void)h.notify(&app);
+	@pool() {
+		app.frame();
+		qbui::layout(app.root_tree(), 2000, 300, tmem, &app.fonts);
+		Element* popup = find_popup(app.root_tree());
+		test::@check(popup.rect.w <= kit::COMPLETION_MAX_WIDTH, "popup %s", popup.rect);
+		Element* text = find_text(popup, detail.str_view());
+		test::@check(text.rect.x + text.rect.w <= popup.rect.x + popup.rect.w, "the detail ends inside the list");
+		test::@check(text.rect.w > 0, "the detail still shows a part");
+	};
 }
 
 fn void clicking_a_completion_puts_it_in() {
@@ -520,7 +583,7 @@ fn void clicking_a_completion_puts_it_in() {
 	press(&app, SPACE, { .ctrl = true });
 	Element* popup = find_popup(app.root_tree());
 	test::@check(popup != null);
-	flex::Rect item = popup.first_child.next.rect; // "alphabet"
+	flex::Rect item = completion_row(popup, 1).rect; // "alphabet"
 	float x = item.x + item.w / 2;
 	float y = item.y + item.h / 2;
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = qbui::LEFT_BUTTON, .clicks = 1 });

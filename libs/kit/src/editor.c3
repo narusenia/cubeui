@@ -118,6 +118,9 @@ struct Editor {
 	TextLookOf completion_look_of; // when set, makes `completion_look` from the theme on each render
 	List{Completion} matches; // its items, owned
 	sz completion_from; // where the text the chosen item replaces starts, up to the primary caret
+	Scroll completion_scroll; // the completion list's scroll position
+	bool completion_revealing; // scroll the chosen item into view on the next render
+	float completion_width; // the widest item of the list, measured once it renders; 0 = not yet
 	Kept hover_asked; // sent when the pointer rests on the text for HOVER_DELAY; `hover_at` is the byte under it
 	sz hover_at; // the byte the pointer rested on; -1 = none
 	String hover_text; // shown in a popup at `hover_at`, set with `show_hover`; owned
