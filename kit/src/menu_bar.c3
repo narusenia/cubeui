@@ -106,6 +106,7 @@ fn void draw_items(MenuBar* self, Cx* cx, Menus* m, MenuItem[] items, int depth)
 			bool submenu = item.items.len > 0 && depth + 1 < SUBMENU_DEPTH && !item.disabled;
 			SubmenuAt at = { depth, submenu ? (int)i : -1 };
 			On click = submenu ? cx.on_click(&MenuBar.open_submenu, at) : cx.on_click(&MenuBar.choose, m.id_of(item));
+			if (item.disabled) click = { }; // a press on it leaves the menu open
 			cx.@div(row, click, cx.on_enter(&MenuBar.open_submenu, at)) {
 				if (item.checked) {
 					cx.icon(IconName.CHECK, { .w = 12, .color = color });

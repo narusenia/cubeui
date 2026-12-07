@@ -16,6 +16,7 @@ fn void Window.render(&self, Cx* cx) {
 	MenuItem[] file = {
 		{ .label = "Save", .keys = "primary+s", .on = cx.on_click(&Window.save) },
 		{ .label = "Recent", .items = recent },
+		{ .label = "Close", .disabled = true, .on = cx.on_click(&Window.save) },
 	};
 	cx.set_menu_bar({ { .label = "File", .items = file } });
 	cx.@div({ .flex = COLUMN, .align = START }) {
@@ -88,4 +89,25 @@ fn void a_submenu_opens_beside_its_item_and_its_items_send_their_messages() {
 	click(&app, item.rect.x + 5, item.rect.y + 5);
 	test::eq(h.get(&app)!!.opened, 1);
 	test::eq(app.menus.open, -1);
+}
+
+fn void a_press_on_a_disabled_item_leaves_the_menu_open() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../assets/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
+	entity::Handle{Window} h = entity::create(&app, (Window) { .bar = bar });
+	app.set_root(h);
+	@step(&app);
+	@step(&app);
+
+	Element* file = app.root_tree().first_child.first_child;
+	click(&app, file.rect.x + 5, file.rect.y + 5);
+	file = app.root_tree().first_child.first_child;
+	Element* close = file.first_child.next.first_child.first_child.next.next;
+	test::eq(close.first_child.text, "Close");
+	click(&app, close.rect.x + 5, close.rect.y + 5);
+	test::eq(app.menus.open, 0);
+	test::eq(h.get(&app)!!.saved, 0);
 }
