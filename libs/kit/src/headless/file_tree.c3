@@ -1,12 +1,10 @@
-// A tree of the files under a folder, read a folder at a time as the user opens it, as an editor's sidebar shows.
-module qbui::kit;
+// A tree of the files under a folder, read a folder at a time as the user opens it, as an editor's sidebar shows; its
+// look is its skin's.
+module qbui::kit::headless;
 import qbui, qbui::entity, qbui::logging, std::collections::list, std::io::path, std::math, std::sort;
 
-<* Height of a row of a file tree, in logical pixels. *>
+<* Height of a row of a file tree unless its skin sets another, in logical pixels. *>
 const float FILE_TREE_ROW_HEIGHT = 24;
-
-<* How far a file tree indents each level, in logical pixels. *>
-const float FILE_TREE_INDENT = 14;
 
 <* A row a file tree shows: a file, or a folder that may be open. *>
 struct FileTreeRow {
@@ -20,7 +18,7 @@ struct FileTreeRow {
 <*
  The files and folders under `root`, folders first, skipping `.git` and `.DS_Store`. A click opens or closes a folder,
  read when it opens; a click on a file makes it `selected_path` and the active file, and sends `changed` (listen with
- `kit::on_change`). Make one with `file_tree` and create it as an entity.
+ the styled kit's `on_change`). Make one with `file_tree` and create it as an entity; it draws what its `skin` draws.
 *>
 struct FileTree {
 	String root; // heap path of the open folder; empty when no folder is open
@@ -29,92 +27,21 @@ struct FileTree {
 	String selected_path; // heap path of the file last clicked by the user
 	Scroll scroll;
 	Kept changed; // sent when a file row is clicked; read `selected_path` in the handler
-	FileIconFn icon_of; // the icon of a file's row; null, or a zero Icon from it, = `file_icon` of its name
+	FileIconFn icon_of; // the icon of a file's row; null, or a zero Icon from it, = `kit::file_icon` of its name
+	float row_height; // of every row, as the last render laid them out; 0 = FILE_TREE_ROW_HEIGHT
+	FileTreeSkin skin; // renders it; null = nothing
 }
+
+<*
+ How a file tree renders in the app's own look: `kit::headless::@file_tree_list` holding an `@file_tree_row` for each
+ row in view, or what it shows when `root` is empty or has no rows.
+*>
+alias FileTreeSkin = fn void(FileTree* self, Cx* cx);
 
 <* The icon a file tree shows for the file of `row`, such as one by its language. *>
 alias FileIconFn = fn Icon(FileTreeRow* row);
 
-<*
- An icon for a file named `name`, by its extension: source code, data, configuration, text, images, archives and
- shell scripts each have one; other files get a plain file icon. Extensions are compared as written, in lower case.
-*>
-fn Icon file_icon(String name) {
-	sz? dot = name.rindex_of_char('.');
-	if (catch dot) return qbui::icon(Lucide.FILE);
-	switch (name[dot + 1..]) {
-		case "c3":
-		case "c3i":
-		case "c":
-		case "h":
-		case "cc":
-		case "cpp":
-		case "hpp":
-		case "m":
-		case "mm":
-		case "rs":
-		case "go":
-		case "zig":
-		case "py":
-		case "rb":
-		case "lua":
-		case "js":
-		case "jsx":
-		case "ts":
-		case "tsx":
-		case "java":
-		case "kt":
-		case "swift":
-		case "cs":
-		case "html":
-		case "css":
-		case "glsl":
-		case "wgsl":
-		case "metal":
-			return qbui::icon(Lucide.FILE_CODE);
-		case "json":
-		case "jsonc":
-			return qbui::icon(Lucide.FILE_BRACES);
-		case "toml":
-		case "yaml":
-		case "yml":
-		case "ini":
-		case "xml":
-			return qbui::icon(Lucide.FILE_COG);
-		case "md":
-		case "txt":
-		case "rst":
-			return qbui::icon(Lucide.FILE_TEXT);
-		case "png":
-		case "jpg":
-		case "jpeg":
-		case "gif":
-		case "svg":
-		case "webp":
-		case "ico":
-		case "ppm":
-			return qbui::icon(Lucide.FILE_IMAGE);
-		case "zip":
-		case "tar":
-		case "gz":
-		case "tgz":
-		case "xz":
-		case "zst":
-		case "7z":
-			return qbui::icon(Lucide.FILE_ARCHIVE);
-		case "sh":
-		case "bash":
-		case "zsh":
-		case "fish":
-		case "ps1":
-		case "bat":
-			return qbui::icon(Lucide.FILE_TERMINAL);
-		default:
-			return qbui::icon(Lucide.FILE);
-	}
-}
-
-<* A file tree of the folder at `root`, or of no folder when empty. Released with its entity. *>
+<* A file tree of the folder at `root`, or of no folder when empty, without a skin. Released with its entity. *>
 fn FileTree file_tree(String root = "") {
 	FileTree ft;
 	ft.rows.init(mem);
@@ -169,55 +96,36 @@ fn void FileTree.click_row(&self, Cx* cx, usz index) {
 	cx.send(self.changed);
 }
 
-<* Render the file tree as a virtualized scrolling list styled from the active theme. *>
+<* Whether the row at `index` is the active file, which a skin highlights. *>
+fn bool FileTree.is_active(&self, sz index) {
+	FileTreeRow* row = &self.rows[index];
+	return !row.is_dir && self.active_path.len && row.path == self.active_path;
+}
+
 fn void FileTree.render(&self, Cx* cx) {
-	Theme* t = cx.theme();
-	if (!self.root.len) {
-		cx.@div({ .flex = COLUMN, .grow = 1, .p = t.space * 3, .gap = t.space }) {
-			cx.text("No folder open", { .color = t.muted, .font_size = t.font_size.sm });
-		};
-		return;
-	}
-	if (!self.rows.len()) {
-		cx.@div({ .flex = COLUMN, .grow = 1, .p = t.space * 3 }) {
-			cx.text("Empty folder", { .color = t.muted, .font_size = t.font_size.sm });
-		};
-		return;
-	}
-	float row_h = FILE_TREE_ROW_HEIGHT;
-	float indent = FILE_TREE_INDENT;
-	float font_size = t.font_size.sm + 1;
-	Style list_style = {
-		.grow = 1,
-		.py = t.space,
-		.scroll_bar = { .width = 6, .color = t.muted.alpha(72) },
+	if (self.skin) return self.skin(self, cx);
+	cx.box();
+}
+
+<*
+ The list of a file tree's skin, with `style`: rows `row_height` logical pixels tall, of which only those in view
+ render; the body renders the row at its index, with `@file_tree_row`.
+*>
+macro void @file_tree_list(Cx* cx, FileTree* tree, Style style, float row_height; @body(sz index)) {
+	tree.row_height = row_height;
+	cx.@uniform_list(&tree.scroll, tree.rows.len(), row_height, style ; sz index) {
+		@body(index);
 	};
-	cx.@uniform_list(&self.scroll, self.rows.len(), row_h, list_style ; sz idx) {
-		FileTreeRow* entry = &self.rows[idx];
-		bool active = !entry.is_dir && self.active_path.len && entry.path == self.active_path;
-		Style row_style = {
-			.flex = ROW,
-			.align = CENTER,
-			.h = row_h,
-			.pl = t.space * 2 + (float)entry.depth * indent,
-			.pr = t.space * 2,
-			.gap = t.space * 1.5f,
-			.bg = active ? t.selection : { },
-			.hover = { .bg = active ? t.selection : t.hover },
-			.cursor = POINTER,
-		};
-		cx.@div(row_style, cx.on_click(&FileTree.click_row, (usz)idx)) {
-			if (entry.is_dir) {
-				cx.icon(entry.expanded ? Lucide.CHEVRON_DOWN : Lucide.CHEVRON_RIGHT, { .w = 12, .color = t.muted });
-				cx.icon(entry.expanded ? Lucide.FOLDER_OPEN : Lucide.FOLDER, { .w = 14, .color = t.muted });
-			} else {
-				cx.box({ .w = 12 });
-				Icon icon = self.icon_of ? self.icon_of(entry) : { };
-				if (icon.is_empty()) icon = file_icon(entry.name);
-				cx.icon(icon, { .w = 13, .color = active ? t.primary : t.muted });
-			}
-			cx.text(entry.name, { .color = t.text, .font_size = font_size, .ellipsis = true, .grow = 1 });
-		};
+}
+
+<*
+ The row at `index` of a file tree, with `style`, as tall as its rows; the body gets the row and whether it is the
+ active file. A click opens or closes a folder, or makes a file the active one and sends the change.
+*>
+macro void @file_tree_row(Cx* cx, FileTree* tree, Style style, sz index; @body(FileTreeRow* row, bool active)) {
+	style.h = tree.row_height;
+	cx.@div(style, cx.on_click(&FileTree.click_row, (usz)index)) {
+		@body(&tree.rows[index], tree.is_active(index));
 	};
 }
 
@@ -299,7 +207,8 @@ fn void collapse_row(FileTree* self, sz index) @private {
 	for (sz i = 0; i < remaining; i++) self.rows[index + 1 + i] = self.rows[end + i];
 	for (sz i = 0; i < removed; i++) (void)self.rows.pop();
 	if (self.scroll.view_h > 0) {
-		float max_y = math::max(0f, (float)self.rows.len() * FILE_TREE_ROW_HEIGHT - self.scroll.view_h);
+		float row_h = self.row_height ?: FILE_TREE_ROW_HEIGHT;
+		float max_y = math::max(0f, (float)self.rows.len() * row_h - self.scroll.view_h);
 		if (self.scroll.y > max_y) self.scroll.y = max_y;
 	}
 }

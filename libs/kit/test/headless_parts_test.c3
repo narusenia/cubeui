@@ -66,8 +66,56 @@ fn void Bar.render(&self, Cx* cx) {
 	};
 }
 
+// A file tree skin of the app's own: rows 10 px tall, each a box as wide as its depth, red for the active file.
+fn void bars(headless::FileTree* self, Cx* cx) {
+	headless::@file_tree_list(cx, self, { .grow = 1 }, 10 ; sz index) {
+		headless::@file_tree_row(cx, self, { .flex = ROW }, index ; headless::FileTreeRow* row, bool active) {
+			cx.box({ .w = 10 + row.depth * 10.0f, .h = 10, .bg = active ? qbui::rgb(0xff0000) : { } });
+		};
+	};
+}
+
+fn Element* find_red(Element* e) {
+	if (e.style.bg == qbui::rgb(0xff0000)) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = find_red(c);
+		if (found) return found;
+	}
+	return null;
+}
+
 module qbui::kit::headless_parts_test @test;
-import qbui, qbui::kit::headless, qbui::entity;
+import qbui, qbui::kit::headless, qbui::entity, std::io::file, std::io::path;
+
+fn void a_file_tree_with_a_skin_of_its_own_opens_folders_and_chooses_files() {
+	@pool() {
+		path::Path root = path::temp_directory(tmem)!!.tappend("qbui_kit_headless_tree")!!;
+		if (path::exists(root)) (void)path::rmtree(root);
+		path::mkdir(root.tappend("lib")!!, recursive: true)!!;
+		defer (void)path::rmtree(root);
+		file::save(root.tappend("lib", "util.c3")!!, "")!!;
+
+		App app;
+		app.init(mem);
+		defer app.free();
+		headless::FileTree tree = headless::file_tree(root);
+		tree.skin = &bars;
+		entity::Handle{headless::FileTree} h = entity::create(&app, tree);
+		app.set_root(h);
+		app.frame();
+		@pool() {
+			qbui::layout(app.root_tree(), 300, 100, tmem);
+		};
+
+		press(&app, 5, 5); // the folder
+		test::eq(h.get(&app)!!.rows.len(), 2);
+		press(&app, 5, 15); // the file in it
+		test::@check(h.get(&app)!!.is_active(1));
+		Element* red = find_red(app.root_tree());
+		test::@check(red != null, "the body draws the active file");
+		test::eq(red.rect.w, 20f); // one level deep
+	};
+}
 
 fn void a_title_bar_of_the_apps_own_look_drags_around_its_content_and_keeps_its_buttons() {
 	App app;
