@@ -189,7 +189,7 @@ fn void a_scroll_region_in_a_popup_keeps_its_position() {
 	Scrolled* s = h.get(&app)!!;
 	s.list.y = 20;
 	s.list.resized = false;
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 	test::eq(s.list.y, 20);
 	test::eq(s.list.max_y, 70);

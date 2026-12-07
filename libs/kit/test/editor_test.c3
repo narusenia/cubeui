@@ -140,7 +140,7 @@ fn void Hoverer.ask(&self, Cx* cx) {
 	self.asked++;
 	kit::Editor* e = self.editor.get(cx)!!;
 	e.show_hover(e.hover_at == 7 ? "fn void world()" : "other");
-	(void)self.editor.notify(cx);
+	self.editor.notify(cx);
 }
 
 fn void Hoverer.render(&self, Cx* cx) {
@@ -563,7 +563,7 @@ fn void a_long_completion_detail_ends_in_an_ellipsis_within_the_widest_list() {
 	defer detail.free();
 	for (int i = 0; i < 40; i++) detail.appendf("int arg%d, ", i);
 	e.show_completions({ { .label = "call", .detail = detail.str_view() } }, 0);
-	(void)h.notify(&app);
+	h.notify(&app);
 	@pool() {
 		app.frame();
 		qbui::layout(app.root_tree(), 2000, 300, tmem, &app.fonts);
@@ -699,7 +699,7 @@ fn void a_press_counts_from_the_padding_of_a_box_of_its_own() {
 	EditorHandle h = @open(&app, "first\nsecond\nthird");
 	kit::Editor* e = h.get(&app)!!;
 	e.look = { .own_box = true, .box = { .p = 30 } };
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 	@step(&app);
 
@@ -746,7 +746,7 @@ fn void rows_take_the_line_height_of_a_box_of_its_own() {
 	EditorHandle h = @open(&app, "first\nsecond");
 	kit::Editor* e = h.get(&app)!!;
 	e.look = { .own_box = true, .box = { .line_height = 3 } };
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 
 	test::eq(e.row_height, app.theme.font_size.md * 3);
@@ -762,7 +762,7 @@ fn void the_caret_shows_above_the_bottom_with_the_padding_of_a_box_of_its_own() 
 	EditorHandle h = @open(&app, lines.str_view());
 	kit::Editor* e = h.get(&app)!!;
 	e.look = { .own_box = true, .box = { .p = 30 } };
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 	@step(&app);
 
@@ -787,7 +787,7 @@ fn void a_highlighter_gets_its_data_the_row_and_the_line_without_the_composition
 	kit::Editor* e = h.get(&app)!!;
 	e.highlight = &color_all;
 	e.highlight_data = &asked;
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 	test::eq(asked.last_row, 2);
 
@@ -809,7 +809,7 @@ fn void gutter_marks_draw_left_of_the_line_numbers_and_move_the_text_right() {
 	e.marker = &mark_second;
 	e.marker_data = &asked;
 	e.marker_width = 18;
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 	test::eq(asked.rows, 3);
 	test::eq(e.text_left, plain + 18);
@@ -853,7 +853,7 @@ fn void an_app_answers_completion_requests_with_items_that_replace_the_typed_wor
 		{ { .label = "print", .detail = "fn void(String)" }, { .label = "printn", .insert = "printn()" } },
 		3
 	);
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 	test::@check(shows_text(app.root_tree(), "fn void(String)"));
 	press(&app, DOWN);
@@ -921,7 +921,7 @@ fn void select_moves_the_caret_and_reveals_it_once_the_editor_is_laid_out() {
 	app.step();
 	test::eq(e.scroll.y, 0f);
 	e.select(at, at, reveal: false);
-	(void)h.notify(&app);
+	h.notify(&app);
 	app.step();
 	test::eq(e.scroll.y, 0f);
 	e.select(-5, 1_000_000, reveal: false);

@@ -142,7 +142,7 @@ fn void escape_closes_a_dialog_and_its_scrim_takes_presses() {
 	defer app.free();
 	Form* f = h.get(&app)!!;
 	f.confirming = true;
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 
 	Element* button = app.root_tree().first_child;
@@ -161,7 +161,7 @@ fn void tab_keeps_the_focus_inside_an_open_dialog() {
 	defer app.free();
 	Form* f = h.get(&app)!!;
 	f.confirming = true;
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 
 	for (int i = 0; i < 3; i++) {
@@ -182,7 +182,7 @@ fn void keys_do_not_reach_the_focused_control_behind_an_open_dialog() {
 	Form* f = h.get(&app)!!;
 	press(&app, TAB); // the button
 	f.confirming = true;
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 
 	press(&app, ENTER);

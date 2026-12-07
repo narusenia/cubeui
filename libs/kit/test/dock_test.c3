@@ -114,7 +114,7 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	test::eq(preview.rect.h, 300f);
 	app.pointer({ .kind = POINTER_UP, .x = 391, .y = 150, .button = qbui::LEFT_BUTTON });
 	@step(&app);
-	(void)dock.notify(&app); // as drawing the window does when a measured size changed
+	dock.notify(&app); // as drawing the window does when a measured size changed
 	@step(&app);
 
 	kit::Dock* d = dock.get(&app)!!;
@@ -213,7 +213,7 @@ fn void a_stripe_button_hides_its_panel_and_the_center_panel_shows_no_tab() {
 	entity::Handle{Ide} ide = entity::create(&app, (Ide) { dock });
 	app.set_root(ide);
 	@step(&app);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step(&app);
 
 	Element* left = app.root_tree().first_child;
@@ -268,7 +268,7 @@ fn void a_sheet_floats_over_the_panes_until_it_is_pinned_where_it_floats() {
 	Cx cx = { .app = &app, .entity = dock.index };
 	d.toggle(&cx, output);
 	test::@check(d.showing(output));
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step(&app);
 	panes = app.root_tree().first_child;
 	Element* sheet = dock_help::find_popup(app.root_tree());
@@ -281,7 +281,7 @@ fn void a_sheet_floats_over_the_panes_until_it_is_pinned_where_it_floats() {
 	d.pinned_size[DockStripe.RIGHT.ordinal] = 200; // narrower than the look's 320, which the 400 wide window squeezes
 	String saved = d.save(mem);
 	defer saved.free(mem);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step(&app);
 	test::@check(dock_help::find_popup(app.root_tree()) == null, "pinned, it no longer floats");
 	panes = app.root_tree().first_child;
@@ -350,7 +350,7 @@ fn void sheets_on_the_top_and_bottom_float_across_the_panes_and_pin_into_rows() 
 	test::eq(panes.rect.w, 400f);
 
 	d.toggle(&cx, output);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step_tall(&app);
 	Element* sheet = dock_help::find_popup(app.root_tree());
 	test::@check(sheet != null, "it floats as a popup");
@@ -361,7 +361,7 @@ fn void sheets_on_the_top_and_bottom_float_across_the_panes_and_pin_into_rows() 
 
 	d.toggle(&cx, search);
 	test::@check(d.showing(search) && !d.showing(output), "one sheet floats at a time");
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step_tall(&app);
 	sheet = dock_help::find_popup(app.root_tree());
 	test::eq(sheet.rect.y, panes.rect.y); // at the panes' top edge
@@ -370,7 +370,7 @@ fn void sheets_on_the_top_and_bottom_float_across_the_panes_and_pin_into_rows() 
 	d.close_sheet(&cx);
 
 	d.pin(&cx, output);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step_tall(&app);
 	test::@check(dock_help::find_popup(app.root_tree()) == null, "pinned, it no longer floats");
 	panes = app.root_tree().first_child.first_child.next.next;
@@ -399,7 +399,7 @@ fn void sheets_on_the_top_and_bottom_float_across_the_panes_and_pin_into_rows() 
 
 	d.pinned_size[DockStripe.BOTTOM.ordinal] = 100;
 	d.pin(&cx, search);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step_tall(&app);
 	rows = app.root_tree().first_child.first_child.next.next.first_child;
 	row = rows.first_child;
@@ -557,7 +557,7 @@ fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
 	entity::Handle{Editors} window = entity::create(&app, (Editors) { .dock = dock, .closed = -1 });
 	app.set_root(window);
 	@step(&app);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step(&app);
 
 	Element* title = dock_help::find_text(app.root_tree(), "a.c3");
@@ -573,7 +573,7 @@ fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
 	test::eq(d.find("b"), -1);
 
 	d.rename(a, "renamed.c3", "lib", "lib/renamed.c3");
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step(&app);
 	test::eq(d.find("lib/renamed.c3"), a);
 	test::@check(dock_help::find_text(app.root_tree(), "lib") != null);
@@ -596,7 +596,7 @@ fn void dragging_a_documents_tab_to_the_right_edge_puts_it_beside_the_others() {
 	entity::Handle{Window} window = entity::create(&app, (Window) { dock });
 	app.set_root(window);
 	@step(&app);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step(&app);
 
 	Element* tab = dock_help::find_text(app.root_tree(), "b.c3").parent.parent;
@@ -631,7 +631,7 @@ fn void an_editor_group_with_many_documents_scrolls_its_tabs_sideways() {
 	entity::Handle{Window} window = entity::create(&app, (Window) { dock });
 	app.set_root(window);
 	@step(&app);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step(&app);
 
 	kit::Dock* d = dock.get(&app)!!;
@@ -670,13 +670,13 @@ fn void a_focused_field_keeps_the_focus_when_a_sibling_panel_hides_and_the_split
 
 	kit::Dock* d = dock.get(&app)!!;
 	d.set_hidden(d.find("files"), true);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step(&app);
 	Element* focused = app.focused_element(app.root_tree());
 	test::@check(focused && focused.entity == field.index, "the field keeps the focus with the files hidden");
 	d.set_hidden(d.find("files"), false);
 	d.set_hidden(d.find("output"), true);
-	(void)dock.notify(&app);
+	dock.notify(&app);
 	@step(&app);
 	app.text({ .kind = TEXT, .text = "b" });
 	@step(&app);

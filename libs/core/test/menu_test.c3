@@ -52,7 +52,7 @@ fn void a_menu_item_runs_from_its_chord_unless_disabled() {
 
 	test::@check(!app.menus.bar[0].items[0].checked);
 	doc.can_save = true;
-	(void)h.notify(&app);
+	h.notify(&app);
 	app.frame();
 	test::@check(app.menus.bar[0].items[0].checked, "the copy keeps the check mark, and changing it copies again");
 	press_save(&app);
@@ -67,7 +67,7 @@ fn void the_same_menus_set_again_keep_their_copy() {
 	app.frame();
 	MenuItem* before = app.menus.bar.ptr;
 
-	(void)h.notify(&app);
+	h.notify(&app);
 	app.frame();
 	test::eq(app.menus.bar.ptr, before);
 	ulong id = app.menus.id_of(&app.menus.bar[0].items[0]);
@@ -161,7 +161,7 @@ fn void a_menu_chord_goes_to_the_focused_element_first() {
 	test::eq(pad.saved, 1);
 	pad.passes = false;
 	pad.can_save = false;
-	(void)h.notify(&app);
+	h.notify(&app);
 	app.frame();
 	press_save(&app); // a disabled item takes no key
 	test::eq(pad.keys, 3);

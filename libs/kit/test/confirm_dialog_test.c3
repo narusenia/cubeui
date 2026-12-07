@@ -42,7 +42,7 @@ fn void Host.render(&self, Cx* cx) {
 
 fn void reopen(App* app, entity::Handle{Host} host) {
 	host.get(app)!!.open = true;
-	(void)host.notify(app);
+	host.notify(app);
 	app.step();
 }
 

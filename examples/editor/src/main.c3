@@ -188,12 +188,13 @@ fn void Main.open(&self, Cx* cx) {
 			self.log("cannot read %s: %s", paths[0], err);
 			return;
 		}
-		self.editor.get(cx)!!.set_text((String)data);
+		self.editor.@change(cx ; e) {
+			e.set_text((String)data);
+		};
 		self.set_path(paths[0]);
 		self.log("opened %s", paths[0]);
 	};
-	(void)self.editor.notify(cx);
-	self.dock.@change(cx ; kit::Dock* d) {
+	self.dock.@change(cx ; d) {
 		d.open(DOCUMENT, name_of(self.path));
 	};
 }
@@ -237,10 +238,11 @@ fn void Main.close_anyway(&self, Cx* cx) {
 	if (!self.closing_document) return cx.close_window();
 	self.asking = false;
 	self.closing_document = false;
-	self.editor.get(cx)!!.set_text("");
-	(void)self.editor.notify(cx);
+	self.editor.@change(cx ; e) {
+		e.set_text("");
+	};
 	self.set_path("");
-	self.dock.@change(cx ; kit::Dock* d) {
+	self.dock.@change(cx ; d) {
 		d.remove(d.find(DOCUMENT));
 	};
 }

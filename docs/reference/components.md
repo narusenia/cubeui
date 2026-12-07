@@ -221,7 +221,7 @@ kit::@dock(cx, self.dock ; String id) {
   d.panels[doc].modified = editor.modified(); // a dot before the title
   d.rename(doc, "app.c3", "src", id: new_path); // after Save As
   kit::on_dock_close(cx, self.dock, cx.on_click(&Main.close_document)); // in render, beside kit::@dock
-  fn void Main.close_document(&self, Cx* cx) { /* ask to save, then */ self.dock.@change(cx ; kit::Dock* d) { d.remove(d.closing); }; }
+  fn void Main.close_document(&self, Cx* cx) { /* ask to save, then */ self.dock.@change(cx ; d) { d.remove(d.closing); }; }
   ```
 
   A document's tab has its icon, a modified dot, its title, a muted detail and a close button, as `@tab_strip` draws one, and a strip with more tabs than room scrolls sideways. The close button and a middle click send `on_close` with `dock.closing` set; without `on_close` the document closes at once. `open` puts it in the group of `dock.active`, the document shown last, else the center panel's, or in the `group` given. Documents are only in editor groups, the center panel's and those that hold documents: their tabs are dropped in the middle or on a side of one, and tool panels split editor groups but do not join them. Closing or dragging away a group's last document closes the group, except the last editor group, which stays and shows the center panel, the app's empty view. Indices stay valid while others close; a closed document's slot is used by the next `open`.
@@ -299,7 +299,7 @@ cx.view(self.volume);
 
 `kit::on_change` keeps the message of a handler in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree` or `CommandPalette`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file or confirms a command. It does not make the view that calls it render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
-To change a component from a handler and render it again, use `handle.@change(cx; kit::Editor* e) { e.wrap = !e.wrap; };`.
+To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
 
 ## Language servers
 

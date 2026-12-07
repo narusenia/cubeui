@@ -267,7 +267,7 @@ fn void an_element_that_leaves_the_tree_under_the_pointer_sends_its_leave() {
 
 	Vanishing* v = h.get(&app)!!;
 	v.gone = true;
-	(void)h.notify(&app);
+	h.notify(&app);
 	@step(&app);
 	app.pointer({ .kind = POINTER_MOVE, .x = 6, .y = 5 });
 	@step(&app);

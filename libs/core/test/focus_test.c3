@@ -260,7 +260,7 @@ fn void an_entity_keeps_the_focus_while_another_window_is_current() {
 	app.add_window(&one, form.index, form.generation); // the window the form was already shown in
 	FieldHandle lone = entity::create(&app, (Field) { });
 	app.window = app.add_window(&two, lone.index, lone.generation);
-	f.a.notify(&app)!!;
+	f.a.notify(&app);
 	app.frame();
 	test::@check(f.a.get(&app)!!.focused);
 }

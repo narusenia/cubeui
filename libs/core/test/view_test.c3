@@ -72,13 +72,13 @@ fn void parent_and_child_render_independently() {
 	Page* page = @open(&app);
 	Badge* badge = page.badge.get(&app)!!;
 
-	page.badge.notify(&app)!!;
+	page.badge.notify(&app);
 	app.frame();
 	test::eq(badge.renders, 2);
 	test::eq(page.renders, 1);
 
 	Cx cx = { .app = &app, .entity = (uint)app.root_entity() };
-	entity::current{Page}(&cx).notify(&app)!!;
+	entity::current{Page}(&cx).notify(&app);
 	app.frame();
 	test::eq(badge.renders, 2);
 	test::eq(page.renders, 2);

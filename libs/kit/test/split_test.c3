@@ -66,7 +66,7 @@ fn void a_collapsed_split_shows_only_the_other_pane() {
 	test::eq(app.root_tree().first_child.next.next.rect.h, 100f); // the bottom pane
 
 	split.get(&app)!!.collapsed = true;
-	(void)split.notify(&app);
+	split.notify(&app);
 	@step(&app);
 	Element* only = app.root_tree().first_child;
 	test::eq(only.rect.h, 300f);

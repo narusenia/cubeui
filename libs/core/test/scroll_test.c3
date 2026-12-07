@@ -416,7 +416,7 @@ fn void a_uniform_list_renders_only_the_rows_in_view() {
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 400, tmem);
 	};
-	(void)h.notify(&app);
+	h.notify(&app);
 	app.frame();
 
 	@pool() {
@@ -492,7 +492,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 	text::Font* font = app.fonts.get(0);
 
 	for (int frame = 0; frame < 3; frame++) {
-		(void)h.notify(&app);
+		h.notify(&app);
 		app.frame();
 		@pool() {
 			qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
@@ -502,7 +502,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 		};
 	}
 	ulong before = font.shapes;
-	(void)h.notify(&app);
+	h.notify(&app);
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
@@ -512,7 +512,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 	TextList* list = h.get(&app)!!;
 	// the first frame, before layout gave the list its height, rendered rows 0 to 99; rows 200 to 209 are new
 	list.scroll.y = 4000;
-	(void)h.notify(&app);
+	h.notify(&app);
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
@@ -520,7 +520,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 	test::eq(font.shapes - before, (ulong)10);
 
 	list.changed = 205;
-	(void)h.notify(&app);
+	h.notify(&app);
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 300, 400, tmem, &app.fonts);
@@ -555,7 +555,7 @@ fn void a_list_that_shrinks_under_its_scroll_position_shows_its_last_rows() {
 
 	h.get(&app)!!.scroll.resized = false; // the App clears it when it draws
 	h.get(&app)!!.count = 50;
-	(void)h.notify(&app);
+	h.notify(&app);
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 400, tmem);
@@ -564,7 +564,7 @@ fn void a_list_that_shrinks_under_its_scroll_position_shows_its_last_rows() {
 	test::eq(l.scroll.y, 900f);
 	test::@check(l.scroll.resized, "the rows were picked for the old position: the list renders again");
 
-	(void)h.notify(&app); // as the App does for a resized region when it draws
+	h.notify(&app); // as the App does for a resized region when it draws
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 400, tmem);

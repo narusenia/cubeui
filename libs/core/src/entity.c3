@@ -158,12 +158,13 @@ macro bool Handle.focused(self, ctx) => qbui::app_of(ctx).has_focus_at(self.inde
 <* Free the entity; STALE_HANDLE when it is already gone. `ctx` is the App or a Cx. *>
 macro void? Handle.release(self, ctx) => release_in(self, &qbui::app_of(ctx).entities);
 
-<* Render the entity again on the next frame; STALE_HANDLE when it is gone. `ctx` is the App or a Cx. *>
-macro void? Handle.notify(self, ctx) => notify_in(self, &qbui::app_of(ctx).entities);
+<* Render the entity again on the next frame; a stale handle does nothing. `ctx` is the App or a Cx. *>
+macro void Handle.notify(self, ctx) => (void)notify_in(self, &qbui::app_of(ctx).entities);
 
 <*
- Change the entity in the body, then render it, and the views that read it, again: `self.editor.@change(cx;
- kit::Editor* e) { e.wrap = !e.wrap; };`. A stale handle stops the app. `ctx` is the App or a Cx.
+ Change the entity in the body, then render it, and the views that read it, again: `self.editor.@change(cx; e) {
+ e.wrap = !e.wrap; };`, the body's parameter type left out. Prefer it to `get`, a change and `notify`. A stale handle
+ stops the app. `ctx` is the App or a Cx.
 *>
 macro void Handle.@change(self, ctx; @body(Type* value)) {
 	Type* value = get_in(self, &qbui::app_of(ctx).entities)!!;

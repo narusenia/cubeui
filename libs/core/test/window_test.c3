@@ -58,7 +58,7 @@ fn void only_the_window_whose_view_rendered_draws_again() {
 	app.draw();
 	test::eq(one.draws, 1);
 	test::eq(two.draws, 1);
-	(void)first.notify(&app);
+	first.notify(&app);
 	app.draw();
 	test::eq(one.draws, 2);
 	test::eq(two.draws, 1);
@@ -97,7 +97,7 @@ fn void a_view_placed_in_another_window_is_linked_again_after_it_renders() {
 	Window* w2 = app.add_window(&two, holder.index, holder.generation);
 	app.frame();
 
-	leaf.notify(&app)!!;
+	leaf.notify(&app);
 	app.window = app.windows[0];
 	app.frame();
 	app.window = w2;

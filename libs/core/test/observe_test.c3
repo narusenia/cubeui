@@ -52,7 +52,7 @@ fn void a_view_renders_again_when_an_entity_it_read_is_notified() {
 	@open(&app, &score, &reader, &bystander);
 
 	score.get(&app)!!.points = 5;
-	score.notify(&app)!!;
+	score.notify(&app);
 	test::@check(app.needs_frame());
 	app.frame();
 	test::eq(reader.get(&app)!!.shown, 5);
@@ -69,9 +69,9 @@ fn void a_view_that_stopped_reading_is_left_alone() {
 	@open(&app, &score, &reader, &bystander);
 
 	reader.get(&app)!!.reads = false;
-	reader.notify(&app)!!;
+	reader.notify(&app);
 	app.frame();
-	score.notify(&app)!!;
+	score.notify(&app);
 	app.frame();
 	test::eq(reader.get(&app)!!.renders, 2);
 }
@@ -85,7 +85,7 @@ fn void reads_outside_render_are_not_recorded() {
 
 	Cx cx = { .app = &app, .entity = bystander.index, .elements = &app.message_arena }; // as update gets it
 	(void)score.get(&cx)!!;
-	score.notify(&app)!!;
+	score.notify(&app);
 	app.frame();
 	test::eq(bystander.get(&app)!!.renders, 1);
 }
@@ -99,7 +99,7 @@ fn void a_peek_in_render_is_not_recorded() {
 
 	Cx cx = { .app = &app, .entity = bystander.index, .rendering = true }; // as render gets it
 	test::eq(score.peek(&cx)!!.points, 1);
-	score.notify(&app)!!;
+	score.notify(&app);
 	app.frame();
 	test::eq(bystander.get(&app)!!.renders, 1);
 }
