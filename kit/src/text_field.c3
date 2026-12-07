@@ -59,6 +59,7 @@ struct TextField {
 	keymap::Keymap{TextAction} keymap;
 	String placeholder; // shown while the field is empty
 	float width; // in logical pixels; 0 = as wide as its parent lets it grow
+	TextLook look; // its box and colors in place of the theme's
 	TimerId blink; // 0 while the field has no focus
 	bool caret_hidden; // the off half of a blink
 	List{TextSnapshot} undo; // oldest first
@@ -412,21 +413,25 @@ fn void TextField.render(&self, Cx* cx) {
 			.prefix_widths(s, theme.font_size.md) : mem::temp_array(float, s.len + 1);
 		follow_caret(self, x[caret], x[s.len]);
 
+		Color text = look_color(self.look.text, theme.text);
+		Style field = {
+			.h = theme.font_size.md * 2,
+			.px = theme.space,
+			.bg = theme.surface,
+			.border = FIELD_BORDER, // one width whether focused or not
+			.border_color = theme.border,
+			.focused = { .border_color = theme.primary },
+			.rounded = theme.radius.md,
+		};
+		if (self.look.own_box) field = self.look.box;
+		field.flex = ROW;
+		field.align = CENTER;
+		if (!field.w) field.w = self.width;
+		field.font_size = theme.font_size.md; // the widths of the caret positions are measured at it
+		field.cursor = TEXT;
+		field.focusable = true;
 		cx.@div(
-			{
-				.flex = ROW,
-				.align = CENTER,
-				.w = self.width,
-				.h = theme.font_size.md * 2,
-				.px = theme.space,
-				.bg = theme.surface,
-				.border = FIELD_BORDER, // one width whether focused or not
-				.border_color = focused ? theme.primary : theme.border,
-				.font_size = theme.font_size.md,
-				.rounded = theme.radius.md,
-				.cursor = TEXT,
-				.focusable = true,
-			},
+			field,
 			cx.on_key_down(&TextField.press_key),
 			cx.on_text(&TextField.type_text),
 			cx.on_pointer_down(&TextField.use_pointer),
@@ -438,21 +443,21 @@ fn void TextField.render(&self, Cx* cx) {
 				cx.@div({ .flex = ROW, .align = CENTER, .h = theme.font_size.md * 1.6f, .x = -self.offset }) {
 					if (composing) {
 						// underlined as input methods show it: thin under all of it, thick under the part being converted
-						underline(cx, x, sel[0], sel[1], 1, theme.text);
+						underline(cx, x, sel[0], sel[1], 1, text);
 						sz[2] t = self.composition_target;
-						if (t[1] > t[0]) underline(cx, x, sel[0] + t[0], sel[0] + t[1], 2, theme.text);
+						if (t[1] > t[0]) underline(cx, x, sel[0] + t[0], sel[0] + t[1], 2, text);
 					} else if (sel[1] > sel[0]) {
 						Style box = {
 							.w = x[sel[1]] - x[sel[0]],
 							.h = theme.font_size.md * 1.4f,
-							.bg = theme.selection,
+							.bg = look_color(self.look.selection, theme.selection),
 							.overlay = true
 						};
 						box.mx = x[sel[0]]; // from the start of the text; an overlay's right margin takes no room
 						cx.@div(box) {
 						};
 					}
-					Color color = focused && !self.caret_hidden ? theme.text : { 0, 0, 0, 0 };
+					Color color = focused && !self.caret_hidden ? look_color(self.look.caret, text) : { 0, 0, 0, 0 };
 					// the element text input and input method candidates are placed by
 					Style bar = {
 						.w = 1,
@@ -465,9 +470,12 @@ fn void TextField.render(&self, Cx* cx) {
 					cx.@div(bar) {
 					};
 					if (s.len) {
-						cx.text(s, { .nowrap = true });
+						cx.text(s, { .nowrap = true, .color = text });
 					} else if (self.placeholder.len) {
-						cx.text(self.placeholder, { .nowrap = true, .color = theme.muted });
+						cx.text(
+							self.placeholder,
+							{ .nowrap = true, .color = look_color(self.look.muted, theme.muted) }
+						);
 					}
 				};
 			};

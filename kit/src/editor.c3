@@ -90,6 +90,7 @@ struct Editor {
 	float wrap_width; // the width the rows were measured at
 	RowHeights rows; // of each line, wrapped; measured as lines come into view
 	Highlighter highlight; // colors the lines; null = plain text
+	TextLook look; // its box and colors in place of the theme's
 	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE
 	bool completing; // the completion list is open
 	List{String} matches; // its words, owned
@@ -748,22 +749,24 @@ fn void Editor.render(&self, Cx* cx) {
 		float width = self.wrap && self.scroll.view_w > 0 ? self.scroll.view_w - self.text_left - WRAP_MARGIN
 			: float::inf;
 		measure_rows(self, cx, math::max(width, 1f));
-		Color highlight = theme.selection;
+		Color highlight = look_color(self.look.selection, theme.selection);
 		if (!focused) highlight.a /= 2;
-		Color caret_color = focused && !self.caret_hidden ? theme.text : { 0, 0, 0, 0 };
+		Color text_color = look_color(self.look.text, theme.text);
+		Color caret_color = focused && !self.caret_hidden ? look_color(self.look.caret, text_color) : { 0, 0, 0, 0 };
+		Style box = { .bg = theme.surface };
+		if (self.look.own_box) box = self.look.box;
+		box.grow = 1;
+		box.color = text_color;
+		box.font = self.font;
+		box.font_size = text.font_size;
+		box.focusable = true;
+		box.takes_tab = true;
+		box.cursor = TEXT;
 
 		cx.@list(
 			&self.scroll,
 			&self.rows,
-			{
-				.grow = 1,
-				.bg = theme.surface,
-				.font = self.font,
-				.font_size = text.font_size,
-				.focusable = true,
-				.takes_tab = true,
-				.cursor = TEXT
-			},
+			box,
 			cx.on_key_down(&Editor.press_key),
 			cx.on_text(&Editor.type_text),
 			cx.on_pointer_down(&Editor.press),
@@ -777,7 +780,10 @@ fn void Editor.render(&self, Cx* cx) {
 			sz added = composed >= 0 ? self.composition.len() : 0;
 			end += added;
 			cx.@div({ .flex = ROW, .align = START, .h = self.rows.height(row) }) {
-				cx.text(string::tformat("%d", row + 1), { .w = gutter, .color = theme.muted, .nowrap = true });
+				cx.text(
+					string::tformat("%d", row + 1),
+					{ .w = gutter, .color = look_color(self.look.muted, theme.muted), .nowrap = true }
+				);
 				cx.box({ .w = GUTTER_GAP });
 				cx.@div({ .flex = COLUMN, .align = START, .grow = 1 }) {
 					foreach (i, s : self.selections) {

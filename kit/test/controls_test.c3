@@ -8,7 +8,7 @@ fn int count_popups(Element* e) {
 }
 
 module qbui::kit::controls_test @test;
-import qbui, qbui::kit, qbui::entity, std::time;
+import qbui, qbui::kit, qbui::entity, std::time, std::collections::list;
 
 const String NOTO = "../assets/fonts/NotoSansJP.ttf";
 
@@ -484,4 +484,25 @@ fn void values_and_items_can_be_set_from_code() {
 	test::eq(field.text(), "new text");
 	test::eq(field.caret, (sz)8);
 	test::eq(field.undo.len(), 0);
+}
+
+fn void a_text_field_draws_in_the_colors_of_its_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	kit::TextField f = kit::text_field("ab", width: 100);
+	f.look = { .own_box = true, .box = { .h = 30, .bg = qbui::rgb(0x0000ff) }, .text = qbui::rgb(0xff0000) };
+	entity::Handle{kit::TextField} h = entity::create(&app, f);
+	app.set_root(h);
+	@step(&app);
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(app.root_tree(), &quads, null, &app.fonts, 1);
+		test::eq(quads[0].background[2], 1f); // the box, blue
+		int red = 0;
+		foreach (q : quads) if (q.params[3] == 1 && q.background[0] == 1f && q.background[1] == 0f) red++;
+		test::eq(red, 2); // a glyph each
+	};
 }
