@@ -129,6 +129,7 @@ These differ from C and compile silently, so they are the most dangerous:
 | `a + 1 << 2` | `(a + 1) << 2` | `a + (1 << 2)` |
 | `0777` | octal 511 | **decimal 777** |
 | `x ?: y` | GNU ext | `x ? x : y` |
+| `w ?: a - b` | `w ?: (a - b)` | `(w ?: a) - b` |
 
 - Precedence from high to low:
   1. postfix

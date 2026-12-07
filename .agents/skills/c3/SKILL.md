@@ -103,6 +103,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `String` is a slice (`char[]`), not NUL-terminated. `ZString` is the C string; convert with `(ZString)s` / `z.str_view()`
 - A positional struct initializer lists every field, and cannot be mixed with `.field = value`: `{ 100, 2 }` for a three-field struct fails; write `{ .duration = 100, .ease = 2 }`
 - Rust `Default` / field defaults `int a = 3;` / `Foo::default()` → none exist (`default` is a keyword, a method needs `self`). Keep defaults in a module constant and splat it first: `{ ...FOO_DEFAULT, .b = 0 }` (an explicit 0 overrides)
+- `?:` and `??` bind tighter than `+ -`: `w ?: a - b` is `(w ?: a) - b`; write `w ?: (a - b)`
 - `"a" + "b"` does not exist: `s.tconcat(t)`, `string::tformat(...)`, or a `DString`
 - `"\u{e9}"` → `"\u00e9"` (four hex digits) or `"\U0001F600"` (eight)
 - `Duration` (std::time) is microseconds and a distinct type: `530 * time::MS`, `(Duration)0`

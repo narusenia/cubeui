@@ -44,4 +44,9 @@ fn void main()
 		String joined = "a".tconcat("-").tconcat("b");
 		io::printn(joined);
 	};
+
+	// `?:` binds tighter than `+ -`: parenthesize the fallback
+	float given = 1;
+	assert((given ?: 400 - 150f) == -149);
+	assert((given ?: (400 - 150f)) == 1);
 }
