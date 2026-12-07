@@ -51,8 +51,16 @@ fn void Cx.set_edited(&self, bool edited) {
 }
 
 // A close request from the OS: the guard's message, or closing.
+// Whether the window has a guard whose entity still lives to answer it.
+fn bool guarded(App* self, Window* w) @private {
+	Envelope* e = &w.close_guard;
+	if (!e.deliver || e.index >= self.entities.slots.len()) return false;
+	entity::Slot* slot = &self.entities.slots[e.index];
+	return slot.live && slot.generation == e.generation;
+}
+
 fn void ask_close(App* self, Window* w) @private {
-	if (!w.close_guard.deliver) {
+	if (!guarded(self, w)) {
 		self.close_window(w); // the App's first window stays
 		return;
 	}
@@ -65,7 +73,7 @@ fn bool guard_quit(App* self) @private {
 	bool asked = false;
 	foreach (w : self.windows) {
 		if (!w.surface) continue;
-		if (w.close_guard.deliver) {
+		if (guarded(self, w)) {
 			ask_close(self, w);
 			asked = true;
 		} else {

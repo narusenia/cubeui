@@ -185,3 +185,17 @@ fn void releasing_a_child_view_draws_the_window_that_showed_it() {
 	app.draw();
 	test::eq(two.draws, 2);
 }
+
+fn void a_window_whose_guard_was_released_closes() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Doc} doc = entity::create(&app, (Doc) { .dirty = true });
+	Stub stub = { .events = { { .kind = CLOSE, .window = 1 } } };
+	app.set_platform(&stub);
+	app.add_window(&stub, doc.index, doc.generation);
+	app.frame();
+	doc.release(&app)!!;
+	app.run();
+	test::@check(!app.has_windows());
+}
