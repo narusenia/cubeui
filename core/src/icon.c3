@@ -7,9 +7,25 @@ import std::collections::list, std::collections::map, std::io::file, std::math, 
 excuse ICON_UNREADABLE;
 // c3fmt on
 
-<* An icon loaded into the App; draw it with `cx.icon`. The zero value is no icon. *>
+<*
+ An icon to draw with `cx.icon`: one loaded into the App, or SVG text read the first time it is drawn, such as a value
+ of an icon enum made into an Icon with `qbui::icon`. The zero value is no icon.
+*>
 struct Icon {
-	uint id; // 1 + its place in App.icons
+	uint id; // 1 + its place in App.icons; 0 = not loaded
+	String svg; // read on first use and kept, by its address, until the App is freed: it must live as long
+}
+
+<*
+ An Icon of `value`: a value of an icon enum (an enum whose values hold SVG text in a field named `svg`), or an Icon,
+ returned as it is. For fields that take any icon: `.icon = qbui::icon(Lucide.FILE)`.
+*>
+macro Icon icon(value) {
+	$if $Typeof(value)::typeid == Icon::typeid:
+		return value;
+	$else
+		return { .svg = value.svg };
+	$endif
 }
 
 <* One `<path>` of an icon, in the units of its view box. *>
@@ -66,7 +82,7 @@ enum IconName : (String svg) {
 fn Icon? App.icon(&self, String svg) {
 	IconData* data = parse_icon(self, svg);
 	if (!data.shapes.len()) return ICON_UNREADABLE~;
-	return { data.id };
+	return { .id = data.id };
 }
 
 <* Read an icon from the SVG file at `path`; see `icon`. *>
@@ -78,7 +94,8 @@ fn Icon? App.load_icon(&self, String path) {
 }
 
 <*
- An icon element: `cx.icon(IconName.CHECK, { .color = t.primary, .w = 16 })`. `icon` is an `Icon`, or a value of an enum
+ An icon element: `cx.icon(IconName.CHECK, { .color = t.primary, .w = 16 })`. `icon` is an `Icon` (the zero one draws
+ nothing), or a value of an enum
  whose values hold SVG text in a field named `svg`, read on first use: `enum AppIcon : (String svg) { LOGO {
  $embed("logo.svg") } }`. Without `w` and `h` it is a square the size of its text; with one, the other follows the
  view box. It draws in the style's `color`, else its ancestors' text color.
@@ -86,20 +103,18 @@ fn Icon? App.load_icon(&self, String path) {
 macro void Cx.icon(&self, icon, Style style = { }, ...) {
 	self.open(style, $$FILE, $$LINE);
 	attach_all(self, ...$vaarg);
-	$if $Typeof(icon)::typeid == Icon::typeid:
-		self.parent.icon = icon.id ? self.app.icons[(sz)icon.id - 1] : null;
-	$else
-		self.parent.icon = icon_of(self.app, $Typeof(icon)::typeid, icon.ordinal, icon.svg);
-	$endif
+	self.parent.icon = icon_data(self.app, qbui::icon(icon));
 	self.close();
 }
 
-<* The icon of value `ordinal` of the enum `set`, read from `svg` the first time. *>
-fn IconData* icon_of(App* self, typeid set, int ordinal, String svg) @private {
-	ulong key = (ulong)(uptr)set * 1099511628211 ^ (ulong)ordinal;
+// What `icon` draws: its loaded icon, or its SVG text read the first time; null for the zero Icon.
+fn IconData* icon_data(App* self, Icon icon) @private {
+	if (icon.id) return self.icons[(sz)icon.id - 1];
+	if (!icon.svg.len) return null;
+	ulong key = (ulong)(uptr)icon.svg.ptr;
 	if (try data = self.icon_sets.get(key)) return data;
-	IconData* data = parse_icon(self, svg);
-	if (!data.shapes.len()) logging::warn("icon %d of an icon enum has no path qbui reads; it draws nothing", ordinal);
+	IconData* data = parse_icon(self, icon.svg);
+	if (!data.shapes.len()) logging::warn("an icon's svg has no path qbui reads; it draws nothing");
 	self.icon_sets.set(key, data);
 	return data;
 }

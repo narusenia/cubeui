@@ -33,6 +33,17 @@ cx.icon(AppIcon.INBOX, { .w = 20 });
 
 Each icon is read the first time it is drawn and kept until the App is freed.
 
+### Icons as values
+
+Components and their items take an `Icon` (a button's `icon`, a tab's, a palette item's). `qbui::icon(value)` makes one from a value of any icon enum, and returns an `Icon` as it is:
+
+```c3
+kit::icon_button(cx, qbui::icon(Lucide.PANEL_LEFT), cx.on_click(&Main.toggle_sidebar));
+TabItem tab = { .id = 1, .label = "main.c3", .icon = qbui::icon(Lucide.FILE_CODE) };
+```
+
+The zero `Icon` is no icon and draws nothing. An `Icon` made from an enum value holds its SVG text and is read the first time it is drawn, so the text must live as long as the App, as enum constants and `$embed`ded files do.
+
 ### What SVG is read
 
 The `viewBox` of `<svg>`, and every `<path>` with its `d` (all path commands, arcs included), `<circle>`, `<ellipse>`, `<rect>` (with `rx` and `ry`), `<line>`, `<polyline>` and `<polygon>`, each with `fill` (`none` or anything else), `fill-rule` (`nonzero`, `evenodd`), `stroke` and `stroke-width`. These attributes on `<svg>` or a `<g>` apply to every shape inside, as icon sets such as Lucide write them. Transforms, `<use>`, CSS and colors are not read. Strokes have round joins and ends.

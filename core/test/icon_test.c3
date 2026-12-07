@@ -93,6 +93,8 @@ fn void Row.render(&self, Cx* cx) {
 		cx.icon(Marks.DOT, { .h = 10 });
 		cx.icon(IconName.CHECK);
 		cx.text("x", { .font_size = 12 });
+		cx.icon(qbui::icon(IconName.CHECK)); // the same icon as a value, as item fields hold it
+		cx.icon((Icon) { }); // no icon
 	};
 }
 
@@ -112,6 +114,9 @@ fn void icon_elements_take_their_size_from_the_style_or_the_text() {
 	test::eq(dot.rect.h, 10);
 	test::eq(check.rect.w, app.theme.font_size.md);
 	test::eq(app.icons.len(), 2); // each enum value is read once
+	Element* same = check.next.next;
+	test::eq((void*)same.icon, (void*)check.icon);
+	test::eq((void*)same.next.icon, null);
 	app.frame();
 	test::eq(app.icons.len(), 2);
 }

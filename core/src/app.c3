@@ -78,7 +78,7 @@ struct App {
 	Images images;
 	List{ShaderSource} shaders; // from `shader`; elements name them by place
 	List{IconData*} icons; // every icon read, by id - 1; the List is set up with the first
-	HashMap{ulong, IconData*} icon_sets; // icons of icon enums, by enum and value
+	HashMap{ulong, IconData*} icon_sets; // icons read from the SVG text of an Icon, by the text's address
 	Platform platform; // set when the first window opens
 	Menus menus; // the menu bar and the open context menu
 	List{Window*} windows; // in `allocator`; the first one stays after its surface closes
