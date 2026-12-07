@@ -227,37 +227,42 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 	strip.flex = ROW;
 	cx.@div(style) {
 		while (try step = steps.pop()) {
-			if (step.close) {
-				cx.close();
-				continue;
-			}
 			DockNode* n = &d.nodes[step.node];
-			if (step.splitter) {
-				Style line = look.splitter;
+			if (step.close) {
+				// the grip comes last in the split, so that no pane is drawn over it or takes its presses
 				Style grip = look.grip;
-				grip.overlay = true; // centered on the line, taking no room
+				grip.overlay = true; // it takes no room: it starts at the split's end, and moves back over the line
+				float back = (n.vertical ? n.area.h : n.area.w) - n.laid + (SPLITTER - DOCK_LINE) / 2;
 				if (n.vertical) {
-					line.h = DOCK_LINE;
 					grip.h = SPLITTER;
-					grip.y = -(DOCK_LINE + SPLITTER) / 2;
+					grip.y = -back;
 				} else {
-					line.w = DOCK_LINE;
 					grip.w = SPLITTER;
-					grip.x = -(DOCK_LINE + SPLITTER) / 2;
+					grip.x = -back;
 				}
 				if (grip.cursor == DEFAULT) grip.cursor = n.vertical ? NS_RESIZE : EW_RESIZE;
-				cx.box(line);
 				cx.box(
 					grip,
 					cx.on_pointer_down(handle, &Dock.size, step.node),
 					cx.on_pointer_move(handle, &Dock.size, step.node),
 					cx.on_pointer_up(handle, &Dock.size, step.node)
 				);
+				cx.close();
+				continue;
+			}
+			if (step.splitter) {
+				Style line = look.splitter;
+				if (n.vertical) {
+					line.h = DOCK_LINE;
+				} else {
+					line.w = DOCK_LINE;
+				}
+				cx.box(line);
 				continue;
 			}
 			cx.open(node_style(d, step.node), $$FILE, $$LINE);
 			if (n.split) {
-				steps.push({ .close = true });
+				steps.push({ .node = step.node, .close = true });
 				steps.push({ .node = n.second });
 				steps.push({ .node = step.node, .splitter = true });
 				steps.push({ .node = n.first });
@@ -287,8 +292,8 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 // One step of laying out a dock's tree without recursion: a node, the splitter of a split, or closing a split.
 struct DockStep @private {
 	int node;
-	bool splitter;
-	bool close;
+	bool splitter; // the line between a split's children
+	bool close; // the end of a split, with the grip over its line
 }
 
 // The style of the element of `node`: a split's first child has its share of the room, the second the rest. Before

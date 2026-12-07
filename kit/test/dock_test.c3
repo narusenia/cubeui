@@ -118,9 +118,10 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	test::eq(d.panels[d.find("editor")].group, root.second);
 	Element* split = app.root_tree().first_child;
 	test::eq(split.first_child.rect.w, (400f - headless::DOCK_LINE) / 2);
-	test::eq(split.first_child.next.next.next.rect.x, 200f + headless::DOCK_LINE / 2);
+	test::eq(split.first_child.next.next.rect.x, 200f + headless::DOCK_LINE / 2);
 
-	Element* grip = split.first_child.next.next;
+	Element* grip = split.last_child;
+	test::eq(grip.rect.x, split.first_child.rect.w - 2); // centered on the line, over both panes
 	x = grip.rect.x + 2;
 	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = 150, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_MOVE, .x = x + 40, .y = 150 });
