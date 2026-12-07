@@ -1,5 +1,5 @@
 module components;
-import qbui, qbui::kit, qbui::entity;
+import qbui, qbui::kit, qbui::kit::headless, qbui::entity;
 
 const String[*] SIZES = { "Small", "Medium", "Large" };
 const String[*] FRUITS = { "Apple", "Banana", "Cherry", "Grape", "Lemon", "Mango", "Orange", "Peach", "Pear", "Plum" };
@@ -29,6 +29,25 @@ struct Gallery {
 	entity::Handle{kit::Editor} code;
 	usz panel_tab;
 	String last_command; // the menu item chosen last
+	entity::Handle{headless::Slider} level; // a slider in a look of the gallery's own
+	bool pill;
+	int presses;
+}
+
+fn void Gallery.press_own(&self, Cx* cx) => self.presses++;
+
+fn void Gallery.flip_pill(&self, Cx* cx) => self.pill = !self.pill;
+
+const Color OWN = { 0xe0, 0x5a, 0x2b, 255 };
+
+// A slider of the gallery's own look, with the kit's behavior: a row of bars filled up to the value.
+fn void bars(headless::Slider* self, Cx* cx) {
+	headless::@slider_track(cx, self, { .h = 24, .flex = ROW, .gap = 3, .align = END, .cursor = POINTER } ; float at) {
+		for (int i = 0; i < 10; i++) {
+			bool lit = i < self.fraction() * 10 + 0.5f;
+			cx.box({ .w = 14, .h = 8 + i * 1.6f, .rounded = 2, .bg = lit ? OWN : OWN.alpha(48) });
+		}
+	};
 }
 
 fn void Gallery.click(&self, Cx* cx) => self.clicks++;
@@ -141,6 +160,36 @@ fn void Gallery.render(&self, Cx* cx) {
 					};
 				};
 			};
+			@section(cx, "Your own look, with kit::headless") {
+				cx.@div({ .flex = ROW, .gap = t.space * 4, .align = CENTER }) {
+					Style own = {
+						.px = 14,
+						.py = 6,
+						.rounded = 14,
+						.bg = OWN,
+						.hover = { .bg = OWN.alpha(200) },
+						.focused = { .border_color = t.focus },
+						.border = 2,
+						.border_color = OWN,
+						.cursor = POINTER,
+					};
+					headless::@button(cx, own, cx.on_click(&Gallery.press_own)) {
+						cx.textf("pressed %d", self.presses, style: { .color = qbui::rgb(0xffffff) });
+					};
+					Style pill = {
+						.w = 44,
+						.h = 24,
+						.p = 3,
+						.rounded = 12,
+						.bg = self.pill ? OWN : t.border,
+						.cursor = POINTER
+					};
+					headless::@toggle(cx, pill, self.pill, cx.on_click(&Gallery.flip_pill) ; bool on) {
+						cx.box({ .w = 18, .h = 18, .x = on ? 20 : 0, .rounded = 9, .bg = qbui::rgb(0xffffff) });
+					};
+					cx.view(self.level);
+				};
+			};
 			@section(cx, "Menus") {
 				cx.@div(
 					{
@@ -200,6 +249,8 @@ fn void Gallery.render(&self, Cx* cx) {
 
 // The gallery's components, created as entities of `app`.
 fn Gallery new_gallery(App* app) {
+	headless::Slider level = headless::slider(6, 0, 10, 1, width: 170);
+	level.skin = &bars;
 	kit::Editor code = kit::editor(SNIPPET);
 	code.complete_words = true;
 	return {
@@ -210,6 +261,7 @@ fn Gallery new_gallery(App* app) {
 		.bar = entity::create(app, kit::menu_bar()),
 		.split = entity::create(app, kit::split(80, min: 40, min_other: 40, sized: SECOND, vertical: true)),
 		.code = entity::create(app, code),
+		.level = entity::create(app, level),
 	};
 }
 
