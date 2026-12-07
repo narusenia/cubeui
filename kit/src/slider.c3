@@ -1,6 +1,6 @@
 // A slider in the kit's look.
 module qbui::kit;
-import qbui, qbui::kit::headless;
+import qbui, qbui::kit::headless, std::math;
 
 <* A number between two bounds; see `kit::headless::Slider`. *>
 alias Slider = headless::Slider;
@@ -25,9 +25,10 @@ fn void slider_skin(Slider* self, Cx* cx) {
 		.cursor = POINTER,
 	};
 	headless::@slider_track(cx, self, track ; float at) {
+		at -= track.border; // `at` is from the outer edge; the focus border insets the children
 		// the track, filled up to the thumb, under it
-		cx.@div({ .w = self.track_width(), .h = 4, .rounded = 2, .bg = t.border, .overlay = true }) {
-			cx.box({ .w = at + self.thumb / 2, .h = 4, .rounded = 2, .bg = t.primary });
+		cx.@div({ .w = self.track_width() - track.border * 2, .h = 4, .rounded = 2, .bg = t.border, .overlay = true }) {
+			cx.box({ .w = math::max(0f, at + self.thumb / 2), .h = 4, .rounded = 2, .bg = t.primary });
 		};
 		cx.box(
 			{
