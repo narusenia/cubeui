@@ -4,6 +4,12 @@ import qbui, qbui::kit, qbui::entity;
 const String[*] SIZES = { "Small", "Medium", "Large" };
 const String[*] FRUITS = { "Apple", "Banana", "Cherry", "Grape", "Lemon", "Mango", "Orange", "Peach", "Pear", "Plum" };
 const String[*] TABS = { "General", "Editor", "Keys" };
+const String[*] PANEL_TABS = { "Output", "Problems" };
+const String SNIPPET = `// Type a word that is already here, such as "gal", to see completions.
+fn void gallery() {
+	int clicks = 0;
+}
+`;
 
 // The gallery: the values the stateless controls show, and the components that keep their own.
 struct Gallery {
@@ -18,6 +24,11 @@ struct Gallery {
 	entity::Handle{kit::Select} color;
 	entity::Handle{kit::ListBox} fruit;
 	entity::Handle{kit::TextField} name;
+	entity::Handle{kit::MenuBar} bar;
+	entity::Handle{kit::Split} split;
+	entity::Handle{kit::Editor} code;
+	usz panel_tab;
+	String last_command; // the menu item chosen last
 }
 
 fn void Gallery.click(&self, Cx* cx) => self.clicks++;
@@ -34,6 +45,24 @@ fn void Gallery.confirm(&self, Cx* cx) => self.confirming = true;
 
 fn void Gallery.cancel(&self, Cx* cx) => self.confirming = false;
 
+fn void Gallery.show_panel_tab(&self, Cx* cx, usz index) => self.panel_tab = index;
+
+fn void Gallery.command(&self, Cx* cx, String name) => self.last_command = name;
+
+fn void Gallery.context_menu(&self, Cx* cx) {
+	cx.show_menu(
+		{
+			{ .label = "Cut", .on = cx.on_click(&Gallery.command, "Cut") },
+			{ .label = "Copy", .on = cx.on_click(&Gallery.command, "Copy") },
+			{ },
+			{ .label = "Disabled", .disabled = true },
+			{ .label = "More", .items = { { .label = "Paste", .on = cx.on_click(&Gallery.command, "Paste") } } },
+		},
+		cx.app.window.pointer_x,
+		cx.app.window.pointer_y
+	);
+}
+
 fn void Gallery.toggle_theme(&self, Cx* cx) => cx.app.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
 
 macro void @section(Cx* cx, String title; @body()) {
@@ -46,64 +75,137 @@ macro void @section(Cx* cx, String title; @body()) {
 
 fn void Gallery.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = t.space * 6, .p = t.space * 6, .bg = t.background, .scroll = &self.page }) {
-		cx.@div({ .flex = ROW, .align = CENTER, .gap = t.space * 2 }) {
-			cx.text("components", { .font_size = t.font_size.lg * 1.5f, .color = t.text, .grow = 1 });
-			kit::button(cx, t.dark ? "Light theme" : "Dark theme", cx.on_click(&Gallery.toggle_theme), GHOST);
-		};
-		@section(cx, "Buttons") {
-			cx.@div({ .flex = ROW, .gap = t.space * 2, .align = CENTER }) {
-				kit::button(cx, "Default", cx.on_click(&Gallery.click));
-				kit::button(cx, "Primary", cx.on_click(&Gallery.click), PRIMARY);
-				kit::button(cx, "Danger", cx.on_click(&Gallery.click), DANGER);
-				kit::button(cx, "Ghost", cx.on_click(&Gallery.click), GHOST);
-				kit::button(cx, "Disabled", cx.on_click(&Gallery.click), disabled: true);
-				cx.textf("clicked %d times", self.clicks, style: { .color = t.muted });
+	bool panel = !self.split.get(cx)!!.collapsed;
+	MenuItem[] file = {
+		{ .label = "New", .keys = "primary+n", .on = cx.on_click(&Gallery.command, "New") },
+		{ .label = "Recent", .items = { { .label = "gallery.c3", .on = cx.on_click(&Gallery.command, "Recent") } } },
+		{ },
+		{ .label = "Disabled", .disabled = true },
+	};
+	MenuItem[] view = {
+		{ .label = "Dark Theme", .on = cx.on_click(&Gallery.toggle_theme), .checked = t.dark },
+		{
+			.label = "Panel",
+			.keys = "primary+j",
+			.on = cx.on_click(self.split, kit::SplitToggle.TOGGLE),
+			.checked = panel
+		},
+	};
+	cx.set_menu_bar({ { .label = "File", .items = file }, { .label = "View", .items = view } });
+	cx.@div({ .flex = COLUMN, .grow = 1, .bg = t.background }) {
+		cx.view(self.bar);
+		cx.@div({ .flex = COLUMN, .grow = 1, .gap = t.space * 6, .p = t.space * 6, .scroll = &self.page }) {
+			cx.@div({ .flex = ROW, .align = CENTER, .gap = t.space * 2 }) {
+				cx.text("components", { .font_size = t.font_size.lg * 1.5f, .color = t.text, .grow = 1 });
+				kit::button(cx, t.dark ? "Light theme" : "Dark theme", cx.on_click(&Gallery.toggle_theme), GHOST);
 			};
-		};
-		@section(cx, "Choices") {
-			cx.@div({ .flex = ROW, .gap = t.space * 8, .align = START }) {
-				cx.@div({ .flex = COLUMN, .gap = t.space * 2 }) {
-					kit::checkbox(cx, "Show line numbers", self.checked, cx.on_click(&Gallery.check));
-					kit::checkbox(cx, "Disabled", true, cx.on_click(&Gallery.check), disabled: true);
-					kit::toggle_switch(cx, "Notifications", self.notify, cx.on_click(&Gallery.toggle_notify));
+			@section(cx, "Buttons") {
+				cx.@div({ .flex = ROW, .gap = t.space * 2, .align = CENTER }) {
+					kit::button(cx, "Default", cx.on_click(&Gallery.click));
+					kit::button(cx, "Primary", cx.on_click(&Gallery.click), PRIMARY);
+					kit::button(cx, "Danger", cx.on_click(&Gallery.click), DANGER);
+					kit::button(cx, "Ghost", cx.on_click(&Gallery.click), GHOST);
+					kit::button(cx, "Disabled", cx.on_click(&Gallery.click), disabled: true);
+					cx.textf("clicked %d times", self.clicks, style: { .color = t.muted });
 				};
-				kit::@radio_group(cx, SIZES[..], self.size, &Gallery.choose_size);
 			};
-		};
-		@section(cx, "Values") {
-			cx.@div({ .flex = ROW, .gap = t.space * 6, .align = START }) {
-				cx.@div({ .flex = COLUMN, .gap = t.space * 2 }) {
-					cx.view(self.volume);
-					cx.textf("volume %.0f", self.volume.get(cx)!!.value, style: { .color = t.muted });
-					cx.view(self.color);
-					cx.@div({ .flex = COLUMN, .w = 200 }) {
-						cx.view(self.name);
+			@section(cx, "Choices") {
+				cx.@div({ .flex = ROW, .gap = t.space * 8, .align = START }) {
+					cx.@div({ .flex = COLUMN, .gap = t.space * 2 }) {
+						kit::checkbox(cx, "Show line numbers", self.checked, cx.on_click(&Gallery.check));
+						kit::checkbox(cx, "Disabled", true, cx.on_click(&Gallery.check), disabled: true);
+						kit::toggle_switch(cx, "Notifications", self.notify, cx.on_click(&Gallery.toggle_notify));
+					};
+					kit::@radio_group(cx, SIZES[..], self.size, &Gallery.choose_size);
+				};
+			};
+			@section(cx, "Values") {
+				cx.@div({ .flex = ROW, .gap = t.space * 6, .align = START }) {
+					cx.@div({ .flex = COLUMN, .gap = t.space * 2 }) {
+						cx.view(self.volume);
+						cx.textf("volume %.0f", self.volume.get(cx)!!.value, style: { .color = t.muted });
+						cx.view(self.color);
+						cx.@div({ .flex = COLUMN, .w = 200 }) {
+							cx.view(self.name);
+						};
+					};
+					cx.view(self.fruit);
+				};
+			};
+			@section(cx, "Tabs") {
+				kit::@tabs(cx, TABS[..], self.tab, &Gallery.show);
+				cx.textf("The %s page", TABS[self.tab], style: { .color = t.muted });
+			};
+			@section(cx, "Tooltips and dialogs") {
+				cx.@div({ .flex = ROW, .gap = t.space * 2 }) {
+					kit::@tooltip(cx, "Deletes nothing: this is a gallery") {
+						kit::button(cx, "Delete…", cx.on_click(&Gallery.confirm), DANGER);
 					};
 				};
-				cx.view(self.fruit);
 			};
-		};
-		@section(cx, "Tabs") {
-			kit::@tabs(cx, TABS[..], self.tab, &Gallery.show);
-			cx.textf("The %s page", TABS[self.tab], style: { .color = t.muted });
-		};
-		@section(cx, "Tooltips and dialogs") {
-			cx.@div({ .flex = ROW, .gap = t.space * 2 }) {
-				kit::@tooltip(cx, "Deletes nothing: this is a gallery") {
-					kit::button(cx, "Delete…", cx.on_click(&Gallery.confirm), DANGER);
+			@section(cx, "Menus") {
+				cx.@div(
+					{
+						.p = t.space * 4,
+						.border = 1,
+						.border_color = t.border,
+						.rounded = t.radius.md,
+						.align = CENTER,
+						.justify = CENTER,
+					},
+					cx.on_right_click(&Gallery.context_menu)
+				) {
+					cx.text("Right-click here for a context menu", { .color = t.muted });
+				};
+				cx.text(
+					self.last_command.len ? self.last_command : "Choose an item from the menu bar or the context menu",
+					{ .color = t.muted }
+				);
+			};
+			@section(cx, "Split and panel") {
+				kit::@split(cx, self.split, { .h = 200, .p = 1, .border = 1, .border_color = t.border } ; int pane) {
+					if (pane == 0) {
+						cx.text("Drag the splitter below; View > Panel opens the panel again.", { .p = t.space * 2 });
+					} else {
+						kit::@panel(cx, self.split, PANEL_TABS[..], self.panel_tab, &Gallery.show_panel_tab) {
+							cx.text(
+								self.panel_tab == 0 ? "Nothing yet." : "No problems.",
+								{ .p = t.space * 2, .color = t.muted }
+							);
+						};
+					}
 				};
 			};
-		};
-		if (self.confirming) {
-			kit::@dialog(cx, "Delete the file?", cx.on_click(&Gallery.cancel)) {
-				cx.text("It cannot be brought back.", { .color = t.muted });
-				cx.@div({ .flex = ROW, .gap = t.space * 2, .justify = END }) {
-					kit::button(cx, "Cancel", cx.on_click(&Gallery.cancel));
-					kit::button(cx, "Delete", cx.on_click(&Gallery.cancel), DANGER);
+			@section(cx, "Editor and completion") {
+				cx.@div({ .flex = COLUMN, .h = 160, .p = 1, .border = 1, .border_color = t.border }) {
+					cx.view(self.code);
 				};
 			};
-		}
+			if (self.confirming) {
+				kit::@dialog(cx, "Delete the file?", cx.on_click(&Gallery.cancel)) {
+					cx.text("It cannot be brought back.", { .color = t.muted });
+					cx.@div({ .flex = ROW, .gap = t.space * 2, .justify = END }) {
+						kit::button(cx, "Cancel", cx.on_click(&Gallery.cancel));
+						kit::button(cx, "Delete", cx.on_click(&Gallery.cancel), DANGER);
+					};
+				};
+			}
+		};
+	};
+}
+
+// The gallery's components, created as entities of `app`.
+fn Gallery new_gallery(App* app) {
+	kit::Editor code = kit::editor(mem, SNIPPET);
+	code.complete_words = true;
+	return {
+		.volume = entity::create(app, kit::slider(40, 0, 100, 1)),
+		.color = entity::create(app, kit::select(mem, { "Red", "Green", "Blue" })),
+		.fruit = entity::create(app, kit::list_box(mem, FRUITS[..], width: 180, height: 180)),
+		.name = entity::create(app, kit::text_field(mem, placeholder: "Your name")),
+		.bar = entity::create(app, kit::menu_bar()),
+		.split = entity::create(app, kit::split(80, min: 40, min_other: 40, sized: SECOND, vertical: true)),
+		.code = entity::create(app, code),
 	};
 }
 
@@ -111,13 +213,8 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	Gallery gallery = {
-		.volume = entity::create(&app, kit::slider(40, 0, 100, 1)),
-		.color = entity::create(&app, kit::select(mem, { "Red", "Green", "Blue" })),
-		.fruit = entity::create(&app, kit::list_box(mem, FRUITS[..], width: 180, height: 180)),
-		.name = entity::create(&app, kit::text_field(mem, placeholder: "Your name")),
-	};
-	if (catch app.open_window({ .title = "components", .width = 760, .height = 720 }, gallery)) return 1;
+	Gallery gallery = new_gallery(&app);
+	if (catch app.open_window({ .title = "components", .width = 760, .height = 760 }, gallery)) return 1;
 	app.run();
 	return 0;
 }

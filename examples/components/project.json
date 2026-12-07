@@ -4,9 +4,11 @@
   "langrev": "1",
   "version": "0.5.0",
   "sources": [ "src/**" ],
+  "test-sources": [ "test/**" ],
   "output": "build",
   "targets": {
-    "components": { "type": "executable" }
+    "components": { "type": "executable" },
+    "components_test": { "type": "test" }
   },
   "opt": "O0"
 }
