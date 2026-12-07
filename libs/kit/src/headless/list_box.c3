@@ -107,8 +107,11 @@ fn void ListBox.step(&self, Cx* cx, int by) {
 	self.choose(cx, (usz)math::clamp((long)self.selected + by, 0, (long)self.items.len - 1));
 }
 
-<* Select the first item (`to_end` false) or the last. *>
-fn void ListBox.to_end(&self, Cx* cx, bool to_end) => self.choose(cx, to_end ? (usz)self.items.len - 1 : 0);
+<* Select the first item (`to_end` false) or the last, as Home and End do; the same as a slider's `to_bound`. *>
+fn void ListBox.to_bound(&self, Cx* cx, bool to_end) => self.choose(cx, to_end ? (usz)self.items.len - 1 : 0);
+
+<* Deprecated: use `to_bound`. *>
+fn void ListBox.to_end(&self, Cx* cx, bool to_end) @deprecated("use to_bound") => self.to_bound(cx, to_end);
 
 fn void ListBox.render(&self, Cx* cx) {
 	if (self.skin) return self.skin(self, cx);
@@ -133,8 +136,8 @@ macro void @list_box(Cx* cx, ListBox* list, Style style, float row_height; @body
 		style,
 		cx.on_key("up", &ListBox.step, -1),
 		cx.on_key("down", &ListBox.step, 1),
-		cx.on_key("home", &ListBox.to_end, false),
-		cx.on_key("end", &ListBox.to_end, true) ; sz row
+		cx.on_key("home", &ListBox.to_bound, false),
+		cx.on_key("end", &ListBox.to_bound, true) ; sz row
 	) {
 		@body(row);
 	};

@@ -194,14 +194,14 @@ fn void CommandPalette.dismiss(&self, Cx* cx) {
 	cx.send(self.dismissed);
 }
 
-<* Move the highlight by `delta` rows, wrapping around and skipping disabled items when enabled ones exist. *>
-fn void CommandPalette.step(&self, Cx* cx, int delta) {
+<* Move the highlight by `by` rows, wrapping around and skipping disabled items when enabled ones exist. *>
+fn void CommandPalette.step(&self, Cx* cx, int by) {
 	if (!self.open) return cx.skip_render();
 	sync_query(self, cx);
 	sz count = self.filtered.len();
 	if (!count) return cx.skip_render();
-	int dir = delta >= 0 ? 1 : -1;
-	sz steps = (sz)(delta >= 0 ? delta : -delta);
+	int dir = by >= 0 ? 1 : -1;
+	sz steps = (sz)(by >= 0 ? by : -by);
 	sz cur = self.highlighted >= 0 && self.highlighted < count ? self.highlighted : (dir > 0 ? count - 1 : 0);
 	for (sz s = 0; s < steps; s++) {
 		cur = next_row(self, cur, dir);
@@ -238,8 +238,11 @@ fn void CommandPalette.confirm(&self, Cx* cx) {
 	cx.send(self.changed);
 }
 
-<* Confirm the filtered row at `row_index` when clicked, if enabled. *>
-fn void CommandPalette.choose_row(&self, Cx* cx, usz row_index) {
+<* Deprecated: use `choose`. *>
+fn void CommandPalette.choose_row(&self, Cx* cx, usz row_index) @deprecated("use choose") => self.choose(cx, row_index);
+
+<* Confirm the filtered row at `row_index`, as a click on it does, if it is enabled. *>
+fn void CommandPalette.choose(&self, Cx* cx, usz row_index) {
 	if (!self.open) return cx.skip_render();
 	sync_query(self, cx);
 	if (row_index >= (usz)self.filtered.len()) return cx.skip_render();
@@ -336,7 +339,7 @@ macro void @palette_row(
 ) {
 	PaletteItem* item = &palette.items[palette.filtered[row].index];
 	style.h = palette.look.row_height ?: PALETTE_ROW_HEIGHT;
-	cx.@div(style, cx.on_click(&CommandPalette.choose_row, (usz)row)) {
+	cx.@div(style, cx.on_click(&CommandPalette.choose, (usz)row)) {
 		@body(item, row == palette.highlighted && !item.disabled);
 	};
 }
