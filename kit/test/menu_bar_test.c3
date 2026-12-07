@@ -111,3 +111,50 @@ fn void a_press_on_a_disabled_item_leaves_the_menu_open() {
 	test::eq(app.menus.open, 0);
 	test::eq(h.get(&app)!!.saved, 0);
 }
+
+module qbui::kit::menu_bar_test;
+import qbui, qbui::kit, qbui::entity;
+
+struct Page {
+	entity::Handle{kit::MenuBar} bar;
+}
+
+fn void Page.context(&self, Cx* cx) => cx.show_menu({ { .label = "Cut" }, { .label = "Copy" } });
+
+fn void Page.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .grow = 1 }) {
+		cx.view(self.bar);
+		cx.box({ .grow = 1, .p = 20 }, cx.on_right_click(&Page.context));
+	};
+}
+
+fn Element* find_popup(Element* e) {
+	for (Element* c = e.first_child; c; c = c.next) {
+		if (c.popup) return c;
+		if (Element* p = find_popup(c)) return p;
+	}
+	return null;
+}
+
+module qbui::kit::menu_bar_test @test;
+import qbui, qbui::kit, qbui::entity;
+
+fn void a_context_menu_drawn_by_the_kit_opens_at_the_pointer() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../assets/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
+	entity::Handle{Page} h = entity::create(&app, (Page) { .bar = bar });
+	app.set_root(h);
+	@step(&app);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 150, .y = 200, .button = qbui::RIGHT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 150, .y = 200, .button = qbui::RIGHT_BUTTON });
+	@step(&app);
+	@step(&app);
+
+	Element* popup = find_popup(app.root_tree());
+	test::@check(popup != null, "the menu is open");
+	test::@check(popup.rect.x == 150 && popup.rect.y > 200 && popup.rect.y < 210, "under the pointer");
+}
