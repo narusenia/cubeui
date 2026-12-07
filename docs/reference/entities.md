@@ -24,6 +24,7 @@ A handle is a small value (a slot index and a generation). It never dangles: onc
 | `h.get(ctx)` | The entity as `Type*?`: the pointer, or `STALE_HANDLE`. The pointer stays valid until the entity is released. Read in `render`, it also makes the reader render again whenever this entity changes |
 | `h.release(ctx)` | Frees the entity (calling its `free` method first, if it has one). `STALE_HANDLE` when it is already gone |
 | `h.notify(ctx)` | Renders the entity again on the next frame |
+| `h.@change(ctx; T* value) { ... };` | Gets the entity, runs the body on it and renders it again; a stale handle stops the app |
 | `h.send(ctx, msg)` | Queues `msg` for the entity's `update` (see [Messages](#messages)) |
 | `entity::current{Type}(cx)` | The handle of the entity being rendered or updated |
 
@@ -58,7 +59,7 @@ Other views keep their last tree and cost nothing. Temporary strings made in `re
 
 ## Handlers
 
-Elements take handlers as arguments after their style, made with `cx.on_click` and its siblings (see [Elements](elements.md#event-handlers)). A handler is one of three things.
+Elements take handlers as arguments after their style, made with `cx.on_click` and its siblings (see [Elements](elements.md#event-handlers)). A handler is one of three things, and a method may belong to another entity.
 
 **A method of the entity rendering the element.** This is the usual case: no message type is needed.
 
@@ -78,7 +79,7 @@ fn void Panel.render(&self, Cx* cx) {
 }
 ```
 
-The method must belong to the type of the entity whose `render` places the element; a method of another type stops the app with an assertion. It takes at most one argument after `cx`; its value is copied when the element is made.
+The method must belong to the type of the entity whose `render` places the element; a method of another type stops the app with an assertion. It takes at most one argument after `cx`; its value is copied when the element is made. A method of another entity goes after its handle: `cx.on_click(self.list, &List.remove, i)`.
 
 **A message to the entity rendering the element**, for entities that handle their events in one `update`:
 

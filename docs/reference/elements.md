@@ -84,7 +84,7 @@ cx.view(self.name);
 String name = self.name.get(cx)!!.text(); // also renders the form again when the field changes
 ```
 
-- `text_field(text, placeholder, width)` makes a one-line field with `text` in it (its memory comes from `allocator:`, `mem` by default). Text wider than the field scrolls sideways with the caret.
+- `text_field(text, placeholder, width)` makes a one-line field with `text` in it (its memory comes from `allocator:`, `mem` by default), `width` wide or, with 0, as wide as its parent lets it grow. Text wider than the field scrolls sideways with the caret. `field.text()` is what it holds, and `field.set_text(text)` replaces it.
 - It takes the focus when pressed or reached with Tab, shows a blinking caret, selects with the pointer (double-click: a word, and a drag after it whole words; triple-click: everything) and with Shift, and supports undo, redo, the clipboard and input methods (Japanese, Chinese).
 - `content()` is the text; `selection()` the selected bytes. `replace_selection(s)` inserts text as if typed. `act(cx, action)` runs a `TextAction` (`SELECT_ALL`, `UNDO`, ...).
 - Its keys come from a keymap that can be bound over: `field.keymap.bind("ctrl+h", BACKSPACE)!!;` (see [Key bindings](input.md#key-bindings)).
@@ -126,11 +126,11 @@ cx.@div(BUTTON, cx.on_click(&Demo.toggle_menu)) {
 
 ## Menus
 
-`cx.set_menu_bar` gives the app its menu bar, and `cx.show_menu` opens a context menu at a point in the window. Items send their message like a click.
+`cx.set_menu_bar` gives the app its menu bar, and `cx.show_menu` opens a context menu at a point in the window, or where the pointer is when it gets none. Items send their message like a click.
 
 ```c3
 fn void Main.context_menu(&self, Cx* cx) {
-	cx.show_menu({ { .label = "Copy", .on = cx.on_click(&Main.copy) } }, cx.app.window.pointer_x, cx.app.window.pointer_y);
+	cx.show_menu({ { .label = "Copy", .on = cx.on_click(&Main.copy) } });
 }
 
 fn void Main.render(&self, Cx* cx) {

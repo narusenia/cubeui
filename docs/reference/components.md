@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change.
+- **Components with state** (`Slider`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -28,7 +28,7 @@ kit::@radio_group(cx, { "Small", "Medium", "Large" }, self.size, &Form.choose_si
 ```
 
 - A checkbox and a switch send their message on a click or Space; the app flips its value.
-- A radio group runs a method of the rendering entity with the chosen index (`fn void Form.choose_size(&self, Cx* cx, usz index)`) on a click, Space, or Up and Down, which wrap around.
+- A radio group runs a method with the chosen index (`fn void Form.choose_size(&self, Cx* cx, usz index)`) on a click, Space, or Up and Down, which wrap around. The arguments after the selected index are those of `cx.on_click` without the index: `&Form.choose_size` for the rendering entity, or `self.form, &Form.choose_size` for another.
 
 ## Tabs
 
@@ -36,7 +36,7 @@ kit::@radio_group(cx, { "Small", "Medium", "Large" }, self.size, &Form.choose_si
 kit::@tabs(cx, { "General", "Editor", "Keys" }, self.tab, &Form.show);
 ```
 
-The selected tab is underlined in the theme's `primary`. A click, or Left and Right while a tab has the focus, runs the method with the tab's index; the app shows the page.
+The selected tab is underlined in the theme's `primary`. A click, or Left and Right while a tab has the focus, runs the method with the tab's index, named as for a radio group; the app shows the page.
 
 ## Sliders
 
@@ -57,7 +57,7 @@ entity::Handle{kit::Select} color = entity::create(&app, kit::select({ "Red", "G
 ```
 
 - A click, Enter or Space opens the list under it; Up and Down move through it, Enter or a click chooses, Escape or a press outside closes it. While it is closed, Up and Down change the choice at once.
-- `select.selected` is the index of the chosen option. The select keeps copies of the options.
+- `select.selected` is the index of the chosen option. The select keeps copies of the options; `select.set_options(options, selected)` puts others in their place.
 - The open list is as wide as the select, or its widest option, and at most `select.max_height` (240) tall; it scrolls past that, keeping the highlighted option in view.
 
 ## List boxes
@@ -67,7 +67,7 @@ entity::Handle{kit::ListBox} files = entity::create(&app, kit::list_box(names, w
 ```
 
 - A click, or Up, Down, Home and End while it has the focus, selects an item and scrolls it into view. Only the rows in view render, so long lists stay fast.
-- `list.selected` is the index of the selected item. The list box keeps copies of the items.
+- `list.selected` is the index of the selected item. The list box keeps copies of the items; `list.set_items(items, selected)` puts others in their place.
 
 ## Tooltips
 
@@ -113,7 +113,21 @@ kit::@split(cx, self.sidebar; int side) {
 - A `Split` holds two panes in a row, or a column with `vertical`. Its `sized` pane (`FIRST` or `SECOND`) is `size` logical pixels along the axis and the other takes the rest. Dragging the splitter between them resizes them, never below `min` and `min_other`, also when the window shrinks.
 - `kit::@split` lays it out: its body renders pane 0 (left or top), then pane 1. Splits nest.
 - A collapsed split shows only the other pane. `cx.on_click(split, kit::SplitToggle.TOGGLE)` collapses or opens it, from a menu item or a button.
-- `kit::@panel` is a docked panel for the sized pane: tabs and a Hide button that collapses its split, over the page of the selected tab.
+- `kit::@panel` is a docked panel for the sized pane: tabs and a Hide button (`hide:` sets its label) that collapses its split, over the page of the selected tab.
+
+## Changes
+
+```c3
+fn void Main.volume_changed(&self, Cx* cx) => save_volume(self.volume.get(cx)!!.value);
+
+// in render, where the slider is placed
+kit::on_change(cx, self.volume, cx.on_click(&Main.volume_changed));
+cx.view(self.volume);
+```
+
+`kit::on_change` keeps the message of a handler in a `Slider`, `Select`, `ListBox`, `TextField` or `Editor`, which sends it each time the user changes the value: moves the slider, chooses another option or item, or edits the text. Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+
+To change a component from a handler and render it again, use `handle.@change(cx; kit::Editor* e) { e.wrap = !e.wrap; };`.
 
 ## Text fields, the code editor and menus
 
