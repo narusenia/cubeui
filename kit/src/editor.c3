@@ -724,6 +724,8 @@ fn void Editor.render(&self, Cx* cx) {
 		self.composition.clear(); // the input method let go of it with the focus
 	}
 
+	if (!cx.app.fonts.loaded) return cx.box({ .grow = 1, .bg = theme.surface }); // nothing to lay text out with
+
 	rope::Rope* r = &self.buffer.text;
 	Style text = text_style(self, cx);
 	@pool() {

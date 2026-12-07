@@ -24,7 +24,8 @@ fn void Editor.complete(&self) {
 	@pool() {
 		String prefix = r.copy(tmem, start, caret);
 		sz from = math::max(caret - COMPLETION_REACH, (sz)0);
-		String text = r.copy(tmem, from, math::min(caret + COMPLETION_REACH, r.len()));
+		sz to = math::min(caret + COMPLETION_REACH, r.len());
+		String text = r.copy(tmem, from, to);
 		sz i = 0;
 		while (i < text.len && self.matches.len() < COMPLETION_LIMIT) {
 			if (!is_word_byte(text[i])) {
@@ -34,7 +35,11 @@ fn void Editor.complete(&self) {
 			sz end = i;
 			while (end < text.len && is_word_byte(text[end])) end++;
 			String word = text[i:end - i];
-			if (word.len > prefix.len && word.starts_with(prefix) && !has_match(self, word)) {
+			// a word cut by the reach is a piece, and may end inside a character
+			bool cut = (i == 0 && from > 0 && is_word_byte(
+				r.byte_at(from - 1)
+			)) || (end == text.len && to < r.len() && is_word_byte(r.byte_at(to)));
+			if (!cut && word.len > prefix.len && word.starts_with(prefix) && !has_match(self, word)) {
 				self.matches.push(word.copy(self.allocator));
 			}
 			i = end;
@@ -55,6 +60,8 @@ fn void Editor.accept(&self, Cx* cx, sz index) {
 	@pool() {
 		String text = rest.tcopy(); // the list is freed below
 		close_completion(self);
+		foreach (&s : self.selections) s.anchor = s.caret; // the rest of the word goes after the caret, keeping what is selected
+		normalize(self);
 		self.begin_edit();
 		self.insert(text);
 	};

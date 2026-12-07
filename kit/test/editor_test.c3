@@ -463,3 +463,25 @@ fn void tab_goes_into_the_editor_and_ctrl_tab_moves_the_focus() {
 	press(&app, TAB, { .ctrl = true });
 	@expect(&app, h, before);
 }
+
+fn void a_completion_keeps_the_selected_start_of_its_word() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "foobar foo");
+	kit::Editor* e = h.get(&app)!!;
+	e.set_caret(10, 7);
+	press(&app, SPACE, { .ctrl = true });
+	test::@check(e.completing);
+	press(&app, ENTER);
+	@expect(&app, h, "foobar foobar");
+}
+
+fn void an_editor_without_a_font_shows_an_empty_box() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	EditorHandle h = entity::create(&app, kit::editor(mem, "text"));
+	app.set_root(h);
+	app.frame();
+	test::@check(app.root_tree() != null);
+}
