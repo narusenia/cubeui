@@ -121,10 +121,13 @@ fn bool App.pointer(&self, Event event) {
 		if (self.picking && event.kind == POINTER_DOWN && pick(self, event.x, event.y)) return true;
 	$endif
 	bool thumb_changed = event.kind == POINTER_MOVE && hover_thumb(self, event.x, event.y);
-	if (self.drag_thumb(event)) return true;
-
 	Element* root = self.root_tree();
 	Element* hit = root ? hit_test(root, event.x, event.y) : null;
+	// a press that closes a popup only closes it, as with the OS's menus: pressing the button that opened one closes
+	// it instead of opening it again, and nothing under it scrolls or drags
+	bool dismissed = event.kind == POINTER_DOWN && root && dismiss_outside(self, root, hit);
+	if (!dismissed && self.drag_thumb(event)) return true;
+
 	bool changed = hit != self.window.hovered;
 	self.window.hovered = hit;
 	if (changed) {
@@ -132,15 +135,12 @@ fn bool App.pointer(&self, Event event) {
 		self.update_cursor();
 	}
 
-	self.pointer_to_handlers(event, root, hit);
-	if (self.track_drag(event, hit)) return true;
+	if (!dismissed) self.pointer_to_handlers(event, root, hit);
+	if (!dismissed && self.track_drag(event, hit)) return true;
 
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
-			// a press that closes a popup only closes it, as with the OS's menus: pressing the button that opened one
-			// closes it instead of opening it again
-			bool dismissed = root && dismiss_outside(self, root, hit);
 			if (event.button == LEFT_BUTTON) {
 				self.focus_at(hit);
 				self.window.press_hit = hit ? hit.key() : 0;

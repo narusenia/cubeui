@@ -13,7 +13,10 @@ struct Menu {
 	bool open;
 	int closed;
 	int clicked;
+	int pressed;
 }
+
+fn void Menu.press(&self, Cx* cx, PointerEvent event) => self.pressed++;
 
 fn void Menu.update(&self, Cx* cx, PopupMsg msg) {
 	switch (msg) {
@@ -38,7 +41,11 @@ fn void Menu.render(&self, Cx* cx) {
 				};
 			}
 		};
-		cx.box({ .w = 200, .h = 100, .bg = qbui::rgb(0x336699) }, cx.on_click(me, PopupMsg.CLICK));
+		cx.box(
+			{ .w = 200, .h = 100, .bg = qbui::rgb(0x336699) },
+			cx.on_click(me, PopupMsg.CLICK),
+			cx.on_pointer_down(&Menu.press)
+		);
 	};
 }
 
@@ -151,6 +158,7 @@ fn void a_press_that_dismisses_a_popup_does_not_click() {
 	@step(&app);
 	test::eq(menu.closed, 1);
 	test::eq(menu.clicked, 0);
+	test::eq(menu.pressed, 0); // nor reaches pointer handlers under it
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 150, .y = 80, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_UP, .x = 150, .y = 80, .button = qbui::LEFT_BUTTON });
