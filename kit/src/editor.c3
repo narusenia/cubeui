@@ -101,7 +101,7 @@ struct Editor {
 }
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
-fn Editor editor(Allocator allocator, String text = "", FontId font = 0, float font_size = 0) {
+fn Editor editor(String text = "", FontId font = 0, float font_size = 0, Allocator allocator = mem) {
 	Editor e = { .allocator = allocator, .font = font, .font_size = font_size, .tab_width = 4, .wrap = true };
 	e.rows.init(allocator);
 	e.buffer = rope::buffer(allocator, text);

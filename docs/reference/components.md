@@ -53,7 +53,7 @@ cx.textf("volume %.0f", self.volume.get(cx)!!.value);
 ## Selects
 
 ```c3
-entity::Handle{kit::Select} color = entity::create(&app, kit::select(mem, { "Red", "Green", "Blue" }));
+entity::Handle{kit::Select} color = entity::create(&app, kit::select({ "Red", "Green", "Blue" }));
 ```
 
 - A click, Enter or Space opens the list under it; Up and Down move through it, Enter or a click chooses, Escape or a press outside closes it. While it is closed, Up and Down change the choice at once.
@@ -63,7 +63,7 @@ entity::Handle{kit::Select} color = entity::create(&app, kit::select(mem, { "Red
 ## List boxes
 
 ```c3
-entity::Handle{kit::ListBox} files = entity::create(&app, kit::list_box(mem, names, width: 200, height: 240));
+entity::Handle{kit::ListBox} files = entity::create(&app, kit::list_box(names, width: 200, height: 240));
 ```
 
 - A click, or Up, Down, Home and End while it has the focus, selects an item and scrolls it into view. Only the rows in view render, so long lists stay fast.

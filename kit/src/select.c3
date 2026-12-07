@@ -23,7 +23,7 @@ struct Select {
 }
 
 <* A select of copies of `options`, with the one at `selected` chosen. Free it with the entity. *>
-fn Select select(Allocator allocator, String[] options, usz selected = 0, float width = 160) {
+fn Select select(String[] options, usz selected = 0, float width = 160, Allocator allocator = mem) {
 	return {
 		.allocator = allocator,
 		.options = copies_of(allocator, options),

@@ -319,7 +319,7 @@ fn int main(String[] args) {
 		text = (String)data;
 	}
 
-	kit::Editor code = kit::editor(mem, text, mono, 13);
+	kit::Editor code = kit::editor(text, mono, 13);
 	code.highlight = &highlight;
 	code.complete_words = true;
 	entity::Handle{kit::Editor} editor = entity::create(&app, code);

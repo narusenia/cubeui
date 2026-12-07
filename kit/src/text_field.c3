@@ -74,7 +74,7 @@ struct TextField {
 }
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
-fn TextField text_field(Allocator allocator, String text = "", String placeholder = "", float width = 0) {
+fn TextField text_field(String text = "", String placeholder = "", float width = 0, Allocator allocator = mem) {
 	TextField f = { .allocator = allocator, .placeholder = placeholder.copy(allocator), .width = width };
 	f.value.init(allocator);
 	f.value.append(text);

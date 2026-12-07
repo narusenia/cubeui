@@ -9,7 +9,7 @@ macro EditorHandle @open(App* app, String text) {
 	app.init(mem);
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	EditorHandle h = entity::create(app, kit::editor(mem, text));
+	EditorHandle h = entity::create(app, kit::editor(text));
 	app.set_focus(h.index, h.generation);
 	@step(app);
 	return h;
@@ -480,7 +480,7 @@ fn void an_editor_without_a_font_shows_an_empty_box() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	EditorHandle h = entity::create(&app, kit::editor(mem, "text"));
+	EditorHandle h = entity::create(&app, kit::editor("text"));
 	app.set_root(h);
 	app.frame();
 	test::@check(app.root_tree() != null);

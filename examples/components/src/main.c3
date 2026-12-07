@@ -192,13 +192,13 @@ fn void Gallery.render(&self, Cx* cx) {
 
 // The gallery's components, created as entities of `app`.
 fn Gallery new_gallery(App* app) {
-	kit::Editor code = kit::editor(mem, SNIPPET);
+	kit::Editor code = kit::editor(SNIPPET);
 	code.complete_words = true;
 	return {
 		.volume = entity::create(app, kit::slider(40, 0, 100, 1)),
-		.color = entity::create(app, kit::select(mem, { "Red", "Green", "Blue" })),
-		.fruit = entity::create(app, kit::list_box(mem, FRUITS[..], width: 180, height: 180)),
-		.name = entity::create(app, kit::text_field(mem, placeholder: "Your name", width: 200)),
+		.color = entity::create(app, kit::select({ "Red", "Green", "Blue" })),
+		.fruit = entity::create(app, kit::list_box(FRUITS[..], width: 180, height: 180)),
+		.name = entity::create(app, kit::text_field(placeholder: "Your name", width: 200)),
 		.bar = entity::create(app, kit::menu_bar()),
 		.split = entity::create(app, kit::split(80, min: 40, min_other: 40, sized: SECOND, vertical: true)),
 		.code = entity::create(app, code),

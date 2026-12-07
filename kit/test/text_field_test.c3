@@ -6,7 +6,7 @@ alias FieldHandle = entity::Handle{TextField};
 macro FieldHandle @open(App* app, String text = "") {
 	app.init(mem);
 	app.set_time((Duration)0);
-	FieldHandle h = entity::create(app, kit::text_field(mem, text));
+	FieldHandle h = entity::create(app, kit::text_field(text));
 	app.set_focus(h.index, h.generation);
 	app.frame();
 	return h;

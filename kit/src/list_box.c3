@@ -17,7 +17,7 @@ struct ListBox {
 }
 
 <* A list box of copies of `items`. Free it with the entity. *>
-fn ListBox list_box(Allocator allocator, String[] items, usz selected = 0, float width = 0, float height = 160) {
+fn ListBox list_box(String[] items, usz selected = 0, float width = 0, float height = 160, Allocator allocator = mem) {
 	return {
 		.allocator = allocator,
 		.items = copies_of(allocator, items),

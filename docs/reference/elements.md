@@ -76,7 +76,7 @@ struct Form {
 }
 
 // in main
-Form form = { .name = entity::create(&app, kit::text_field(mem, "", "Your name")) };
+Form form = { .name = entity::create(&app, kit::text_field("", "Your name")) };
 entity::create{Form}(&app, form);
 
 // in Form.render
@@ -84,14 +84,14 @@ cx.view(self.name);
 String name = self.name.get(cx)!!.content(); // also renders the form again when the field changes
 ```
 
-- `text_field(allocator, text, placeholder)` makes a one-line field with `text` in it. Text wider than the field scrolls sideways with the caret.
+- `text_field(text, placeholder, width)` makes a one-line field with `text` in it (its memory comes from `allocator:`, `mem` by default). Text wider than the field scrolls sideways with the caret.
 - It takes the focus when pressed or reached with Tab, shows a blinking caret, selects with the pointer (double-click: a word, and a drag after it whole words; triple-click: everything) and with Shift, and supports undo, redo, the clipboard and input methods (Japanese, Chinese).
 - `content()` is the text; `selection()` the selected bytes. `replace_selection(s)` inserts text as if typed. `act(cx, action)` runs a `TextAction` (`SELECT_ALL`, `UNDO`, ...).
 - Its keys come from a keymap that can be bound over: `field.keymap.bind("ctrl+h", BACKSPACE)!!;` (see [Key bindings](input.md#key-bindings)).
 
 ## Code editor
 
-`kit::editor(allocator, text, font, font_size)` makes a multi-line editor for code, placed with `cx.view` like a text field. Its text is a `rope::Buffer` (`editor.buffer.text`); `editor.text(allocator)` copies it out.
+`kit::editor(text, font, font_size)` makes a multi-line editor for code, placed with `cx.view` like a text field. Its text is a `rope::Buffer` (`editor.buffer.text`); `editor.text(allocator)` copies it out.
 
 - Line numbers, a monospace font from `app.add_font` or `app.add_system_font`, lines that wrap at its width (`editor.wrap = false` keeps them whole), and only the lines in view rendered.
 - Several carets: Alt-click, or Cmd+Alt+Up and Down (Ctrl+Alt off macOS), add one; Escape keeps the primary one. Typing, Enter, Tab and Backspace act at each.

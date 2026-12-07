@@ -273,7 +273,7 @@ fn void a_select_steps_while_closed_and_chooses_from_its_open_list() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{kit::Select} h = entity::create(&app, kit::select(mem, { "red", "green", "blue" }));
+	entity::Handle{kit::Select} h = entity::create(&app, kit::select({ "red", "green", "blue" }));
 	app.set_root(h);
 	@step(&app);
 	kit::Select* s = h.get(&app)!!;
@@ -300,7 +300,7 @@ fn void a_long_select_list_scrolls_to_the_highlighted_option() {
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
 	String[] options = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
-	entity::Handle{kit::Select} h = entity::create(&app, kit::select(mem, options));
+	entity::Handle{kit::Select} h = entity::create(&app, kit::select(options));
 	app.set_root(h);
 	@step(&app);
 	kit::Select* s = h.get(&app)!!;
@@ -321,7 +321,7 @@ fn void a_select_list_opens_at_its_choice_the_first_time() {
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
 	String[] options = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
-	entity::Handle{kit::Select} h = entity::create(&app, kit::select(mem, options, selected: 15));
+	entity::Handle{kit::Select} h = entity::create(&app, kit::select(options, selected: 15));
 	app.set_root(h);
 	@step(&app);
 	kit::Select* s = h.get(&app)!!;
@@ -336,7 +336,7 @@ fn void a_select_list_is_as_wide_as_its_widest_option() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	String[] options = { "a", "a much longer option than the select" };
-	entity::Handle{kit::Select} h = entity::create(&app, kit::select(mem, options));
+	entity::Handle{kit::Select} h = entity::create(&app, kit::select(options));
 	app.set_root(h);
 	@step(&app);
 	kit::Select* s = h.get(&app)!!;
@@ -367,7 +367,7 @@ fn void a_list_box_keeps_its_selection_in_view() {
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
 	String[] items = { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j" };
-	entity::Handle{kit::ListBox} h = entity::create(&app, kit::list_box(mem, items, width: 100, height: 60));
+	entity::Handle{kit::ListBox} h = entity::create(&app, kit::list_box(items, width: 100, height: 60));
 	entity::Handle{Holder} holder = entity::create(&app, (Holder) { h });
 	app.set_root(holder);
 	@step(&app);
@@ -424,9 +424,9 @@ fn void components_send_on_change_only_when_the_user_changes_them() {
 	app.set_time((Duration)0);
 	Settings settings = {
 		.volume = entity::create(&app, kit::slider(5, 0, 10, 1)),
-		.color = entity::create(&app, kit::select(mem, { "red", "green" })),
-		.name = entity::create(&app, kit::text_field(mem)),
-		.notes = entity::create(&app, kit::editor(mem)),
+		.color = entity::create(&app, kit::select({ "red", "green" })),
+		.name = entity::create(&app, kit::text_field()),
+		.notes = entity::create(&app, kit::editor()),
 	};
 	entity::Handle{Settings} h = entity::create(&app, settings);
 	app.set_root(h);
@@ -465,20 +465,20 @@ fn void values_and_items_can_be_set_from_code() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	kit::Select select = kit::select(mem, { "a", "b", "c" }, 2);
+	kit::Select select = kit::select({ "a", "b", "c" }, 2);
 	defer select.free();
 	select.set_options({ "x", "y" }, 5);
 	test::eq(select.options.len, 2);
 	test::eq(select.options[1], "y");
 	test::eq(select.selected, (usz)1); // kept within the options
 
-	kit::ListBox list = kit::list_box(mem, { "a" });
+	kit::ListBox list = kit::list_box({ "a" });
 	defer list.free();
 	list.set_items({ "p", "q", "r" }, 1);
 	test::eq(list.items.len, 3);
 	test::eq(list.selected, (usz)1);
 
-	kit::TextField field = kit::text_field(mem, "old");
+	kit::TextField field = kit::text_field("old");
 	defer field.free();
 	field.set_text("new text");
 	test::eq(field.content(), "new text");

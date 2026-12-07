@@ -24,8 +24,8 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	FieldHandle name = entity::create(&app, kit::text_field(mem, "", "Your name"));
-	FieldHandle note = entity::create(&app, kit::text_field(mem, "こんにちは"));
+	FieldHandle name = entity::create(&app, kit::text_field("", "Your name"));
+	FieldHandle note = entity::create(&app, kit::text_field("こんにちは"));
 	if (catch app.open_window(
 		{ .title = "input", .width = 480, .height = 240 },
 		(Form) { .name = name, .note = note }
