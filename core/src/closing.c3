@@ -6,7 +6,8 @@ module qbui;
  of a window, or a handler of an element in it.
 *>
 fn Window* Cx.window(&self) {
-	foreach (w : self.app.windows) if (w.root_generation && w.root_index == self.entity) return w;
+	uint generation = self.app.entities.slots[self.entity].generation; // a released root's slot may hold another view
+	foreach (w : self.app.windows) if (w.root_generation == generation && w.root_index == self.entity) return w;
 	return self.app.window;
 }
 
