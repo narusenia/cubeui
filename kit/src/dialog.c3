@@ -1,6 +1,6 @@
 // Dialogs: a panel in the middle of the window over a scrim that takes every press until the dialog closes.
 module qbui::kit;
-import qbui;
+import qbui, qbui::kit::headless;
 
 <*
  A modal dialog with `title` above the body, in a panel `width` logical pixels wide in the middle of the window. The
@@ -10,12 +10,7 @@ import qbui;
 *>
 macro void @dialog(Cx* cx, String title, On on_close, float width = 360; @body()) {
 	Theme* t = cx.theme();
-	On dismiss = { .kind = DISMISS, .envelope = on_close.envelope };
-	cx.@popup(
-		{ .side = COVER },
-		{ .flex = COLUMN, .align = CENTER, .justify = CENTER, .bg = { 0, 0, 0, 96 } },
-		dismiss
-	) {
+	headless::@modal(cx, on_close, { .flex = COLUMN, .align = CENTER, .justify = CENTER, .bg = { 0, 0, 0, 96 } }) {
 		cx.@div(
 			{
 				.flex = COLUMN,
