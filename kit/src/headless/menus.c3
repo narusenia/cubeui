@@ -67,9 +67,10 @@ macro void @menu_title(Cx* cx, MenuBar* bar, Style style, int index; @body(bool 
 }
 
 <*
- A popup that holds an open menu: under its title (`BELOW`), beside its item (`RIGHT`) for a submenu, or for the
- context menu `{ .x, .y }` from `cx.app.menus`. A press outside or Escape closes every menu. `style` is the popup's
- box; the body draws the items with `@menu_item`.
+ A popup that holds an open menu: under its title (`BELOW`), or for the context menu `{ .x, .y }` from
+ `cx.app.menus`. A press outside or Escape closes every menu. `style` is the popup's box; the body draws the items with
+ `@menu_item`. A submenu goes in a plain `cx.@popup({ .side = RIGHT })` inside its item, so a press on the menu around
+ it does not count as outside.
 *>
 macro void @menu_popup(Cx* cx, Popup popup, Style style; @body()) {
 	cx.@popup(popup, style, cx.on_dismiss(&MenuBar.close)) {

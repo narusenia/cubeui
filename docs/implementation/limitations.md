@@ -104,6 +104,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - The kit's `MenuBar` opens submenus with the pointer only; arrow keys do not move through its menus
 - Menu items have no icons
 - On Windows a menu item's id must fit 16 bits, so a menu bar holds fewer than 65536 items
+- Menus are the App's, not a window's: one menu bar and one open context menu at a time, drawn by the `MenuBar` that rendered last, and `cx.show_menu` opens on the window of the last event. Apps with several windows that draw the kit's menus place a `MenuBar` in one window
 
 ## File dialogs and closing windows (REQ-EDIT-009)
 

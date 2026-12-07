@@ -111,7 +111,7 @@ fn void Cx.show_menu(&self, MenuItem[] items, float x = -1, float y = -1) {
 
 <*
  Draw context menus with the kit's `MenuBar` on every platform, in the app's own look, instead of the OS's on macOS and
- Windows (`drawn` false goes back to those). Place a `MenuBar` in each window that opens them.
+ Windows (`drawn` false goes back to those). Place a `MenuBar` in the window that opens them.
 *>
 fn void App.draw_context_menus(&self, bool drawn = true) => self.menus.draw_context = drawn;
 

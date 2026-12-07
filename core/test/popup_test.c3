@@ -205,6 +205,12 @@ fn void Pointed.render(&self, Cx* cx) {
 		cx.@popup({ .x = 120, .y = 40, .w = 1, .h = 1 }) {
 			cx.box({ .w = 40, .h = 30 });
 		};
+		cx.@div({ .w = 100, .h = 10 }) {
+			cx.@popup({ .x = 30, .y = 50 }) {
+				// a point below the element
+				cx.box({ .w = 40, .h = 30 });
+			};
+		};
 	};
 }
 
@@ -218,6 +224,9 @@ fn void a_popup_goes_under_an_anchor_box_inside_its_element() {
 	Element* popup = app.root_tree().first_child;
 	test::eq(popup.rect.x, 120);
 	test::eq(popup.rect.y, 41);
+	Element* below = popup.next.first_child;
+	test::eq(below.rect.x, 30);
+	test::eq(below.rect.y, 50);
 }
 
 struct Behind {
