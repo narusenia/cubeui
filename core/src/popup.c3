@@ -14,6 +14,7 @@ struct Popup {
 	float x, y, w, h; // the anchor, from the top-left corner of the element the popup is made in; w and h 0 = all of it
 	PopupSide side;
 	float gap; // logical pixels between the anchor and the popup
+	bool in_window; // x and y are from the window's top-left corner instead, as for a menu at the pointer
 }
 
 <*
@@ -57,7 +58,7 @@ fn void place_popup(Element* p, float width, float height, Allocator scratch, Fo
 	for (uint i = 1; i < count; i++) order[i].rect = rects[i];
 
 	Popup* at = p.popup;
-	flex::Rect a = p.parent.rect;
+	flex::Rect a = at.in_window ? (flex::Rect) { 0, 0, width, height } : p.parent.rect;
 	a = { a.x + at.x, a.y + at.y, at.w ?: math::max(0f, a.w - at.x), at.h ?: math::max(0f, a.h - at.y) };
 	float w = p.rect.w;
 	float h = p.rect.h;

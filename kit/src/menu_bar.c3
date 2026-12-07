@@ -39,8 +39,7 @@ fn void menu_bar_skin(MenuBar* self, Cx* cx) {
 			}
 		}
 		if (m.context_open) {
-			// the bar sits at the window's top-left corner, so window coordinates are its own
-			headless::@menu_popup(cx, { .x = m.context_x, .y = m.context_y, .w = 1, .h = 1 }, { }) {
+			headless::@menu_popup(cx, { .x = m.context_x, .y = m.context_y, .w = 1, .h = 1, .in_window = true }, { }) {
 				draw_items(self, cx, m, m.context, 0);
 			};
 		}

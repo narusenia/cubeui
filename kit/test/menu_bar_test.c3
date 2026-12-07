@@ -117,12 +117,13 @@ import qbui, qbui::kit, qbui::entity;
 
 struct Page {
 	entity::Handle{kit::MenuBar} bar;
+	float inset; // the bar is this far from the window's top-left corner, as under a title bar of the app's own
 }
 
 fn void Page.context(&self, Cx* cx) => cx.show_menu({ { .label = "Cut" }, { .label = "Copy" } });
 
 fn void Page.render(&self, Cx* cx) {
-	cx.@div({ .flex = COLUMN, .grow = 1 }) {
+	cx.@div({ .flex = COLUMN, .grow = 1, .pt = self.inset, .pl = self.inset }) {
 		cx.view(self.bar);
 		cx.box({ .grow = 1, .p = 20 }, cx.on_right_click(&Page.context));
 	};
@@ -157,4 +158,28 @@ fn void a_context_menu_drawn_by_the_kit_opens_at_the_pointer() {
 	Element* popup = find_popup(app.root_tree());
 	test::@check(popup != null, "the menu is open");
 	test::@check(popup.rect.x == 150 && popup.rect.y > 200 && popup.rect.y < 210, "under the pointer");
+}
+
+fn void a_context_menu_opens_at_the_pointer_wherever_the_bar_sits() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../assets/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
+	entity::Handle{Page} h = entity::create(&app, (Page) { .bar = bar, .inset = 40 });
+	app.set_root(h);
+	@step(&app);
+
+	app.pointer({ .kind = POINTER_DOWN, .x = 150, .y = 200, .button = qbui::RIGHT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 150, .y = 200, .button = qbui::RIGHT_BUTTON });
+	@step(&app);
+	@step(&app);
+
+	Element* popup = find_popup(app.root_tree());
+	test::@check(
+		popup.rect.x == 150 && popup.rect.y > 200 && popup.rect.y < 210,
+		"at %f, %f",
+		popup.rect.x,
+		popup.rect.y
+	);
 }
