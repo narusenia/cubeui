@@ -176,7 +176,7 @@ fn void close_completion(Editor* self) @private {
 // The width of the widest item of the completion list, its padding included, measured once per list: a scroll region
 // takes no width from its content.
 fn float completion_width(Editor* self, Cx* cx) @private {
-	if (self.completion_width || !cx.app.fonts.loaded) return self.completion_width;
+	if (self.completion_width || !cx.fonts().loaded) return self.completion_width;
 	Theme* t = cx.theme();
 	foreach (item : self.matches) {
 		@pool() {
@@ -191,7 +191,7 @@ fn float completion_width(Editor* self, Cx* cx) @private {
 
 fn float one_line_width(Cx* cx, String s, float size) @private {
 	if (!s.len) return 0;
-	return cx.app.layout_text(s, float::inf, { .nowrap = true, .font_size = size }).lines[0].width;
+	return cx.layout_text(s, float::inf, { .nowrap = true, .font_size = size }).lines[0].width;
 }
 
 // A row of the completion list: a line of body text and its padding.

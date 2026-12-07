@@ -701,7 +701,7 @@ fn TextLayout line_layout(Editor* self, Cx* cx, sz line) @private {
 	String s = r.copy(tmem, r.line_start(line), line_end(self, line));
 	sz at = composition_at(self, line);
 	if (at >= 0) s = s[:at].tconcat(self.composition.str_view()).tconcat(s[at..]);
-	return cx.app.layout_text(s, self.wrap_width, text_style(self, cx));
+	return cx.layout_text(s, self.wrap_width, text_style(self, cx));
 }
 
 // All of a text that was `old_len` bytes long, ending at line `old_line` and column `old_column`, changed into `text`.
@@ -953,12 +953,12 @@ fn void Editor.render(&self, Cx* cx) {
 		self.composition.clear(); // the input method let go of it with the focus
 	}
 
-	if (!cx.app.fonts.loaded) return cx.box({ .grow = 1, .bg = theme.surface }); // nothing to lay text out with
+	if (!cx.fonts().loaded) return cx.box({ .grow = 1, .bg = theme.surface }); // nothing to lay text out with
 
 	rope::Rope* r = &self.buffer.text;
 	Style text = text_style(self, cx);
 	@pool() {
-		TextLayout digits = cx.app.layout_text(string::tformat("%d", r.line_count()), float::inf, text);
+		TextLayout digits = cx.layout_text(string::tformat("%d", r.line_count()), float::inf, text);
 		self.row_height = digits.line_spacing;
 		float gutter = digits.lines[0].width;
 		Style box = { .bg = theme.surface };

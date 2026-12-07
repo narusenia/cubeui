@@ -116,6 +116,15 @@ fn void Cx.show_menu(&self, MenuItem[] items, float x = -1, float y = -1) {
 *>
 fn void App.draw_context_menus(&self, bool drawn = true) => self.menus.draw_context = drawn;
 
+<* As `App.draw_context_menus`, from a handler or render. *>
+fn void Cx.draw_context_menus(&self, bool drawn = true) => self.app.draw_context_menus(drawn);
+
+<* The App's menus: the menu bar and the open context menu, for a skin that draws them. *>
+fn Menus* Cx.menus(&self) => &self.app.menus;
+
+<* Send the message of the menu item with `id` and close the kit's menus, as `App.choose_menu` does. *>
+fn void Cx.choose_menu(&self, ulong id) => self.app.choose_menu(id);
+
 <* Send the message of the item with `id`, as the OS's menus do when one is chosen, and close the kit's menus. *>
 fn void App.choose_menu(&self, ulong id) {
 	Menus* m = &self.menus;

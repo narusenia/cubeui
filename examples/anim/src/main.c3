@@ -54,14 +54,14 @@ fn void Demo.shuffle(&self, Cx* cx) {
 }
 
 fn void Demo.toggle_theme(&self, Cx* cx) {
-	cx.app.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
+	cx.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
 }
 
 // Drop the rows whose exit has ended.
 fn void Demo.prune(&self, Cx* cx) {
 	int kept = 0;
 	for (int i = 0; i < self.count; i++) {
-		if (self.items[i].leaving && !self.items[i].life.running(cx.app.time)) continue;
+		if (self.items[i].leaving && !self.items[i].life.running(cx.frame_time())) continue;
 		self.items[kept++] = self.items[i];
 	}
 	self.count = kept;

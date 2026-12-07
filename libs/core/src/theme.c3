@@ -160,3 +160,13 @@ fn void App.step_theme(&self) {
 	self.fonts.color = self.theme.text;
 	foreach (&slot : self.entities.slots) if (slot.live) slot.dirty = true;
 }
+
+<* Move the App to `theme`, as `App.set_theme` does, from a handler or render. *>
+fn void Cx.set_theme(&self, Theme theme, Duration duration = THEME_TRANSITION) => self.app.set_theme(theme, duration);
+
+<* Follow the system appearance with `light` and `dark`, as `App.follow_system_theme` does, from a handler or render. *>
+fn void Cx.follow_system_theme(
+	&self,
+	Theme light = LIGHT,
+	Theme dark = DARK
+) => self.app.follow_system_theme(light, dark);

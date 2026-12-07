@@ -42,9 +42,9 @@ fn void Card.render(&self, Cx* cx) {
 ## Switching themes
 
 ```c3
-cx.app.set_theme(qbui::DARK);                    // colors move over 200 ms
-cx.app.set_theme(my_theme, qbui::ms(400));       // over 400 ms
-cx.app.set_theme(qbui::LIGHT, qbui::ms(0));    // at once
+cx.set_theme(qbui::DARK);                // colors move over 200 ms
+cx.set_theme(my_theme, qbui::ms(400));   // over 400 ms
+cx.set_theme(qbui::LIGHT, qbui::ms(0));  // at once
 ```
 
 `set_theme` moves the colors from the old theme to the new one over the duration (`THEME_TRANSITION`, 200 ms, by default); sizes change at once. While it moves, every view renders again on each frame. A theme with the same colors applies at once. After `set_theme` the App no longer follows the system appearance.
@@ -52,7 +52,7 @@ cx.app.set_theme(qbui::LIGHT, qbui::ms(0));    // at once
 A light/dark button reads the theme it is in:
 
 ```c3
-fn void Gallery.toggle_theme(&self, Cx* cx) => cx.app.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
+fn void Gallery.toggle_theme(&self, Cx* cx) => cx.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
 ```
 
 The window is filled with `background` where the root element has no `.bg` of its own, except in windows opened with `.transparent = true`.

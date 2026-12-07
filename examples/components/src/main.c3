@@ -123,7 +123,7 @@ fn void Gallery.show_panel_tab(&self, Cx* cx, usz index) => self.panel_tab = ind
 
 fn void Gallery.command(&self, Cx* cx, String name) => self.last_command = name;
 
-fn void Gallery.toggle_own_menus(&self, Cx* cx) => cx.app.draw_context_menus(!cx.app.menus.draw_context);
+fn void Gallery.toggle_own_menus(&self, Cx* cx) => cx.draw_context_menus(!cx.menus().draw_context);
 
 fn void Gallery.context_menu(&self, Cx* cx) {
 	cx.show_menu(
@@ -137,7 +137,7 @@ fn void Gallery.context_menu(&self, Cx* cx) {
 	);
 }
 
-fn void Gallery.toggle_theme(&self, Cx* cx) => cx.app.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
+fn void Gallery.toggle_theme(&self, Cx* cx) => cx.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
 
 macro void @section(Cx* cx, String title; @body()) {
 	Theme* t = cx.theme();
@@ -281,7 +281,7 @@ fn void Gallery.render(&self, Cx* cx) {
 				kit::checkbox(
 					cx,
 					"Context menus in the app's own look, also where the OS has them",
-					cx.app.menus.draw_context,
+					cx.menus().draw_context,
 					cx.on_click(&Gallery.toggle_own_menus)
 				);
 				cx.text(

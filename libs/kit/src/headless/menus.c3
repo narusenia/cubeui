@@ -47,18 +47,18 @@ struct SubmenuAt {
 	int index;
 }
 
-<* How a menu bar draws the menus: the bar where `cx.app.menus.support` is NONE, and the open context menu. *>
+<* How a menu bar draws the menus: the bar where `cx.menus().support` is NONE, and the open context menu. *>
 alias MenuBarSkin = fn void(MenuBar* self, Cx* cx);
 
 <* A menu bar to create as an entity, without a skin. *>
 fn MenuBar menu_bar() => { };
 
 fn void MenuBar.toggle(&self, Cx* cx, int menu) {
-	Menus* m = &cx.app.menus;
+	Menus* m = cx.menus();
 	m.open = m.open == menu ? -1 : menu;
 }
 
-fn void MenuBar.choose(&self, Cx* cx, ulong id) => cx.app.choose_menu(id);
+fn void MenuBar.choose(&self, Cx* cx, ulong id) => cx.choose_menu(id);
 
 <* Open the submenu of the item at `at`, or with index -1 close those at its depth, and those deeper. *>
 fn void MenuBar.open_submenu(&self, Cx* cx, SubmenuAt at) {
@@ -68,13 +68,13 @@ fn void MenuBar.open_submenu(&self, Cx* cx, SubmenuAt at) {
 }
 
 fn void MenuBar.close(&self, Cx* cx) {
-	Menus* m = &cx.app.menus;
+	Menus* m = cx.menus();
 	m.open = -1;
 	m.context_open = false;
 }
 
 fn void MenuBar.render(&self, Cx* cx) {
-	Menus* m = &cx.app.menus;
+	Menus* m = cx.menus();
 	cx.watch_menus();
 	if (m.open < 0 && !m.context_open) self.open_sub = { }; // every menu closed
 	if (self.skin) return self.skin(self, cx);
@@ -87,13 +87,13 @@ fn void MenuBar.render(&self, Cx* cx) {
 *>
 macro void @menu_title(Cx* cx, MenuBar* bar, Style style, int index; @body(bool open)) {
 	cx.@div(style, cx.on_click(&MenuBar.toggle, index)) {
-		@body(cx.app.menus.open == index);
+		@body(cx.menus().open == index);
 	};
 }
 
 <*
  A popup that holds an open menu: under its title (`BELOW`), or for the context menu `{ .x, .y }` from
- `cx.app.menus`. A press outside or Escape closes every menu. `style` is the popup's box; the body draws the items with
+ `cx.menus()`. A press outside or Escape closes every menu. `style` is the popup's box; the body draws the items with
  `@menu_item`. A submenu goes in a plain `cx.@popup({ .side = RIGHT })` inside its item, so a press on the menu around
  it does not count as outside.
 *>
@@ -112,8 +112,7 @@ macro void @menu_popup(Cx* cx, Popup popup, Style style; @body()) {
 macro void @menu_item(Cx* cx, MenuBar* bar, Style style, MenuItem* item, int depth, int index; @body(bool open)) {
 	bool submenu = item.items.len > 0 && depth + 1 < SUBMENU_DEPTH && !item.disabled;
 	SubmenuAt at = { depth, submenu ? index : -1 };
-	On click = submenu ? cx.on_click(&MenuBar.open_submenu, at)
-		: cx.on_click(&MenuBar.choose, cx.app.menus.id_of(item));
+	On click = submenu ? cx.on_click(&MenuBar.open_submenu, at) : cx.on_click(&MenuBar.choose, cx.menus().id_of(item));
 	if (item.disabled) click = { }; // a press on it leaves the menu open
 	cx.@div(style, click, cx.on_enter(&MenuBar.open_submenu, at)) {
 		@body(submenu && bar.open_sub[depth] == index + 1);

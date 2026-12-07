@@ -37,6 +37,18 @@ fn TextLayout App.layout_text(&self, String s, float width, Style style = { }, A
 	return font.layout(s, size, max_width, e.line_spacing(font, size), allocator);
 }
 
+<* As `App.layout_text`, from a handler or render. *>
+fn TextLayout Cx.layout_text(
+	&self,
+	String s,
+	float width,
+	Style style = { },
+	Allocator allocator = tmem
+) => self.app.layout_text(s, width, style, allocator);
+
+<* The App's fonts, for measuring text. *>
+fn Fonts* Cx.fonts(&self) => &self.app.fonts;
+
 <*
  One of the app's fonts: 0 is the one `load_font` sets, the others come from `add_font` in the order they were added.
 *>

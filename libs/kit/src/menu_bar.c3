@@ -64,7 +64,7 @@ fn MenuBarLook menu_bar_look(Theme* t) {
 
 <* Draws the menus in the menu bar's `look_of`, or in `menu_bar_look` of the theme. *>
 fn void menu_bar_skin(MenuBar* self, Cx* cx) {
-	Menus* m = &cx.app.menus;
+	Menus* m = cx.menus();
 	bool bar = m.support == NONE && m.bar.len;
 	if (!bar && !m.context_open) {
 		cx.box(); // nothing to draw: the OS shows the menus, or there are none

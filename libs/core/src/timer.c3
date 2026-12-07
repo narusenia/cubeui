@@ -17,6 +17,12 @@ struct Timer {
 <* Time since the App started, as timers see it. *>
 fn Duration App.now(&self) => self.time_fixed ? self.fixed_time : self.started.to_now().to_duration();
 
+<* Time since the App started, as timers see it. *>
+fn Duration Cx.now(&self) => self.app.now();
+
+<* `now` when the current frame started: the one time every animation of the frame reads. *>
+fn Duration Cx.frame_time(&self) => self.app.time;
+
 <* Make timers and animations see `now` as the time since the App started, from now on; for tests. *>
 fn void App.set_time(&self, Duration now) {
 	self.time_fixed = true;

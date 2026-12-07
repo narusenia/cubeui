@@ -287,7 +287,7 @@ fn void start_timer(Toaster* self, Cx* cx, entity::Handle{Toaster} handle, Toast
 	if (duration == TOAST_FOREVER) return;
 	if (!(long)t.left) t.left = duration;
 	if (self.hovered) return;
-	t.resumed = cx.app.now();
+	t.resumed = cx.now();
 	t.timer = handle.send_after(cx, t.left, (ToastMsg) { t.id, EXPIRE });
 }
 
@@ -296,7 +296,7 @@ fn void stop_timer(Toast* t, Cx* cx) @private {
 	if (!(ulong)t.timer) return;
 	cx.cancel_timer(t.timer);
 	t.timer = (TimerId)0;
-	Duration left = t.left - (cx.app.now() - t.resumed);
+	Duration left = t.left - (cx.now() - t.resumed);
 	t.left = (long)left > 0 ? left : (Duration)1; // 0 would start the whole duration again
 }
 

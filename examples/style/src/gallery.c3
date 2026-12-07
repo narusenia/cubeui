@@ -12,7 +12,7 @@ struct Gallery {
 }
 
 fn void Gallery.toggle_theme(&self, Cx* cx) {
-	cx.app.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
+	cx.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
 }
 
 fn Style box(Cx* cx) => { .w = 32, .h = 32, .rounded = cx.theme().radius.md, .bg = cx.theme().primary };

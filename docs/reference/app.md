@@ -22,6 +22,21 @@ app.run();           // until the last window is closed
 | `app.set_root(handle)` | Makes this entity the current window's root view; for tests without a window (else: the first view that no other view places) |
 | `app.time` | The frame time: time since the App started, taken at the start of each frame |
 
+Handlers and renders reach the App through their `Cx`, not through `cx.app`: the App is set up and run from `main`, the rest of the app goes through the `Cx` it is given.
+
+| Call on `Cx` | What it does |
+|---|---|
+| `cx.set_theme(theme, duration)` | Moves to another theme, as `app.set_theme` does (see [Themes](themes.md)) |
+| `cx.follow_system_theme(light, dark)` | Follows the system appearance again |
+| `cx.theme()` | The theme in use |
+| `cx.now()` | Time since the App started, as timers see it |
+| `cx.frame_time()` | The frame time, `app.time`, which every animation of the frame reads |
+| `cx.layout_text(s, width, style, allocator)` | Lays text out as a text element would, for carets and hit tests |
+| `cx.fonts()` | The App's fonts, for measuring |
+| `cx.menus()` | The menu bar and the open context menu, for a skin that draws them |
+| `cx.choose_menu(id)` | Sends the message of a menu item and closes the kit's menus |
+| `cx.draw_context_menus(drawn)` | Draws context menus in the app's own look, also where the OS has them |
+
 ## Windows
 
 ```c3

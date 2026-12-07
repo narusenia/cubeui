@@ -108,10 +108,10 @@ fn void select_skin(Select* self, Cx* cx) {
 // The width of the widest option's row in the list: a scroll region takes no width from its content, so it is measured.
 fn float widest_option(Select* self, Cx* cx, SelectLook* look) @private {
 	float widest = 0;
-	if (cx.app.fonts.loaded) {
+	if (cx.fonts().loaded) {
 		foreach (option : self.options) {
 			@pool() {
-				widest = math::max(widest, cx.app.layout_text(option, float::inf, { .nowrap = true }).lines[0].width);
+				widest = math::max(widest, cx.layout_text(option, float::inf, { .nowrap = true }).lines[0].width);
 			};
 		}
 	}

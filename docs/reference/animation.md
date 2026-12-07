@@ -120,7 +120,7 @@ fn void List.render(&self, Cx* cx) {
 }
 ```
 
-Drop an item once `leaving` is set and `!item.life.running(cx.app.time)`.
+Drop an item once `leaving` is set and `!item.life.running(cx.frame_time())`.
 
 | Call | What it does |
 |---|---|
