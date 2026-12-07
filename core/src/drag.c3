@@ -38,7 +38,7 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 	switch (event.kind) {
 		case POINTER_DOWN:
 			if (event.button != LEFT_BUTTON || d.source) return false;
-			for (Element* e = hit; e; e = e.parent) {
+			for (Element* e = hit; e; e = up_to_popup(e)) {
 				if (!e.on || !e.on.drag) continue;
 				*d = {
 					.source = e.key(),
@@ -96,7 +96,7 @@ fn void App.step_drag_scroll(&self) {
 // Scroll the innermost scroll region around `hit` that (x, y) is near the edge of and can still move; true when one did.
 fn bool drag_scroll(App* self, Element* hit, float x, float y) @private {
 	// shortcut: steps are per frame, not per second, so the speed follows the frame rate
-	for (Element* e = hit; e; e = e.parent) {
+	for (Element* e = hit; e; e = up_to_popup(e)) {
 		if (!e.style.scroll) continue;
 		flex::Rect r = e.rect;
 		float dx = edge_step(x - r.x, r.x + r.w - x);
@@ -124,7 +124,7 @@ fn void App.end_drag(&self) {
 
 // The innermost element from `e` up whose `on_drop` takes values of `type`.
 fn Element* drop_target(Element* e, typeid type) @private {
-	for (; e; e = e.parent) if (e.on && e.on.drop && e.on.drop.event_type == type) return e;
+	for (; e; e = up_to_popup(e)) if (e.on && e.on.drop && e.on.drop.event_type == type) return e;
 	return null;
 }
 

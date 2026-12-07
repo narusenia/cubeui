@@ -79,7 +79,7 @@ fn bool Element.contains(&self, Element* other) {
 fn WindowArea App.window_area(&self, float x, float y) {
 	Element* root = self.root_tree();
 	if (root && thumb_at(root, x, y).scroll) return NORMAL;
-	for (Element* e = root ? hit_test(root, x, y) : null; e; e = e.parent) {
+	for (Element* e = root ? hit_test(root, x, y) : null; e; e = up_to_popup(e)) {
 		if (clickable(
 			e,
 			LEFT_BUTTON
@@ -277,7 +277,7 @@ fn bool App.drag_thumb(&self, Event event) {
 
 // The drag that a press at (x, y) would start: the innermost scroll region under it whose thumb contains the point.
 fn ThumbDrag thumb_at(Element* root, float x, float y) @private {
-	for (Element* e = hit_test(root, x, y); e; e = e.parent) {
+	for (Element* e = hit_test(root, x, y); e; e = up_to_popup(e)) {
 		Scroll* scroll = e.style.scroll;
 		if (!scroll) continue;
 		Thumbs thumbs = scroll_thumbs(e);
@@ -344,7 +344,7 @@ const float SCROLL_LINE = 40;
 
 // A press on a scroll bar's track, beside its thumb, scrolls one page toward the press. True when it was on a track.
 fn bool page_at(App* self, Element* root, float x, float y) @private {
-	for (Element* e = hit_test(root, x, y); e; e = e.parent) {
+	for (Element* e = hit_test(root, x, y); e; e = up_to_popup(e)) {
 		if (!e.style.scroll) continue;
 		Thumbs thumbs = scroll_thumbs(e);
 		flex::Rect v = thumbs.vertical;
@@ -387,7 +387,7 @@ fn bool App.scroll_key(&self, Event event) {
 	Modifiers m = event.mods;
 	if (m.ctrl || m.alt || m.cmd) return false;
 
-	for (Element* e = hit_test(root, self.window.pointer_x, self.window.pointer_y); e; e = e.parent) {
+	for (Element* e = hit_test(root, self.window.pointer_x, self.window.pointer_y); e; e = up_to_popup(e)) {
 		if (e.style.scroll && scroll_by_key(self, e, event)) return true;
 	}
 	return scroll_first_by_key(self, root, event);
@@ -512,13 +512,13 @@ fn bool App.scroll(&self, Event event) {
 	if (!root) return false;
 
 	Element* hit = hit_test(root, event.x, event.y);
-	for (Element* e = hit; e; e = e.parent) {
+	for (Element* e = hit; e; e = up_to_popup(e)) {
 		if (!e.on || !e.on.scroll) continue;
 		ScrollEvent wheel = { event.dx, event.dy, event.x - e.rect.x, event.y - e.rect.y };
 		self.messages.push(e.on.scroll.envelope(&self.message_arena, &wheel));
 		return true;
 	}
-	for (Element* e = hit; e; e = e.parent) {
+	for (Element* e = hit; e; e = up_to_popup(e)) {
 		if (e.style.scroll && self.scroll_region(e, event.dx, event.dy)) return true;
 	}
 	return false;

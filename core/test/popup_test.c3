@@ -219,3 +219,35 @@ fn void a_popup_goes_under_an_anchor_box_inside_its_element() {
 	test::eq(popup.rect.x, 120);
 	test::eq(popup.rect.y, 41);
 }
+
+struct Behind {
+	Scroll page;
+}
+
+fn void Behind.render(&self, Cx* cx) {
+	cx.@div({ .align = START }) {
+		cx.@div({ .w = 100, .h = 60, .scroll = &self.page, .flex = COLUMN }) {
+			cx.@div({ .w = 40, .h = 10 }) {
+				cx.@popup({ }) {
+					cx.box({ .w = 60, .h = 30 });
+				};
+			};
+			cx.box({ .h = 300 });
+		};
+	};
+}
+
+fn void the_wheel_over_a_popup_leaves_the_region_behind_it() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Behind} h = entity::create(&app, (Behind) { });
+	@step(&app);
+	@step(&app);
+	app.scroll({ .kind = SCROLL, .x = 20, .y = 20, .dy = 40 });
+	@step(&app);
+	test::eq(h.get(&app)!!.page.y, 0f);
+	app.scroll({ .kind = SCROLL, .x = 80, .y = 50, .dy = 40 });
+	@step(&app);
+	test::@check(h.get(&app)!!.page.y > 0, "outside the popup the region scrolls");
+}
