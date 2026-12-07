@@ -198,7 +198,7 @@ A `Dock` holds panels in groups of tabs, in nested splits. The user drags a tab 
 ```c3
 kit::Dock dock = kit::dock();
 dock.add_center("editor"); // the main area: no tab when alone, never dragged or hidden
-dock.add("files", "Files", qbui::icon(Lucide.FOLDER), LEFT); // a stable id and the tab's title, kept, not copied
+dock.add("files", "Files", qbui::icon(Lucide.FOLDER), LEFT); // a stable id and the tab's title, copied as `open` copies them
 if (catch dock.load(saved)) dock.load(DEFAULT_LAYOUT)!!;
 .dock = entity::create(&app, dock),
 

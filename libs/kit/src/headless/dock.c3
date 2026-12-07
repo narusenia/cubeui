@@ -178,7 +178,7 @@ fn Dock dock(Allocator allocator = mem) {
 
 <* Free the dock's lists and its copies of the documents' strings; the tool panels' ids and titles are the caller's. *>
 fn void Dock.free(&self) {
-	foreach (&p : self.panels) if (p.document) free_strings(self, p);
+	foreach (&p : self.panels) free_strings(self, p);
 	self.close_asked.free();
 	self.changed.free();
 	self.panels.free();
@@ -188,15 +188,16 @@ fn void Dock.free(&self) {
 <*
  Register a panel, as the last tab of the first group, with `icon` before its title if it has one, and a toggle button
  in the stripe on side `stripe`; returns its index. With `sheet`, it is never in a group: its toggle button floats it
- as a sheet over the panes from that side, and pinned it stays there as a column that takes room. The strings are
- kept, not copied.
+ as a sheet over the panes from that side, and pinned it stays there as a column that takes room. The dock copies
+ the strings, as `open` does.
 *>
 fn int Dock.add(&self, String id, String title, Icon icon = { }, DockStripe stripe = NONE, bool sheet = false) {
 	int group = first_group(self, self.root);
+	Allocator a = self.panels.allocator;
 	self.panels.push(
 		{
-			.id = id,
-			.title = title,
+			.id = id.copy(a),
+			.title = title.copy(a),
 			.icon = icon,
 			.stripe = stripe,
 			.sheet = sheet,
