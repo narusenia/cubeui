@@ -129,6 +129,7 @@ fn void? init_renderer(Win32* self, ZString[] instance_extensions, ZString[] dev
 *>
 fn bool Win32.next_event(&self, Event* event, long wait_ms) @dynamic {
 	if (self.quit_after_frame && self.drawn) {
+		self.quit_after_frame = false; // once, as a window that guards its closing keeps the app running
 		*event = { .kind = QUIT };
 		return true;
 	}

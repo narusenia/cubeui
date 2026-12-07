@@ -94,6 +94,9 @@ fn void Mac.close(&self) @dynamic {
 *>
 fn bool Mac.next_event(&self, Event* event, long wait_ms) @dynamic {
 	if (signalled || (self.quit_after_frame && self.drawn)) {
+		// once: a window that guards its closing keeps the app running, and asks again only on the next signal
+		signalled = false;
+		self.quit_after_frame = false;
 		*event = { .kind = QUIT };
 		return true;
 	}
