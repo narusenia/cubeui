@@ -44,6 +44,26 @@ fn void App.cancel_timer(&self, TimerId id) {
 	}
 }
 
+<*
+ Send `msg` to the entity of this context once `delay` has passed, as `entity::current{T}(cx).send_after(cx, ...)`
+ does. Returns the timer, for `cancel_timer`.
+ @require (long)delay >= 0
+ @require self.app.entities.slots[self.entity].message == $Typeof(msg)::typeid : "the entity's update takes another type"
+*>
+macro TimerId Cx.send_after(&self, Duration delay, msg) {
+	return self.app.add_timer(envelope_in(self, self.app.allocator, msg), $Typeof(msg)::size, delay, (Duration)0);
+}
+
+<*
+ Send `msg` to the entity of this context every `interval`, first when one interval has passed, as
+ `entity::current{T}(cx).send_every(cx, ...)` does. Returns the timer, for `cancel_timer`.
+ @require (long)interval > 0
+ @require self.app.entities.slots[self.entity].message == $Typeof(msg)::typeid : "the entity's update takes another type"
+*>
+macro TimerId Cx.send_every(&self, Duration interval, msg) {
+	return self.app.add_timer(envelope_in(self, self.app.allocator, msg), $Typeof(msg)::size, interval, interval);
+}
+
 <* Stop the timer `id`; one that already ended is ignored. *>
 fn void Cx.cancel_timer(&self, TimerId id) => self.app.cancel_timer(id);
 

@@ -144,6 +144,7 @@ cx.cancel_timer(blink);
 |---|---|
 | `h.send_after(ctx, delay, msg)` | Sends `msg` once, after `delay` |
 | `h.send_every(ctx, interval, msg)` | Sends `msg` every `interval`, the first time one interval from now |
+| `cx.send_after(delay, msg)`, `cx.send_every(interval, msg)` | The same, to the entity being rendered or updated, without its handle: `self.blink = cx.send_every(qbui::ms(500), Msg.BLINK);`. `msg` must be the type its `update` takes |
 | `cx.cancel_timer(id)`, `app.cancel_timer(id)` | Stops a timer; one that already ended is ignored |
 
 A repeating timer that falls behind (the app was busy) does not send the missed messages. Timers of a released entity end.
@@ -171,6 +172,7 @@ fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
 }
 ```
 
+- `cx.spawn(work, input)` does the same for the entity being rendered or updated, without its handle: `if (catch cx.spawn(&count_primes, 3_000_000)) return;`. The result must be the type its `update` takes.
 - The work function gets a copy of the input and returns the message; both are copied by value, so pass and return plain data.
 - Results arrive in the order the tasks finish.
 - Without a pool, each task starts a thread of its own. `app.start_task_pool(n)` starts `n` workers instead, which take tasks in the order they were spawned.

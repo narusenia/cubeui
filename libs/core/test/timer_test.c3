@@ -99,3 +99,22 @@ fn void timers_of_released_entities_end() {
 	at(&app, 10);
 	test::eq(app.wait_ms(), -1);
 }
+
+fn void cx_timers_send_to_the_entity_of_the_context() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.set_time((Duration)0);
+	ClockworkHandle h = entity::create(&app, (Clockwork) { });
+	Cx cx = { .app = &app, .entity = h.index }; // as update gets it
+
+	cx.send_after(100 * time::MS, Tick.B);
+	TimerId every = cx.send_every(50 * time::MS, Tick.A);
+	at(&app, 50);
+	at(&app, 100);
+	test::eq(h.get(&app)!!.a, 2);
+	test::eq(h.get(&app)!!.b, 1);
+	cx.cancel_timer(every);
+	at(&app, 200);
+	test::eq(h.get(&app)!!.a, 2);
+}

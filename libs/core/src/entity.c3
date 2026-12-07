@@ -284,25 +284,16 @@ macro TimerId Handle.send_every(self, ctx, Duration interval, msg) {
  Fails, after logging why, when no thread can be started. `ctx` is the App or a Cx.
 *>
 macro void? Handle.spawn(self, ctx, work, input) {
-	App* app = qbui::app_of(ctx);
-	$Typeof(work(input)) result;
-	Task* task = app.new_task(
-		{
-			.index = self.index,
-			.generation = self.generation,
-			.type = Type::typeid,
-			.deliver = &message::deliver{Type, $Typeof(result)},
-			.label = $Typeof(result)::name,
-			.describe = &message::describe{Type, $Typeof(result)},
-		}
-	);
-	task::Job{$Typeof(input), $Typeof(result)}* job = alloc::new(
-		app.allocator,
-		task::Job{$Typeof(input), $Typeof(result)},
-		{ .app = app, .task = task, .work = work, .input = input }
-	);
-	task.job = job;
-	return app.run_task(task, &task::run{$Typeof(input), $Typeof(result)});
+	var $Msg = $Typeof(work(input));
+	Envelope e = {
+		.index = self.index,
+		.generation = self.generation,
+		.type = Type::typeid,
+		.deliver = &message::deliver{Type, $Msg},
+		.label = $Msg::name,
+		.describe = &message::describe{Type, $Msg},
+	};
+	return qbui::app_of(ctx).spawn_work(e, work, input);
 }
 
 <* `msg` for this entity, copied into `allocator`, ready to queue. *>

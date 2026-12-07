@@ -1,7 +1,7 @@
 // Background tasks: work runs on a worker thread and its result comes back to an entity as a message. Each task
 // gets a thread of its own, or, once `start_task_pool` was called, waits for one of a fixed set of workers.
 module qbui;
-import qbui::message, qbui::logging, std::thread, std::sort, std::collections::list;
+import qbui::message, qbui::entity, qbui::logging, std::thread, std::sort, std::collections::list;
 
 <* A task started with `Handle.spawn`; the App keeps it until its result is delivered and its thread joined. *>
 struct Task {
@@ -164,6 +164,42 @@ fn void App.end_tasks(&self) {
 	self.task_queue.free();
 	(void)self.task_ready.destroy();
 	self.task_lock.destroy();
+}
+
+<*
+ Run `work(input)` on a worker thread and send its result as `envelope` says (its message not set), as
+ `Handle.spawn` and `Cx.spawn` do. Fails, after logging why, when no thread can be started.
+*>
+macro void? App.spawn_work(&self, Envelope envelope, work, input) {
+	var $Input = $Typeof(input);
+	var $Msg = $Typeof(work(input));
+	Task* task = self.new_task(envelope);
+	task::Job{$Input, $Msg}* job = alloc::new(
+		self.allocator,
+		task::Job{$Input, $Msg},
+		{ .app = self, .task = task, .work = work, .input = input }
+	);
+	task.job = job;
+	return self.run_task(task, &task::run{$Input, $Msg});
+}
+
+<*
+ Run `work(input)` on a worker thread and send its result to the update of the entity of this context, as
+ `entity::current{T}(cx).spawn(cx, ...)` does. Fails, after logging why, when no thread can be started.
+ @require self.app.entities.slots[self.entity].message == $Typeof(work(input))::typeid : "the entity's update takes another type"
+*>
+macro void? Cx.spawn(&self, work, input) {
+	var $Msg = $Typeof(work(input));
+	entity::Slot* slot = &self.app.entities.slots[self.entity];
+	Envelope e = {
+		.index = self.entity,
+		.generation = slot.generation,
+		.type = slot.value.type,
+		.deliver = slot.update,
+		.label = $Msg::name,
+		.describe = &message::describe{$Msg, $Msg},
+	};
+	return self.app.spawn_work(e, work, input);
 }
 
 module qbui::task <Input, Msg>;

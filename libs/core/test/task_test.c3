@@ -143,3 +143,15 @@ fn void freeing_the_app_stops_entities_before_it_waits_for_their_tasks() {
 	app.free();
 	test::@check(task_test_support::gate && !task_test_support::timed_out, "the task was let go, not timed out");
 }
+
+fn void cx_spawn_sends_the_result_to_the_entity_of_the_context() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	CollectorHandle h = entity::create(&app, (Collector) { });
+	Cx cx = { .app = &app, .entity = h.index }; // as update gets it
+
+	cx.spawn(&task_test_support::sleep_for, 0)!!;
+	task_test_support::wait_for(&app, h, 1);
+	test::eq(h.get(&app)!!.count, 1);
+}

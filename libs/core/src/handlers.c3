@@ -345,14 +345,20 @@ macro void attach_all(Cx* cx, ...) @private {
  @require self.elements != null : "call it in render"
  @require self.app.entities.slots[self.entity].message == $Typeof(msg)::typeid : "the entity's update takes another type"
 *>
-macro Envelope Cx.envelope(&self, msg) {
-	entity::Slot* slot = &self.app.entities.slots[self.entity];
+macro Envelope Cx.envelope(&self, msg) => envelope_in(self, self.elements, msg);
+
+<*
+ `msg` for the update of the entity of this context, copied into `allocator`.
+ @require cx.app.entities.slots[cx.entity].message == $Typeof(msg)::typeid : "the entity's update takes another type"
+*>
+macro Envelope envelope_in(Cx* cx, Allocator allocator, msg) @private {
+	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
 	return {
-		.index = self.entity,
+		.index = cx.entity,
 		.generation = slot.generation,
 		.type = slot.value.type,
 		.deliver = slot.update,
-		.msg = alloc::clone(self.elements, msg),
+		.msg = alloc::clone(allocator, msg),
 		.size = $Typeof(msg)::size,
 		.label = $Typeof(msg)::name,
 		.describe = &message::describe{$Typeof(msg), $Typeof(msg)},
