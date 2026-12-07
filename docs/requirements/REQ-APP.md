@@ -19,7 +19,7 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 
 ### Acceptance criteria
 
-- [ ] `examples/editor` colors a block comment over several lines, and an edit that opens or closes it recolors the lines below
+- [x] `examples/editor` colors a block comment over several lines, and an edit that opens or closes it recolors the lines below
 - [x] Unit test: after an edit the highlighter is told the first and last changed lines
 
 ### Dependencies
