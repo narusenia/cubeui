@@ -22,7 +22,31 @@ struct Select {
 	bool revealing; // the next render scrolls the list to the highlighted option
 	SelectSkin skin; // renders it; null = nothing
 	Kept changed; // sent when the user chooses another option; see `kit::on_change`
+	SelectLookOf look_of; // the look the styled kit's skin draws in, made on each render; null = `kit::select_look`
 }
+
+<*
+ How the styled kit's skin draws a select: styles of its button and its list, and its icons. The skin makes the button
+ `width` wide and the list as wide as the button or its widest option, whichever is wider. Make one with
+ `kit::select_look` and change the fields that differ.
+*>
+struct SelectLook {
+	Style button; // the button, a row of the chosen option's icon and text and the arrow
+	Style icon; // an option's icon, in the button and in the list
+	Style text; // the chosen option's text in the button
+	Style arrow_icon; // the arrow at the end of the button
+	Icon arrow;
+	Style list; // the open list, a column of the options that scrolls past `max_height`
+	float row_height; // of an option in the list
+	Style option; // an option, a row of its icon, its text and the check mark
+	Style highlighted_option; // the option Enter chooses
+	Style option_text; // an option's text in the list
+	Style check_icon; // the check mark after the chosen option
+	Icon check;
+}
+
+<* Makes a select's look from the theme, on each render. *>
+alias SelectLookOf = fn SelectLook(Theme* theme);
 
 <*
  How a select renders in the app's own look: `kit::headless::@select_button` for the button, and while `open`,

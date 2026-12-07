@@ -29,6 +29,12 @@ fn kit::SliderLook thick_rail(Theme* t) {
 	return look;
 }
 
+fn kit::SelectLook tall_options(Theme* t) {
+	kit::SelectLook look = kit::select_look(t);
+	look.row_height = 40;
+	return look;
+}
+
 module qbui::kit::controls_test @test;
 import qbui, qbui::kit, qbui::entity, std::time, std::collections::list;
 
@@ -609,4 +615,25 @@ fn void an_app_changes_the_rail_of_a_slider_in_its_look() {
 	Element* rail = app.root_tree().first_child;
 	test::eq(rail.rect.h, 6f);
 	test::eq(rail.rect.w, 198f); // the track is 200 wide, inside its border
+}
+
+fn void an_app_changes_the_option_height_of_a_select_in_its_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	kit::Select value = kit::select({ "one", "two" });
+	value.look_of = &tall_options;
+	entity::Handle{kit::Select} h = entity::create(&app, value);
+	app.set_root(h);
+	@step(&app);
+	app.set_focus(h.index, h.generation);
+
+	press(&app, ENTER);
+	Element* list = app.root_tree().first_child;
+	while (list && !list.popup) list = list.next;
+	Element* one = find_text(list, "one").parent;
+	Element* two = find_text(list, "two").parent;
+	test::eq(one.rect.h, 40f);
+	test::eq(two.rect.y - one.rect.y, 40f);
 }
