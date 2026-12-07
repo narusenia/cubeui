@@ -22,7 +22,7 @@ A handle is a small value (a slot index and a generation). It never dangles: onc
 |---|---|
 | `entity::create(ctx, value)` | Stores a copy of `value` as a new entity. A type with `render` renders on the next frame |
 | `h.get(ctx)` | The entity as `Type*?`: the pointer, or `STALE_HANDLE`. The pointer stays valid until the entity is released. Read in `render`, it also makes the reader render again whenever this entity changes |
-| `h.peek(ctx)` | As `get`, but a `render` that peeks does not render again when the entity changes: for reaching a field that does not change what the view shows, such as the `Kept` that `kit::on_change` fills |
+| `h.peek(ctx)` | As `get`, but a `render` that peeks does not render again when the entity changes: for reaching a field that does not change what the view shows, such as the `Kept` that a component's `handle.on_change` fills |
 | `h.release(ctx)` | Frees the entity (calling its `free` method first, if it has one). `STALE_HANDLE` when it is already gone |
 | `h.notify(ctx)` | Renders the entity again on the next frame; a stale handle does nothing. Where code gets the entity, changes it and notifies, `@change` does all three |
 | `h.@change(ctx; T* value) { ... };` | Gets the entity, runs the body on it and renders it again; a stale handle stops the app. The parameter's type may be left out: `h.@change(cx; v) { ... };` |

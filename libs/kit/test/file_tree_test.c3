@@ -19,7 +19,7 @@ fn void TreeHost.on_tree_open(&self, Cx* cx) {
 }
 
 fn void TreeHost.render(&self, Cx* cx) {
-	kit::on_change(cx, self.tree, cx.on_click(&TreeHost.on_tree_open));
+	self.tree.on_change(cx, cx.handler(&TreeHost.on_tree_open));
 	cx.@div({ .flex = COLUMN, .grow = 1 }) {
 		cx.view(self.tree);
 	};

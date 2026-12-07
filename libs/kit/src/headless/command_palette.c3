@@ -90,6 +90,20 @@ struct CommandPalette {
 	Kept dismissed; // sent when cancelled via Escape or clicking the backdrop
 }
 
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when the palette is dismissed without choosing an item:
+ Escape or a click on the backdrop. Call it in the render that places the palette, beside `on_change`.
+*>
+fn void entity::Handle{CommandPalette}.on_dismiss(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.dismissed, on);
+
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when an item is confirmed; read `chosen` in the handler.
+ Call it in the render that places the
+ component: `self.command_palette.on_change(cx, cx.handler(&Main.command_palette_changed));`. Values set from code send
+ nothing.
+*>
+fn void entity::Handle{CommandPalette}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+
 <* How a command palette renders while it is open: `kit::headless::@palette` holding its search field and list. *>
 alias CommandPaletteSkin = fn void(CommandPalette* self, Cx* cx);
 
@@ -119,13 +133,12 @@ fn void CommandPalette.free(&self) {
 	self.dismissed.free();
 }
 
-<*
- Register `on` (from `cx.on_click`) to run when the palette is dismissed without choosing an item.
- Call in the parent view's `render`, alongside the styled kit's `on_change` for item confirmation.
-*>
-fn void on_palette_dismiss(Cx* cx, entity::Handle{CommandPalette} handle, On on) {
-	cx.keep(&handle.peek(cx)!!.dismissed, on);
-}
+<* Deprecated: use `handle.on_dismiss(cx, on)`. *>
+fn void on_palette_dismiss(
+	Cx* cx,
+	entity::Handle{CommandPalette} handle,
+	On on
+) @deprecated("use handle.on_dismiss(cx, on)") => handle.on_dismiss(cx, on);
 
 <*
  Open the palette with deep copies of `items`, clear the query, focus its search input, and select the first enabled

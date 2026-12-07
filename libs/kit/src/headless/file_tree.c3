@@ -34,6 +34,13 @@ struct FileTree {
 }
 
 <*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when a file row is clicked; read `selected_path` in the
+ handler. Call it in the render that places the
+ component: `self.file_tree.on_change(cx, cx.handler(&Main.file_tree_changed));`. Values set from code send nothing.
+*>
+fn void entity::Handle{FileTree}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+
+<*
  How the styled kit's skin draws a file tree: styles of its parts, the size of its rows and its icons. Make one with
  the styled kit's `file_tree_look` and change the fields that differ.
 *>

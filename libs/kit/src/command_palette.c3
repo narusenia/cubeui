@@ -43,13 +43,12 @@ fn CommandPalette command_palette(App* app, CommandPaletteLook look = { }) {
 	return pal;
 }
 
-<*
- Register `on` (from `cx.on_click`) to run when the palette is dismissed without choosing an item.
- Call in the parent view's `render`, alongside `kit::on_change` for item confirmation.
-*>
-fn void on_palette_dismiss(Cx* cx, entity::Handle{CommandPalette} handle, On on) {
-	headless::on_palette_dismiss(cx, handle, on);
-}
+<* Deprecated: use `handle.on_dismiss(cx, on)`. *>
+fn void on_palette_dismiss(
+	Cx* cx,
+	entity::Handle{CommandPalette} handle,
+	On on
+) @deprecated("use handle.on_dismiss(cx, on)") => handle.on_dismiss(cx, on);
 
 <*
  The kit's look of a command palette, with the default sizes: a panel in the popover color near the top of the window

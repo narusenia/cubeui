@@ -3,9 +3,7 @@ module qbui::kit;
 import qbui;
 
 <*
- Send the message of `on` (from `cx.on_click`) whenever the user changes the value of the component of `handle`: a
- slider, select, list box, text field, editor, file tree (a file clicked) or command palette (an item confirmed). Call
- it in the render that places the component: `kit::on_change(cx, self.volume, cx.on_click(&Main.volume_changed));`.
- Values set from code send nothing. The render does not render again when the component changes.
+ Deprecated: use the handle's own method, `handle.on_change(cx, on)`, which every component that reports a change
+ has: a slider, select, list box, text field, editor, file tree, command palette or dock.
 *>
-macro void on_change(Cx* cx, handle, On on) => cx.keep(&handle.peek(cx)!!.changed, on);
+macro void on_change(Cx* cx, handle, On on) @deprecated("use handle.on_change(cx, on)") => handle.on_change(cx, on);

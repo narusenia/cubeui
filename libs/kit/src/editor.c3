@@ -111,7 +111,7 @@ struct Editor {
 	TextLook look; // its box and colors in place of the theme's
 	TextLookOf look_of; // when set, makes `look` from the theme on each render
 	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE; with `app_completes`, ask
-	bool app_completes; // COMPLETE asks the app (`kit::on_completion_asked`) instead of listing words
+	bool app_completes; // COMPLETE asks the app (`on_completion_asked`) instead of listing words
 	String complete_after; // with `app_completes`, typed characters that ask too, such as "." and ":"
 	Kept completion_asked; // sent when the app is asked for completions; it answers with `show_completions`
 	bool completing; // the completion list is open
@@ -131,8 +131,14 @@ struct Editor {
 	DString composition; // an input method's text not yet committed, shown at the primary caret
 	sz[2] composition_target; // the part of it the input method converts now, as byte offsets in it
 	ulong revision; // counts the changes to the text
-	Kept changed; // sent when the user changes the text; see `kit::on_change`
+	Kept changed; // sent when the user changes the text; see `on_change`
 }
+
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user changes the text. Call it in the render
+ that places the editor: `self.editor.on_change(cx, cx.handler(&Main.edited));`. Text set from code sends nothing.
+*>
+fn void entity::Handle{Editor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
 fn Editor editor(String text = "", FontId font = 0, float font_size = 0, Allocator allocator = mem) {
@@ -812,8 +818,18 @@ fn void Editor.show_hover(&self, String text) {
 	if (self.hover_at >= 0 && text.len) self.hover_text = text.copy(self.allocator);
 }
 
-<* Listen for an editor asking what to show where the pointer rests, from a render: `kit::on_hover_asked(cx, h, on)`. *>
-fn void on_hover_asked(Cx* cx, entity::Handle{Editor} handle, On on) => cx.keep(&handle.peek(cx)!!.hover_asked, on);
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when the pointer rests on the text for HOVER_DELAY;
+ `hover_at` is the byte under it, and the app answers with `show_hover`. Call it in the render that places the editor.
+*>
+fn void entity::Handle{Editor}.on_hover_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.hover_asked, on);
+
+<* Deprecated: use `handle.on_hover_asked(cx, on)`. *>
+fn void on_hover_asked(
+	Cx* cx,
+	entity::Handle{Editor} handle,
+	On on
+) @deprecated("use handle.on_hover_asked(cx, on)") => handle.on_hover_asked(cx, on);
 
 // The editor's `on_hover`: the pointer leaving the text forgets where it rested.
 fn void Editor.pointer_over(&self, Cx* cx, bool over) {

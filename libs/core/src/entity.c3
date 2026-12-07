@@ -142,7 +142,7 @@ macro Type*? Handle.get(self, ctx) {
 <*
  The entity, or STALE_HANDLE, as `get` gives it, but a render that peeks does not render again when the entity is
  notified: for reading what does not change what the view shows, such as a field to keep a handler in
- (`kit::on_change`). `ctx` is the App or a Cx.
+ (`handle.on_change` of a kit component). `ctx` is the App or a Cx.
 *>
 macro Type*? Handle.peek(self, ctx) => get_in(self, &qbui::app_of(ctx).entities);
 

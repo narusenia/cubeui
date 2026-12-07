@@ -1,6 +1,6 @@
 // A one-line text field: an entity that edits its text with the keyboard, the clipboard and input methods.
 module qbui::kit::headless;
-import qbui, qbui::keymap, std::time, std::math, std::collections::list;
+import qbui, qbui::entity, qbui::keymap, std::time, std::math, std::collections::list;
 
 <* What a key press does in a text field; its keymap binds chords to these. *>
 enum TextAction {
@@ -73,8 +73,15 @@ struct TextField {
 	float offset; // how far the text is scrolled left to keep the caret in view, in logical pixels
 	float text_left; // the border and padding before the text, as the last render laid them out
 	ulong revision; // counts the changes to the text
-	Kept changed; // sent when the user changes the text; see `kit::on_change`
+	Kept changed; // sent when the user changes the text; see `on_change`
 }
+
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user changes the text. Call it in the render
+ that places the
+ component: `self.text_field.on_change(cx, cx.handler(&Main.text_field_changed));`. Values set from code send nothing.
+*>
+fn void entity::Handle{TextField}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
 fn TextField text_field(String text = "", String placeholder = "", float width = 0, Allocator allocator = mem) {

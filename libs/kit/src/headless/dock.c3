@@ -109,9 +109,23 @@ struct Dock {
 	// the top or bottom as wide
 	Measure panes;
 	int active; // the document shown last, which `open` puts the next one beside; -1 = none
-	int closing; // the document whose close button or middle click sent `on_close`; -1 = none
-	Kept on_close; // sent when a document's close button or a middle click on its tab asks to close it
+	int closing; // the document whose close button or middle click sent `close_asked`; -1 = none
+	Kept close_asked; // sent when a document's close button or a middle click on its tab asks to close it
+	Kept changed; // sent when the user makes another document `active`; see `on_change`
 }
+
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when a document's close button or a middle click on its
+ tab asks to close it; `dock.closing` is the document. Call it in the render that lays out the dock:
+ `self.dock.on_close(cx, cx.handler(&Main.close_document));`
+*>
+fn void entity::Handle{Dock}.on_close(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.close_asked, on);
+
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user makes another document `active`: by
+ clicking or dropping its tab, or closing the active one without a close handler. Changes from code send nothing.
+*>
+fn void entity::Handle{Dock}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
 
 <*
  How `@dock` draws a dock: styles of its parts. Its tabs take the styles of a tab strip's, which the dock look holds
@@ -165,7 +179,8 @@ fn Dock dock(Allocator allocator = mem) {
 <* Free the dock's lists and its copies of the documents' strings; the tool panels' ids and titles are the caller's. *>
 fn void Dock.free(&self) {
 	foreach (&p : self.panels) if (p.document) free_strings(self, p);
-	self.on_close.free();
+	self.close_asked.free();
+	self.changed.free();
 	self.panels.free();
 	self.nodes.free();
 }
@@ -297,7 +312,9 @@ fn void Dock.hover_pinned(&self, Cx* cx, DockStripe side, bool over) {
 
 <* What a toggle button does: show `panel` if it is not showing, else hide it. *>
 fn void Dock.toggle(&self, Cx* cx, int panel) {
+	int before = self.active;
 	self.set_hidden(panel, self.showing(panel));
+	send_if_changed(self, cx, before);
 }
 
 <* The index of the panel with `id`, or -1. *>
@@ -307,7 +324,11 @@ fn int Dock.find(&self, String id) {
 }
 
 <* Show `panel` in its group. *>
-fn void Dock.show(&self, Cx* cx, int panel) => self.set_hidden(panel, false);
+fn void Dock.show(&self, Cx* cx, int panel) {
+	int before = self.active;
+	self.set_hidden(panel, false);
+	send_if_changed(self, cx, before);
+}
 
 <*
  Move `panel` to `group`: among its tabs, or into a new group on `side` of it. A group left without tabs is removed,
@@ -356,7 +377,9 @@ fn void Dock.drop(&self, Cx* cx, DockZone zone, DockTab tab) {
 	if (tab.dock != cx.entity || tab.panel < 0 || tab.panel >= self.panels.len()) return;
 	DockPanel* p = &self.panels[tab.panel];
 	if (p.center || p.document || (zone.side == MIDDLE && editor_group(self, zone.group))) return;
+	int before = self.active;
 	self.move(tab.panel, zone.group, zone.side);
+	send_if_changed(self, cx, before);
 }
 
 <* Move a document whose tab was dropped on a zone of an editor group of this dock; other drops are left. *>
@@ -364,7 +387,9 @@ fn void Dock.drop_document(&self, Cx* cx, DockZone zone, DockDocument doc) {
 	if (doc.dock != cx.entity || doc.panel < 0 || doc.panel >= self.panels.len()) return;
 	DockPanel* p = &self.panels[doc.panel];
 	if (!p.document || closed(*p) || !editor_group(self, zone.group)) return;
+	int before = self.active;
 	self.move(doc.panel, zone.group, zone.side);
+	send_if_changed(self, cx, before);
 }
 
 <*
@@ -448,24 +473,31 @@ fn void Dock.rename(&self, int panel, String title, String detail = "", String i
 }
 
 <*
- What a document's close button and a middle click on its tab do: send `on_close` with `closing` set to `panel`, for
- the app to ask about unsaved changes and `remove` it; without `on_close`, remove it at once.
+ What a document's close button and a middle click on its tab do: send `close_asked` (`on_close`) with `closing` set
+ to `panel`, for the app to ask about unsaved changes and `remove` it; without a handler, remove it at once.
 *>
 fn void Dock.ask_close(&self, Cx* cx, int panel) {
-	if (!self.on_close.envelope.deliver) {
+	if (!self.close_asked.envelope.deliver) {
+		int before = self.active;
 		self.remove(panel);
+		send_if_changed(self, cx, before);
 		return;
 	}
 	self.closing = panel;
-	cx.send(self.on_close);
+	cx.send(self.close_asked);
 }
 
-<*
- Send the message of `on` (from `cx.on_click`) when a document's close button or a middle click on its tab asks to
- close it; `dock.closing` is the document. Call it in the render that lays out the dock:
- `headless::on_dock_close(cx, self.dock, cx.on_click(&Main.close_document));`
-*>
-fn void on_dock_close(Cx* cx, entity::Handle{Dock} handle, On on) => cx.keep(&handle.peek(cx)!!.on_close, on);
+// Send `changed` when the user's action made another document active than `before`.
+fn void send_if_changed(Dock* self, Cx* cx, int before) @private {
+	if (self.active != before) cx.send(self.changed);
+}
+
+<* Deprecated: use `handle.on_close(cx, on)`. *>
+fn void on_dock_close(
+	Cx* cx,
+	entity::Handle{Dock} handle,
+	On on
+) @deprecated("use handle.on_close(cx, on)") => handle.on_close(cx, on);
 
 <* Note whether the pointer is over the grip of `split`, whose line shows it. *>
 fn void Dock.hover(&self, Cx* cx, int split, bool over) {

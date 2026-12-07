@@ -36,7 +36,7 @@ struct Toast {
 	ulong custom; // the app's own: a body draws a toast with it as it likes; 0 = the default content
 	// kept by the toaster
 	ulong id;
-	Kept action_message; // the message of `on_action`, kept
+	Kept action_chosen; // sent when its action is chosen: the message of `on_action`, kept
 	bool dismissed; // going away
 	anim::Tween{float} shown; // 0 to 1, as it comes in and goes
 	Duration left; // of its duration, while its timer does not run
@@ -181,7 +181,7 @@ fn void Toaster.update(&self, Cx* cx, ToastMsg msg) {
 		case DISMISS:
 			dismiss(self, cx, handle, msg.id);
 		case ACTION:
-			if (try t = self.find(msg.id)) cx.send(t.action_message);
+			if (try t = self.find(msg.id)) cx.send(t.action_chosen);
 			dismiss(self, cx, handle, msg.id);
 		case GONE:
 			foreach (i, t : self.toasts) {
@@ -309,14 +309,14 @@ fn void set_content(Toaster* self, Cx* cx, Toast* t, Toast content) @private {
 	t.duration = content.duration;
 	t.custom = content.custom;
 	t.on_action = { };
-	cx.keep(&t.action_message, content.on_action);
+	cx.keep(&t.action_chosen, content.on_action);
 }
 
 fn void free_content(Toaster* self, Toast* t) @private {
 	alloc::free(self.allocator, t.title.ptr);
 	alloc::free(self.allocator, t.description.ptr);
 	alloc::free(self.allocator, t.action.ptr);
-	t.action_message.free();
+	t.action_chosen.free();
 }
 
 fn void free_toast(Toaster* self, Toast* t) @private {

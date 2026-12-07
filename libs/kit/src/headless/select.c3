@@ -21,9 +21,16 @@ struct Select {
 	float row_height; // of an option, as the last render laid it out
 	bool revealing; // the next render scrolls the list to the highlighted option
 	SelectSkin skin; // renders it; null = nothing
-	Kept changed; // sent when the user chooses another option; see `kit::on_change`
+	Kept changed; // sent when the user chooses another option; see `on_change`
 	SelectLookOf look_of; // the look the styled kit's skin draws in, made on each render; null = `kit::select_look`
 }
+
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user chooses another option. Call it in the
+ render that places the
+ component: `self.select.on_change(cx, cx.handler(&Main.select_changed));`. Values set from code send nothing.
+*>
+fn void entity::Handle{Select}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
 
 <*
  How the styled kit's skin draws a select: styles of its button and its list, and its icons. The skin makes the button

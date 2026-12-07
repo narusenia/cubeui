@@ -333,7 +333,7 @@ fn void Main.render(&self, Cx* cx) {
 		{ { .label = "File", .items = file }, { .label = "Edit", .items = edit }, { .label = "View", .items = view } }
 	);
 	Theme* t = cx.theme();
-	kit::on_dock_close(cx, self.dock, cx.on_click(&Main.close_document));
+	self.dock.on_close(cx, cx.handler(&Main.close_document));
 	cx.@div({ .flex = COLUMN, .grow = 1 }) {
 		cx.view(self.bar);
 		if (self.asking && modified) {

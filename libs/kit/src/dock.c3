@@ -20,12 +20,12 @@ alias DockLookOf = headless::DockLookOf;
 <* An empty dock with one group, whose lists are in `allocator`; free it with `free`. *>
 fn Dock dock(Allocator allocator = mem) => headless::dock(allocator);
 
-<*
- Send the message of `on` (from `cx.on_click`) when a document's close button or a middle click on its tab asks to
- close it; `dock.closing` is the document. Call it in the render that lays out the dock:
- `kit::on_dock_close(cx, self.dock, cx.on_click(&Main.close_document));`
-*>
-fn void on_dock_close(Cx* cx, entity::Handle{Dock} handle, On on) => headless::on_dock_close(cx, handle, on);
+<* Deprecated: use `handle.on_close(cx, on)`. *>
+fn void on_dock_close(
+	Cx* cx,
+	entity::Handle{Dock} handle,
+	On on
+) @deprecated("use handle.on_close(cx, on)") => handle.on_close(cx, on);
 
 <*
  The kit's look of a dock, as `@tab_strip` draws tabs: the shown one on the background like the page under it with a

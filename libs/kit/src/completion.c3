@@ -86,12 +86,22 @@ fn void Editor.show_completions(&self, Completion[] items, sz from) {
 	self.completion_from = from;
 }
 
-<* Listen for an editor asking the app for completions, from a render: `kit::on_completion_asked(cx, h, on)`. *>
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when the editor asks the app for completions, which it
+ answers with `show_completions`. Call it in the render that places the editor.
+*>
+fn void entity::Handle{Editor}.on_completion_asked(
+	self,
+	Cx* cx,
+	On on
+) => cx.keep(&self.peek(cx)!!.completion_asked, on);
+
+<* Deprecated: use `handle.on_completion_asked(cx, on)`. *>
 fn void on_completion_asked(
 	Cx* cx,
 	entity::Handle{Editor} handle,
 	On on
-) => cx.keep(&handle.peek(cx)!!.completion_asked, on);
+) @deprecated("use handle.on_completion_asked(cx, on)") => handle.on_completion_asked(cx, on);
 
 <*
  Put in the item at `index` of the completion list, in place of the text from where the list starts up to the caret,

@@ -12,8 +12,8 @@ fn void Form.changed(&self, Cx* cx) => self.changes++;
 
 fn void Form.render(&self, Cx* cx) {
 	self.renders++;
-	kit::on_change(cx, self.name, cx.on_click(&Form.changed));
-	kit::on_change(cx, self.notes, cx.on_click(&Form.changed));
+	self.name.on_change(cx, cx.handler(&Form.changed));
+	self.notes.on_change(cx, cx.handler(&Form.changed));
 	cx.@div({ .flex = COLUMN, .grow = 1 }) {
 		cx.view(self.name);
 		cx.view(self.notes);

@@ -125,7 +125,7 @@ struct Asker {
 fn void Asker.ask(&self, Cx* cx) => self.asked++;
 
 fn void Asker.render(&self, Cx* cx) {
-	kit::on_completion_asked(cx, self.editor, cx.on_click(&Asker.ask));
+	self.editor.on_completion_asked(cx, cx.handler(&Asker.ask));
 	cx.view(self.editor);
 }
 
@@ -144,7 +144,7 @@ fn void Hoverer.ask(&self, Cx* cx) {
 }
 
 fn void Hoverer.render(&self, Cx* cx) {
-	kit::on_hover_asked(cx, self.editor, cx.on_click(&Hoverer.ask));
+	self.editor.on_hover_asked(cx, cx.handler(&Hoverer.ask));
 	cx.view(self.editor);
 }
 

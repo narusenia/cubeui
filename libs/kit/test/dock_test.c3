@@ -528,7 +528,7 @@ struct Editors {
 }
 
 fn void Editors.render(&self, Cx* cx) {
-	kit::on_dock_close(cx, self.dock, cx.on_click(&Editors.close_document));
+	self.dock.on_close(cx, cx.handler(&Editors.close_document));
 	kit::@dock(cx, self.dock ; String id) {
 		cx.box({ .grow = 1 });
 	};
@@ -581,6 +581,53 @@ fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
 	test::eq(window.get(&app)!!.asked, 2);
 	test::eq(d.find("lib/renamed.c3"), -1);
 	test::eq(d.nodes[d.panels[d.find("editor")].group].shown, d.find("editor"));
+}
+
+struct Switcher {
+	entity::Handle{kit::Dock} dock;
+	int changes;
+	int seen; // dock.active when the last change came
+}
+
+fn void Switcher.render(&self, Cx* cx) {
+	self.dock.on_change(cx, cx.handler(&Switcher.switched));
+	kit::@dock(cx, self.dock ; String id) {
+		cx.box({ .grow = 1 });
+	};
+}
+
+fn void Switcher.switched(&self, Cx* cx) {
+	self.changes++;
+	self.seen = self.dock.get(cx)!!.active;
+}
+
+fn void clicking_another_documents_tab_sends_on_change_and_opening_from_code_does_not() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::Dock value = kit::dock();
+	value.add_center("editor");
+	int a = value.open("a", "a.c3");
+	value.open("b", "b.c3");
+	entity::Handle{kit::Dock} dock = entity::create(&app, value);
+	entity::Handle{Switcher} window = entity::create(&app, (Switcher) { .dock = dock, .seen = -1 });
+	app.set_root(window);
+	@step(&app);
+	dock.notify(&app);
+	@step(&app);
+
+	dock_help::click(&app, dock_help::find_text(app.root_tree(), "a.c3"), qbui::LEFT_BUTTON);
+	test::eq(window.get(&app)!!.changes, 1);
+	test::eq(window.get(&app)!!.seen, a);
+	dock_help::click(&app, dock_help::find_text(app.root_tree(), "a.c3"), qbui::LEFT_BUTTON);
+	test::eq(window.get(&app)!!.changes, 1); // the active tab again changes nothing
+
+	dock.@change(&app ; d) {
+		d.open("c", "c.c3");
+	};
+	@step(&app);
+	test::eq(window.get(&app)!!.changes, 1); // a document opened from code
 }
 
 fn void dragging_a_documents_tab_to_the_right_edge_puts_it_beside_the_others() {

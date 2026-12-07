@@ -220,11 +220,11 @@ kit::@dock(cx, self.dock ; String id) {
   int doc = d.open(path, "main.c3", kit::file_icon("main.c3"), detail: "src"); // copied; an open id is shown again
   d.panels[doc].modified = editor.modified(); // a dot before the title
   d.rename(doc, "app.c3", "src", id: new_path); // after Save As
-  kit::on_dock_close(cx, self.dock, cx.on_click(&Main.close_document)); // in render, beside kit::@dock
+  self.dock.on_close(cx, cx.handler(&Main.close_document)); // in render, beside kit::@dock
   fn void Main.close_document(&self, Cx* cx) { /* ask to save, then */ self.dock.@change(cx ; d) { d.remove(d.closing); }; }
   ```
 
-  A document's tab has its icon, a modified dot, its title, a muted detail and a close button, as `@tab_strip` draws one, and a strip with more tabs than room scrolls sideways. The close button and a middle click send `on_close` with `dock.closing` set; without `on_close` the document closes at once. `open` puts it in the group of `dock.active`, the document shown last, else the center panel's, or in the `group` given. Documents are only in editor groups, the center panel's and those that hold documents: their tabs are dropped in the middle or on a side of one, and tool panels split editor groups but do not join them. Closing or dragging away a group's last document closes the group, except the last editor group, which stays and shows the center panel, the app's empty view. Indices stay valid while others close; a closed document's slot is used by the next `open`.
+  A document's tab has its icon, a modified dot, its title, a muted detail and a close button, as `@tab_strip` draws one, and a strip with more tabs than room scrolls sideways. The close button and a middle click send the handler of `dock.on_close` with `dock.closing` set; without one the document closes at once. `dock.on_change(cx, on)` sends its handler when the user makes another document `active`, by clicking, dropping or closing a tab; `open`, `remove` and other calls from code send nothing. `open` puts it in the group of `dock.active`, the document shown last, else the center panel's, or in the `group` given. Documents are only in editor groups, the center panel's and those that hold documents: their tabs are dropped in the middle or on a side of one, and tool panels split editor groups but do not join them. Closing or dragging away a group's last document closes the group, except the last editor group, which stays and shows the center panel, the app's empty view. Indices stay valid while others close; a closed document's slot is used by the next `open`.
 - New panels go to the first group as its last tab. `dock.move(panel, group, side)` moves one from code; `dock.find(id)` gives a panel's index.
 - `dock.save(allocator)` writes the layout as JSON, a split as `{"split": "row" or "column", "share": 0.5, "first": ..., "second": ...}` and a group as `{"tabs": [ids], "shown": id, "hidden": [ids], "pinned": [ids]}`; `dock.load(text)` reads it back. Ids it does not know are dropped, and panels it does not place go to the first group (documents to the center panel's); documents are saved by id in their groups like the others, so an app that opens its files before `load` gets their splits back, and the groups of files it does not open go; text that is not a layout is an error (`NOT_A_DOCK_LAYOUT` or the JSON reader's) and leaves the dock as it was. Where the text is kept is the app's choice: `examples/editor` keeps it in the user's config folder.
 - Splits in a dock are proportional; a panel that must keep its size in logical pixels stays in a `Split` outside the dock.
@@ -234,7 +234,7 @@ kit::@dock(cx, self.dock ; String id) {
 
 ```c3
 // in main: .files = entity::create(&app, kit::file_tree(folder)),
-kit::on_change(cx, self.files, cx.on_click(&Main.open_chosen)); // reads self.files.get(cx)!!.selected_path
+self.files.on_change(cx, cx.handler(&Main.open_chosen)); // reads self.files.get(cx)!!.selected_path
 cx.view(self.files);
 ```
 
@@ -252,12 +252,12 @@ A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data,
 
 ```c3
 // in main: .palette = entity::create(&app, kit::command_palette(&app)),
-kit::on_change(cx, self.palette, cx.on_click(&Main.run_chosen)); // reads self.palette.get(cx)!!.chosen
+self.palette.on_change(cx, cx.handler(&Main.run_chosen)); // reads self.palette.get(cx)!!.chosen
 self.palette.get(cx)!!.open_items(cx, items); // kit::PaletteItem: label, detail, shortcut, search_text, disabled, icon
 cx.view(self.palette);
 ```
 
-A search field over the items in a dialog near the top of the window. Typing narrows them with `fuzzy_rank` and highlights the matched characters; Up, Down, Page Up and Page Down move, Enter or a click chooses and sends the change, and Escape or a click outside sends `kit::on_palette_dismiss`. `kit::format_chord("primary+s", allocator)` writes a chord as the platform shows it.
+A search field over the items in a dialog near the top of the window. Typing narrows them with `fuzzy_rank` and highlights the matched characters; Up, Down, Page Up and Page Down move, Enter or a click chooses and sends the change, and Escape or a click outside sends the handler of `handle.on_dismiss(cx, on)`. `kit::format_chord("primary+s", allocator)` writes a chord as the platform shows it.
 
 `kit::CommandPaletteLook` (`kit::command_palette_look`) holds its sizes (the panel's width and offset from the top, the list's height, the row height, the label's font size), which also lay out the list, and the styles of the scrim, panel, header, search icon, rule, list, rows highlighted or not, items, labels, matched characters, details, key caps and the line shown when nothing matches. Sizes given to `kit::command_palette(&app, { .row_height = 26 })` still apply where `look_of` is not set. `kit::CommandPalette` is `headless::CommandPalette`, with its filtering, keys and messages; `kit::command_palette` gives it the kit's skin (`kit::command_palette_skin`) and its search field a look. A skin of the app's own draws custom rows:
 
@@ -293,11 +293,11 @@ A bar `TITLE_BAR_HEIGHT` tall that drags the window, with a line under it. On ma
 fn void Main.volume_changed(&self, Cx* cx) => save_volume(self.volume.get(cx)!!.value);
 
 // in render, where the slider is placed
-kit::on_change(cx, self.volume, cx.on_click(&Main.volume_changed));
+self.volume.on_change(cx, cx.handler(&Main.volume_changed));
 cx.view(self.volume);
 ```
 
-`kit::on_change` keeps the message of a handler in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree` or `CommandPalette`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file or confirms a command. It does not make the view that calls it render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette` or `Dock`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active. The other notifications take the same form: `palette.on_dismiss`, `dock.on_close`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `completion_asked`, `hover_asked`. The older functions (`kit::on_change(cx, handle, on)`, `kit::on_palette_dismiss`, `kit::on_dock_close`, `kit::on_completion_asked`, `kit::on_hover_asked`) still forward to these methods and are deprecated. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
 
