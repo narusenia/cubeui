@@ -18,14 +18,41 @@ const float PALETTE_TOP_OFFSET = 56;
 <* Default font size for palette item labels, in logical pixels. *>
 const float PALETTE_FONT_SIZE = 13;
 
-<* Sizes of a CommandPalette in place of the defaults above; zero fields use the defaults. *>
+<*
+ How a command palette is laid out, and how the styled kit's skin draws it: its sizes, where zero fields use the
+ defaults above, and styles of its parts. The skin sizes the parts from the sizes. Make one with
+ `kit::command_palette_look` and change the fields that differ.
+*>
 struct CommandPaletteLook {
-	float width;
-	float max_height;
-	float row_height;
-	float top_offset;
-	float font_size;
+	float width; // of the panel
+	float max_height; // of the list, which scrolls past it
+	float row_height; // of an item's row
+	float top_offset; // from the window's top edge to the panel
+	float font_size; // of an item's label
+	Style scrim; // over the window, a column that holds the panel `top_offset` from its top
+	Style panel; // `width` wide, a column of the header, the rule and the list
+	Style header; // the row of the search icon and the field
+	Style search_icon; // the icon before the field
+	Icon search;
+	Style field; // the row that holds the search field
+	Style rule; // the line under the header; zero height = none
+	Style list; // the items, which scroll under its `scroll_bar`
+	Style row; // an item's row, a row of its label and its shortcut
+	Style highlighted_row; // the row Enter chooses; a disabled item's row loses its `hover` and `cursor`
+	Style item; // the row of an item's icon, label and detail
+	Style icon; // an item's icon; zero width = `font_size`
+	Style label; // an item's label; zero font size = `font_size`
+	Style disabled_label; // a disabled item's label; zero font size = `font_size`
+	Color matched; // the characters of a label that match the query
+	Style detail; // the text after an item's label
+	Style key; // the key cap of an item's shortcut
+	Style key_text; // the text in it
+	Style empty; // the row of the line shown when nothing matches, 1.4 rows tall
+	Style empty_text; // that line
 }
+
+<* Makes a command palette's look from the theme, on each render. *>
+alias CommandPaletteLookOf = fn CommandPaletteLook(Theme* theme);
 
 <* One selectable entry in a CommandPalette. *>
 struct PaletteItem {
@@ -54,8 +81,11 @@ struct CommandPalette {
 	ulong last_revision; // last `input.revision` reflected in `filtered`
 	Scroll scroll;
 	bool revealing; // scroll `highlighted` into view on the next render
-	CommandPaletteLook look;
+	CommandPaletteLook look; // its sizes lay the list out; the styled kit's skin sets it from `look_of` on each render
 	CommandPaletteSkin skin; // renders it while it is open; null = nothing
+	// the look the styled kit's skin draws in, made on each render; null = `kit::command_palette_look` with the sizes of
+	// `look`
+	CommandPaletteLookOf look_of;
 	Kept changed; // sent when an item is confirmed; read `chosen` in the handler
 	Kept dismissed; // sent when cancelled via Escape or clicking the backdrop
 }

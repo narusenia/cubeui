@@ -17,8 +17,14 @@ const float PALETTE_TOP_OFFSET = headless::PALETTE_TOP_OFFSET;
 <* Default font size for palette item labels, in logical pixels. *>
 const float PALETTE_FONT_SIZE = headless::PALETTE_FONT_SIZE;
 
-<* Sizes of a CommandPalette in place of the defaults; see `kit::headless::CommandPaletteLook`. *>
+<* How a command palette is laid out and drawn; see `kit::headless::CommandPaletteLook`. *>
 alias CommandPaletteLook = headless::CommandPaletteLook;
+
+<* Makes a command palette's look from the theme, on each render. *>
+alias CommandPaletteLookOf = headless::CommandPaletteLookOf;
+
+<* How a command palette renders in the app's own look; see `kit::headless::CommandPaletteSkin`. *>
+alias CommandPaletteSkin = headless::CommandPaletteSkin;
 
 <* One selectable entry in a CommandPalette. *>
 alias PaletteItem = headless::PaletteItem;
@@ -27,8 +33,8 @@ alias PaletteItem = headless::PaletteItem;
 alias CommandPalette = headless::CommandPalette;
 
 <*
- Create a closed CommandPalette in the kit's look with its internal TextField created in `app`. Free with the entity
- or `free`.
+ Create a closed CommandPalette in the kit's look with its internal TextField created in `app`, laid out with the sizes
+ of `look` where its `look_of` is not set. Free with the entity or `free`.
 *>
 fn CommandPalette command_palette(App* app, CommandPaletteLook look = { }) {
 	CommandPalette pal = headless::command_palette(app, look);
@@ -46,34 +52,83 @@ fn void on_palette_dismiss(Cx* cx, entity::Handle{CommandPalette} handle, On on)
 }
 
 <*
- The kit's look of a command palette: a panel in the popover color near the top of the window over a dimmed one, a
- search icon before the field, a line under it, rows with the matched characters in the primary color, a muted detail
- and the shortcut in a key cap, the highlighted row on the selection color, and a muted line when nothing matches.
+ The kit's look of a command palette, with the default sizes: a panel in the popover color near the top of the window
+ over a dimmed one, a search icon before the field, a line under it, rows with the matched characters in the primary
+ color, a muted detail and the shortcut in a key cap, the highlighted row on the selection color, and a muted line when
+ nothing matches.
 *>
-fn void command_palette_skin(CommandPalette* self, Cx* cx) {
-	Theme* t = cx.theme();
-	Style scrim = {
-		.flex = COLUMN,
-		.grow = 1,
+fn CommandPaletteLook command_palette_look(Theme* t) {
+	Style row = {
+		.flex = ROW,
 		.align = CENTER,
-		.justify = START,
-		.pt = self.look.top_offset ?: PALETTE_TOP_OFFSET,
-		.bg = { 0, 0, 0, 88 },
+		.px = t.space * 3,
+		.gap = t.space * 2,
+		.hover = { .bg = t.hover },
+		.cursor = POINTER,
 	};
-	Style panel = {
-		.flex = COLUMN,
-		.w = self.look.width ?: PALETTE_WIDTH,
-		.bg = t.popover,
-		.border = 1,
-		.border_color = t.border,
-		.rounded = t.radius.lg,
-		.shadow = t.shadow,
-		.clip = true,
+	Style highlighted_row = row;
+	highlighted_row.bg = t.selection;
+	highlighted_row.hover = { .bg = t.selection };
+	return {
+		.width = PALETTE_WIDTH,
+		.max_height = PALETTE_MAX_HEIGHT,
+		.row_height = PALETTE_ROW_HEIGHT,
+		.top_offset = PALETTE_TOP_OFFSET,
+		.font_size = PALETTE_FONT_SIZE,
+		.scrim = { .flex = COLUMN, .grow = 1, .align = CENTER, .justify = START, .bg = { 0, 0, 0, 88 } },
+		.panel = {
+			.flex = COLUMN,
+			.bg = t.popover,
+			.border = 1,
+			.border_color = t.border,
+			.rounded = t.radius.lg,
+			.shadow = t.shadow,
+			.clip = true,
+		},
+		.header = { .flex = ROW, .align = CENTER, .h = 40, .px = t.space * 3, .gap = t.space * 2 },
+		.search_icon = { .w = 15, .color = t.muted },
+		.search = qbui::icon(Lucide.SEARCH),
+		.field = { .flex = ROW, .align = CENTER, .grow = 1 },
+		.rule = { .h = 1, .bg = t.border },
+		.list = { .py = t.space, .scroll_bar = { .width = 6, .color = t.muted.alpha(72) } },
+		.row = row,
+		.highlighted_row = highlighted_row,
+		.item = { .flex = ROW, .align = CENTER, .grow = 1, .gap = t.space * 2, .clip = true },
+		.icon = { .color = t.muted },
+		.label = { .color = t.text, .ellipsis = true },
+		.disabled_label = { .color = t.muted, .ellipsis = true },
+		.matched = t.primary,
+		.detail = { .color = t.muted, .font_size = t.font_size.sm, .ellipsis = true, .grow = 1 },
+		.key = {
+			.px = t.space * 1.5f,
+			.py = 2,
+			.rounded = t.radius.sm,
+			.bg = t.surface,
+			.border = 1,
+			.border_color = t.border,
+		},
+		.key_text = { .color = t.muted, .font_size = t.font_size.sm, .nowrap = true },
+		.empty = { .flex = ROW, .align = CENTER, .px = t.space * 3 },
+		.empty_text = { .color = t.muted, .font_size = t.font_size.sm },
 	};
+}
+
+<* Draws a command palette in its `look_of`, or in `command_palette_look` of the theme with the sizes of its `look`. *>
+fn void command_palette_skin(CommandPalette* self, Cx* cx) {
+	CommandPaletteLook look = palette_look(self, cx.theme());
+	Style scrim = look.scrim;
+	scrim.pt = look.top_offset ?: PALETTE_TOP_OFFSET;
+	Style panel = look.panel;
+	panel.w = look.width ?: PALETTE_WIDTH;
 	headless::@palette(cx, self, scrim, panel) {
-		render_palette_header(self, cx, t);
-		cx.box({ .h = 1, .bg = t.border });
-		render_palette_results(self, cx, t, self.query(cx), self.look.font_size ?: PALETTE_FONT_SIZE);
+		cx.@div(look.header) {
+			cx.icon(look.search, look.search_icon);
+			cx.@div(look.field) {
+				cx.view(self.input);
+			};
+		};
+		if (look.rule.h) cx.box(look.rule);
+		render_palette_results(self, cx, &look, self.query(cx));
 	};
 }
 
@@ -105,68 +160,60 @@ fn String format_chord(String text, Allocator allocator) {
 	return result;
 }
 
-fn void render_palette_header(CommandPalette* self, Cx* cx, Theme* t) @private {
-	Style header = {
-		.flex = ROW,
-		.align = CENTER,
-		.h = 40,
-		.px = t.space * 3,
-		.gap = t.space * 2,
-	};
-	cx.@div(header) {
-		cx.icon(Lucide.SEARCH, { .w = 15, .color = t.muted });
-		cx.@div({ .flex = ROW, .align = CENTER, .grow = 1 }) {
-			cx.view(self.input);
-		};
-	};
+// The look a palette draws in: its `look_of`, kept in `look` for the list's sizes, or the theme's with the sizes of
+// `look`, which the app may have set when it made the palette.
+fn CommandPaletteLook palette_look(CommandPalette* self, Theme* t) @private {
+	if (self.look_of) {
+		self.look = self.look_of(t);
+		return self.look;
+	}
+	CommandPaletteLook look = command_palette_look(t);
+	look.width = self.look.width ?: look.width;
+	look.max_height = self.look.max_height ?: look.max_height;
+	look.row_height = self.look.row_height ?: look.row_height;
+	look.top_offset = self.look.top_offset ?: look.top_offset;
+	look.font_size = self.look.font_size ?: look.font_size;
+	return look;
 }
 
-fn void render_palette_results(CommandPalette* self, Cx* cx, Theme* t, String query, float font_size) @private {
+fn void render_palette_results(CommandPalette* self, Cx* cx, CommandPaletteLook* look, String query) @private {
 	if (!self.filtered.len()) {
 		String msg = self.empty_message.len ? self.empty_message : "No matching items";
-		float row_h = self.look.row_height ?: PALETTE_ROW_HEIGHT;
-		cx.@div({ .flex = ROW, .align = CENTER, .h = row_h * 1.4f, .px = t.space * 3 }) {
-			cx.text(msg, { .color = t.muted, .font_size = t.font_size.sm });
+		Style empty = look.empty;
+		empty.h = (look.row_height ?: PALETTE_ROW_HEIGHT) * 1.4f;
+		cx.@div(empty) {
+			cx.text(msg, look.empty_text);
 		};
 		return;
 	}
-	Style list_style = { .py = t.space, .scroll_bar = { .width = 6, .color = t.muted.alpha(72) } };
-	headless::@palette_list(cx, self, list_style ; sz row) {
+	headless::@palette_list(cx, self, look.list ; sz row) {
 		PaletteItem* item = &self.items[self.filtered[row].index];
-		bool active = row == self.highlighted && !item.disabled;
-		Style row_style = {
-			.flex = ROW,
-			.align = CENTER,
-			.px = t.space * 3,
-			.gap = t.space * 2,
-			.bg = active ? t.selection : { },
-			.hover = item.disabled ? (Hover) { } : (Hover) { .bg = active ? t.selection : t.hover },
-			.cursor = item.disabled ? DEFAULT : POINTER,
-		};
+		Style row_style = row == self.highlighted && !item.disabled ? look.highlighted_row : look.row;
+		if (item.disabled) {
+			row_style.hover = { };
+			row_style.cursor = DEFAULT;
+		}
 		headless::@palette_row(cx, self, row_style, row ; PaletteItem* unused, bool highlighted) {
-			render_palette_label(cx, t, item, query, font_size);
+			render_palette_label(cx, look, item, query);
 			if (item.shortcut.len) {
-				String badge = format_chord(item.shortcut, tmem);
-				Style key_style = {
-					.px = t.space * 1.5f,
-					.py = 2,
-					.rounded = t.radius.sm,
-					.bg = t.surface,
-					.border = 1,
-					.border_color = t.border,
-				};
-				cx.@div(key_style) {
-					cx.text(badge, { .color = t.muted, .font_size = t.font_size.sm, .nowrap = true });
+				cx.@div(look.key) {
+					cx.text(format_chord(item.shortcut, tmem), look.key_text);
 				};
 			}
 		};
 	};
 }
 
-fn void render_palette_label(Cx* cx, Theme* t, PaletteItem* item, String query, float font_size) @private {
-	Color label_color = item.disabled ? t.muted : t.text;
-	cx.@div({ .flex = ROW, .align = CENTER, .grow = 1, .gap = t.space * 2, .clip = true }) {
-		if (!item.icon.is_empty()) cx.icon(item.icon, { .w = font_size, .color = t.muted });
+fn void render_palette_label(Cx* cx, CommandPaletteLook* look, PaletteItem* item, String query) @private {
+	float font_size = look.font_size ?: PALETTE_FONT_SIZE;
+	Style label = item.disabled ? look.disabled_label : look.label;
+	label.font_size = label.font_size ?: font_size;
+	cx.@div(look.item) {
+		if (!item.icon.is_empty()) {
+			Style icon = look.icon;
+			icon.w = icon.w ?: font_size;
+			cx.icon(item.icon, icon);
+		}
 		List{sz} positions;
 		positions.tinit();
 		bool highlight = false;
@@ -175,13 +222,11 @@ fn void render_palette_label(Cx* cx, Theme* t, PaletteItem* item, String query, 
 			highlight = m.matched && positions.len() > 0;
 		}
 		if (highlight) {
-			highlighted_text(cx, item.label, positions.array_view(), label_color, t.primary, font_size);
+			highlighted_text(cx, item.label, positions.array_view(), label.color, look.matched, label.font_size);
 		} else {
-			cx.text(item.label, { .color = label_color, .font_size = font_size, .ellipsis = true });
+			cx.text(item.label, label);
 		}
-		if (item.detail.len) {
-			cx.text(item.detail, { .color = t.muted, .font_size = t.font_size.sm, .ellipsis = true, .grow = 1 });
-		}
+		if (item.detail.len) cx.text(item.detail, look.detail);
 	};
 }
 

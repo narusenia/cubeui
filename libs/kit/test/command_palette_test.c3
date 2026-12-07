@@ -26,6 +26,14 @@ fn void PaletteHost.render(&self, Cx* cx) {
 	};
 }
 
+// An app's own look: the kit's, with shorter rows nearer the top of the window.
+fn kit::CommandPaletteLook compact_palette(Theme* t) {
+	kit::CommandPaletteLook look = kit::command_palette_look(t);
+	look.row_height = 24;
+	look.top_offset = 20;
+	return look;
+}
+
 fn void palette_step(App* app) {
 	app.frame();
 	@pool() {
@@ -283,4 +291,33 @@ fn void highlighted_text_colors_whole_utf8_characters() {
 		test::eq(parts_of(&app, "日本語です", { 3, 6 }), "日|本語|です");
 		test::eq(parts_of(&app, "aéb", { 0, 1, 3 }), "aéb");
 	};
+}
+
+fn void an_app_changes_the_row_height_and_offset_of_the_palette_in_its_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::CommandPalette value = kit::command_palette(&app);
+	value.look_of = &compact_palette;
+	entity::Handle{kit::CommandPalette} pal = entity::create(&app, value);
+	entity::Handle{PaletteHost} host = entity::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
+	app.set_root(host);
+	palette_step(&app);
+
+	kit::PaletteItem[] items = { { .label = "First" }, { .label = "Second" } };
+	Cx cx = { .app = &app, .entity = host.index };
+	pal.@change(&cx ; kit::CommandPalette* p) {
+		p.open_items(&cx, items);
+	};
+	palette_step(&app);
+
+	Element* first = find_palette_text(app.root_tree(), "First").parent.parent;
+	Element* second = find_palette_text(app.root_tree(), "Second").parent.parent;
+	test::eq(first.rect.h, 24f);
+	test::eq(second.rect.y - first.rect.y, 24f);
+	test::eq(pal.get(&app)!!.look.row_height, 24f);
+	Element* panel = app.root_tree().first_child.next;
+	while (panel.first_child && !panel.style.border) panel = panel.first_child;
+	test::eq(panel.rect.y, 20f);
 }
