@@ -177,7 +177,7 @@ fn void the_button_adds_one() @test {
 | `app.focus(handle)` | Gives the entity the focus, as `cx.focus` does |
 | `h.@update(&app ; Cx* cx, T* value) { ... };` | Runs the body on the entity as a handler runs, with a real `Cx`, and renders it again (unless the body calls `cx.skip_render()`); for methods that take a `Cx`, such as `Editor.act` |
 | `app.frame()` | One frame without drawing or layout: delivers messages and renders what changed |
-| `qbui::layout(root, w, h, &app.fonts)` | Lays a tree out, with scratch memory from the temp allocator or from an allocator given after the fonts; needed before pointer events find elements. Without `&app.fonts`, text has no size. `step` does it for you |
+| `qbui::layout(root, w, h, &app.fonts)` | Lays a tree out, with scratch memory from the temp allocator or the `scratch:` given; needed before pointer events find elements. Without `&app.fonts`, text has no size. `step` does it for you |
 | `app.root_tree()` | The root view's element tree |
 | `app.pointer(event)`, `app.key(event)`, `app.text(event)`, `app.scroll(event)` | Feed input as the window would, without a step |
 | `app.set_time(t)` | Fixes the time that timers and animations see, so a test can look at any moment of an animation |
