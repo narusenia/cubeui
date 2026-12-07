@@ -16,7 +16,7 @@ app.run();           // until the last window is closed
 | Call | What it does |
 |---|---|
 | `app.init(allocator)` | Sets up an empty App |
-| `app.free()` | Waits for running tasks, releases every entity (calling `free` methods) and frees the App |
+| `app.free()` | Calls the entities' `stop` methods, waits for running tasks, releases every entity (calling `free` methods) and frees the App |
 | `app.open_window(options, view)` | Opens a window that shows the view of an entity: a handle, or a value that becomes a new entity (see [Windows](#windows)) |
 | `app.run()` | Runs every open window until the last one is closed. Sleeps while nothing needs drawing |
 | `app.set_root(handle)` | Makes this entity the current window's root view; for tests without a window (else: the first view that no other view places) |

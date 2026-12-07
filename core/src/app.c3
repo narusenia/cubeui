@@ -169,7 +169,10 @@ fn App* App.init(&self, Allocator allocator) {
 	return self;
 }
 
-<* Wait for running background tasks, then free the entities, the message queue and the loaded font. *>
+<*
+ Stop the entities that have a `stop` method, wait for running background tasks, then free the entities, the message
+ queue and the loaded font.
+*>
 fn void App.free(&self) {
 	self.end_drag();
 	$if DEBUG_TOOLS:
@@ -178,6 +181,7 @@ fn void App.free(&self) {
 	$endif
 	foreach (p : self.dropped) p.free(self.allocator);
 	self.dropped.free();
+	self.entities.stop_all(); // what tasks wait on, such as a child's pipe, closes before they are joined
 	self.end_tasks();
 	self.entities.free();
 	self.messages.free();

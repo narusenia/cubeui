@@ -28,6 +28,25 @@ fn void wait_for(App* app, CollectorHandle h, int count) {
 	}
 }
 
+// What a task waits on until an entity's stop opens it; a task that waits two seconds gives up.
+bool gate;
+bool timed_out;
+
+fn Slept wait_for_gate(int unused) {
+	for (int i = 0; i < 400 && !@atomic_load(gate); i++) thread::sleep_ms(5);
+	if (!@atomic_load(gate)) timed_out = true;
+	return { 0 };
+}
+
+struct Gatekeeper {
+	int unused;
+}
+
+fn void Gatekeeper.update(&self, Cx* cx, Slept msg) {
+}
+
+fn void Gatekeeper.stop(&self) => @atomic_store(gate, true);
+
 module qbui::task_test @test;
 import qbui, qbui::entity, qbui::task_test_support;
 
@@ -114,4 +133,13 @@ fn void freeing_the_app_drops_tasks_still_queued_for_the_pool() {
 
 	for (int i = 0; i < 3; i++) h.spawn(&app, &task_test_support::sleep_for, 30)!!;
 	app.free(); // waits for the running task only; the leak check covers the dropped ones
+}
+
+fn void freeing_the_app_stops_entities_before_it_waits_for_their_tasks() {
+	App app;
+	app.init(mem);
+	entity::Handle{Gatekeeper} h = entity::create(&app, (Gatekeeper) { });
+	h.spawn(&app, &task_test_support::wait_for_gate, 0)!!;
+	app.free();
+	test::@check(task_test_support::gate && !task_test_support::timed_out, "the task was let go, not timed out");
 }

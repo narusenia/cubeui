@@ -24,6 +24,7 @@ struct Slot {
 	DeliverFn update; // hands a message to the type's update method; null when it has none
 	typeid message; // the type update takes
 	FreeFn dispose; // the type's free method; null when it has none
+	FreeFn stop; // the type's stop method, called before the App waits for its tasks; null when it has none
 	DynamicArenaAllocator* arena; // the element tree of the last render; reset only when rendering again
 	Element* tree; // root of that tree, in `arena`
 	uint mounted; // App.link_pass when another view's tree places this one
@@ -90,6 +91,11 @@ fn void Store.remove(&self, uint index) {
 	self.free_slots.push(index);
 }
 
+<* Call the stop method of every live entity that has one. *>
+fn void Store.stop_all(&self) {
+	foreach (&slot : self.slots) if (slot.live && slot.stop) slot.stop(slot.value.ptr);
+}
+
 <* Free the entity value of `slot` and its element arena; the slot stays live. *>
 fn void Store.drop(&self, Slot* slot) {
 	if (slot.dispose) slot.dispose(slot.value.ptr);
@@ -116,7 +122,8 @@ struct Handle {
  Copy `value` into the App's store as a new entity, which renders on the next frame when `Type` has a render
  method. Keys, text and pointer events reach it through the handlers of its elements (`cx.on_key_down`,
  `cx.on_text`, `cx.on_pointer_down`). A `free(&self)` method is called when the entity is released, or with the App,
- to free what it owns. `ctx` is the App or a Cx.
+ to free what it owns. A `stop(&self)` method is called when the App ends, before it waits for background tasks, to
+ stop what they wait on: a child process, a socket. `ctx` is the App or a Cx.
 *>
 macro Handle create(ctx, Type value) => add(&qbui::app_of(ctx).entities, value);
 
@@ -182,6 +189,9 @@ fn Handle add(Store* store, Type value) @private {
 	$if $defined(Type.free):
 		store.slots[index].dispose = &free_of;
 	$endif
+	$if HAS_STOP:
+		store.slots[index].stop = &stop_of;
+	$endif
 	return { index, store.slots[index].generation };
 }
 
@@ -221,6 +231,12 @@ fn void describe_of(DString* out, void* entity) {
 
 <* Calls `Type.free`; the FreeFn stored for entities of `Type`. *>
 fn void free_of(void* entity) @if($defined(Type.free)) => ((Type*)entity).free();
+
+// a stop method that takes more than self, such as a timer's, is something else
+const bool HAS_STOP @private = $defined(Type.stop) &&& $Typeof(&Type.stop)::params.len == 1;
+
+<* Calls `Type.stop`; the FreeFn stored for entities of `Type` that have one. *>
+fn void stop_of(void* entity) @if(HAS_STOP) => ((Type*)entity).stop();
 
 <* Calls `Type.render`; the RenderFn stored for entities of `Type`. *>
 fn void render_of(void* entity, Cx* cx) @if($defined(Type.render)) => ((Type*)entity).render(cx);

@@ -39,6 +39,7 @@ qbui looks for these methods by name when the entity is created. All are optiona
 | `fn void T.render(&self, Cx* cx)` | The entity must show itself: on the first frame, and after it changed. Builds its element tree |
 | `fn void T.update(&self, Cx* cx, Msg msg)` | A message of type `Msg` arrives (one message type per entity) |
 | `fn void T.free(&self)` | The entity is released, or the App is freed: free what the entity owns (lists, strings) |
+| `fn void T.stop(&self)` | The App is freed, before it waits for background tasks: stop what the entity's tasks wait on (a child process, a socket), so they return |
 
 Keys, text and pointer events reach an entity through the handlers of its elements (see [Input](input.md)); a `key`, `text` or `pointer` method that takes those events is a compile error, as they were how entities got input before.
 
@@ -171,7 +172,7 @@ fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
 - The work function gets a copy of the input and returns the message; both are copied by value, so pass and return plain data.
 - Results arrive in the order the tasks finish.
 - Without a pool, each task starts a thread of its own. `app.start_task_pool(n)` starts `n` workers instead, which take tasks in the order they were spawned.
-- `app.free()` waits for running tasks.
+- `app.free()` waits for running tasks. A task that waits on something outside, such as a child process's output, returns only when that closes: close it in the entity's `stop` method, which `app.free()` calls first.
 
 ## Globals
 
