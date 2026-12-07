@@ -114,7 +114,7 @@ fn void the_scroll_bar_shows_the_visible_part_and_the_position() {
 			qbui::draw_list(app.root_tree(), &quads);
 
 			// a 96 px track (100 less 2 px gaps); 100 of 300 px are visible, so the thumb is a third of it
-			Quad thumb = quads[quads.len() - 1];
+			Quad thumb = quads[^1];
 			test::eq(thumb.bounds[0], 192);
 			test::eq(thumb.bounds[3], 32);
 			test::eq(thumb.bounds[1], 2 + 32 * i);
@@ -329,7 +329,7 @@ fn void the_scroll_bar_takes_its_width_and_color_from_the_style() {
 		quads.tinit();
 		qbui::draw_list(app.root_tree(), &quads);
 
-		Quad thumb = quads[quads.len() - 1];
+		Quad thumb = quads[^1];
 		test::eq(thumb.bounds[0], 188);
 		test::eq(thumb.bounds[2], 10);
 		test::eq(thumb.background[0], 1);

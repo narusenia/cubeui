@@ -104,7 +104,7 @@ fn void an_svg_arc_ends_where_it_was_asked_to() {
 		Polyline line;
 		line.init(tmem);
 		p.flatten(&line);
-		float[<2>] last = line.points[line.points.len() - 1];
+		float[<2>] last = line.points[^1];
 		test::@check(math::abs(last.x - 10) < 0.01f && math::abs(last.y) < 0.01f);
 		float lowest = 0;
 		foreach (q : line.points) lowest = math::min(lowest, q.y);

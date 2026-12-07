@@ -207,7 +207,7 @@ fn float[<2>][] Polyline.run_points(&self, Run run) => self.points.array_view()[
 fn void begin_run(Polyline* self, float[<2>] p) @private {
 	self.runs.push({ .start = self.points.len() });
 	self.points.push(p);
-	self.runs[self.runs.len() - 1].len = 1;
+	self.runs[^1].len = 1;
 }
 
 fn void add_point(Polyline* self, float[<2>] p) @private {
@@ -215,7 +215,7 @@ fn void add_point(Polyline* self, float[<2>] p) @private {
 		begin_run(self, p);
 		return;
 	}
-	Run* run = &self.runs[self.runs.len() - 1];
+	Run* run = &self.runs[^1];
 	if (self.points[run.start + run.len - 1] == p) return;
 	self.points.push(p);
 	run.len++;
@@ -245,7 +245,7 @@ fn void Path.flatten(
 				open = true;
 				continue;
 			case CLOSE:
-				if (open) out.runs[out.runs.len() - 1].closed = true;
+				if (open) out.runs[^1].closed = true;
 				open = false;
 				pen = start;
 				continue;
@@ -310,7 +310,7 @@ fn void Polyline.stroke_outline(&self, Polyline* out, float width, float flatnes
 			add_point(out, b - n);
 			add_point(out, b + n);
 			add_point(out, a + n);
-			out.runs[out.runs.len() - 1].closed = true;
+			out.runs[^1].closed = true;
 		}
 		foreach (p : pts) add_circle(out, p, r, flatness);
 	}
@@ -324,7 +324,7 @@ fn void add_circle(Polyline* out, float[<2>] center, float r, float flatness) @p
 		float a = 2 * (float)math::PI * i / n;
 		add_point(out, center + (float[<2>]) { r * math::cos(a), r * math::sin(a) });
 	}
-	out.runs[out.runs.len() - 1].closed = true;
+	out.runs[^1].closed = true;
 }
 
 <* Add the contours to `r` as lines, each closed; points are clamped into the raster's width as it needs. *>
