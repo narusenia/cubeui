@@ -97,3 +97,25 @@ fn void a_context_menu_without_native_menus_is_left_to_the_kit() {
 	test::eq(h.get(&app)!!.copied, 1);
 	test::eq(app.menus.context_open, false);
 }
+
+fn void the_kit_can_draw_context_menus_where_the_os_has_them() {
+	foreach (drawn : (bool[]) { false, true }) {
+		App app;
+		app.init(mem);
+		defer app.free();
+		entity::Handle{Doc} h = entity::create(&app, { });
+		stub::Stub stub = { .native_menus = true };
+		app.set_platform(&stub);
+		app.add_window(&stub, h.index, h.generation);
+		app.draw_context_menus(drawn);
+		app.frame();
+		@pool() {
+			qbui::layout(app.root_tree(), 100, 100, tmem);
+		};
+		app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::RIGHT_BUTTON });
+		app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::RIGHT_BUTTON });
+		app.frame();
+		test::eq(stub.menus_shown, drawn ? 0 : 1);
+		test::eq(app.menus.context_open, drawn);
+	}
+}

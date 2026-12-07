@@ -17,6 +17,8 @@ struct Stub (Platform, Surface) {
 	sz title_len;
 	bool edited;
 	int draws;
+	bool native_menus; // show_menu shows them, as macOS and Windows do
+	int menus_shown;
 }
 
 fn bool Stub.next_event(&self, Event* event, long wait_ms) @dynamic {
@@ -79,7 +81,10 @@ fn void Stub.set_text_input(&self, bool on, float[4] caret) @dynamic {
 
 fn MenuSupport Stub.set_menu_bar(&self, MenuItem[] menus) @dynamic => NONE;
 
-fn bool Stub.show_menu(&self, MenuItem[] items, float x, float y) @dynamic => false;
+fn bool Stub.show_menu(&self, MenuItem[] items, float x, float y) @dynamic {
+	self.menus_shown++;
+	return self.native_menus;
+}
 
 fn void Stub.set_title(&self, String title) @dynamic {
 	self.title_len = math::min(title.len, self.title.len);

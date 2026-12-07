@@ -45,6 +45,7 @@ struct Menus {
 	List{MenuEntry} context_entries; // by id - CONTEXT_MENU_IDS - 1
 	float context_x, context_y;
 	bool context_open;
+	bool draw_context; // the kit draws context menus also where the OS has them, in the app's own look
 	int open; // the kit's menu bar: the menu that is open, -1 for none
 	uint watcher; // the entity that `watch_menus` renders again when they change; generation 0 = none
 	uint watcher_generation;
@@ -104,9 +105,15 @@ fn void Cx.show_menu(&self, MenuItem[] items, float x = -1, float y = -1) {
 	m.context_x = x;
 	m.context_y = y;
 	Surface surface = app.window.surface;
-	m.context_open = !surface || !surface.show_menu(m.context, x, y);
+	m.context_open = m.draw_context || !surface || !surface.show_menu(m.context, x, y);
 	menus_changed(app);
 }
+
+<*
+ Draw context menus with the kit's `MenuBar` on every platform, in the app's own look, instead of the OS's on macOS and
+ Windows (`drawn` false goes back to those). Place a `MenuBar` in each window that opens them.
+*>
+fn void App.draw_context_menus(&self, bool drawn = true) => self.menus.draw_context = drawn;
 
 <* Send the message of the item with `id`, as the OS's menus do when one is chosen, and close the kit's menus. *>
 fn void App.choose_menu(&self, ulong id) {
