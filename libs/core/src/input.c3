@@ -126,23 +126,23 @@ fn bool App.pointer(&self, Event event) {
 	// a press that closes a popup only closes it, as with the OS's menus: pressing the button that opened one closes
 	// it instead of opening it again, and nothing under it scrolls or drags
 	bool dismissed = event.kind == POINTER_DOWN && root && dismiss_outside(self, root, hit);
-	if (!dismissed && self.drag_thumb(event)) return true;
+	if (!dismissed && drag_thumb(self, event)) return true;
 
 	bool changed = hit != self.window.hovered;
 	self.window.hovered = hit;
 	if (changed) {
 		enter_and_leave(self, root, hit);
-		self.update_cursor();
+		update_cursor(self);
 	}
 
-	if (!dismissed) self.pointer_to_handlers(event, root, hit);
-	if (!dismissed && self.track_drag(event, hit)) return true;
+	if (!dismissed) pointer_to_handlers(self, event, root, hit);
+	if (!dismissed && track_drag(self, event, hit)) return true;
 
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
 			if (event.button == LEFT_BUTTON && !dismissed) {
-				self.focus_at(hit);
+				focus_at(self, hit);
 				self.window.press_hit = hit ? hit.key() : 0;
 			}
 			if (self.window.pressed_button) break; // another button is held for a click; that one decides
@@ -154,12 +154,12 @@ fn bool App.pointer(&self, Event event) {
 			if (target && event.button == self.window.pressed_button && target.key() == self.window.pressed) {
 				Handlers* on = target.on;
 				if (event.button == RIGHT_BUTTON) {
-					self.queue(*on.right_click);
+					queue(self, *on.right_click);
 				} else if (event.button == MIDDLE_BUTTON) {
-					self.queue(*on.middle_click);
+					queue(self, *on.middle_click);
 				} else {
-					if (on.click) self.queue(*on.click);
-					if (on.double_click && event.clicks == 2) self.queue(*on.double_click);
+					if (on.click) queue(self, *on.click);
+					if (on.double_click && event.clicks == 2) queue(self, *on.double_click);
 				}
 			}
 			if (event.button == self.window.pressed_button) self.window.pressed_button = 0;
@@ -174,7 +174,7 @@ fn bool App.pointer(&self, Event event) {
  Queue `event` for the pointer handler of its kind: on the element a press was on, until that button goes up (also
  when that element has no handler of this kind); else on the innermost element under the pointer that has one.
 *>
-fn void App.pointer_to_handlers(&self, Event event, Element* root, Element* hit) {
+fn void pointer_to_handlers(App* self, Event event, Element* root, Element* hit) @private {
 	Element* held = self.window.held_key && root ? find_key(root, self.window.held_key) : null;
 	if (!held) self.window.held_key = 0; // released, or gone from the tree
 	if (event.kind == POINTER_DOWN && !held) {
@@ -231,7 +231,7 @@ struct ThumbDrag {
 }
 
 <* Start, follow or end a drag of a scroll bar thumb; true when the event belonged to one. *>
-fn bool App.drag_thumb(&self, Event event) {
+fn bool drag_thumb(App* self, Event event) @private {
 	ThumbDrag* drag = &self.window.thumb_drag;
 	if (drag.scroll) {
 		entity::Slot* slot = &self.entities.slots[drag.entity];
@@ -351,11 +351,11 @@ fn bool page_at(App* self, Element* root, float x, float y) @private {
 		flex::Rect h = thumbs.horizontal;
 		// each track runs along its side up to the corner the other one leaves; on the thumb, a held press stops
 		if (v.w && x >= v.x && x < v.x + v.w && y >= e.rect.y && y < (h.w ? h.y : e.rect.y + e.rect.h)) {
-			if (y < v.y || y >= v.y + v.h) (void)self.scroll_region(e, 0, (y < v.y ? -1 : 1) * page(e.rect.h));
+			if (y < v.y || y >= v.y + v.h) (void)scroll_region(self, e, 0, (y < v.y ? -1 : 1) * page(e.rect.h));
 			return true;
 		}
 		if (h.w && y >= h.y && y < h.y + h.h && x >= e.rect.x && x < (v.w ? v.x : e.rect.x + e.rect.w)) {
-			if (x < h.x || x >= h.x + h.w) (void)self.scroll_region(e, (x < h.x ? -1 : 1) * page(e.rect.w), 0);
+			if (x < h.x || x >= h.x + h.w) (void)scroll_region(self, e, (x < h.x ? -1 : 1) * page(e.rect.w), 0);
 			return true;
 		}
 	}
@@ -365,7 +365,7 @@ fn bool page_at(App* self, Element* root, float x, float y) @private {
 fn float page(float size) @private => math::max(size - SCROLL_LINE, size / 2);
 
 <* Move scroll region `e` by (dx, dy), clamped to its content, and render its entity again. True when it moved. *>
-fn bool App.scroll_region(&self, Element* e, float dx, float dy) {
+fn bool scroll_region(App* self, Element* e, float dx, float dy) @private {
 	Scroll* scroll = e.style.scroll;
 	float x = math::clamp(scroll.x + dx, 0f, scroll.max_x);
 	float y = math::clamp(scroll.y + dy, 0f, scroll.max_y);
@@ -381,7 +381,7 @@ fn bool App.scroll_region(&self, Element* e, float dx, float dy) {
  Home / End to the ends. It moves the innermost scroll region under the pointer that can move, else the first in the
  window's tree that can. True when one moved.
 *>
-fn bool App.scroll_key(&self, Event event) {
+fn bool scroll_key(App* self, Event event) @private {
 	Element* root = self.root_tree();
 	if (!root || event.kind != KEY_DOWN) return false;
 	Modifiers m = event.mods;
@@ -397,15 +397,15 @@ fn bool App.scroll_key(&self, Event event) {
 fn bool scroll_by_key(App* self, Element* e, Event event) @private {
 	float big = 1e9;
 	switch (event.key) {
-		case UP: return self.scroll_region(e, 0, -SCROLL_LINE);
-		case DOWN: return self.scroll_region(e, 0, SCROLL_LINE);
-		case LEFT: return self.scroll_region(e, -SCROLL_LINE, 0);
-		case RIGHT: return self.scroll_region(e, SCROLL_LINE, 0);
-		case PAGE_UP: return self.scroll_region(e, 0, -page(e.rect.h));
-		case PAGE_DOWN: return self.scroll_region(e, 0, page(e.rect.h));
-		case SPACE: return self.scroll_region(e, 0, (event.mods.shift ? -1 : 1) * page(e.rect.h));
-		case HOME: return self.scroll_region(e, 0, -big);
-		case END: return self.scroll_region(e, 0, big);
+		case UP: return scroll_region(self, e, 0, -SCROLL_LINE);
+		case DOWN: return scroll_region(self, e, 0, SCROLL_LINE);
+		case LEFT: return scroll_region(self, e, -SCROLL_LINE, 0);
+		case RIGHT: return scroll_region(self, e, SCROLL_LINE, 0);
+		case PAGE_UP: return scroll_region(self, e, 0, -page(e.rect.h));
+		case PAGE_DOWN: return scroll_region(self, e, 0, page(e.rect.h));
+		case SPACE: return scroll_region(self, e, 0, (event.mods.shift ? -1 : 1) * page(e.rect.h));
+		case HOME: return scroll_region(self, e, 0, -big);
+		case END: return scroll_region(self, e, 0, big);
 		default: return false;
 	}
 }
@@ -420,14 +420,14 @@ fn bool scroll_first_by_key(App* self, Element* e, Event event) @private {
 }
 
 <* The cursor of the hovered element: its own, else the nearest ancestor's, else DEFAULT. *>
-fn Cursor App.hovered_cursor(&self) {
+fn Cursor hovered_cursor(App* self) @private {
 	for (Element* e = self.window.hovered; e; e = e.parent) if (e.style.cursor != DEFAULT) return e.style.cursor;
 	return DEFAULT;
 }
 
 <* Tell the backend the hovered element's cursor when it changed. *>
-fn void App.update_cursor(&self) {
-	Cursor cursor = self.hovered_cursor();
+fn void update_cursor(App* self) @private {
+	Cursor cursor = hovered_cursor(self);
 	if (cursor == self.window.cursor || !self.window.surface) return;
 	self.window.cursor = cursor;
 	self.window.surface.set_cursor(cursor);
@@ -455,16 +455,16 @@ fn void enter_and_leave(App* self, Element* root, Element* hit) @private {
 			if (!gone) {
 				// it left the tree: the leave it had when last hovered; `on_hover` needs the element, so it gets none
 				Envelope leave = self.window.hover_leaves[i];
-				if (leave.deliver) self.queue(leave);
+				if (leave.deliver) queue(self, leave);
 				continue;
 			}
-			if (gone.on.leave) self.queue(*gone.on.leave);
+			if (gone.on.leave) queue(self, *gone.on.leave);
 			bool over = false;
 			if (gone.on.hover) self.messages.push(gone.on.hover.envelope(&self.message_arena, &over));
 		}
 		for (sz i = entered.len(); i > 0; i--) {
 			Handlers* on = entered[i - 1].on;
-			if (on.enter) self.queue(*on.enter);
+			if (on.enter) queue(self, *on.enter);
 			bool over = true;
 			if (on.hover) self.messages.push(on.hover.envelope(&self.message_arena, &over));
 		}
@@ -519,7 +519,7 @@ fn bool App.scroll(&self, Event event) {
 		return true;
 	}
 	for (Element* e = hit; e; e = up_to_popup(e)) {
-		if (e.style.scroll && self.scroll_region(e, event.dx, event.dy)) return true;
+		if (e.style.scroll && scroll_region(self, e, event.dx, event.dy)) return true;
 	}
 	return false;
 }
@@ -536,19 +536,19 @@ fn bool App.key(&self, Event event) {
 	Element* focused = self.focused_element(self.root_tree());
 	bool typed = focused && focused.style.takes_tab && under_top_cover(self.root_tree(), focused);
 	if (event.key == TAB && m.ctrl == typed && !m.alt && !m.cmd) {
-		if (event.kind == KEY_DOWN && self.focus_next(m.shift)) return true;
-		if (event.kind == KEY_UP && self.has_focusable()) return false; // its press moved the focus
+		if (event.kind == KEY_DOWN && focus_next(self, m.shift)) return true;
+		if (event.kind == KEY_UP && has_focusable(self)) return false; // its press moved the focus
 	}
 
 	Element* root = self.root_tree();
 	if (event.kind == KEY_DOWN && event.key == ESCAPE && self.drag.moving) {
-		self.end_drag(); // the dragged value goes nowhere
+		end_drag(self); // the dragged value goes nowhere
 		return true;
 	}
 	if (root && event.kind == KEY_DOWN && event.key == ESCAPE) {
 		Element* popup = top_dismissible(root);
 		if (popup) {
-			self.queue(*popup.on.dismiss);
+			queue(self, *popup.on.dismiss);
 			return true;
 		}
 	}
@@ -563,7 +563,7 @@ fn bool App.key(&self, Event event) {
 	}
 	Envelope* menu = menu_key(self, event);
 	if (menu) chain.add(*menu);
-	if (!chain.first) return self.scroll_key(event);
+	if (!chain.first) return scroll_key(self, event);
 
 	int index = self.root_entity();
 	if (key.down && index >= 0) {
@@ -585,7 +585,7 @@ fn bool App.key(&self, Event event) {
 
 // The last link of a key chain: the key scrolls the window, as one that no handler takes.
 fn void scroll_by_key_message(void* entity, Cx* cx, void* event) @private {
-	(void)cx.app.scroll_key(*(Event*)event);
+	(void)scroll_key(cx.app, *(Event*)event);
 	cx.skip_render(); // scrolling marks the entity of the region
 }
 

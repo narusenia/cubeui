@@ -15,7 +15,7 @@ struct Task {
 }
 
 <* A task whose result goes as `envelope` (message not set yet); `Handle.spawn` starts it with `run_task`. *>
-fn Task* App.new_task(&self, Envelope envelope) {
+fn Task* new_task(App* self, Envelope envelope) @private {
 	Task* task = alloc::new(self.allocator, Task, { .result = envelope });
 	self.task_lock.@in_lock() {
 		self.tasks.push(task);
@@ -27,7 +27,7 @@ fn Task* App.new_task(&self, Envelope envelope) {
  Run `run` with the task's job, which hands its result to `finish_task`: on a pool worker when the pool is started,
  else on a thread of its own. When no thread can be started the task is dropped.
 *>
-fn void? App.run_task(&self, Task* task, ThreadFn run) {
+fn void? run_task(App* self, Task* task, ThreadFn run) @private {
 	task.run = run;
 	if (self.task_workers.len) {
 		task.pooled = true;
@@ -62,7 +62,7 @@ fn void App.finish_task(&self, Task* task, void* msg, sz size) {
 }
 
 <* Whether a task has finished and its result waits for the next frame. *>
-fn bool App.task_done(&self) {
+fn bool task_done(App* self) @private {
 	bool done;
 	self.task_lock.@in_lock() {
 		foreach (task : self.tasks) if (task.finished) done = true;
@@ -71,7 +71,7 @@ fn bool App.task_done(&self) {
 }
 
 <* Queue the results of finished tasks in the order they finished, and join their threads. *>
-fn void App.collect_tasks(&self) {
+fn void collect_tasks(App* self) @private {
 	@pool() {
 		List{Task*} done;
 		done.tinit();
@@ -152,7 +152,7 @@ fn void stop_task_pool(App* self) @private {
  Wait for running tasks and drop the results not delivered and the tasks still queued for the pool; part of
  `App.free`.
 *>
-fn void App.end_tasks(&self) {
+fn void end_tasks(App* self) @private {
 	stop_task_pool(self);
 	// no lock while joining: a worker takes it to finish
 	foreach (task : self.tasks) if (!task.pooled) (void)task.thread.join();
@@ -173,14 +173,14 @@ fn void App.end_tasks(&self) {
 macro void? App.spawn_work(&self, Envelope envelope, work, input) {
 	var $Input = $Typeof(input);
 	var $Msg = $Typeof(work(input));
-	Task* task = self.new_task(envelope);
+	Task* task = new_task(self, envelope);
 	task::Job{$Input, $Msg}* job = alloc::new(
 		self.allocator,
 		task::Job{$Input, $Msg},
 		{ .app = self, .task = task, .work = work, .input = input }
 	);
 	task.job = job;
-	return self.run_task(task, &task::run{$Input, $Msg});
+	return run_task(self, task, &task::run{$Input, $Msg});
 }
 
 <*

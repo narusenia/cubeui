@@ -6,7 +6,7 @@ import qbui::entity, qbui::logging;
  Link every mount in the tree of each window to the current tree of its view, after renders. Each view's tree lives
  in its own arena and is replaced when the view renders again, so the links are made again every time.
 *>
-fn void App.link_views(&self) {
+fn void link_views(App* self) @private {
 	if (self.entities.released) {
 		foreach (w : self.windows) {
 			w.hovered = null; // it may point into a released view's tree

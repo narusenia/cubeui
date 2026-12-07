@@ -139,7 +139,7 @@ fn void Cx.keep(&self, Kept* kept, On on) {
 
 <* Queue the kept message, if there is one. *>
 fn void Cx.send(&self, Kept kept) {
-	if (kept.envelope.deliver) self.app.queue(kept.envelope);
+	if (kept.envelope.deliver) queue(self.app, kept.envelope);
 }
 
 <* Free the kept message. *>

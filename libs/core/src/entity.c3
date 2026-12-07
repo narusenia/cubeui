@@ -97,6 +97,15 @@ fn void Store.stop_all(&self) {
 	foreach (&slot : self.slots) if (slot.live && slot.stop) slot.stop(slot.value.ptr);
 }
 
+// Record that the render of the entity at `reader` read the entity at `index` with `generation`.
+fn void note_read(Store* store, uint reader, uint index, uint generation) @private {
+	if (reader == index) return;
+	Slot* slot = &store.slots[reader];
+	ulong key = (ulong)index << 32 | generation;
+	if (!slot.reads.is_initialized()) slot.reads.init(store.allocator, 4);
+	if (!slot.reads.contains(key)) slot.reads.push(key);
+}
+
 <* Free the entity value of `slot` and its element arena; the slot stays live. *>
 fn void Store.drop(&self, Slot* slot) {
 	if (slot.dispose) slot.dispose(slot.value.ptr);
@@ -134,7 +143,7 @@ macro Handle create(ctx, Type value) => add(&qbui::app_of(ctx).entities, value);
 *>
 macro Type*? Handle.get(self, ctx) {
 	$if $defined(ctx.rendering):
-		if (ctx.rendering) ctx.app.note_read(ctx.entity, self.index, self.generation);
+		if (ctx.rendering) note_read(&ctx.app.entities, ctx.entity, self.index, self.generation);
 	$endif
 	return get_in(self, &qbui::app_of(ctx).entities);
 }

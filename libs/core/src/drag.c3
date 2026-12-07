@@ -33,7 +33,7 @@ const float DRAG_SCROLL_STEP = 12;
  Follow a press on a draggable element and the drag it becomes; true when the event belonged to a moving drag, so it
  is no click. On the release over an element whose `on_drop` takes the value, queue the value for it.
 *>
-fn bool App.track_drag(&self, Event event, Element* hit) {
+fn bool track_drag(App* self, Event event, Element* hit) @private {
 	Drag* d = &self.drag;
 	switch (event.kind) {
 		case POINTER_DOWN:
@@ -76,7 +76,7 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 			bool moved = d.moving;
 			Element* target = moved ? drop_target(hit, d.type) : null;
 			if (target) self.messages.push(target.on.drop.envelope(&self.message_arena, d.value.ptr));
-			self.end_drag();
+			end_drag(self);
 			return moved;
 		default:
 			return false;
@@ -84,7 +84,7 @@ fn bool App.track_drag(&self, Event event, Element* hit) {
 }
 
 <* Scroll on while a moving drag rests near the edge of a scroll region; once a frame. *>
-fn void App.step_drag_scroll(&self) {
+fn void step_drag_scroll(App* self) @private {
 	Drag* d = &self.drag;
 	if (!d.moving || !d.scrolling) return;
 	Window* current = self.window;
@@ -104,7 +104,7 @@ fn bool drag_scroll(App* self, Element* hit, float x, float y) @private {
 		flex::Rect r = e.rect;
 		float dx = edge_step(x - r.x, r.x + r.w - x);
 		float dy = edge_step(y - r.y, r.y + r.h - y);
-		if ((dx || dy) && self.scroll_region(e, dx, dy)) return true;
+		if ((dx || dy) && scroll_region(self, e, dx, dy)) return true;
 	}
 	return false;
 }
@@ -120,7 +120,7 @@ fn float edge_step(float before, float after) @private {
 }
 
 <* Forget the drag and free its value. *>
-fn void App.end_drag(&self) {
+fn void end_drag(App* self) @private {
 	if (self.drag.moving) render_all(self); // drop targets shown while it lasted go
 	if (self.drag.value.ptr) alloc::free(self.allocator, self.drag.value.ptr);
 	self.drag = { };
@@ -158,7 +158,7 @@ fn Element* App.drop_element(&self, Element* root) {
 }
 
 <* Draw a translucent copy of the dragged element where the pointer has moved it, over everything else. *>
-fn void App.draw_drag(&self, Element* root, List{Quad}* out, float scale) {
+fn void draw_drag(App* self, Element* root, List{Quad}* out, float scale) @private {
 	if (!self.drag.moving || !root) return;
 	Element* source = find_key(root, self.drag.source);
 	if (!source) return;

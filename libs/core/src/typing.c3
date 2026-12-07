@@ -29,7 +29,7 @@ fn bool App.text(&self, Event event) {
  Turn the backend's text input on while the focused entity shows an element with `.text_caret`, with input method
  candidates by that element; off otherwise. The backend hears only of changes.
 *>
-fn void App.update_text_input(&self, Element* root) {
+fn void update_text_input(App* self, Element* root) @private {
 	int focused = self.focused_entity();
 	Element* caret = focused < 0 || !root ? null : find_caret(root, (uint)focused);
 	float[4] rect = caret ? { caret.rect.x, caret.rect.y, caret.rect.w, caret.rect.h } : { };

@@ -152,7 +152,7 @@ fn bool dismiss_outside(App* app, Element* e, Element* hit) @private {
 	bool sent = false;
 	for (Element* c = e.first_child; c; c = c.next) {
 		if (c.popup && c.on && c.on.dismiss && !is_inside(hit, c)) {
-			app.queue(*c.on.dismiss);
+			queue(app, *c.on.dismiss);
 			sent = true;
 		}
 		if (dismiss_outside(app, c, hit)) sent = true;

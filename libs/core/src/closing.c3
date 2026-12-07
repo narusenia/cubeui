@@ -83,7 +83,7 @@ fn void ask_close(App* self, Window* w) @private {
 		self.close_window(w); // the App's first window stays
 		return;
 	}
-	self.queue(w.close_guard);
+	queue(self, w.close_guard);
 	w.redraw = true;
 }
 

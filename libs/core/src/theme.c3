@@ -104,7 +104,7 @@ fn void move_theme(App* self, Theme theme, Duration duration) @private {
 	self.theme_start = self.time;
 	self.theme_duration = duration;
 	self.theme_moving = true;
-	self.step_theme();
+	step_theme(self);
 }
 
 <*
@@ -143,7 +143,7 @@ fn void mix_colors(Theme* out, Theme from, Theme to, float k) @private {
 }
 
 <* Set the theme for the frame time while it moves to a new one, and render every entity again; part of `frame`. *>
-fn void App.step_theme(&self) {
+fn void step_theme(App* self) @private {
 	if (!self.theme_moving) return;
 	float t = (long)self.theme_duration > 0 ? (float)(self.time - self.theme_start) / (float)self.theme_duration : 1;
 	Theme to = self.theme_to;

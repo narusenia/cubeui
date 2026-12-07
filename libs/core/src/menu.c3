@@ -132,7 +132,7 @@ fn void App.choose_menu(&self, ulong id) {
 	ulong index = (id > CONTEXT_MENU_IDS ? id - CONTEXT_MENU_IDS : id) - 1;
 	if (id && index < (ulong)entries.len()) {
 		MenuItem* item = (*entries)[(sz)index].item;
-		if (!item.disabled && item.on.envelope) self.queue(*item.on.envelope);
+		if (!item.disabled && item.on.envelope) queue(self, *item.on.envelope);
 	}
 	m.open = -1;
 	m.context_open = false;

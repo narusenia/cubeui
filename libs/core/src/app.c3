@@ -179,15 +179,15 @@ fn App* App.init(&self, Allocator allocator) {
  the message queue and the loaded font.
 *>
 fn void App.free(&self) {
-	self.end_drag();
+	end_drag(self);
 	$if DEBUG_TOOLS:
 		free_log(self);
 	$endif
 	foreach (p : self.dropped) p.free(self.allocator);
 	self.dropped.free();
 	self.entities.stop_all(); // what tasks wait on, such as a child's pipe, closes before they are joined
-	self.end_watches();
-	self.end_tasks();
+	end_watches(self);
+	end_tasks(self);
 	self.entities.free();
 	self.messages.free();
 	foreach (w : self.windows) free_window(w);
@@ -204,7 +204,7 @@ fn void App.free(&self) {
 	self.fonts.colors.free();
 	self.images.free(self.allocator);
 	self.shaders.free();
-	self.free_icons();
+	free_icons(self);
 	self.animated.free();
 }
 
@@ -224,7 +224,7 @@ fn void App.deliver_messages(&self) {
 		}
 		// a copy: delivering may grow the list; handlers that propagate pass the event to the next in its chain
 		Envelope e = self.messages[i];
-		while (self.deliver(e) && e.next) e = *e.next;
+		while (deliver_envelope(self, e) && e.next) e = *e.next;
 	}
 
 	self.messages.clear();
@@ -235,7 +235,7 @@ fn void App.deliver_messages(&self) {
  Queue `e`, copying a message that an element holds into the message arena: the element's arena is reset when its
  entity renders again and freed when it is released, either of which may happen before the message is delivered.
 *>
-fn void App.queue(&self, Envelope e) => self.messages.push(owned(e, &self.message_arena));
+fn void queue(App* self, Envelope e) @private => self.messages.push(owned(e, &self.message_arena));
 
 // `e` with its element's message copied into `arena`.
 fn Envelope owned(Envelope e, Allocator arena) @private {
@@ -251,7 +251,7 @@ fn Envelope owned(Envelope e, Allocator arena) @private {
  Hand one message to its entity, which then renders again unless the handler called `cx.skip_render()`. True when
  the handler called `cx.propagate()`, or the entity was released after the send, so the next in a chain gets it.
 *>
-fn bool App.deliver(&self, Envelope e) {
+fn bool deliver_envelope(App* self, Envelope e) @private {
 	entity::Slot*? slot = self.entities.slot(e.index, e.generation, e.type);
 	if (catch slot) return true;
 	$if DEBUG_TOOLS:
@@ -268,14 +268,14 @@ fn bool App.deliver(&self, Envelope e) {
 <* Render every dirty entity that has a render method; the others keep their last element tree. *>
 fn void App.frame(&self) {
 	self.time = self.now();
-	self.step_theme();
-	self.collect_tasks();
-	self.collect_watches();
-	self.fire_timers();
-	self.step_drag_scroll();
+	step_theme(self);
+	collect_tasks(self);
+	collect_watches(self);
+	fire_timers(self);
+	step_drag_scroll(self);
 	foreach (w : self.windows) step_track_hold(self, w);
 	self.deliver_messages();
-	self.spread_changes();
+	spread_changes(self);
 
 	entity::Store* store = &self.entities;
 	bool others_rendered = self.log_changed; // for the inspector
@@ -310,7 +310,7 @@ fn void App.frame(&self) {
 	$if DEBUG_TOOLS:
 		refresh_inspector(self, others_rendered);
 	$endif
-	self.link_views();
+	link_views(self);
 }
 
 <*
@@ -318,7 +318,7 @@ fn void App.frame(&self) {
  runs, or a live entity is dirty.
 *>
 fn bool App.needs_frame(&self) {
-	if (self.messages.len() || self.timer_due() || self.task_done() || self.watch_pending()) return true;
+	if (self.messages.len() || timer_due(self) || task_done(self) || watch_pending(self)) return true;
 	if (self.drag.scrolling) return true;
 	foreach (w : self.windows) if (w.track_hold.held && w.track_hold.next <= self.now()) return true;
 	foreach (w : self.windows) if (w.transitions_running) return true;
@@ -464,8 +464,8 @@ fn void draw_window(App* self, Window* w) @private {
 			if (render_resized(self, root)) w.redraw = true;
 			self.run_transitions(root); // sets `hovered` where the elements are shown
 			enter_and_leave(self, root, w.hovered); // elements that moved under a still pointer, or left the tree
-			self.update_cursor();
-			self.update_text_input(root);
+			update_cursor(self);
+			update_text_input(self, root);
 			draw_list(
 				root,
 				&quads,
@@ -476,7 +476,7 @@ fn void draw_window(App* self, Window* w) @private {
 				drop: self.drop_element(root),
 				focused: self.focused_element(root)
 			);
-			self.draw_drag(root, &quads, surface.scale());
+			draw_drag(self, root, &quads, surface.scale());
 			$if DEBUG_TOOLS:
 				self.draw_pick(w, &quads);
 				if (self.overlay) {
@@ -573,7 +573,7 @@ fn void App.close_window(&self, Window* w) {
 	$if DEBUG_TOOLS:
 		close_inspector_with(self, w);
 	$endif
-	if (self.drag.window == w) self.end_drag();
+	if (self.drag.window == w) end_drag(self);
 	if (w.owns_root && w.root_index < self.entities.slots.len()) {
 		// nothing else holds the handle of the view open_window made for it
 		entity::Slot* root = &self.entities.slots[w.root_index];
@@ -634,7 +634,7 @@ fn int App.root_entity(&self) {
 
 <* The element tree of the window's root view, or null when no entity has one. *>
 fn Element* App.root_tree(&self) {
-	if (self.entities.released) self.link_views(); // mounts may still point into a released view's tree
+	if (self.entities.released) link_views(self); // mounts may still point into a released view's tree
 	int index = self.root_entity();
 	return index < 0 ? null : self.entities.slots[index].tree;
 }

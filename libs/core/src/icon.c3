@@ -123,7 +123,7 @@ fn IconData* icon_data(App* self, Icon icon) @private {
 }
 
 <* Free every icon. *>
-fn void App.free_icons(&self) {
+fn void free_icons(App* self) @private {
 	foreach (data : self.icons) {
 		foreach (&shape : data.shapes) shape.path.free();
 		data.shapes.free();

@@ -45,7 +45,7 @@ fn TimerId App.add_timer(&self, Envelope envelope, sz size, Duration delay, Dura
 fn void App.cancel_timer(&self, TimerId id) {
 	foreach (i, t : self.timers) {
 		if (t.id != id) continue;
-		self.end_timer(i);
+		end_timer(self, i);
 		return;
 	}
 }
@@ -74,13 +74,13 @@ macro TimerId Cx.send_every(&self, Duration interval, msg) {
 fn void Cx.cancel_timer(&self, TimerId id) => self.app.cancel_timer(id);
 
 <* End the timer at index `i` of `timers` and free its message. *>
-fn void App.end_timer(&self, sz i) {
+fn void end_timer(App* self, sz i) @private {
 	alloc::free(self.allocator, self.timers[i].envelope.msg);
 	self.timers.remove_at(i);
 }
 
 <* When the next timer is due, or NOT_FOUND without timers. *>
-fn Duration? App.next_due(&self) {
+fn Duration? next_due(App* self) @private {
 	if (!self.timers.len()) return NOT_FOUND~;
 	Duration due = self.timers[0].due;
 	foreach (t : self.timers) if (t.due < due) due = t.due;
@@ -92,7 +92,7 @@ fn Duration? App.next_due(&self) {
  again, else -1 for as long as it takes.
 *>
 fn long App.wait_ms(&self) {
-	Duration due = self.next_due() ?? (Duration)long::max;
+	Duration due = next_due(self) ?? (Duration)long::max;
 	foreach (w : self.windows) if (w.track_hold.held && w.track_hold.next < due) due = w.track_hold.next;
 	if (due == (Duration)long::max) return -1;
 	Duration left = due - self.now();
@@ -100,14 +100,14 @@ fn long App.wait_ms(&self) {
 }
 
 <* Whether a timer is due. *>
-fn bool App.timer_due(&self) => @ok(self.next_due()) && self.next_due()!! <= self.now();
+fn bool timer_due(App* self) @private => @ok(next_due(self)) && next_due(self)!! <= self.now();
 
 <*
  Queue the messages of the timers that are due, the earliest first. A repeating timer is next due one interval
  after the last time it was due; intervals missed while the app was busy send nothing more. Timers of released
  entities end.
 *>
-fn void App.fire_timers(&self) {
+fn void fire_timers(App* self) @private {
 	Duration now = self.now();
 	while (true) {
 		sz first = -1;
@@ -117,7 +117,7 @@ fn void App.fire_timers(&self) {
 		if (first < 0) return;
 		Timer* t = &self.timers[first];
 		if (!@ok(self.entities.slot(t.envelope.index, t.envelope.generation, t.envelope.type))) {
-			self.end_timer(first);
+			end_timer(self, first);
 			continue;
 		}
 		Envelope e = t.envelope;
@@ -125,7 +125,7 @@ fn void App.fire_timers(&self) {
 		mem::copy(e.msg, t.envelope.msg, t.size);
 		self.messages.push(e);
 		if (!(long)t.interval) {
-			self.end_timer(first);
+			end_timer(self, first);
 			continue;
 		}
 		while (t.due <= now) t.due += t.interval;

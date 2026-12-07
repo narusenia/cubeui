@@ -16,7 +16,7 @@ fn void App.set_focus(&self, uint index, uint generation) {
 	Element* root = self.root_tree();
 	Element* first = generation && root ? first_focusable_of(root, index) : null;
 	if (first) {
-		self.focus_element(first);
+		focus_element(self, first);
 		return;
 	}
 	move_focus(self, root, index, generation, 0);
@@ -26,7 +26,7 @@ fn void App.set_focus(&self, uint index, uint generation) {
  Give the focus to element `e` of the window's tree, sending `on_blur` to the element that had it and its ancestors,
  and `on_focus` to `e` and its ancestors.
 *>
-fn void App.focus_element(&self, Element* e) {
+fn void focus_element(App* self, Element* e) @private {
 	move_focus(self, self.root_tree(), e.entity, self.entities.slots[e.entity].generation, e.key());
 }
 
@@ -37,7 +37,7 @@ fn void move_focus(App* self, Element* root, uint index, uint generation, ulong 
 		&& key == self.window.focus_key) return;
 	int old_entity = self.focused_entity();
 	if (old_entity >= 0) self.entities.slots[old_entity].dirty = true;
-	for (Element* e = old; e; e = e.parent) if (e.on && e.on.blur) self.queue(*e.on.blur);
+	for (Element* e = old; e; e = e.parent) if (e.on && e.on.blur) queue(self, *e.on.blur);
 
 	self.window.focus_index = index;
 	self.window.focus_generation = generation;
@@ -45,7 +45,7 @@ fn void move_focus(App* self, Element* root, uint index, uint generation, ulong 
 	int fresh = self.focused_entity();
 	if (fresh >= 0) self.entities.slots[fresh].dirty = true;
 	Element* now = self.focused_element(root);
-	for (Element* e = now; e; e = e.parent) if (e.on && e.on.focus) self.queue(*e.on.focus);
+	for (Element* e = now; e; e = e.parent) if (e.on && e.on.focus) queue(self, *e.on.focus);
 }
 
 <* The slot index of the focused entity, or -1 when none has the focus or it was released. *>
@@ -109,10 +109,10 @@ macro bool Cx.focused(&self, handle) => self.app.has_focus_at(handle.index, hand
 macro void App.focus(&self, handle) => self.set_focus(handle.index, handle.generation);
 
 <* Give the focus to the nearest focusable element from `e` up, or take it away. *>
-fn void App.focus_at(&self, Element* e) {
+fn void focus_at(App* self, Element* e) @private {
 	for (Element* p = e; p; p = p.parent) {
 		if (!p.style.focusable) continue;
-		self.focus_element(p);
+		focus_element(self, p);
 		return;
 	}
 	self.blur();
@@ -122,7 +122,7 @@ fn void App.focus_at(&self, Element* e) {
  Move the focus to the next focusable element in tree order (the previous one with `back`), wrapping around. False
  when the window has no focusable element.
 *>
-fn bool App.focus_next(&self, bool back) {
+fn bool focus_next(App* self, bool back) @private {
 	Element* root = self.root_tree();
 	if (!root) return false;
 	@pool() {
@@ -136,13 +136,13 @@ fn bool App.focus_next(&self, bool back) {
 		Element* focused = self.focused_element(root);
 		sz at = back ? 0 : n - 1; // without a focused one, Tab starts at the first and Shift+Tab at the last
 		foreach (i, e : order) if (e == focused) at = i;
-		self.focus_element(order[back ? (at + n - 1) % n : (at + 1) % n]);
+		focus_element(self, order[back ? (at + n - 1) % n : (at + 1) % n]);
 		return true;
 	};
 }
 
 <* Whether the window has a focusable element, so Tab moves the focus. *>
-fn bool App.has_focusable(&self) {
+fn bool has_focusable(App* self) @private {
 	Element* root = self.root_tree();
 	return root && any_focusable(root);
 }

@@ -107,13 +107,13 @@ fn void end_watch(App* app, Watch* w) @private {
 }
 
 <* Stop every watch; part of `App.free`. *>
-fn void App.end_watches(&self) {
+fn void end_watches(App* self) @private {
 	foreach (w : self.watches) end_watch(self, w);
 	self.watches.free();
 }
 
 <* Whether a watch reported changes that wait for the next frame. *>
-fn bool App.watch_pending(&self) {
+fn bool watch_pending(App* self) @private {
 	bool pending;
 	self.task_lock.@in_lock() {
 		foreach (w : self.watches) if (w.pending.len()) pending = true;
@@ -122,7 +122,7 @@ fn bool App.watch_pending(&self) {
 }
 
 <* Queue a message for each change the watches reported, and stop the watches of released entities. *>
-fn void App.collect_watches(&self) {
+fn void collect_watches(App* self) @private {
 	@pool() {
 		List{WatchId} ended;
 		ended.tinit();
