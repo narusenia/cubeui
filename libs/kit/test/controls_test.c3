@@ -23,6 +23,12 @@ fn kit::ListBoxLook tall_rows(Theme* t) {
 	return look;
 }
 
+fn kit::SliderLook thick_rail(Theme* t) {
+	kit::SliderLook look = kit::slider_look(t);
+	look.rail.h = 6;
+	return look;
+}
+
 module qbui::kit::controls_test @test;
 import qbui, qbui::kit, qbui::entity, std::time, std::collections::list;
 
@@ -588,4 +594,19 @@ fn void an_app_changes_the_row_height_of_a_list_box_in_its_look() {
 	Element* b = find_text(app.root_tree(), "b").parent;
 	test::eq(a.rect.h, 40f);
 	test::eq(b.rect.y - a.rect.y, 40f);
+}
+
+fn void an_app_changes_the_rail_of_a_slider_in_its_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	kit::Slider value = kit::slider(0.5);
+	value.look_of = &thick_rail;
+	entity::Handle{kit::Slider} h = entity::create(&app, value);
+	app.set_root(h);
+	@step(&app);
+	@step(&app);
+	Element* rail = app.root_tree().first_child;
+	test::eq(rail.rect.h, 6f);
+	test::eq(rail.rect.w, 198f); // the track is 200 wide, inside its border
 }

@@ -23,7 +23,24 @@ struct Slider {
 	bool dragging;
 	Measure track; // the slider's size from the last layout
 	Kept changed; // sent when the user moves the value; see `kit::on_change`
+	SliderLookOf look_of; // the look the styled kit's skin draws in, made on each render; null = `kit::slider_look`
 }
+
+<*
+ How the styled kit's skin draws a slider: styles of its parts. The skin sizes them from the slider: the track is as
+ wide as the slider and 4 logical pixels taller than the thumb, the rail as wide as the track, the fill reaches the
+ thumb's middle, and the thumb is `thumb` wide and tall. Make one with `kit::slider_look` and change the fields that
+ differ.
+*>
+struct SliderLook {
+	Style track; // the element that takes the pointer and the focus, a row that centers the rail and the thumb
+	Style rail; // the line along the track, under the thumb
+	Style fill; // the rail up to the thumb
+	Style thumb; // the knob the user drags; `rounded` 0 = a circle
+}
+
+<* Makes a slider's look from the theme, on each render. *>
+alias SliderLookOf = fn SliderLook(Theme* theme);
 
 <* A slider at `value`, from `min` to `max`, without a skin. *>
 fn Slider slider(float value = 0, float min = 0, float max = 1, float step = 0, float width = 200) {
