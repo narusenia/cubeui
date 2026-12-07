@@ -8,6 +8,12 @@ const float TAB_STRIP_HEIGHT = headless::TAB_STRIP_HEIGHT;
 <* One tab of `@tab_strip`; see `kit::headless::TabItem`. *>
 alias TabItem = headless::TabItem;
 
+<* How `@tab_strip` draws a strip of tabs; see `kit::headless::TabStripLook`. *>
+alias TabStripLook = headless::TabStripLook;
+
+<* Makes a tab strip's look from the theme, on each render. *>
+alias TabStripLookOf = headless::TabStripLookOf;
+
 <*
  The kit's look of a tab strip: the shown tab on the background like the page under it with a line in the primary
  color across its top, muted titles and icons on the others, a modified dot in the primary color, 1 px lines in the
@@ -74,7 +80,8 @@ fn TabStripLook tab_strip_look(Theme* t) {
  A strip of document tabs that scrolls sideways in `scroll`, the one at `active` (-1 = none) marked on top. Choosing a
  tab, by clicking it or with Left and Right while one has the focus, runs `select` with its index; its close button or
  a middle click runs `close`: both `fn void T.method(&self, Cx* cx, usz index)` of the rendering entity. With
- `on_add`, a + button after the tabs sends it. `kit::headless::@tab_strip` draws it in a look of the app's own.
+ `on_add`, a + button after the tabs sends it. It draws in `look_of`, or in `tab_strip_look` of the theme;
+ `kit::headless::@tab_strip` draws it with content of the app's own.
  `kit::@tab_strip(cx, self.tabs.array_view(), self.active, &self.tab_scroll, &Main.show, &Main.close_tab);`
 *>
 macro void @tab_strip(
@@ -85,9 +92,10 @@ macro void @tab_strip(
 	select,
 	close,
 	On on_add = { },
-	float height = TAB_STRIP_HEIGHT
+	float height = TAB_STRIP_HEIGHT,
+	TabStripLookOf look_of = null
 ) {
-	TabStripLook look = tab_strip_look(cx.theme());
+	TabStripLook look = look_of ? look_of(cx.theme()) : tab_strip_look(cx.theme());
 	headless::@tab_strip(cx, items, active, scroll, select, close, look, on_add, height ; usz index, bool shown) {
 		headless::tab_label(cx, items[index], shown, &look, index, close);
 	};

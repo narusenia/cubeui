@@ -37,6 +37,9 @@ struct TabStripLook {
 	Icon add; // in the add button
 }
 
+<* Makes a tab strip's look from the theme, on each render. *>
+alias TabStripLookOf = fn TabStripLook(Theme* theme);
+
 <*
  A strip of `items` that scrolls sideways in `scroll`, the one at `active` (-1 = none) shown, drawn with `look`; the
  body renders the content of the tab at `index` in the row of `look.label`, with whether it is the shown one, such as

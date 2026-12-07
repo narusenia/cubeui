@@ -7,6 +7,7 @@ struct TabHost {
 	Scroll scroll;
 	sz last_closed;
 	int adds;
+	kit::TabStripLookOf look_of;
 }
 
 fn void TabHost.free(&self) => self.items.free();
@@ -42,9 +43,17 @@ fn void TabHost.render(&self, Cx* cx) {
 			&self.scroll,
 			&TabHost.select,
 			&TabHost.close,
-			on_add: cx.on_click(&TabHost.add)
+			on_add: cx.on_click(&TabHost.add),
+			look_of: self.look_of
 		);
 	};
+}
+
+// An app's own look: the kit's, with more room before a tab's title.
+fn kit::TabStripLook roomy_tabs(Theme* t) {
+	kit::TabStripLook look = kit::tab_strip_look(t);
+	look.label.pl = 20;
+	return look;
 }
 
 fn void tab_step(App* app, float width = 500) {
@@ -142,4 +151,19 @@ fn void a_tab_strip_scrolls_sideways_when_its_tabs_overflow() {
 	tab_step(&app, width: 320);
 
 	test::@check(host.get(&app)!!.scroll.max_x > 0);
+}
+
+fn void an_app_changes_the_padding_of_the_tabs_in_their_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	TabHost value = { .active = 0, .look_of = &roomy_tabs };
+	value.items.push({ .id = 1, .label = "a.txt" });
+	entity::Handle{TabHost} host = entity::create(&app, value);
+	app.set_root(host);
+	tab_step(&app);
+
+	Element* title = find_strip_text(app.root_tree(), "a.txt");
+	test::eq(title.rect.x - title.parent.rect.x, 20f);
 }
