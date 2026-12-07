@@ -1,7 +1,7 @@
 module qbui::kit::text_field_test @test;
 import qbui, qbui::kit, qbui::entity, std::time, std::math, std::collections::list;
 
-alias FieldHandle = entity::Handle{TextField};
+alias FieldHandle = entity::Handle{kit::TextField};
 
 macro FieldHandle @open(App* app, String text = "") {
 	app.init(mem);
@@ -193,7 +193,7 @@ fn void a_word_drag_keeps_to_character_starts_after_the_text_shrank() {
 	FieldHandle h = @open_laid_out(&app, "ab \u3042\u3044\u3046");
 	pointer(&app, POINTER_DOWN, before_char(0) + 1, clicks: 2);
 	press(&app, BACKSPACE);
-	TextField* f = h.get(&app)!!;
+	kit::TextField* f = h.get(&app)!!;
 	test::eq(f.text(), " \u3042\u3044\u3046");
 
 	// the word's end, 2, is now inside the first full-width character
@@ -258,7 +258,7 @@ fn void long_text_scrolls_to_keep_the_caret_in_view() {
 		&app,
 		"あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらり"
 	);
-	TextField* f = h.get(&app)!!;
+	kit::TextField* f = h.get(&app)!!;
 
 	press(&app, END);
 	@pool() {
@@ -387,7 +387,7 @@ fn void an_empty_commit_ends_a_composition_and_keeps_the_selection() {
 	compose(&app, "か");
 	app.text({ .kind = TEXT, .text = "" }); // the input method gave the composition up
 	app.frame();
-	TextField* f = h.get(&app)!!;
+	kit::TextField* f = h.get(&app)!!;
 	test::eq(f.text(), "hello");
 	test::eq(f.composition.len(), 0);
 }

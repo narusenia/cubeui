@@ -401,6 +401,9 @@ fn void Editor.begin_edit(&self) {
 	self.undo_carets.push(before);
 }
 
+// A letter, a digit or any character past ASCII, such as kana and kanji: what words are made of, as in a text field.
+fn bool is_word_byte(char c) @private => c >= 0x80 || c.is_alnum() || c == '_';
+
 // Forgets the carets of undone edits once the buffer has, after an edit that changed the text.
 fn void forget_redo(Editor* self) @private {
 	if (!self.buffer.undone.len()) clear_carets(self, &self.redo_carets);
