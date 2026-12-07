@@ -1,6 +1,6 @@
 # Components
 
-The kit (`import qbui::kit;`) holds components built from qbui's own elements and the theme, so they follow light and dark themes and theme transitions. `examples/components` shows each of them.
+The kit (`import qbui::kit;`) holds components built from qbui's own elements and the theme, so they follow light and dark themes and theme transitions. Their behavior is in `kit::headless`, on which an app can build controls of its own look ([below](#your-own-look-kitheadless)). `examples/components` shows each of them.
 
 Two kinds:
 
@@ -128,6 +128,48 @@ cx.view(self.volume);
 `kit::on_change` keeps the message of a handler in a `Slider`, `Select`, `ListBox`, `TextField` or `Editor`, which sends it each time the user changes the value: moves the slider, chooses another option or item, or edits the text. Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; kit::Editor* e) { e.wrap = !e.wrap; };`.
+
+## Your own look: kit::headless
+
+`qbui::kit::headless` (`import qbui::kit::headless;`) is the kit without a look: focus, keys, pointer handling and messages. The kit's components are built on it, and an app builds controls of its own look on it the same way.
+
+```c3
+// a button: your style and children, the kit's Enter, Space and click
+headless::@button(cx, PILL, cx.on_click(&Form.save)) {
+	cx.text("Save", { .color = WHITE });
+};
+// a switch: the body draws the state
+headless::@toggle(cx, TRACK, self.on, cx.on_click(&Form.flip); bool on) {
+	cx.box({ .w = 18, .h = 18, .x = on ? 20 : 0, .rounded = 9, .bg = WHITE });
+};
+// a radio group or tabs: one element each, laid out by the app
+foreach (i, label : SIZES) {
+	headless::@radio(cx, ROW, i, SIZES.len, self.size, &Form.choose_size; bool chosen) { ... };
+}
+```
+
+- Controls without state: `@button`, `@toggle` (checkboxes and switches), `@radio`, `@tab`; `@tooltip_area`, whose body gets whether the tooltip shows and draws it in a `cx.@popup`; `@modal`, the scrim of a dialog.
+- Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...). A skin of your own builds its elements with the macros that put the component's handlers on them:
+
+```c3
+fn void bars(headless::Slider* self, Cx* cx) {
+	headless::@slider_track(cx, self, { .h = 24, .flex = ROW, .gap = 3 }; float at) {
+		for (int i = 0; i < 10; i++) cx.box({ .w = 14, .h = 8 + i * 1.6f, .bg = i < self.fraction() * 10 ? ON : OFF });
+	};
+}
+headless::Slider level = headless::slider(6, 0, 10, 1, width: 170);
+level.skin = &bars;
+```
+
+| Component | Macros for its skin |
+|---|---|
+| `Slider` | `@slider_track` (the body gets where the thumb is; `slider.thumb` is its width for the pointer) |
+| `Select` | `@select_button`, and while `open`, `@select_list` holding an `@option` for each option |
+| `ListBox` | `@list_box` holding an `@list_row` for each row in view |
+| `Split` | `@splitter` (the panes are laid out by `@split`) |
+| `MenuBar` | `@menu_title`, `@menu_popup`, `@menu_item` |
+
+- `TextField` and `Editor` draw their text, caret, selection and input method composition themselves. Their `look` (`kit::TextLook`) sets the style of their box (with `own_box`) and the colors of the text, the placeholder or line numbers, the selection and the caret.
 
 ## Text fields, the code editor and menus
 
