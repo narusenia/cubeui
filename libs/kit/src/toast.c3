@@ -123,6 +123,9 @@ struct ToastLook {
 	bool closable; // a close button on every toast
 }
 
+<* Makes a toast's look from the theme, on each render. *>
+alias ToastLookOf = fn ToastLook(Theme* theme);
+
 <*
  The kit's look of a toast, like Sonner's: a card on the popover color with a border, rounded corners and the shadow,
  an icon in the color of its kind (none for DEFAULT), the title over a muted description, a small primary action
@@ -211,11 +214,11 @@ fn void toast_card(Cx* cx, entity::Handle{Toaster} handle, Toast* toast, ToastLo
 }
 
 <*
- Lay out the toasts of `handle` as `stack` says, each drawn by `toast_card` in the theme's look. Make it in the view
- that covers the window: `kit::toasts(cx, self.toaster);`.
+ Lay out the toasts of `handle` as `stack` says, each drawn by `toast_card` in `look_of`, or in `toast_look` of the
+ theme. Make it in the view that covers the window: `kit::toasts(cx, self.toaster);`.
 *>
-fn void toasts(Cx* cx, entity::Handle{Toaster} handle, ToastStack stack = TOAST_STACK) {
-	ToastLook look = toast_look(cx.theme());
+fn void toasts(Cx* cx, entity::Handle{Toaster} handle, ToastStack stack = TOAST_STACK, ToastLookOf look_of = null) {
+	ToastLook look = look_of ? look_of(cx.theme()) : toast_look(cx.theme());
 	headless::@toaster(cx, handle, stack ; Toast* t) {
 		toast_card(cx, handle, t, look);
 	};

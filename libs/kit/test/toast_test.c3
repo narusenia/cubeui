@@ -21,6 +21,24 @@ fn void Host.render(&self, Cx* cx) {
 	};
 }
 
+// A window that lays out the toasts of its toaster in the kit's look with less padding in the cards.
+struct TightCards {
+	entity::Handle{headless::Toaster} toaster;
+}
+
+fn void TightCards.render(&self, Cx* cx) {
+	cx.@div({ .grow = 1 }) {
+		kit::toasts(cx, self.toaster, look_of: &tight_cards);
+	};
+}
+
+// An app's own look: the kit's, with less padding in the cards.
+fn kit::ToastLook tight_cards(Theme* t) {
+	kit::ToastLook look = kit::toast_look(t);
+	look.card.p = 4;
+	return look;
+}
+
 // A window, 400 x 300, with a toaster whose toasts stay `duration`.
 struct Setup {
 	App app;
@@ -68,6 +86,15 @@ fn ulong Setup.add(&self, String title, headless::ToastKind kind = DEFAULT, Dura
 }
 
 fn Element* Setup.stack(&self) => self.app.root_tree().first_child; // the popup
+
+fn Element* find_toast_text(Element* e, String text) {
+	if (e.text == text) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = find_toast_text(c, text);
+		if (found) return found;
+	}
+	return null;
+}
 
 fn void Setup.pointer(&self, float x, float y) {
 	self.app.pointer({ .kind = POINTER_MOVE, .x = x, .y = y });
@@ -253,4 +280,26 @@ fn void the_action_button_sends_its_message_and_dismisses_the_toast() {
 	s.step();
 	test::eq(undo.get(&s.app)!!.undone, 1);
 	test::@check(s.get().find(id)!!.dismissed);
+}
+
+fn void an_app_changes_the_padding_of_the_toast_cards_in_their_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	app.set_time((Duration)0);
+	entity::Handle{headless::Toaster} toaster = entity::create(&app, headless::toaster());
+	entity::Handle{TightCards} host = entity::create(&app, (TightCards) { toaster });
+	app.set_root(host);
+	Cx cx = { .app = &app, .entity = host.index };
+	kit::toast(&cx, toaster, "Saved");
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 400, 300, tmem, &app.fonts);
+	};
+
+	Element* title = find_toast_text(app.root_tree(), "Saved");
+	Element* card = title.parent.parent;
+	test::eq(card.style.p, 4f);
+	test::eq(title.rect.x - card.rect.x, 5f); // the padding inside the card's border
 }
