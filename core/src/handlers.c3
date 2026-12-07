@@ -111,6 +111,40 @@ struct On {
 }
 
 <*
+ The message of an `On` from `cx.on_click`, kept past the render that made it: what a component sends when something
+ happens, such as a slider whose value changed. `cx.keep` sets it, `cx.send` queues it, and `free` lets it go.
+*>
+struct Kept {
+	Allocator allocator;
+	Envelope envelope; // no deliver = nothing to send; its message is owned
+}
+
+<* Keep a copy of the message of `on` in `kept`, in place of what it held; an `on` without one empties it. *>
+fn void Cx.keep(&self, Kept* kept, On on) {
+	kept.free();
+	if (!on.envelope) return;
+	Envelope e = *on.envelope;
+	e.next = null;
+	if (e.size) {
+		void* msg = alloc::malloc(self.app.allocator, e.size);
+		mem::copy(msg, e.msg, e.size);
+		e.msg = msg;
+	}
+	*kept = { self.app.allocator, e };
+}
+
+<* Queue the kept message, if there is one. *>
+fn void Cx.send(&self, Kept kept) {
+	if (kept.envelope.deliver) self.app.queue(kept.envelope);
+}
+
+<* Free the kept message. *>
+fn void Kept.free(&self) {
+	if (self.envelope.size) alloc::free(self.allocator, self.envelope.msg);
+	*self = { };
+}
+
+<*
  A handler for an element's arguments: when the element is clicked with the left button, send `msg` to the entity
  rendering it, or with two arguments `(handle, msg)`, to `handle`. A method of the rendering entity is a handler too,
  run in place of its update: `cx.@div(BUTTON, cx.on_click(&Demo.toggle)) { ... };`, or with one argument
