@@ -121,14 +121,18 @@ struct Kept {
 
 <* Keep a copy of the message of `on` in `kept`, in place of what it held; an `on` without one empties it. *>
 fn void Cx.keep(&self, Kept* kept, On on) {
-	kept.free();
-	if (!on.envelope) return;
+	if (!on.envelope) return kept.free();
 	Envelope e = *on.envelope;
 	e.next = null;
 	if (e.size) {
-		void* msg = alloc::malloc(self.app.allocator, e.size);
+		// renders keep the same handler again and again: reuse the copy when the size matches
+		bool reuse = kept.envelope.size == e.size && kept.allocator == self.app.allocator;
+		void* msg = reuse ? kept.envelope.msg : alloc::malloc(self.app.allocator, e.size);
 		mem::copy(msg, e.msg, e.size);
 		e.msg = msg;
+		if (!reuse) kept.free();
+	} else {
+		kept.free();
 	}
 	*kept = { self.app.allocator, e };
 }
