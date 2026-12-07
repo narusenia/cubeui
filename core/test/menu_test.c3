@@ -119,3 +119,51 @@ fn void the_kit_can_draw_context_menus_where_the_os_has_them() {
 		test::eq(app.menus.context_open, drawn);
 	}
 }
+
+struct Pad {
+	int saved;
+	int keys;
+	bool passes; // the focused box hands every key on up the tree
+	bool can_save;
+}
+
+fn void Pad.save(&self, Cx* cx) => self.saved++;
+
+fn void Pad.pressed(&self, Cx* cx, KeyEvent event) {
+	self.keys++;
+	if (self.passes) cx.propagate();
+}
+
+fn void Pad.render(&self, Cx* cx) {
+	MenuItem[] file = {
+		{ .label = "Save", .keys = "primary+s", .on = cx.on_click(&Pad.save), .disabled = !self.can_save }
+	};
+	cx.set_menu_bar({ { .label = "File", .items = file } });
+	cx.box({ .w = 50, .h = 20, .focusable = true }, cx.on_key_down(&Pad.pressed));
+}
+
+fn void a_menu_chord_goes_to_the_focused_element_first() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Pad} h = entity::create(&app, { .can_save = true });
+	app.frame();
+	app.key({ .kind = KEY_DOWN, .key = TAB });
+	app.frame();
+	Pad* pad = h.get(&app)!!;
+
+	press_save(&app); // the box takes it
+	test::eq(pad.keys, 1);
+	test::eq(pad.saved, 0);
+	pad.passes = true;
+	press_save(&app); // the box hands it on, to the menu
+	test::eq(pad.keys, 2);
+	test::eq(pad.saved, 1);
+	pad.passes = false;
+	pad.can_save = false;
+	(void)h.notify(&app);
+	app.frame();
+	press_save(&app); // a disabled item takes no key
+	test::eq(pad.keys, 3);
+	test::eq(pad.saved, 1);
+}

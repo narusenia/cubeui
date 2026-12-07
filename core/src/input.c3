@@ -527,11 +527,11 @@ fn bool App.scroll(&self, Event event) {
 <*
  Queue a KEY_DOWN or KEY_UP event for the key handlers from the focused element up, or from the window's root element
  when nothing has the focus: at each element its matching `on_key` chords, then its `on_key_down` or `on_key_up`. The
- first one gets it, and the next only when it calls `cx.propagate()`; a key that no handler takes scrolls the window.
+ first one gets it, and the next only when it calls `cx.propagate()`. A key that no handler takes runs the menu bar item
+ whose chord it is, or scrolls the window.
  Tab and Shift+Tab move the focus instead while the window has focusable elements. True when something changed.
 *>
 fn bool App.key(&self, Event event) {
-	if (menu_key(self, event)) return true;
 	Modifiers m = event.mods;
 	Element* focused = self.focused_element(self.root_tree());
 	bool typed = focused && focused.style.takes_tab && under_top_cover(self.root_tree(), focused);
@@ -561,6 +561,8 @@ fn bool App.key(&self, Event event) {
 		EventHandler* handler = key.down ? e.on.key_down : e.on.key_up;
 		if (handler) chain.add(handler.envelope(&self.message_arena, &key));
 	}
+	Envelope* menu = menu_key(self, event);
+	if (menu) chain.add(*menu);
 	if (!chain.first) return self.scroll_key(event);
 
 	int index = self.root_entity();

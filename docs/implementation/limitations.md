@@ -103,6 +103,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - The kit's `MenuBar` opens submenus with the pointer only; arrow keys do not move through its menus
 - Menu items have no icons
+- On macOS a menu item's chord goes to the menu before the focused element, so an Edit menu with Copy and Paste runs its own handlers even while a text field has the focus; the app sends them on to the field. Elsewhere the focused element gets the chord first
 - On Windows a menu item's id must fit 16 bits, so a menu bar holds fewer than 65536 items
 - Menus are the App's, not a window's: one menu bar and one open context menu at a time, drawn by the `MenuBar` that rendered last, and `cx.show_menu` opens on the window of the last event. Apps with several windows that draw the kit's menus place a `MenuBar` in one window
 

@@ -132,18 +132,16 @@ fn void App.choose_menu(&self, ulong id) {
 <* The id `choose_menu` takes for `item`, one of the App's copies of its menus; 0 when it sends no message. *>
 fn ulong Menus.id_of(&self, MenuItem* item) => item.id;
 
-// In App.key: the menu bar item whose chord was pressed, when the OS does not take the keys of its menus.
-fn bool menu_key(App* self, Event event) @private {
+// In App.key: the message of the enabled menu bar item whose chord was pressed, when the OS does not take the keys of
+// its menus; null for none.
+fn Envelope* menu_key(App* self, Event event) @private {
 	Menus* m = &self.menus;
-	if (event.kind != KEY_DOWN || m.support == NATIVE_KEYS) return false;
+	if (event.kind != KEY_DOWN || m.support == NATIVE_KEYS) return null;
 	KeyEvent key = { .key = event.key, .mods = event.mods, .down = true, .repeat = event.repeat };
-	foreach (i, e : m.bar_entries) {
-		if (e.has_chord && e.chord.matches(key)) {
-			self.choose_menu((ulong)i + 1);
-			return true;
-		}
+	foreach (e : m.bar_entries) {
+		if (e.has_chord && e.chord.matches(key) && !e.item.disabled && e.item.on.envelope) return e.item.on.envelope;
 	}
-	return false;
+	return null;
 }
 
 fn void init_menus(App* self) @private {
