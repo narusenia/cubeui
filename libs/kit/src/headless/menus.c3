@@ -11,7 +11,32 @@ import qbui;
 struct MenuBar {
 	MenuBarSkin skin; // draws the menus, with `@menu_title`, `@menu_popup` and `@menu_item`; null = nothing
 	int[SUBMENU_DEPTH] open_sub; // at each depth of submenus, 1 + the index of the item whose submenu is open; 0 = none
+	MenuBarLookOf look_of; // the look the styled kit's skin draws in, made on each render; null = `kit::menu_bar_look`
 }
+
+<*
+ How the styled kit's skin draws the menus: styles of the bar and of the open menus, and the check mark. Make one with
+ `kit::menu_bar_look` and change the fields that differ.
+*>
+struct MenuBarLook {
+	Style bar; // the row of the menus' titles where the OS has none; without its `bg` when only a context menu is open
+	Style title; // a menu's title, which opens it
+	Style title_text; // the text of a title
+	Style menu; // an open menu, a column of its items
+	Style separator; // the line of an item with neither a label nor items
+	Style item; // an item, a row of its mark, label and keys; a disabled one loses its `hover` and `cursor`
+	// the check mark of a checked item, in its label's color, or an item's icon, in this color; when any item of a
+	// menu has one, the others get the room empty
+	Style mark;
+	Icon check; // the check mark
+	Style label; // the label of an item
+	Style disabled_label; // the label of a disabled item
+	Style keys; // the keys after an item's label
+	bool format_keys; // show the keys as `kit::format_chord` writes them, such as ⌘S, in place of as they are written
+}
+
+<* Makes the menus' look from the theme, on each render. *>
+alias MenuBarLookOf = fn MenuBarLook(Theme* theme);
 
 <* How many submenus deep the kit's menus open; items of deeper ones show but do not open. *>
 const int SUBMENU_DEPTH = 4;

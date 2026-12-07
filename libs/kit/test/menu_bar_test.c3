@@ -193,3 +193,38 @@ fn void a_context_menu_opens_at_the_pointer_wherever_the_bar_sits() {
 		popup.rect.y
 	);
 }
+
+fn void an_app_changes_the_item_padding_and_the_keys_of_the_menus_in_their_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::MenuBar value = kit::menu_bar();
+	value.look_of = &tight_items;
+	entity::Handle{kit::MenuBar} bar = entity::create(&app, value);
+	entity::Handle{Window} h = entity::create(&app, (Window) { .bar = bar });
+	app.set_root(h);
+	@step(&app);
+	@step(&app);
+
+	Element* file = app.root_tree().first_child.first_child;
+	click(&app, file.rect.x + 5, file.rect.y + 5);
+	Element* save = file.first_child.next.first_child.first_child;
+	Element* label = save.first_child;
+	test::eq(label.text, "Save");
+	test::eq(save.rect.h, label.rect.h + 4);
+	@pool() {
+		test::eq(label.next.text, kit::format_chord("primary+s", tmem));
+	};
+}
+
+module qbui::kit::menu_bar_test;
+import qbui, qbui::kit;
+
+// An app's own look: the kit's, with less padding in the items and the keys as symbols.
+fn kit::MenuBarLook tight_items(Theme* t) {
+	kit::MenuBarLook look = kit::menu_bar_look(t);
+	look.item.py = 2;
+	look.format_keys = true;
+	return look;
+}
