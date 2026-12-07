@@ -89,10 +89,10 @@ const float INSPECTOR_FONT_SIZE = 14;
 const float INSPECTOR_NAME_WIDTH = 130;
 
 <* What the inspector shows. *>
-enum InspectorTab {
-	ENTITIES, // the live entities; the fields of the selected one
-	MESSAGES, // the message log, newest first
-	ELEMENTS, // picking an element, and the picked one
+enum InspectorTab : (String label) {
+	ENTITIES { "Entities" }, // the live entities; the fields of the selected one
+	MESSAGES { "Messages" }, // the message log, newest first
+	ELEMENTS { "Elements" }, // picking an element, and the picked one
 }
 
 <* The inspector: a view in a window of its own, over the App's data. *>
@@ -204,7 +204,7 @@ fn void Inspector.render(&self, Cx* cx) {
 				};
 				if (tab == self.tab) button.bg = INSPECTOR_ROW;
 				cx.@div(button, cx.on_click(&Inspector.show, tab)) {
-					cx.text(tab_name(tab), text);
+					cx.text(tab.label, text);
 				};
 			}
 		};
@@ -216,14 +216,6 @@ fn void Inspector.render(&self, Cx* cx) {
 			}
 		};
 	};
-}
-
-fn String tab_name(InspectorTab tab) @private {
-	switch (tab) {
-		case ENTITIES: return "Entities";
-		case MESSAGES: return "Messages";
-		case ELEMENTS: return "Elements";
-	}
 }
 
 <* A row per live entity other than the inspector, with the fields of the selected one under its row. *>
