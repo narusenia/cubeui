@@ -96,10 +96,14 @@ struct Editor {
 	TextLook look; // its box and colors in place of the theme's
 	TextLookOf look_of; // when set, makes `look` from the theme on each render
 	bool complete_words; // open the completion list while a word is typed, not only on COMPLETE
+	bool app_completes; // COMPLETE asks the app (`kit::on_completion_asked`) instead of listing words
+	String complete_after; // with `app_completes`, typed characters that ask too, such as "." and ":"
+	Kept completion_asked; // sent when the app is asked for completions; it answers with `show_completions`
 	bool completing; // the completion list is open
 	TextLook completion_look; // the completion list's box (`own_box`), word color and chosen word's background
 	TextLookOf completion_look_of; // when set, makes `completion_look` from the theme on each render
-	List{String} matches; // its words, owned
+	List{Completion} matches; // its items, owned
+	sz completion_from; // where the text the chosen item replaces starts, up to the primary caret
 	sz chosen; // the word Enter or Tab puts in
 	DString composition; // an input method's text not yet committed, shown at the primary caret
 	sz[2] composition_target; // the part of it the input method converts now, as byte offsets in it
@@ -190,6 +194,7 @@ fn void Editor.free(&self) {
 	self.matches.free();
 	self.composition.free();
 	self.changed.free();
+	self.completion_asked.free();
 }
 
 <* Put `text` in place of everything, with no undo history, the caret at the start and the text saved. *>
@@ -266,7 +271,12 @@ fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
 	ulong before = self.revision;
 	self.insert(event.text);
 	if (self.revision != before) cx.send(self.changed);
-	if (self.completing || self.complete_words) self.complete();
+	if (self.app_completes) {
+		bool trigger = self.complete_after.contains(event.text[^1:1]); // the last character typed
+		if (self.completing || trigger) cx.send(self.completion_asked);
+	} else if (self.completing || self.complete_words) {
+		self.complete();
+	}
 	self.caret_hidden = false;
 	reveal_primary(self, cx);
 }
@@ -331,7 +341,12 @@ fn void Editor.act(&self, Cx* cx, EditorAction action) {
 			};
 		case UNDO: step_history(self, true);
 		case REDO: step_history(self, false);
-		case COMPLETE: self.complete();
+		case COMPLETE:
+			if (self.app_completes) {
+				cx.send(self.completion_asked);
+			} else {
+				self.complete();
+			}
 	}
 }
 

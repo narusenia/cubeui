@@ -102,6 +102,20 @@ fn void color_all(void* data, Theme* theme, sz row, String line, List{TextRun}* 
 	runs.push({ .start = 0, .end = line.len, .color = theme.primary });
 }
 
+
+// An app that answers an editor's completion requests.
+struct Asker {
+	EditorHandle editor;
+	int asked;
+}
+
+fn void Asker.ask(&self, Cx* cx) => self.asked++;
+
+fn void Asker.render(&self, Cx* cx) {
+	kit::on_completion_asked(cx, self.editor, cx.on_click(&Asker.ask));
+	cx.view(self.editor);
+}
+
 module qbui::kit::editor_test @test;
 import qbui, qbui::kit, qbui::entity, flex, rope, std::time, std::os::env;
 
@@ -310,7 +324,7 @@ fn void completion_lists_the_words_that_start_as_the_word_before_the_caret() {
 	press(&app, SPACE, { .ctrl = true });
 	test::@check(e.completing);
 	test::eq(e.matches.len(), 2);
-	test::eq(e.matches[0], "alpha");
+	test::eq(e.matches[0].label, "alpha");
 	press(&app, DOWN);
 	press(&app, ENTER);
 	test::@check(!e.completing);
@@ -470,7 +484,7 @@ fn void the_completion_list_takes_a_look_of_its_own() {
 	test::eq(popup.style.bg, green);
 	Element* first = popup.first_child;
 	test::eq(first.style.bg, blue); // the chosen word
-	test::eq(first.first_child.style.color, red);
+	test::eq(first.first_child.first_child.style.color, red); // the label, beside its detail
 }
 
 fn void clicking_a_completion_puts_it_in() {
@@ -695,4 +709,38 @@ fn void a_highlighter_gets_its_data_the_row_and_the_line_without_the_composition
 	test::eq((String)asked.first[:asked.first_len], "ab");
 	Element* line = find_text(app.root_tree(), "aかなb");
 	test::@check(line != null && line.runs.len == 1 && line.runs[0].start == 0 && line.runs[0].end == "aかなb".len);
+}
+
+fn void an_app_answers_completion_requests_with_items_that_replace_the_typed_word() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	kit::Editor code = kit::editor("");
+	code.app_completes = true;
+	code.complete_after = ".";
+	EditorHandle h = entity::create(&app, code);
+	entity::Handle{Asker} asker = entity::create(&app, (Asker) { .editor = h });
+	app.set_root(asker);
+	app.set_focus(h.index, h.generation);
+	@step(&app);
+
+	type(&app, "io.");
+	test::eq(asker.get(&app)!!.asked, 1);
+	type(&app, "pr");
+	test::eq(asker.get(&app)!!.asked, 1); // not while the list is closed
+	press(&app, SPACE, { .ctrl = true });
+	test::eq(asker.get(&app)!!.asked, 2);
+
+	kit::Editor* e = h.get(&app)!!;
+	e.show_completions(
+		{ { .label = "print", .detail = "fn void(String)" }, { .label = "printn", .insert = "printn()" } },
+		3
+	);
+	(void)h.notify(&app);
+	@step(&app);
+	test::@check(shows_text(app.root_tree(), "fn void(String)"));
+	press(&app, DOWN);
+	press(&app, ENTER);
+	@expect(&app, h, "io.printn()");
 }
