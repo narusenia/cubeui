@@ -18,7 +18,24 @@ struct ListBox {
 	float row_height; // of every row, as the last render laid them out; 0 = the kit's
 	ListBoxSkin skin; // renders it; null = nothing
 	Kept changed; // sent when the user selects another item; see `kit::on_change`
+	ListBoxLookOf look_of; // the look the styled kit's skin draws in, made on each render; null = `kit::list_box_look`
 }
+
+<*
+ How the styled kit's skin draws a list box: styles of its parts and the height of its rows. Make one with
+ `kit::list_box_look` and change the fields that differ.
+*>
+struct ListBoxLook {
+	Style box; // the list; its size is the list box's `width` and `height`
+	float row_height; // of every row; 0 = the theme's medium font size twice
+	Style row; // a row, a row of its icon and text
+	Style selected_row; // the selected row
+	Style icon; // an item's icon
+	Style text; // an item's text
+}
+
+<* Makes a list box's look from the theme, on each render. *>
+alias ListBoxLookOf = fn ListBoxLook(Theme* theme);
 
 <* A list box of copies of `items`, and of `icons`, one before each item, if given. Free it with the entity. *>
 fn ListBox list_box(

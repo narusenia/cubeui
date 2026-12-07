@@ -7,6 +7,22 @@ fn int count_popups(Element* e) {
 	return n;
 }
 
+fn Element* find_text(Element* e, String text) {
+	if (e.text == text) return e;
+	for (Element* c = e.first_child; c; c = c.next) {
+		Element* found = find_text(c, text);
+		if (found) return found;
+	}
+	return null;
+}
+
+// Looks of an app's own: the kit's, with one field changed.
+fn kit::ListBoxLook tall_rows(Theme* t) {
+	kit::ListBoxLook look = kit::list_box_look(t);
+	look.row_height = 40;
+	return look;
+}
+
 module qbui::kit::controls_test @test;
 import qbui, qbui::kit, qbui::entity, std::time, std::collections::list;
 
@@ -555,4 +571,21 @@ fn void an_icon_button_is_a_square_around_its_icon_and_a_button_shows_its_icon_b
 	app.pointer({ .kind = POINTER_UP, .x = square.rect.x + 4, .y = square.rect.y + 4, .button = qbui::LEFT_BUTTON });
 	app.frame();
 	test::eq(bar.get(&app)!!.pressed, 1);
+}
+
+fn void an_app_changes_the_row_height_of_a_list_box_in_its_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	kit::ListBox value = kit::list_box({ "a", "b" }, width: 100, height: 120);
+	value.look_of = &tall_rows;
+	entity::Handle{kit::ListBox} h = entity::create(&app, value);
+	entity::Handle{Holder} holder = entity::create(&app, (Holder) { h });
+	app.set_root(holder);
+	@step(&app);
+	Element* a = find_text(app.root_tree(), "a").parent;
+	Element* b = find_text(app.root_tree(), "b").parent;
+	test::eq(a.rect.h, 40f);
+	test::eq(b.rect.y - a.rect.y, 40f);
 }
