@@ -92,6 +92,8 @@ if (self.confirming) {
 
 A dialog shows its title and body in a panel in the middle of the window. The rest of the window is dimmed and takes no presses while it shows; Escape sends the message given to it. The app shows it while its own state says so.
 
+`kit::confirm_dialog(cx, { .title = "Save changes?", .confirm = "Save", .discard = "Don't Save", .on_confirm = ..., .on_cancel = ..., .on_discard = ... })` is a dialog of that kind with its buttons: the primary one and Cancel on the right, a danger one on the far left when `discard` is set.
+
 ## Split panes and docked panels
 
 ```c3

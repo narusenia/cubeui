@@ -29,3 +29,33 @@ macro void @dialog(Cx* cx, String title, On on_close, float width = 360; @body()
 		};
 	};
 }
+
+<* What `confirm_dialog` asks and the handlers of its buttons, from `cx.on_click`. *>
+struct Confirm {
+	String title;
+	String message; // under the title; empty = none
+	String confirm; // the primary button on the right; empty = "OK"
+	String cancel; // empty = "Cancel"; Escape sends `on_cancel` too
+	String discard; // a danger button on the far left, such as "Don't Save"; empty = none
+	On on_confirm;
+	On on_cancel;
+	On on_discard;
+	float width; // logical pixels; 0 = 380
+}
+
+<*
+ A dialog that asks to confirm something: `confirm.title`, its message, and the buttons:
+ `kit::confirm_dialog(cx, { .title = "Save changes?", .confirm = "Save", .discard = "Don't Save", .on_confirm = ... });`
+*>
+fn void confirm_dialog(Cx* cx, Confirm confirm) {
+	Theme* t = cx.theme();
+	@dialog(cx, confirm.title, confirm.on_cancel, width: confirm.width ?: 380) {
+		if (confirm.message.len) cx.text(confirm.message, { .color = t.muted });
+		cx.@div({ .flex = ROW, .align = CENTER, .gap = t.space * 2, .pt = t.space }) {
+			if (confirm.discard.len) button(cx, confirm.discard, confirm.on_discard, DANGER);
+			cx.box({ .grow = 1 });
+			button(cx, confirm.cancel.len ? confirm.cancel : "Cancel", confirm.on_cancel, GHOST);
+			button(cx, confirm.confirm.len ? confirm.confirm : "OK", confirm.on_confirm, PRIMARY);
+		};
+	};
+}
