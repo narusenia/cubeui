@@ -7,7 +7,7 @@ alias EditorAction @deprecated("use TextAction") = TextAction;
 
 <*
  Colors line `row` (from 0) of an editor's text: append to `runs` the runs of `line` (offsets in the line, sorted and
- apart), in the temp allocator, such as syntax colors from `theme`. `data` is the editor's `highlight_data`, such as a
+ apart), in the temp allocator, such as syntax colors from `theme`. `data` is the editor's `hook_data`, such as a
  syntax tree of the whole text that the buffer's `on_change` keeps up to date. `line` is the text's own, without an
  input method's composition; the editor moves the runs around it.
 *>
@@ -15,7 +15,7 @@ alias Highlighter = fn void(void* data, Theme* theme, sz row, String line, List{
 
 <*
  Draws the marks of line `row` (from 0), such as a diagnostic's icon and its tooltip, with `cx` inside a column
- `marker_width` wide and a row tall, left of the line number. `data` is the editor's `marker_data`. Handlers made with
+ `marker_width` wide and a row tall, left of the line number. `data` is the editor's `hook_data`. Handlers made with
  `cx` belong to the editor.
 *>
 alias GutterMarker = fn void(void* data, Cx* cx, sz row);
@@ -71,9 +71,11 @@ struct Editor {
 	float wrap_width; // the width the rows were measured at
 	RowHeights rows; // of each line, wrapped; measured as lines come into view
 	Highlighter highlight; // colors the lines; null = plain text
-	void* highlight_data; // passed to `highlight`
 	GutterMarker marker; // draws marks beside line numbers; null = none
-	void* marker_data; // passed to `marker`
+	// the app's state for its hooks, passed to `highlight`, `marker` and the buffer's `on_change`, such as a syntax tree
+	void* hook_data;
+	void* highlight_data; // deprecated: `hook_data`; passed to `highlight` while `hook_data` is null
+	void* marker_data; // deprecated: `hook_data`; passed to `marker` while `hook_data` is null
 	float marker_width; // the width of the marks' column, in logical pixels
 	TextLook look; // its box and colors in place of the theme's
 	TextLookOf look_of; // when set, makes `look` from the theme on each render
@@ -196,10 +198,15 @@ fn void Editor.free(&self) {
 	self.hover_text.free(self.allocator);
 }
 
+// The buffer tells its `on_change` with the editor's `hook_data`, when the app set one, as the other hooks get it.
+fn void hand_hook_data(Editor* self) @private {
+	if (self.hook_data) self.buffer.change_data = self.hook_data;
+}
+
 <* Put `text` in place of everything, with no undo history, the caret at the start and the text saved. *>
 fn void Editor.set_text(&self, String text) {
 	rope::ChangeFn on_change = self.buffer.on_change;
-	void* change_data = self.buffer.change_data;
+	void* change_data = self.hook_data ?: self.buffer.change_data;
 	sz old_len = self.buffer.text.len();
 	sz old_lines = self.buffer.text.line_count();
 	sz old_column = old_len - self.buffer.text.line_start(old_lines - 1);
@@ -430,6 +437,7 @@ fn void Editor.insert(&self, String text) {
 			s.anchor = s.caret = from; // moved by the deletions before it
 			continue;
 		}
+		hand_hook_data(self);
 		self.buffer.replace(from, to, text);
 		self.revision++;
 		s.anchor = s.caret = from + text.len;
@@ -472,6 +480,7 @@ fn void paste(Editor* self, String text) @private {
 		foreach (i, &s : self.selections) {
 			sz from = math::min(s.anchor, s.caret) + shift;
 			sz to = math::max(s.anchor, s.caret) + shift;
+			hand_hook_data(self);
 			self.buffer.replace(from, to, lines[i]);
 			self.revision++;
 			s.anchor = s.caret = from + lines[i].len;
@@ -624,6 +633,7 @@ fn void copy_selections(Editor* self, Cx* cx) @private {
 fn void step_history(Editor* self, bool back) @private {
 	List{Selection[]}* from = back ? &self.undo_carets : &self.redo_carets;
 	List{Selection[]}* to = back ? &self.redo_carets : &self.undo_carets;
+	hand_hook_data(self);
 	if (!(back ? self.buffer.undo() : self.buffer.redo())) return;
 	self.revision++;
 
@@ -975,7 +985,7 @@ fn void Editor.render(&self, Cx* cx) {
 			cx.@div({ .flex = ROW, .align = START, .h = self.rows.height(row) }) {
 				if (marks) {
 					cx.@div({ .flex = ROW, .align = CENTER, .justify = CENTER, .w = marks, .h = self.row_height }) {
-						self.marker(self.marker_data, cx, row);
+						self.marker(self.hook_data ?: self.marker_data, cx, row);
 					};
 				}
 				// right-aligned, so the ones line up under the widest number
@@ -1039,7 +1049,7 @@ fn void Editor.render(&self, Cx* cx) {
 						runs.tinit();
 						String own = added ? layout.text[:composed].tconcat(layout.text[composed + added..])
 							: layout.text;
-						self.highlight(self.highlight_data, cx.theme(), row, own, &runs);
+						self.highlight(self.hook_data ?: self.highlight_data, cx.theme(), row, own, &runs);
 						if (added) {
 							foreach (&run : runs) {
 								if (run.start >= composed) run.start += added;

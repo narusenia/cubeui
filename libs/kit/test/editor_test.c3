@@ -1,5 +1,5 @@
 module qbui::kit::editor_test;
-import qbui, qbui::kit, qbui::entity, flex, std::time, std::os::env, std::math, std::collections::list;
+import qbui, qbui::kit, qbui::entity, flex, rope, std::time, std::os::env, std::math, std::collections::list;
 
 alias EditorHandle = entity::Handle{kit::Editor};
 
@@ -147,6 +147,8 @@ fn void Hoverer.render(&self, Cx* cx) {
 	self.editor.on_hover_asked(cx, cx.handler(&Hoverer.ask));
 	cx.view(self.editor);
 }
+
+fn void count_changes(void* data, rope::Buffer* buffer, rope::Change change) => (*(int*)data)++;
 
 module qbui::kit::editor_test @test;
 import qbui, qbui::kit, qbui::entity, flex, rope, std::time, std::os::env;
@@ -786,7 +788,7 @@ fn void a_highlighter_gets_its_data_the_row_and_the_line_without_the_composition
 	Asked asked;
 	kit::Editor* e = h.get(&app)!!;
 	e.highlight = &color_all;
-	e.highlight_data = &asked;
+	e.hook_data = &asked;
 	h.notify(&app);
 	@step(&app);
 	test::eq(asked.last_row, 2);
@@ -797,6 +799,22 @@ fn void a_highlighter_gets_its_data_the_row_and_the_line_without_the_composition
 	test::eq((String)asked.first[:asked.first_len], "ab");
 	Element* line = find_text(app.root_tree(), "aかなb");
 	test::@check(line != null && line.runs.len == 1 && line.runs[0].start == 0 && line.runs[0].end == "aかなb".len);
+}
+
+fn void the_buffers_change_hook_gets_the_editors_hook_data() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "ab");
+	int changes;
+	kit::Editor* e = h.get(&app)!!;
+	e.buffer.on_change = &count_changes;
+	e.hook_data = &changes;
+	app.type_text("x");
+	test::eq(changes, 1);
+	press(&app, BACKSPACE);
+	test::eq(changes, 2);
+	e.set_text("new");
+	test::eq(changes, 3);
 }
 
 fn void gutter_marks_draw_left_of_the_line_numbers_and_move_the_text_right() {
