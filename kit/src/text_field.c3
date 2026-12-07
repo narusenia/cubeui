@@ -138,6 +138,20 @@ fn void TextField.free(&self) {
 	self.changed.free();
 }
 
+<* Put `text` in place of everything, with no undo history and the caret at the end; sends no change. *>
+fn void TextField.set_text(&self, String text) {
+	self.value.clear();
+	self.value.append(text);
+	self.caret = self.anchor = text.len;
+	self.composition.clear();
+	clear_snapshots(self, &self.undo);
+	clear_snapshots(self, &self.redo);
+	self.typing = false;
+	self.dragging = false;
+	self.offset = 0;
+	self.revision++;
+}
+
 <* The text in the field; valid until it changes. *>
 fn String TextField.content(&self) => self.value.str_view();
 

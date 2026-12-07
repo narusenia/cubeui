@@ -460,3 +460,28 @@ fn void components_send_on_change_only_when_the_user_changes_them() {
 		test::eq(s.text_changes, 2 * i + 2);
 	}
 }
+
+fn void values_and_items_can_be_set_from_code() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	kit::Select select = kit::select(mem, { "a", "b", "c" }, 2);
+	defer select.free();
+	select.set_options({ "x", "y" }, 5);
+	test::eq(select.options.len, 2);
+	test::eq(select.options[1], "y");
+	test::eq(select.selected, (usz)1); // kept within the options
+
+	kit::ListBox list = kit::list_box(mem, { "a" });
+	defer list.free();
+	list.set_items({ "p", "q", "r" }, 1);
+	test::eq(list.items.len, 3);
+	test::eq(list.selected, (usz)1);
+
+	kit::TextField field = kit::text_field(mem, "old");
+	defer field.free();
+	field.set_text("new text");
+	test::eq(field.content(), "new text");
+	test::eq(field.caret, (sz)8);
+	test::eq(field.undo.len(), 0);
+}

@@ -24,9 +24,20 @@ struct Select {
 
 <* A select of copies of `options`, with the one at `selected` chosen. Free it with the entity. *>
 fn Select select(Allocator allocator, String[] options, usz selected = 0, float width = 160) {
-	String[] copies = alloc::new_array(allocator, String, options.len);
-	foreach (i, option : options) copies[i] = option.copy(allocator);
-	return { .allocator = allocator, .options = copies, .selected = selected, .width = width, .max_height = 240 };
+	return {
+		.allocator = allocator,
+		.options = copies_of(allocator, options),
+		.selected = selected,
+		.width = width,
+		.max_height = 240
+	};
+}
+
+// Copies of `strings` and of the slice holding them.
+fn String[] copies_of(Allocator allocator, String[] strings) @private {
+	String[] copies = alloc::new_array(allocator, String, strings.len);
+	foreach (i, s : strings) copies[i] = s.copy(allocator);
+	return copies;
 }
 
 <* Free the copies of the options. *>
@@ -34,6 +45,16 @@ fn void Select.free(&self) {
 	foreach (option : self.options) option.free(self.allocator);
 	alloc::free(self.allocator, self.options.ptr);
 	self.changed.free();
+}
+
+<* Show copies of `options` in place of the ones it has, with the one at `selected` chosen; sends no change. *>
+fn void Select.set_options(&self, String[] options, usz selected = 0) {
+	foreach (option : self.options) option.free(self.allocator);
+	alloc::free(self.allocator, self.options.ptr);
+	self.options = copies_of(self.allocator, options);
+	self.selected = options.len ? math::min(selected, (usz)options.len - 1) : 0;
+	self.highlighted = self.selected;
+	self.open = false;
 }
 
 <* Open the list, or choose the highlighted option when it is open. *>

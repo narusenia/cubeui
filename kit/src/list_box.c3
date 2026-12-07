@@ -18,9 +18,13 @@ struct ListBox {
 
 <* A list box of copies of `items`. Free it with the entity. *>
 fn ListBox list_box(Allocator allocator, String[] items, usz selected = 0, float width = 0, float height = 160) {
-	String[] copies = alloc::new_array(allocator, String, items.len);
-	foreach (i, item : items) copies[i] = item.copy(allocator);
-	return { .allocator = allocator, .items = copies, .selected = selected, .width = width, .height = height };
+	return {
+		.allocator = allocator,
+		.items = copies_of(allocator, items),
+		.selected = selected,
+		.width = width,
+		.height = height
+	};
 }
 
 <* Free the copies of the items. *>
@@ -31,6 +35,15 @@ fn void ListBox.free(&self) {
 }
 
 fn float row_height(Cx* cx) @private => math::round(cx.theme().font_size.md * 2);
+
+<* Show copies of `items` in place of the ones it has, with the one at `selected` selected; sends no change. *>
+fn void ListBox.set_items(&self, String[] items, usz selected = 0) {
+	foreach (item : self.items) item.free(self.allocator);
+	alloc::free(self.allocator, self.items.ptr);
+	self.items = copies_of(self.allocator, items);
+	self.selected = items.len ? math::min(selected, (usz)items.len - 1) : 0;
+	self.scroll = { };
+}
 
 <* Select the item at `index`, scrolled into view. *>
 fn void ListBox.choose(&self, Cx* cx, usz index) {
