@@ -56,16 +56,40 @@ fn ObjId build_menu(String title, MenuItem[] items) @private {
 	return menu;
 }
 
+// The key equivalent AppKit menus take for `key`: the character it types, or AppKit's character for a key that types
+// none; 0 for keys menus cannot take.
+fn Char32 key_equivalent(Key key) @private {
+	switch (key) {
+		case Key.UP: return 0xF700;  // NSUpArrowFunctionKey and on
+		case Key.DOWN: return 0xF701;
+		case Key.LEFT: return 0xF702;
+		case Key.RIGHT: return 0xF703;
+		case Key.INSERT: return 0xF727;
+		case Key.DELETE: return 0xF728;  // forward delete
+		case Key.HOME: return 0xF729;
+		case Key.END: return 0xF72B;
+		case Key.PAGE_UP: return 0xF72C;
+		case Key.PAGE_DOWN: return 0xF72D;
+		case Key.BACKSPACE: return 0x08;
+		case Key.TAB: return 0x09;
+		case Key.ENTER: return 0x0D;
+		case Key.ESCAPE: return 0x1B;
+	}
+	if (key >= Key.F1 && key <= Key.F12) return 0xF704 + (Char32)(key - Key.F1);
+	return key >= 0x20 && key < 0x7f ? (Char32)key : 0;
+}
+
 fn ObjId build_item(MenuItem* item) @private {
 	if (!item.label.len && !item.items.len) return objc::@class("NSMenuItem").send(ObjId, "separatorItem");
 
-	char[1] key;
+	char[4] key;
+	sz key_len = 0;
 	ulong mask = 0;
 	if (item.keys.len) {
 		if (try c = qbui::chord(item.keys)) {
-			// shortcut: only chords on a key that types a character show, until a menu needs arrows or function keys
-			if ((int)c.key >= 0x20 && (int)c.key < 0x7f) {
-				key[0] = (char)c.key;
+			Char32 equivalent = key_equivalent(c.key);
+			if (equivalent) {
+				key_len = conv::char32_to_utf8(equivalent, &key) ?? 0;
 				if (c.mods.cmd) mask |= MENU_COMMAND;
 				if (c.mods.shift) mask |= MENU_SHIFT;
 				if (c.mods.alt) mask |= MENU_OPTION;
@@ -80,7 +104,7 @@ fn ObjId build_item(MenuItem* item) @private {
 			"initWithTitle:action:keyEquivalent:",
 			nsstring(item.label),
 			action,
-			nsstring(key[0] ? (String)key[..] : "")
+			nsstring((String)key[:key_len])
 		);
 	made = made.send(ObjId, "autorelease");
 	made.send_void("setKeyEquivalentModifierMask:", mask);

@@ -133,9 +133,11 @@ fn void pump(Mac* self, long wait_ms) @private {
 		if (type == EVENT_TYPE_APPLICATION_DEFINED && e.send(short, "subtype") == WAKE_SUBTYPE) {
 			self.push({ .kind = NONE });
 		} else if (type == EVENT_TYPE_KEY_DOWN || type == EVENT_TYPE_KEY_UP) {
-			bool command = type == EVENT_TYPE_KEY_DOWN && (e.send(ulong, "modifierFlags") & FLAG_COMMAND);
-			// Command shortcuts go to the menus first, such as Quit; one a menu takes is not a key for the app
-			if (command && self.app.send(ObjId, "mainMenu").send(bool, "performKeyEquivalent:", e)) {
+			ulong flags = type == EVENT_TYPE_KEY_DOWN ? e.send(ulong, "modifierFlags") : 0;
+			bool command = (flags & FLAG_COMMAND) != 0;
+			bool chord = (flags & (FLAG_COMMAND | FLAG_CONTROL | FLAG_OPTION)) != 0;
+			// shortcuts go to the menus first, such as Quit or a Control chord; one a menu takes is not a key for the app
+			if (chord && self.app.send(ObjId, "mainMenu").send(bool, "performKeyEquivalent:", e)) {
 				until = date_class.send(ObjId, "distantPast");
 				continue;
 			}

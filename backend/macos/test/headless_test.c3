@@ -648,6 +648,14 @@ fn void the_content_of_effects_past_the_last_texture_shows_without_them() {
 	};
 }
 
+fn void menu_chords_on_keys_that_type_nothing_get_appkit_characters() {
+	test::@check(qbui_macos::key_equivalent((Key)'s') == 's');
+	test::@check(qbui_macos::key_equivalent(Key.ENTER) == 0x0D);
+	test::@check(qbui_macos::key_equivalent(Key.UP) == 0xF700);
+	test::@check(qbui_macos::key_equivalent(Key.F1) == 0xF704);
+	test::@check(qbui_macos::key_equivalent(Key.F12) == 0xF70F);
+}
+
 module qbui_macos::reference;
 import std::io, std::os::env;
 
