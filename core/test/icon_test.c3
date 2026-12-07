@@ -123,3 +123,28 @@ fn void svg_without_a_usable_size_falls_back_to_24() {
 	Icon icon = app.icon(`<svg width="0" height="-3"><path d="M0 0L10 10"/></svg>`)!!;
 	test::@check(app.icons[(sz)icon.id - 1].view_box == (float[4]) { 0, 0, 24, 24 });
 }
+
+fn void every_lucide_icon_reads_into_shapes_inside_its_view_box() {
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	foreach (name : Lucide::values) {
+		IconData* data = app.icons[(sz)app.icon(name.svg)!!.id - 1];
+		test::@check(data.view_box == (float[4]) { 0, 0, 24, 24 }, "%s", name);
+		foreach (shape : data.shapes) {
+			test::@check(shape.stroked && !shape.filled && shape.stroke_width == 2, "%s", name);
+			@pool() {
+				Polyline line;
+				line.init(tmem);
+				shape.path.flatten(&line);
+				test::@check(line.runs.len() > 0, "%s has an empty shape", name);
+				foreach (run : line.runs) {
+					foreach (p : line.run_points(run)) {
+						test::@check(p.x >= -0.5f && p.x <= 24.5f && p.y >= -0.5f && p.y <= 24.5f, "%s at %s", name, p);
+					}
+				}
+			};
+		}
+	}
+}

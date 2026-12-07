@@ -19,3 +19,4 @@ ADR-0010 bundled no icons. Loading icons one by one into variables leaves each a
 
 - Libraries can ship icon sets as enums in the same way
 - The icons in `IconName` need a licence that allows bundling, noted next to them
+- Later (ADR-0031, REQ-APP-002): a chosen part of Lucide ships as the enum `qbui::Lucide`, its licence text in the same file; `IconName` stays for qbui's own parts

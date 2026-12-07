@@ -37,14 +37,14 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 
 ### Description
 
-- Icons from Lucide (ISC license) shipped with qbui, chosen for applications such as file trees, tabs and command palettes, named by an enum like `IconName`
+- Icons from Lucide (ISC license) shipped with qbui, chosen for applications such as file trees, tabs and command palettes, named by the enum `Lucide` (`cx.icon(Lucide.FOLDER)`)
 - Drawn at any size in the color of the text around them
 - The license text ships with the icons
 
 ### Acceptance criteria
 
-- [ ] `examples/components` shows every bundled icon at two sizes, in light and dark themes
-- [ ] Unit test: every name in the enum has an icon that parses
+- [x] `examples/components` shows every bundled icon at two sizes, in light and dark themes
+- [x] Unit test: every name in the enum has an icon that parses
 
 ### Dependencies
 

@@ -215,6 +215,13 @@ fn void Gallery.render(&self, Cx* cx) {
 					{ .color = t.muted }
 				);
 			};
+			@section(cx, "Icons") {
+				foreach (float size : { 16, 24 }) {
+					cx.@div({ .flex = ROW, .wrap = true, .gap = t.space * 3, .align = CENTER }) {
+						foreach (icon : Lucide::values) cx.icon(icon, { .w = size, .color = t.text });
+					};
+				}
+			};
 			@section(cx, "Split and panel") {
 				kit::@split(cx, self.split, { .h = 200, .p = 1, .border = 1, .border_color = t.border } ; int pane) {
 					if (pane == 0) {
