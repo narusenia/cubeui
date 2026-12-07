@@ -278,7 +278,7 @@ fn void a_sheet_floats_over_the_panes_until_it_is_pinned_where_it_floats() {
 
 	d.pin(&cx, output);
 	test::@check(d.showing(output) && d.panels[output].pinned);
-	d.pinned_width[DockStripe.RIGHT.ordinal] = 200; // narrower than the look's 320, which the 400 wide window squeezes
+	d.pinned_size[DockStripe.RIGHT.ordinal] = 200; // narrower than the look's 320, which the 400 wide window squeezes
 	String saved = d.save(mem);
 	defer saved.free(mem);
 	(void)dock.notify(&app);
@@ -306,6 +306,112 @@ fn void a_sheet_floats_over_the_panes_until_it_is_pinned_where_it_floats() {
 	test::@check(!d.panels[output].pinned && d.showing(output));
 	d.load(saved)!!;
 	test::@check(d.panels[output].pinned && d.showing(output), "the layout keeps it pinned");
+}
+
+// Taller than @step's window, so that a sheet of the look's 240 fits between the stripes on the top and bottom
+macro void @step_tall(App* app) {
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 400, 500, tmem, &app.fonts);
+	};
+}
+
+macro void @drag(App* app, float x, float y, float dy) {
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_MOVE, .x = x, .y = y + dy });
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = y + dy, .button = qbui::LEFT_BUTTON });
+	@step_tall(app);
+}
+
+fn void sheets_on_the_top_and_bottom_float_across_the_panes_and_pin_into_rows() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	kit::Dock value = kit::dock();
+	value.add_center("editor");
+	int search = value.add("search", "Search", qbui::icon(Lucide.SEARCH), TOP, sheet: true);
+	int output = value.add("output", "Output", qbui::icon(Lucide.TERMINAL), BOTTOM, sheet: true);
+	entity::Handle{kit::Dock} dock = entity::create(&app, value);
+	entity::Handle{Sheets} window = entity::create(&app, (Sheets) { dock });
+	app.set_root(window);
+	@step_tall(&app);
+	kit::Dock* d = dock.get(&app)!!;
+	Cx cx = { .app = &app, .entity = dock.index };
+
+	// a column between the side stripes: the top stripe, a line, the panes, a line, the bottom stripe
+	Element* middle = app.root_tree().first_child;
+	Element* top = middle.first_child;
+	Element* panes = top.next.next;
+	Element* bottom = panes.next.next;
+	test::@check(top.style.flex == ROW && bottom.style.flex == ROW, "the stripes on the top and bottom are rows");
+	test::eq(top.next.rect.h, headless::DOCK_LINE);
+	test::eq(top.first_child.rect.y, top.rect.y + app.theme.space); // `px` and `py` swapped
+	test::eq(bottom.rect.y + bottom.rect.h, 500f);
+	test::eq(panes.rect.w, 400f);
+
+	d.toggle(&cx, output);
+	(void)dock.notify(&app);
+	@step_tall(&app);
+	Element* sheet = dock_help::find_popup(app.root_tree());
+	test::@check(sheet != null, "it floats as a popup");
+	test::eq(sheet.rect.x, panes.rect.x);
+	test::eq(sheet.rect.w, panes.rect.w);
+	test::eq(sheet.rect.h, 240f); // the look's sheet height
+	test::eq(sheet.rect.y + sheet.rect.h, panes.rect.y + panes.rect.h); // at the panes' bottom edge
+
+	d.toggle(&cx, search);
+	test::@check(d.showing(search) && !d.showing(output), "one sheet floats at a time");
+	(void)dock.notify(&app);
+	@step_tall(&app);
+	sheet = dock_help::find_popup(app.root_tree());
+	test::eq(sheet.rect.y, panes.rect.y); // at the panes' top edge
+	test::eq(sheet.rect.w, panes.rect.w);
+	test::eq(sheet.rect.h, 240f);
+	d.close_sheet(&cx);
+
+	d.pin(&cx, output);
+	(void)dock.notify(&app);
+	@step_tall(&app);
+	test::@check(dock_help::find_popup(app.root_tree()) == null, "pinned, it no longer floats");
+	panes = app.root_tree().first_child.first_child.next.next;
+	Element* rows = panes.first_child; // the editor, the line and the sheet, one above the other
+	Element* row = rows.first_child.next.next;
+	test::eq(row.rect.h, 240f);
+	test::eq(row.rect.w, panes.rect.w);
+	test::eq(row.rect.y + row.rect.h, panes.rect.y + panes.rect.h);
+	test::eq(rows.first_child.rect.h, panes.rect.h - 240 - headless::DOCK_LINE); // the editor gave it room
+
+	Element* grip = rows.last_child; // over the line, last so that nothing covers it
+	test::eq(grip.rect.y, row.rect.y - headless::DOCK_LINE - 2); // centered on the line
+	test::eq(grip.rect.w, panes.rect.w);
+	@drag(&app, 200, grip.rect.y + 2, -40);
+	rows = app.root_tree().first_child.first_child.next.next.first_child;
+	test::eq(rows.first_child.next.next.rect.h, 280f); // dragged 40 up
+	@drag(&app, 200, rows.last_child.rect.y + 2, -1000);
+	rows = app.root_tree().first_child.first_child.next.next.first_child;
+	test::eq(rows.first_child.next.next.rect.h, panes.rect.h - headless::DOCK_MIN); // the editor keeps its least
+
+	d.pinned_size[DockStripe.BOTTOM.ordinal] = 100;
+	d.pin(&cx, search);
+	(void)dock.notify(&app);
+	@step_tall(&app);
+	rows = app.root_tree().first_child.first_child.next.next.first_child;
+	row = rows.first_child;
+	test::eq(row.rect.y, panes.rect.y); // the sheet on the top, over the line and the editor
+	test::eq(row.rect.h, 240f);
+	test::eq(row.next.next.rect.y, panes.rect.y + 240 + headless::DOCK_LINE);
+	test::eq(row.next.next.rect.h, panes.rect.h - 340 - 2 * headless::DOCK_LINE);
+	@drag(&app, 200, row.rect.y + row.rect.h + 1, 30);
+	test::eq(app.root_tree().first_child.first_child.next.next.first_child.first_child.rect.h, 270f); // dragged down
+
+	String saved = d.save(mem);
+	defer saved.free(mem);
+	d.unpin(&cx, search);
+	d.unpin(&cx, output);
+	test::@check(!d.panels[search].pinned && !d.panels[output].pinned);
+	d.load(saved)!!;
+	test::@check(d.panels[search].pinned && d.showing(search), "the layout keeps the top sheet pinned");
+	test::@check(d.panels[output].pinned && d.showing(output), "and the bottom one");
 }
 
 module qbui::kit::dock_help;

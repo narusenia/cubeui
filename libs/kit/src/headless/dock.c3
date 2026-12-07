@@ -23,11 +23,15 @@ enum DockSide {
 	BOTTOM,
 }
 
-<* Which side of a dock has a panel's toggle button. *>
+<*
+ Which side of a dock has a panel's toggle button: a column of them on the left or right, a row on the top or bottom.
+*>
 enum DockStripe {
 	NONE,
 	LEFT,
 	RIGHT,
+	TOP,
+	BOTTOM,
 }
 
 <* A panel of a dock: its stable id, the title on its tab, and the group it is in. *>
@@ -39,7 +43,7 @@ struct DockPanel {
 	bool center; // the main area, such as an editor's: no tab of its own when alone, never dragged or hidden
 	bool hidden; // has no tab and takes no room; its group keeps it, so it comes back where it was
 	bool sheet; // shown from its stripe's side, never in a group: floating over the panes, or pinned there taking room
-	bool pinned; // a sheet fixed on its side, as a column beside the panes
+	bool pinned; // a sheet fixed on its side, as a column beside the panes, or a row above or below them
 	int group; // the node of its group
 	int order; // place among its group's tabs, lowest first
 }
@@ -83,12 +87,14 @@ struct Dock {
 	int hovered; // the split whose grip the pointer is over; -1 = none
 	float grab; // where the pointer took that splitter, from its top-left
 	int open_sheet; // the panel floating as a sheet; -1 = none
-	int[3] pinned_shown; // by DockStripe: the pinned sheet showing on that side; -1 = none
-	float[3] pinned_width; // by DockStripe: the width of the pinned sheet on that side; 0 = the look's
-	float[3] pinned_laid; // by DockStripe: that width as last laid out, which pointer moves are measured from
+	int[5] pinned_shown; // by DockStripe: the pinned sheet showing on that side; -1 = none
+	float[5] pinned_size; // by DockStripe: its pinned sheet's width (left, right) or height (top, bottom); 0 = the look's
+	float[5] pinned_laid; // by DockStripe: that size as last laid out, which pointer moves are measured from
 	DockStripe pin_sizing; // the side whose pinned sheet's line is dragged; NONE = none
 	DockStripe pin_hovered; // the side whose pinned sheet's grip the pointer is over; NONE = none
-	Measure panes; // the room between the stripes, from the last layout, which a sheet is as tall as
+	// the room between the stripes, from the last layout, which a sheet on the left or right is as tall as and one on
+	// the top or bottom as wide
+	Measure panes;
 }
 
 <* How `@dock` draws a dock: styles of its parts. *>
@@ -103,14 +109,19 @@ struct DockLook {
 	Style shown_title; // the text of the shown tab
 	Style icon; // a tab's icon, before its title
 	Style divider; // after each tab, as tall as the strip; zero width = none
-	Style stripe; // the column of toggle buttons on a side, apart from the panes by a line in `splitter`'s style
+	// the column of toggle buttons on the left or right, apart from the panes by a line in `splitter`'s style; on the
+	// top or bottom a row, with its `px` and `py` swapped
+	Style stripe;
 	Style toggle; // the toggle button of a panel that is not showing
 	Style shown_toggle; // the toggle button of a showing panel
 	Style toggle_icon; // the icon in a toggle button
 	Style tip; // the popup naming a toggle button's panel
 	Style tip_text; // the text in it
-	Style sheet; // a sheet floating over the panes from its stripe's side, as wide as its `w`, a column
-	Style pinned; // a pinned sheet: a column beside the panes on its side, as wide as its `w`
+	// a sheet floating over the panes from its stripe's side, a column: as wide as its `w` on the left or right, as
+	// tall as its `h` on the top or bottom
+	Style sheet;
+	// a pinned sheet: a column beside the panes as wide as its `w`, or a row above or below them as tall as its `h`
+	Style pinned;
 	Style sheet_header; // the row over a sheet's page: its icon, title and pin button
 	Style pin_button; // pins a floating sheet on its side, or floats a pinned one again
 	Icon pin; // in the pin button of a floating sheet
@@ -123,7 +134,7 @@ struct DockLook {
 
 <* An empty dock with one group, whose lists are in `allocator`; free it with `free`. *>
 fn Dock dock(Allocator allocator = mem) {
-	Dock d = { .sizing = -1, .hovered = -1, .open_sheet = -1, .pinned_shown = { -1, -1, -1 } };
+	Dock d = { .sizing = -1, .hovered = -1, .open_sheet = -1, .pinned_shown = { -1, -1, -1, -1, -1 } };
 	d.panels.init(allocator);
 	d.nodes.init(allocator);
 	d.nodes.push({ .live = true, .parent = -1 });
@@ -205,8 +216,8 @@ fn void Dock.set_hidden(&self, int panel, bool hidden) {
 }
 
 <*
- Pin the floating sheet `panel` where it floats: a column on its side beside the panes, taking room and showing, in
- place of a sheet pinned there before, which stays pinned and hidden.
+ Pin the floating sheet `panel` where it floats: a column on its side beside the panes, or a row above or below them,
+ taking room and showing, in place of a sheet pinned there before, which stays pinned and hidden.
 *>
 fn void Dock.pin(&self, Cx* cx, int panel) {
 	DockPanel* p = &self.panels[panel];
@@ -237,17 +248,17 @@ fn void Dock.size_pinned(&self, Cx* cx, DockStripe side, PointerEvent event) {
 		case POINTER_DOWN:
 			if (event.button != qbui::LEFT_BUTTON) return cx.skip_render();
 			self.pin_sizing = side;
-			self.grab = event.x;
+			self.grab = is_row(side) ? event.y : event.x;
 			return cx.skip_render();
 		case POINTER_UP:
 			self.pin_sizing = NONE;
 			return cx.skip_render();
 		default:
 			if (self.pin_sizing != side) return cx.skip_render();
-			// `event.x` is from the grip as last laid out; every move before the next layout is measured from there
-			float moved = event.x - self.grab;
-			float width = self.pinned_laid[side.ordinal] + (side == RIGHT ? -moved : moved);
-			self.pinned_width[side.ordinal] = pinned_clamp(self, width);
+			// the event is from the grip as last laid out; every move before the next layout is measured from there
+			float moved = (is_row(side) ? event.y : event.x) - self.grab;
+			float size = self.pinned_laid[side.ordinal] + (side == RIGHT || side == BOTTOM ? -moved : moved);
+			self.pinned_size[side.ordinal] = pinned_clamp(self, side, size);
 	}
 }
 
@@ -383,7 +394,8 @@ fn void? Dock.load(&self, String text) {
 <*
  Lay out the dock `handle` with the style (it grows by default): each group's tabs over its shown panel, whose page
  the body renders from the panel's id, in splits with splitters between them, and the stripes of toggle buttons on
- the sides that panels put theirs on. While a tab of the dock is dragged, every group shows drop zones, and
+ the sides that panels put theirs on: columns on the left and right, rows on the top and bottom between them. While a
+ tab of the dock is dragged, every group shows drop zones, and
  `look.preview` over the part of the group a drop on the zone under the pointer gives the tab.
  `headless::@dock(cx, self.dock, look ; String id) { if (id == "files") cx.view(self.files); ... };`
 *>
@@ -397,12 +409,19 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 	style.flex = ROW;
 	Style strip = look.strip;
 	strip.flex = ROW;
+	// stripes on the top or bottom put a column between the side stripes, and one between the side sheets
+	bool rows = has_stripe(d, TOP) || has_stripe(d, BOTTOM);
 	cx.@div(style) {
 		stripe(cx, handle, d, &look, LEFT);
+		if (rows) cx.open({ .flex = COLUMN, .grow = 1 }, $$FILE, $$LINE);
+		stripe(cx, handle, d, &look, TOP);
 		cx.@div({ .flex = ROW, .grow = 1, .clip = true, .measure = &d.panes }) {
-			int left = d.pinned_shown[DockStripe.LEFT.ordinal];
-			if (left >= 0) {
-				@sheet(cx, handle, d, &look, left ; String id) {
+			@pinned(cx, handle, d, &look, LEFT ; String id) {
+				@body(id);
+			};
+			if (rows) {
+				cx.open({ .flex = COLUMN, .grow = 1, .clip = true }, $$FILE, $$LINE);
+				@pinned(cx, handle, d, &look, TOP ; String id) {
 					@body(id);
 				};
 			}
@@ -461,39 +480,81 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 				if (dragging) zones(cx, handle, &look, step.node, n.area, !has_center(d, step.node));
 				cx.close();
 			}
-			int right = d.pinned_shown[DockStripe.RIGHT.ordinal];
-			if (right >= 0) {
-				@sheet(cx, handle, d, &look, right ; String id) {
+			if (rows) {
+				@pinned(cx, handle, d, &look, BOTTOM ; String id) {
 					@body(id);
 				};
+				pinned_grip(cx, handle, d, &look, TOP);
+				pinned_grip(cx, handle, d, &look, BOTTOM);
+				cx.close();
 			}
-			if (left >= 0) pinned_grip(cx, handle, d, &look, LEFT);
-			if (right >= 0) pinned_grip(cx, handle, d, &look, RIGHT);
+			@pinned(cx, handle, d, &look, RIGHT ; String id) {
+				@body(id);
+			};
+			pinned_grip(cx, handle, d, &look, LEFT);
+			pinned_grip(cx, handle, d, &look, RIGHT);
 			if (d.open_sheet >= 0) {
 				@sheet(cx, handle, d, &look, d.open_sheet ; String id) {
 					@body(id);
 				};
 			}
 		};
+		stripe(cx, handle, d, &look, BOTTOM);
+		if (rows) cx.close();
 		stripe(cx, handle, d, &look, RIGHT);
 	};
 }
 
-// `width` of a pinned sheet, leaving the panes beside it at least DOCK_MIN once their room is known.
-fn float pinned_clamp(Dock* d, float width) @private {
-	float most = d.panes.w - DOCK_MIN;
-	return most > DOCK_MIN ? math::clamp(width, DOCK_MIN, most) : math::max(width, DOCK_MIN);
+// The sheet pinned and showing on `side`, if there is one.
+macro void @pinned(
+	Cx* cx,
+	entity::Handle{Dock} handle,
+	Dock* d,
+	DockLook* look,
+	DockStripe side; @body(String id)
+) @private {
+	int panel = d.pinned_shown[side.ordinal];
+	if (panel >= 0) {
+		@sheet(cx, handle, d, look, panel ; String id) {
+			@body(id);
+		};
+	}
 }
 
-// The grip over the line of the pinned sheet on `side`, last in the panes so that nothing is drawn over it.
+// Whether `side` is the top or the bottom, whose stripe is a row and whose sheets are as wide as the panes.
+fn bool is_row(DockStripe side) @private => side == TOP || side == BOTTOM;
+
+// Whether a panel has its toggle button in the stripe on `side`.
+fn bool has_stripe(Dock* d, DockStripe side) @private {
+	foreach (p : d.panels) if (p.stripe == side) return true;
+	return false;
+}
+
+// `size` of the pinned sheet on `side`, leaving the panes beside it at least DOCK_MIN once their room is known.
+fn float pinned_clamp(Dock* d, DockStripe side, float size) @private {
+	float most = (is_row(side) ? d.panes.h : d.panes.w) - DOCK_MIN;
+	return most > DOCK_MIN ? math::clamp(size, DOCK_MIN, most) : math::max(size, DOCK_MIN);
+}
+
+// The grip over the line of the pinned sheet on `side`, if one shows, last in the panes (in the column between the
+// side sheets for the top and bottom) so that nothing is drawn over it.
 fn void pinned_grip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side) @private {
+	if (d.pinned_shown[side.ordinal] < 0) return;
+	bool row = is_row(side);
+	float room = row ? d.panes.h : d.panes.w;
 	float laid = d.pinned_laid[side.ordinal];
-	float line = side == LEFT ? laid : d.panes.w - laid - DOCK_LINE; // the line's left edge in the panes
+	float line = side == LEFT || side == TOP ? laid : room - laid - DOCK_LINE; // from the panes' left or top edge
+	float at = line - (SPLITTER - DOCK_LINE) / 2 - room;
 	Style grip = look.grip;
-	grip.overlay = true; // it takes no room: it starts at the panes' end, and moves back over the line
-	grip.w = SPLITTER;
-	grip.x = line - (SPLITTER - DOCK_LINE) / 2 - d.panes.w;
-	if (grip.cursor == DEFAULT) grip.cursor = EW_RESIZE;
+	grip.overlay = true; // it takes no room: it starts at its parent's end, and moves back over the line
+	if (row) {
+		grip.h = SPLITTER;
+		grip.y = at;
+	} else {
+		grip.w = SPLITTER;
+		grip.x = at;
+	}
+	if (grip.cursor == DEFAULT) grip.cursor = row ? NS_RESIZE : EW_RESIZE;
 	cx.box(
 		grip,
 		cx.on_pointer_down(handle, &Dock.size_pinned, side),
@@ -503,18 +564,27 @@ fn void pinned_grip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look
 	);
 }
 
-// The sheet `panel`: floating over the panes from its side, or pinned there as a column apart from them by a line;
-// its header has its icon, title and pin button over the page the body renders.
+// The sheet `panel`: floating over the panes from its side, or pinned there as a column (a row on the top or bottom)
+// apart from them by a line; its header has its icon, title and pin button over the page the body renders.
 macro void @sheet(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, int panel; @body(String id)) @private {
 	DockPanel* p = &d.panels[panel];
+	bool row = is_row(p.stripe);
 	Style column = p.pinned ? look.pinned : look.sheet;
 	column.flex = COLUMN;
 	On escape = cx.on_key("escape", handle, &Dock.close_sheet);
 	if (!p.pinned) {
-		column.h = d.panes.h;
-		// anchored to a sliver at its left edge, so that it ends at the panes' edge on its side
-		float x = p.stripe == RIGHT ? d.panes.w - column.w - 1 : -1;
-		cx.@popup({ .x = x, .w = 1, .h = d.panes.h, .side = RIGHT }, column, escape) {
+		// anchored to a sliver at its left or top edge, so that it ends at the panes' edge on its side
+		Popup at;
+		if (row) {
+			column.w = d.panes.w;
+			float y = p.stripe == BOTTOM ? d.panes.h - column.h - 1 : -1;
+			at = { .y = y, .h = 1, .side = BELOW };
+		} else {
+			column.h = d.panes.h;
+			float x = p.stripe == RIGHT ? d.panes.w - column.w - 1 : -1;
+			at = { .x = x, .w = 1, .h = d.panes.h, .side = RIGHT };
+		}
+		cx.@popup(at, column, escape) {
 			@sheet_page(cx, handle, d, look, panel ; String id) {
 				@body(id);
 			};
@@ -522,22 +592,32 @@ macro void @sheet(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, 
 		return;
 	}
 
-	float width = pinned_clamp(d, d.pinned_width[p.stripe.ordinal] ?: column.w);
-	d.pinned_laid[p.stripe.ordinal] = width;
-	column.w = width;
-	column.min_w = width; // a set width the panes beside it do not squeeze
+	float size = pinned_clamp(d, p.stripe, d.pinned_size[p.stripe.ordinal] ?: (row ? column.h : column.w));
+	d.pinned_laid[p.stripe.ordinal] = size;
 	Style line = look.splitter;
-	line.w = DOCK_LINE;
+	// a set size the panes beside it do not squeeze; across, it stretches with them
+	if (row) {
+		column.w = 0;
+		column.h = size;
+		column.min_h = size;
+		line.h = DOCK_LINE;
+	} else {
+		column.h = 0;
+		column.w = size;
+		column.min_w = size;
+		line.w = DOCK_LINE;
+	}
 	bool active = d.pin_hovered == p.stripe || d.pin_sizing == p.stripe;
 	if (active && line.hover.bg.a) line.bg = line.hover.bg;
 	line.hover = { };
-	if (p.stripe == RIGHT) cx.box(line);
+	bool after = p.stripe == RIGHT || p.stripe == BOTTOM; // after the panes, with the line between
+	if (after) cx.box(line);
 	cx.@div(column, escape) {
 		@sheet_page(cx, handle, d, look, panel ; String id) {
 			@body(id);
 		};
 	};
-	if (p.stripe == LEFT) cx.box(line);
+	if (!after) cx.box(line);
 }
 
 // What a sheet holds: its header with the icon, title and pin button, then its page.
@@ -596,16 +676,22 @@ fn void grip(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int split, Doc
 
 // The toggle buttons of the panels whose stripe is `side`, in the order they were added; nothing when there are none.
 fn void stripe(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side) @private {
-	bool used;
-	foreach (p : d.panels) if (p.stripe == side) used = true;
-	if (!used) return;
+	if (!has_stripe(d, side)) return;
 
+	bool row = is_row(side);
 	Style column = look.stripe;
-	column.flex = COLUMN;
 	Style line = look.splitter;
-	line.w = DOCK_LINE;
 	line.hover = { };
-	if (side == RIGHT) cx.box(line);
+	if (row) {
+		column.flex = ROW;
+		@swap(column.px, column.py);
+		line.h = DOCK_LINE;
+	} else {
+		column.flex = COLUMN;
+		line.w = DOCK_LINE;
+	}
+	bool after = side == RIGHT || side == BOTTOM; // after the panes, with the line between
+	if (after) cx.box(line);
 	cx.@div(column) {
 		foreach (int i, p : d.panels) {
 			if (p.stripe != side) continue;
@@ -617,15 +703,16 @@ fn void stripe(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, Doc
 					cx.icon(p.icon, look.toggle_icon);
 				}
 				if (tip) {
-					// beside the button, or on its left at the window's right edge
-					cx.@popup({ .side = RIGHT, .gap = 6 }, look.tip) {
+					// beside the button, or on its left at the window's right edge; for a row under it, or over it at
+					// the window's bottom edge, where a stripe on the bottom is
+					cx.@popup({ .side = row ? BELOW : RIGHT, .gap = 6 }, look.tip) {
 						cx.text(p.title, look.tip_text);
 					};
 				}
 			};
 		}
 	};
-	if (side == LEFT) cx.box(line);
+	if (!after) cx.box(line);
 }
 
 // The style of the element of `node`, laid out in `parent` (-1 = alone): a split's first child has its share of the
@@ -865,7 +952,7 @@ fn void? read_layout(Dock* d, Object* layout) @private {
 	d.sizing = -1;
 	d.hovered = -1;
 	d.open_sheet = -1;
-	d.pinned_shown = { -1, -1, -1 };
+	d.pinned_shown = { -1, -1, -1, -1, -1 };
 	foreach (&p : d.panels) {
 		p.group = -1;
 		p.hidden = false;
