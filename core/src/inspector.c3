@@ -81,13 +81,6 @@ const Key INSPECTOR_KEY = (Key)'j';
 const int INSPECTOR_WIDTH = 760;
 const int INSPECTOR_HEIGHT = 600;
 
-const Color INSPECTOR_BG = { 0x1e, 0x1e, 0x2e, 255 };
-const Color INSPECTOR_ROW = { 0x31, 0x32, 0x44, 255 };
-const Color INSPECTOR_HOVER = { 0x45, 0x47, 0x5a, 255 };
-const Color INSPECTOR_TEXT = { 0xcd, 0xd6, 0xf4, 255 };
-const Color INSPECTOR_MUTED = { 0x93, 0x99, 0xb2, 255 };
-const Color INSPECTOR_ACCENT = { 0x89, 0xb4, 0xfa, 255 };
-const float INSPECTOR_FONT_SIZE = 14;
 <* Width of the name column of fields and messages, in logical pixels. *>
 const float INSPECTOR_NAME_WIDTH = 130;
 
@@ -318,26 +311,25 @@ fn bool matches(Inspector* self, String s) @private {
 
 <* The tabs and the search field over two panes: the tab's rows, and the details of the selected one. *>
 fn void Inspector.render(&self, Cx* cx) {
-	Style text = { .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE };
-	cx.@div({ .flex = COLUMN, .gap = 8, .p = 8, .bg = INSPECTOR_BG }) {
-		cx.@div({ .gap = 4, .align = CENTER }) {
-			foreach (tab : InspectorTab::values) {
-				Style button = {
-					.px = 10,
-					.py = 4,
-					.rounded = 6,
-					.cursor = POINTER,
-					.hover = { .bg = INSPECTOR_HOVER }
-				};
-				if (tab == self.tab) button.bg = INSPECTOR_ROW;
-				cx.@div(button, cx.on_click(&Inspector.show, tab)) {
-					cx.text(tab.label, text);
-				};
-			}
+	Theme* t = cx.theme();
+	cx.@div(
+		{
+			.flex = COLUMN,
+			.gap = t.space * 2,
+			.p = t.space * 2,
+			.bg = t.background,
+			.color = t.text,
+			.font_size = t.font_size.md
+		}
+	) {
+		cx.@div({ .align = END, .gap = t.space * 2 }) {
+			cx.@div({ .flex = ROW }) {
+				foreach (tab : InspectorTab::values) render_tab(cx, tab, tab == self.tab);
+			};
 			render_search(self, cx);
 		};
 		cx.@div({ .grow = 1 }) {
-			cx.@div({ .flex = COLUMN, .w = self.side ?: INSPECTOR_SIDE, .gap = 2, .scroll = &self.scroll }) {
+			cx.@div(pane_style(cx, { .w = self.side ?: INSPECTOR_SIDE, .scroll = &self.scroll })) {
 				switch (self.tab) {
 					case ENTITIES: render_entities(self, cx);
 					case MESSAGES: render_messages(self, cx);
@@ -345,14 +337,14 @@ fn void Inspector.render(&self, Cx* cx) {
 				}
 			};
 			cx.@div(
-				{ .w = 9, .cursor = EW_RESIZE, .justify = CENTER },
+				{ .w = t.space * 2, .cursor = EW_RESIZE, .justify = CENTER, .hover = { .bg = t.hover } },
 				cx.on_pointer_down(&Inspector.size_side),
 				cx.on_pointer_move(&Inspector.size_side),
 				cx.on_pointer_up(&Inspector.size_side)
 			) {
-				cx.box({ .w = 1, .bg = self.sizing ? INSPECTOR_ACCENT : INSPECTOR_ROW });
+				cx.box({ .w = 1, .bg = self.sizing ? t.primary : { } });
 			};
-			cx.@div({ .flex = COLUMN, .grow = 1, .gap = 2, .px = 4, .scroll = &self.details }) {
+			cx.@div(pane_style(cx, { .grow = 1, .px = t.space * 3, .scroll = &self.details })) {
 				switch (self.tab) {
 					case ENTITIES: render_fields(self, cx);
 					case MESSAGES: render_message(self, cx);
@@ -363,39 +355,74 @@ fn void Inspector.render(&self, Cx* cx) {
 	};
 }
 
-// The search field: text typed while it has the focus narrows the rows of each tab.
+// A tab as the kit draws one: its label, muted unless shown, over a line in the accent color while shown.
+fn void render_tab(Cx* cx, InspectorTab tab, bool shown) @private {
+	Theme* t = cx.theme();
+	Style button = { .flex = COLUMN, .rounded = t.radius.sm, .cursor = POINTER, .hover = { .bg = t.hover } };
+	cx.@div(button, cx.on_click(&Inspector.show, tab)) {
+		cx.text(
+			tab.label,
+			{ .px = t.space * 3, .py = t.space * 1.5f, .color = shown ? t.text : t.muted, .nowrap = true }
+		);
+		cx.box({ .h = 2, .bg = shown ? t.primary : { } });
+	};
+}
+
+// A card for one pane: the surface color inside a border.
+fn Style pane_style(Cx* cx, Style s) @private {
+	Theme* t = cx.theme();
+	s.flex = COLUMN;
+	s.gap = 1;
+	s.p = s.px ? 0 : t.space;
+	s.py = t.space;
+	s.bg = t.surface;
+	s.border = 1;
+	s.border_color = t.border;
+	s.rounded = t.radius.lg;
+	return s;
+}
+
+// The search field, as the kit's text field looks: text typed while it has the focus narrows the rows of each tab.
 fn void render_search(Inspector* self, Cx* cx) @private {
+	Theme* t = cx.theme();
 	bool focused = cx.has_focus();
 	Style field = {
 		.grow = 1,
-		.ml = 8,
-		.px = 8,
-		.py = 4,
-		.gap = 6,
+		.h = t.font_size.md * 2,
+		.px = t.space * 2,
+		.gap = t.space * 1.5f,
 		.align = CENTER,
-		.rounded = 6,
-		.bg = INSPECTOR_ROW,
+		.rounded = t.radius.md,
+		.bg = t.surface,
 		.border = 1,
-		.border_color = focused ? INSPECTOR_ACCENT : INSPECTOR_ROW,
+		.border_color = focused ? t.primary : t.border,
 		.focusable = true,
 		.cursor = TEXT
 	};
 	cx.@div(field, cx.on_text(&Inspector.type_query), cx.on_key_down(&Inspector.query_key)) {
-		cx.icon(Lucide.SEARCH, { .color = INSPECTOR_MUTED, .w = 14 });
+		cx.icon(Lucide.SEARCH, { .color = t.muted, .w = t.font_size.md });
 		if (self.query_len) {
-			cx.text((String)self.query[:self.query_len], { .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE });
+			cx.text((String)self.query[:self.query_len], { .nowrap = true });
 		} else if (!focused) {
-			cx.text("Search", { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE });
+			cx.text("Search", { .color = t.muted, .nowrap = true });
 		}
-		if (focused) cx.box({ .w = 1, .h = INSPECTOR_FONT_SIZE + 2, .bg = INSPECTOR_TEXT, .text_caret = true });
+		if (focused) cx.box({ .w = 1, .h = t.font_size.md + 2, .bg = t.text, .text_caret = true });
 	};
 }
 
-// A row of the left pane: highlighted while `chosen`.
-fn Style row_style(bool chosen) @private {
-	Style row = { .px = 8, .py = 4, .gap = 8, .rounded = 6, .cursor = POINTER, .hover = { .bg = INSPECTOR_HOVER } };
-	if (chosen) row.bg = INSPECTOR_ROW;
-	return row;
+// A row of the left pane, as a kit list's: the selection color while `chosen`.
+fn Style row_style(Cx* cx, bool chosen) @private {
+	Theme* t = cx.theme();
+	return {
+		.px = t.space * 2,
+		.py = t.space,
+		.gap = t.space * 2,
+		.align = CENTER,
+		.rounded = t.radius.sm,
+		.cursor = POINTER,
+		.bg = chosen ? t.selection : { },
+		.hover = { .bg = chosen ? t.selection : t.hover }
+	};
 }
 
 // A row per live entity other than the inspector whose type matches the search.
@@ -403,16 +430,16 @@ fn void render_entities(Inspector* self, Cx* cx) @private {
 	App* app = cx.app;
 	foreach (i, &slot : app.entities.slots) {
 		if (!slot.live || (i == app.inspector_index && app.inspector_generation) || !matches(self, slot.name)) continue;
-		cx.@div(row_style(self.has_selected && self.selected == i), cx.on_click(&Inspector.select, (uint)i)) {
-			cx.textf("#%d", i, style: { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .w = 32 });
+		cx.@div(row_style(cx, self.has_selected && self.selected == i), cx.on_click(&Inspector.select, (uint)i)) {
+			cx.textf("#%d", i, style: { .color = cx.theme().muted, .font_size = cx.theme().font_size.md, .w = 32 });
 			cx.text(
 				slot.name,
-				{ .color = INSPECTOR_ACCENT, .font_size = INSPECTOR_FONT_SIZE, .grow = 1, .ellipsis = true }
+				{ .color = cx.theme().text, .font_size = cx.theme().font_size.md, .grow = 1, .ellipsis = true }
 			);
 			cx.textf(
 				slot.renders == 1 ? "%d render" : "%d renders",
 				slot.renders,
-				style: { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE }
+				style: { .color = cx.theme().muted, .font_size = cx.theme().font_size.md }
 			);
 		};
 	}
@@ -440,12 +467,16 @@ fn void render_messages(Inspector* self, Cx* cx) @private {
 	for (sz i = 0; i < app.logged_count(); i++) {
 		LogEntry* e = app.logged(i);
 		if (!matches(self, e.type) && !matches(self, e.label) && !matches(self, e.value)) continue;
-		cx.@div(row_style(self.has_message && self.message == i), cx.on_click(&Inspector.select_message, i)) {
-			cx.textf("#%d", e.entity, style: { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .w = 32 });
-			cx.text(e.label, { .color = INSPECTOR_ACCENT, .font_size = INSPECTOR_FONT_SIZE });
+		cx.@div(row_style(cx, self.has_message && self.message == i), cx.on_click(&Inspector.select_message, i)) {
+			cx.textf(
+				"#%d",
+				e.entity,
+				style: { .color = cx.theme().muted, .font_size = cx.theme().font_size.md, .w = 32 }
+			);
+			cx.text(e.label, { .color = cx.theme().text, .font_size = cx.theme().font_size.md });
 			cx.text(
 				e.value,
-				{ .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE, .grow = 1, .ellipsis = true }
+				{ .color = cx.theme().text, .font_size = cx.theme().font_size.md, .grow = 1, .ellipsis = true }
 			);
 		};
 	}
@@ -465,23 +496,24 @@ fn void render_message(Inspector* self, Cx* cx) @private {
 // elements while there is a search.
 fn void render_elements(Inspector* self, Cx* cx) @private {
 	App* app = cx.app;
+	Theme* t = cx.theme();
 	Style button = {
-		.px = 10,
-		.py = 4,
-		.mb = 4,
-		.gap = 6,
+		.h = t.font_size.md * 2,
+		.px = t.space * 3,
+		.mx = t.space,
+		.mb = t.space,
+		.gap = t.space * 1.5f,
 		.align = CENTER,
-		.rounded = 6,
-		.bg = INSPECTOR_ROW,
+		.rounded = t.radius.md,
+		.border = 1,
+		.border_color = app.picking ? t.primary : t.border,
+		.bg = t.surface,
 		.cursor = POINTER,
-		.hover = { .bg = INSPECTOR_HOVER }
+		.hover = { .bg = t.hover }
 	};
 	cx.@div(button, cx.on_click(&Inspector.pick)) {
-		cx.icon(Lucide.MOUSE_POINTER_CLICK, { .color = app.picking ? INSPECTOR_ACCENT : INSPECTOR_MUTED, .w = 14 });
-		cx.text(
-			app.picking ? "Click an element in the window" : "Pick an element",
-			{ .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE }
-		);
+		cx.icon(Lucide.MOUSE_POINTER_CLICK, { .color = app.picking ? t.primary : t.muted, .w = t.font_size.md });
+		cx.text(app.picking ? "Click an element in the window" : "Pick an element", { .nowrap = true });
 	};
 	Element* root = inspected_tree(app);
 	if (!root) return hint(cx, "No other window");
@@ -496,7 +528,7 @@ fn void render_elements(Inspector* self, Cx* cx) @private {
 fn void render_row(Inspector* self, Cx* cx, Element* e, int depth) @private {
 	ulong key = e.key();
 	bool open = row_open(self, key, depth);
-	Style row = row_style(self.element == key);
+	Style row = row_style(cx, self.element == key);
 	row.pl = 4 + (float)depth * 12;
 	row.py = 2;
 	row.gap = 4;
@@ -504,7 +536,7 @@ fn void render_row(Inspector* self, Cx* cx, Element* e, int depth) @private {
 	cx.@div(row, cx.on_click(&Inspector.select_element, key), cx.on_hover(&Inspector.hover_element, key)) {
 		if (e.first_child) {
 			cx.@div({ .w = 14 }, cx.on_click(&Inspector.fold, key)) {
-				cx.icon(open ? Lucide.CHEVRON_DOWN : Lucide.CHEVRON_RIGHT, { .color = INSPECTOR_MUTED, .w = 14 });
+				cx.icon(open ? Lucide.CHEVRON_DOWN : Lucide.CHEVRON_RIGHT, { .color = cx.theme().muted, .w = 14 });
 			};
 		} else {
 			cx.box({ .w = 14 });
@@ -520,7 +552,7 @@ fn void render_matches(Inspector* self, Cx* cx, Element* e) @private {
 	if (matches(self, element_label(cx.app, e)) || matches(self, source_of(e))) {
 		ulong key = e.key();
 		cx.@div(
-			row_style(self.element == key),
+			row_style(cx, self.element == key),
 			cx.on_click(&Inspector.select_element, key),
 			cx.on_hover(&Inspector.hover_element, key)
 		) {
@@ -531,10 +563,13 @@ fn void render_matches(Inspector* self, Cx* cx, Element* e) @private {
 }
 
 fn void element_row_text(Cx* cx, Element* e) @private {
-	cx.text(element_label(cx.app, e), { .color = INSPECTOR_ACCENT, .font_size = INSPECTOR_FONT_SIZE, .nowrap = true });
+	cx.text(
+		element_label(cx.app, e),
+		{ .color = cx.theme().text, .font_size = cx.theme().font_size.md, .nowrap = true }
+	);
 	cx.text(
 		source_of(e),
-		{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE - 1, .grow = 1, .ellipsis = true }
+		{ .color = cx.theme().muted, .font_size = cx.theme().font_size.sm, .grow = 1, .ellipsis = true }
 	);
 }
 
@@ -652,15 +687,15 @@ fn Element* inspected_tree(App* self) {
 }
 
 fn void hint(Cx* cx, String s) @private {
-	cx.text(s, { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .p = 8 });
+	cx.text(s, { .color = cx.theme().muted, .font_size = cx.theme().font_size.md, .p = 8 });
 }
 
 fn void heading(Cx* cx, String s) @private {
-	cx.text(s, { .color = INSPECTOR_ACCENT, .font_size = INSPECTOR_FONT_SIZE + 1, .py = 4 });
+	cx.text(s, { .color = cx.theme().text, .font_size = cx.theme().font_size.lg, .py = 4 });
 }
 
 fn void section(Cx* cx, String s) @private {
-	cx.text(s, { .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE - 1, .pt = 10, .pb = 2 });
+	cx.text(s, { .color = cx.theme().muted, .font_size = cx.theme().font_size.sm, .pt = 10, .pb = 2 });
 }
 
 // A row per `name = value` line of `lines`.
@@ -677,8 +712,13 @@ fn void name_value(Cx* cx, String name, String value) @private {
 	cx.@div({ .gap = 8 }) {
 		cx.text(
 			name,
-			{ .color = INSPECTOR_MUTED, .font_size = INSPECTOR_FONT_SIZE, .w = INSPECTOR_NAME_WIDTH, .ellipsis = true }
+			{
+				.color = cx.theme().muted,
+				.font_size = cx.theme().font_size.md,
+				.w = INSPECTOR_NAME_WIDTH,
+				.ellipsis = true
+			}
 		);
-		cx.text(value, { .color = INSPECTOR_TEXT, .font_size = INSPECTOR_FONT_SIZE, .grow = 1 });
+		cx.text(value, { .color = cx.theme().text, .font_size = cx.theme().font_size.md, .grow = 1 });
 	};
 }
