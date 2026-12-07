@@ -95,3 +95,11 @@ fn void widths_leave_trailing_spaces_out() {
 		test::@check(l[0].width == 32, "%f", l[0].width);
 	};
 }
+
+fn void a_mark_after_a_japanese_letter_stays_with_it_on_overflow() {
+	@with_font(; Font* f) {
+		float w = f.width("ああか", 16) + 2;
+		String[] l = wrap(f, "ああが。", w);
+		test::@check(l.len == 2 && l[1] != "゙。", "%s", l);
+	};
+}

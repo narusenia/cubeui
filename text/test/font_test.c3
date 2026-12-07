@@ -119,6 +119,11 @@ fn void tabs_reach_the_next_stop_every_four_spaces() {
 		float space = f.width(" ", 20);
 		test::@check(math::abs(f.width("\t", 20) - space * 4) < 0.01f, "a tab at the start fills one stop");
 		test::@check(math::abs(f.width("a\t", 20) - space * 4) < 0.01f, "a tab after a letter ends at the same stop");
+		if (engine == HARFBUZZ) {
+			// CoreText gives the marks clusters of their own
+			float marked = f.width("\t\u0300\u0301", 20) - f.width(" \u0300\u0301", 20) + space;
+			test::@check(marked < space * 5, "marks after a tab add no stops");
+		}
 		float stop = space * 4;
 		float word = f.width("abcde", 20);
 		float tabbed = f.width("abcde\t", 20);

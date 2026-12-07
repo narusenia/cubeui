@@ -208,7 +208,8 @@ fn BidiClass class_of(Char32 c) @private {
 		case c >= 0x0600 && c <= 0x08FF: return AL;  // Arabic, Syriac, Thaana, Arabic supplements
 		case c >= 0xFB1D && c <= 0xFB4F: return R;  // Hebrew presentation forms
 		case c >= 0xFB50 && c <= 0xFDFF: return AL;
-		case c >= 0xFE70 && c <= 0xFEFF: return AL;
+		case c == 0xFEFF: return NSM;  // BN, which the rules leave out; as a mark it takes the class before it
+		case c >= 0xFE70 && c <= 0xFEFC: return AL;
 		case c >= 0x10800 && c <= 0x10FFF: return R;  // historic right-to-left scripts
 		case c >= 0x1E800 && c <= 0x1EFFF: return R;
 	}

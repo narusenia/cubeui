@@ -62,3 +62,10 @@ fn void every_engine_shapes_mixed_lines_in_visual_order() {
 		};
 	}
 }
+
+fn void a_byte_order_mark_keeps_a_latin_line_left_to_right() {
+	@pool() {
+		BidiRun[] runs = text::bidi_runs("﻿hello!", tmem);
+		test::@check(runs.len == 1 && runs[0].level == 0);
+	};
+}

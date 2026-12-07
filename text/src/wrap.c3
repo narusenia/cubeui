@@ -38,7 +38,7 @@ fn Line[] Font.wrap(&self, String s, float size, float max_width, Allocator allo
 				continue;
 			}
 
-			if (p > start && can_break(prev, c)) brk = p;
+			if (p > start && can_break(prev, c) && !joins_previous(prev, c)) brk = p;
 			if (p > start && !joins_previous(prev, c)) char_brk = p;
 			if (!is_space(c) && prefix[p + n] - prefix[start] > max_width && p > start) {
 				// a word longer than the line breaks between characters, keeping marks with their letter

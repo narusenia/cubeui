@@ -257,8 +257,11 @@ fn void set_tab_stops(Font* self, Glyph[] glyphs, String s, float size) @private
 	float stop = self.width(" ", size) * (self.tab_stop ?: TAB_STOP);
 	if (stop <= 0) return;
 	float pen = 0;
+	sz tab = -1;
 	foreach (&g : glyphs) {
-		switch (s[g.cluster]) {
+		bool marked = s[g.cluster] == '\t' && g.cluster == tab; // a mark after the tab, shaped into its cluster
+		tab = g.cluster;
+		switch (marked ? 0 : s[g.cluster]) {
 			case '\t':
 				g.advance = (math::floor(pen / stop + 0.001f) + 1) * stop - pen;
 				pen += g.advance;

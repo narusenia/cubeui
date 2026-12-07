@@ -56,3 +56,9 @@ fn void points_outside_the_text_land_on_its_edges() {
 		test::eq(l.line_box(0).w, l.position_of(3).x);
 	};
 }
+
+fn void a_point_past_a_letter_and_its_mark_lands_after_both() {
+	@with_layout("é", 1000 ; Layout* l) {
+		test::eq(l.offset_at(100, 5), 3);
+	};
+}
