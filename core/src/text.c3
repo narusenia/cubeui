@@ -160,14 +160,15 @@ fn FontId keep_font(App* self, text::Font* f, float weight) @private {
 	return (FontId)self.fonts.more.len();
 }
 
-<* Free the loaded font and empty the atlas of its glyphs and the icons; does nothing when no font is loaded. *>
+<* Free the loaded font and the added ones, and empty the atlas of its glyphs and the icons. *>
 fn void App.free_font(&self) {
-	if (!self.fonts.loaded) return;
+	// added fonts are kept even when the first font failed to load
 	foreach (f : self.fonts.more) {
 		f.free();
 		alloc::free(self.allocator, f);
 	}
-	self.fonts.more.free();
+	if (self.fonts.more.allocator) self.fonts.more.free();
+	if (!self.fonts.loaded) return;
 	self.fonts.font.free();
 	self.fonts.atlas.free();
 	self.fonts.atlas.init(self.allocator); // the next font numbers its glyphs as this one did
