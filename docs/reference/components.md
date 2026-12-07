@@ -218,7 +218,7 @@ A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data,
 
 ## Fuzzy matching
 
-`kit::fuzzy_match(query, candidate, &positions)` tells whether the query's characters appear in order in the candidate, ignoring case and the query's spaces, with a score that favors path and word starts, camelCase, runs and the file name; `positions` gets the matched byte offsets to highlight. `kit::fuzzy_rank(query, candidates, &out)` keeps the matches, best first (shorter, then earlier, on a tie); an empty query keeps them all in order.
+`kit::fuzzy_match(query, candidate, &positions)` tells whether the query's characters appear in order in the candidate, ignoring case and the query's spaces, with a score that favors path and word starts, camelCase, runs and the file name; `positions` gets the matched byte offsets to highlight. `kit::fuzzy_rank(query, candidates, &out)` keeps the matches, best first (shorter, then earlier, on a tie); an empty query keeps them all in order. `kit::highlighted_text(cx, text, positions, normal, accent, font_size)` shows a candidate in one row with the matched characters in `accent`, as the command palette does; each offset colors a whole UTF-8 character.
 
 ## Command palette
 

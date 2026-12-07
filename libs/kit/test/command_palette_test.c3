@@ -55,6 +55,32 @@ fn Element* find_palette_text(Element* e, String target) {
 	return null;
 }
 
+struct Highlighted {
+	String label;
+	sz[4] positions;
+	sz count;
+}
+
+fn void Highlighted.render(&self, Cx* cx) {
+	kit::highlighted_text(cx, self.label, self.positions[:self.count], { 0, 0, 0, 255 }, { 255, 0, 0, 255 }, 13);
+}
+
+// The texts of the parts of a highlighted text, separated by '|'.
+fn String parts_of(App* app, String text, sz[] positions) {
+	Highlighted h = { .label = text, .count = positions.len };
+	h.positions[:positions.len] = positions[..];
+	entity::Handle{Highlighted} handle = entity::create(app, h);
+	app.set_root(handle);
+	app.frame();
+	DString out;
+	out.tinit();
+	for (Element* e = app.root_tree().first_child; e; e = e.next) {
+		if (out.len()) out.append("|");
+		out.append(e.text);
+	}
+	return out.str_view();
+}
+
 module qbui::kit::command_palette_test @test;
 import qbui, qbui::kit, qbui::entity, std::os::env;
 
@@ -245,5 +271,16 @@ fn void command_palette_scrolls_long_lists_to_keep_highlighted_row_visible() {
 		test::eq(pal.get(&app)!!.highlighted, before - 1);
 		palette_press(&app, ENTER);
 		test::eq(host.get(&app)!!.confirmed_index, before - 1);
+	};
+}
+
+fn void highlighted_text_colors_whole_utf8_characters() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	@pool() {
+		test::eq(parts_of(&app, "café", { 3 }), "caf|é");
+		test::eq(parts_of(&app, "日本語です", { 3, 6 }), "日|本語|です");
+		test::eq(parts_of(&app, "aéb", { 0, 1, 3 }), "aéb");
 	};
 }

@@ -175,7 +175,7 @@ fn void render_palette_label(Cx* cx, Theme* t, PaletteItem* item, String query, 
 			highlight = m.matched && positions.len() > 0;
 		}
 		if (highlight) {
-			render_highlighted_text(cx, item.label, positions.array_view(), label_color, t.primary, font_size);
+			highlighted_text(cx, item.label, positions.array_view(), label_color, t.primary, font_size);
 		} else {
 			cx.text(item.label, { .color = label_color, .font_size = font_size, .ellipsis = true });
 		}
@@ -185,14 +185,12 @@ fn void render_palette_label(Cx* cx, Theme* t, PaletteItem* item, String query, 
 	};
 }
 
-fn void render_highlighted_text(
-	Cx* cx,
-	String text,
-	sz[] positions,
-	Color normal,
-	Color accent,
-	float font_size
-) @private {
+<*
+ `text` in one row, in `normal` with the characters that start at the byte offsets `positions` (ascending, as
+ `fuzzy_match` fills them) in `accent`, `font_size` high: the label of a fuzzy match, as the command palette shows it.
+ Each offset colors a whole UTF-8 character.
+*>
+fn void highlighted_text(Cx* cx, String text, sz[] positions, Color normal, Color accent, float font_size) {
 	cx.@div({ .flex = ROW, .align = CENTER, .clip = true }) {
 		sz cursor = 0;
 		sz pi = 0;
@@ -201,10 +199,10 @@ fn void render_highlighted_text(
 			if (start > cursor) {
 				cx.text(text[cursor:start - cursor], { .color = normal, .font_size = font_size, .nowrap = true });
 			}
-			sz end = start + 1;
+			sz end = char_end(text, start);
 			pi++;
 			while (pi < positions.len && positions[pi] == end) {
-				end++;
+				end = char_end(text, end);
 				pi++;
 			}
 			cx.text(text[start:end - start], { .color = accent, .font_size = font_size, .nowrap = true });
@@ -214,6 +212,13 @@ fn void render_highlighted_text(
 			cx.text(text[cursor..], { .color = normal, .font_size = font_size, .nowrap = true });
 		}
 	};
+}
+
+// The end of the UTF-8 character that starts at byte `at`.
+fn sz char_end(String text, sz at) @private {
+	sz end = at + 1;
+	while (end < text.len && conv::is_cont(text[end])) end++;
+	return end;
 }
 
 fn TextLook palette_input_look(Theme* t) @private {
