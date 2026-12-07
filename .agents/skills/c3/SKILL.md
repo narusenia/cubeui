@@ -76,7 +76,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Closures → lambdas capture nothing: `fn (x) => x * 2` takes its types from the target alias; pass state as a parameter (`examples/syntax/lambdas.c3`)
 - An `else if` chain on one value → `switch (v) { case a: ... case b: ... }`: cases may be runtime values, the first match wins
 - `list[list.len() - 1]` → `list[^1]` (works on `List` too). Element loops to fill or copy → `a[0..1] = 7;`, `a[2..3] = b[..];`
-- A method named like a field (`fn float Foo.width(&self)` beside `float width`) fails: `already has a field with the same name`
+- A method named like a field (`fn float Foo.width(&self)` beside `float width`) fails: `already has a field with the same name`. For a builder with methods named as the fields, wrap the struct as an `inline` member (`struct FooB { inline Foo foo; }`): its methods may take the fields' names, and it converts to `Foo` where one is taken. There `$defined(v.width)` also finds the inner field; test for the method with `$defined(FooB.$eval("width"))`
 - `var x = 1;` in a normal `fn` → write the type. `var` only works in macros and lambdas
 - `p->x` → `p.x` (`.` dereferences pointers)
 - `if (c) a(); else { ... }` → braces on every branch once there is an `else`; `else if` needs braces too, and `} else foreach (...) {` fails: wrap the loop in `else { }`
