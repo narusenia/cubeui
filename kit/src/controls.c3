@@ -209,6 +209,7 @@ macro void @tabs(Cx* cx, String[] labels, usz selected, method) {
 					{
 						.px = t.space * CONTROL_PADDING,
 						.py = t.space * 1.5f,
+						.pt = t.space * 1.5f + 2, // as much again as the underline below, so the label sits mid-tab
 						.color = i == selected ? t.text : t.muted,
 						.nowrap = true,
 					}
