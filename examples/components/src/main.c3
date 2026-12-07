@@ -57,9 +57,7 @@ fn void Gallery.context_menu(&self, Cx* cx) {
 			{ },
 			{ .label = "Disabled", .disabled = true },
 			{ .label = "More", .items = { { .label = "Paste", .on = cx.on_click(&Gallery.command, "Paste") } } },
-		},
-		cx.app.window.pointer_x,
-		cx.app.window.pointer_y
+		}
 	);
 }
 

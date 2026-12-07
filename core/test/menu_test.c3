@@ -27,7 +27,7 @@ fn void Doc.render(&self, Cx* cx) {
 }
 
 fn void Doc.open_context(&self, Cx* cx) {
-	cx.show_menu({ { .label = "Copy", .on = cx.on_click(&Doc.copy) } }, 5, 5);
+	cx.show_menu({ { .label = "Copy", .on = cx.on_click(&Doc.copy) } }); // at the pointer
 }
 
 macro void press_save(App* app) {
@@ -86,11 +86,12 @@ fn void a_context_menu_without_native_menus_is_left_to_the_kit() {
 	@pool() {
 		qbui::layout(app.root_tree(), 100, 100, tmem);
 	};
-	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::RIGHT_BUTTON });
-	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::RIGHT_BUTTON });
+	app.pointer({ .kind = POINTER_DOWN, .x = 6, .y = 7, .button = qbui::RIGHT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = 6, .y = 7, .button = qbui::RIGHT_BUTTON });
 	app.frame();
 
 	test::eq(app.menus.context_open, true);
+	test::@check(app.menus.context_x == 6 && app.menus.context_y == 7, "opens where the pointer is");
 	app.choose_menu(app.menus.id_of(&app.menus.context[0]));
 	app.frame();
 	test::eq(h.get(&app)!!.copied, 1);

@@ -84,13 +84,19 @@ fn void menus_changed(App* self) @private {
 }
 
 <*
- Open `items` as a context menu at `x`, `y` in the window, in logical pixels: the OS's on macOS and Windows, drawn by
- the
- kit's `MenuBar` elsewhere. Call it from a handler, such as `on_right_click`.
+ Open `items` as a context menu at `x`, `y` in the window, in logical pixels, or without them (or with a negative one)
+ where the pointer is:
+ the OS's on macOS and Windows, drawn by the kit's `MenuBar` elsewhere. Call it from a handler, such as
+ `on_right_click`.
 *>
-fn void Cx.show_menu(&self, MenuItem[] items, float x, float y) {
+fn void Cx.show_menu(&self, MenuItem[] items, float x = -1, float y = -1) {
 	App* app = self.app;
 	Menus* m = &app.menus;
+	if (x < 0 || y < 0) {
+		// not given
+		x = app.window.pointer_x;
+		y = app.window.pointer_y;
+	}
 	init_menus(app);
 	m.context_arena.reset();
 	m.context_entries.clear();

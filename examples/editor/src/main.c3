@@ -199,9 +199,7 @@ fn void Main.context_menu(&self, Cx* cx) {
 			{ .label = "Cut", .on = cx.on_click(&Main.edit, kit::EditorAction.CUT) },
 			{ .label = "Copy", .on = cx.on_click(&Main.edit, kit::EditorAction.COPY) },
 			{ .label = "Paste", .on = cx.on_click(&Main.edit, kit::EditorAction.PASTE) },
-		},
-		cx.app.window.pointer_x,
-		cx.app.window.pointer_y
+		}
 	);
 }
 
