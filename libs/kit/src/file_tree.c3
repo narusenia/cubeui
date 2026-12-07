@@ -17,6 +17,15 @@ alias FileTree = headless::FileTree;
 <* The icon a file tree shows for the file of `row`, such as one by its language. *>
 alias FileIconFn = headless::FileIconFn;
 
+<* How a file tree renders in the app's own look; see `kit::headless::FileTreeSkin`. *>
+alias FileTreeSkin = headless::FileTreeSkin;
+
+<* How the kit's skin draws a file tree; see `kit::headless::FileTreeLook`. *>
+alias FileTreeLook = headless::FileTreeLook;
+
+<* Makes a file tree's look from the theme, on each render. *>
+alias FileTreeLookOf = headless::FileTreeLookOf;
+
 <*
  An icon for a file named `name`, by its extension: source code, data, configuration, text, images, archives and
  shell scripts each have one; other files get a plain file icon. Extensions are compared as written, in lower case.
@@ -104,53 +113,70 @@ fn FileTree file_tree(String root = "") {
 }
 
 <*
- The kit's look of a file tree: rows with a chevron and a folder icon for folders and `icon_of` or `file_icon` for
- files, indented by FILE_TREE_INDENT a level, the active file on the selection color with its icon in the primary
- color, and a muted line when no folder is open or the folder is empty.
+ The kit's look of a file tree: rows FILE_TREE_ROW_HEIGHT tall with a chevron and a folder icon for folders and
+ `icon_of` or `file_icon` for files, indented by FILE_TREE_INDENT a level, the active file on the selection color with
+ its icon in the primary color, and a muted line when no folder is open or the folder is empty.
 *>
+fn FileTreeLook file_tree_look(Theme* t) {
+	Style row = {
+		.flex = ROW,
+		.align = CENTER,
+		.pl = t.space * 2,
+		.pr = t.space * 2,
+		.gap = t.space * 1.5f,
+		.hover = { .bg = t.hover },
+		.cursor = POINTER,
+	};
+	Style active_row = row;
+	active_row.bg = t.selection;
+	active_row.hover = { .bg = t.selection };
+	Style name = { .color = t.text, .font_size = t.font_size.sm + 1, .ellipsis = true, .grow = 1 };
+	return {
+		.empty = { .flex = COLUMN, .grow = 1, .p = t.space * 3, .gap = t.space },
+		.empty_text = { .color = t.muted, .font_size = t.font_size.sm },
+		.list = { .grow = 1, .py = t.space, .scroll_bar = { .width = 6, .color = t.muted.alpha(72) } },
+		.row_height = FILE_TREE_ROW_HEIGHT,
+		.indent = FILE_TREE_INDENT,
+		.row = row,
+		.active_row = active_row,
+		.chevron = { .w = 12, .color = t.muted },
+		.chevron_open = qbui::icon(Lucide.CHEVRON_DOWN),
+		.chevron_closed = qbui::icon(Lucide.CHEVRON_RIGHT),
+		.folder = { .w = 14, .color = t.muted },
+		.folder_open = qbui::icon(Lucide.FOLDER_OPEN),
+		.folder_closed = qbui::icon(Lucide.FOLDER),
+		.file = { .w = 13, .color = t.muted },
+		.active_file = { .w = 13, .color = t.primary },
+		.name = name,
+		.active_name = name,
+	};
+}
+
+<* Draws a file tree in its `look_of`, or in `file_tree_look` of the theme. *>
 fn void file_tree_skin(FileTree* self, Cx* cx) {
 	Theme* t = cx.theme();
-	if (!self.root.len) {
-		cx.@div({ .flex = COLUMN, .grow = 1, .p = t.space * 3, .gap = t.space }) {
-			cx.text("No folder open", { .color = t.muted, .font_size = t.font_size.sm });
+	FileTreeLook look = self.look_of ? self.look_of(t) : file_tree_look(t);
+	if (!self.root.len || !self.rows.len()) {
+		cx.@div(look.empty) {
+			cx.text(self.root.len ? "Empty folder" : "No folder open", look.empty_text);
 		};
 		return;
 	}
-	if (!self.rows.len()) {
-		cx.@div({ .flex = COLUMN, .grow = 1, .p = t.space * 3 }) {
-			cx.text("Empty folder", { .color = t.muted, .font_size = t.font_size.sm });
-		};
-		return;
-	}
-	float font_size = t.font_size.sm + 1;
-	Style list_style = {
-		.grow = 1,
-		.py = t.space,
-		.scroll_bar = { .width = 6, .color = t.muted.alpha(72) },
-	};
-	headless::@file_tree_list(cx, self, list_style, FILE_TREE_ROW_HEIGHT ; sz index) {
+	headless::@file_tree_list(cx, self, look.list, look.row_height ?: FILE_TREE_ROW_HEIGHT ; sz index) {
 		bool active = self.is_active(index);
-		Style row_style = {
-			.flex = ROW,
-			.align = CENTER,
-			.pl = t.space * 2 + (float)self.rows[index].depth * FILE_TREE_INDENT,
-			.pr = t.space * 2,
-			.gap = t.space * 1.5f,
-			.bg = active ? t.selection : { },
-			.hover = { .bg = active ? t.selection : t.hover },
-			.cursor = POINTER,
-		};
-		headless::@file_tree_row(cx, self, row_style, index ; FileTreeRow* entry, bool unused) {
+		Style row = active ? look.active_row : look.row;
+		row.pl += (float)self.rows[index].depth * look.indent;
+		headless::@file_tree_row(cx, self, row, index ; FileTreeRow* entry, bool unused) {
 			if (entry.is_dir) {
-				cx.icon(entry.expanded ? Lucide.CHEVRON_DOWN : Lucide.CHEVRON_RIGHT, { .w = 12, .color = t.muted });
-				cx.icon(entry.expanded ? Lucide.FOLDER_OPEN : Lucide.FOLDER, { .w = 14, .color = t.muted });
+				cx.icon(entry.expanded ? look.chevron_open : look.chevron_closed, look.chevron);
+				cx.icon(entry.expanded ? look.folder_open : look.folder_closed, look.folder);
 			} else {
-				cx.box({ .w = 12 });
+				cx.box({ .w = look.chevron.w });
 				Icon icon = self.icon_of ? self.icon_of(entry) : { };
 				if (icon.is_empty()) icon = file_icon(entry.name);
-				cx.icon(icon, { .w = 13, .color = active ? t.primary : t.muted });
+				cx.icon(icon, active ? look.active_file : look.file);
 			}
-			cx.text(entry.name, { .color = t.text, .font_size = font_size, .ellipsis = true, .grow = 1 });
+			cx.text(entry.name, active ? look.active_name : look.name);
 		};
 	};
 }

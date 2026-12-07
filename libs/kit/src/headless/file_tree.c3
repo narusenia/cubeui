@@ -30,7 +30,35 @@ struct FileTree {
 	FileIconFn icon_of; // the icon of a file's row; null, or a zero Icon from it, = `kit::file_icon` of its name
 	float row_height; // of every row, as the last render laid them out; 0 = FILE_TREE_ROW_HEIGHT
 	FileTreeSkin skin; // renders it; null = nothing
+	FileTreeLookOf look_of; // the look the styled kit's skin draws in, made on each render; null = `kit::file_tree_look`
 }
+
+<*
+ How the styled kit's skin draws a file tree: styles of its parts, the size of its rows and its icons. Make one with
+ `kit::file_tree_look` and change the fields that differ.
+*>
+struct FileTreeLook {
+	Style empty; // the column of the line shown when no folder is open or the folder is empty
+	Style empty_text; // that line
+	Style list; // the rows, which scroll under its `scroll_bar`
+	float row_height; // of every row; 0 = FILE_TREE_ROW_HEIGHT
+	float indent; // added to a row's left padding for each level it is nested
+	Style row; // a row, a row of its icons and name
+	Style active_row; // the row of the active file
+	Style chevron; // before a folder; files get the room empty
+	Icon chevron_open; // the chevron of an open folder
+	Icon chevron_closed; // the chevron of a closed folder
+	Style folder; // a folder's icon
+	Icon folder_open; // the icon of an open folder
+	Icon folder_closed; // the icon of a closed folder
+	Style file; // a file's icon, from `icon_of` or `kit::file_icon`
+	Style active_file; // the active file's icon
+	Style name; // the name of a file or folder
+	Style active_name; // the name of the active file
+}
+
+<* Makes a file tree's look from the theme, on each render. *>
+alias FileTreeLookOf = fn FileTreeLook(Theme* theme);
 
 <*
  How a file tree renders in the app's own look: `kit::headless::@file_tree_list` holding an `@file_tree_row` for each

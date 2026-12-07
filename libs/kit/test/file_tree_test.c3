@@ -53,6 +53,13 @@ fn void click_tree_label(App* app, String label) {
 	tree_step(app);
 }
 
+// An app's own look: the kit's, with shorter rows.
+fn kit::FileTreeLook short_rows(Theme* t) {
+	kit::FileTreeLook look = kit::file_tree_look(t);
+	look.row_height = 20;
+	return look;
+}
+
 module qbui::kit::file_tree_test @test;
 import qbui, qbui::kit, qbui::entity, std::io::file, std::io::path;
 
@@ -168,4 +175,32 @@ fn void files_get_an_icon_by_their_extension() {
 	test::eq(kit::file_icon("logo.png").svg, Lucide.FILE_IMAGE.svg);
 	test::eq(kit::file_icon("Makefile").svg, Lucide.FILE.svg);
 	test::eq(kit::file_icon(".gitignore").svg, Lucide.FILE.svg);
+}
+
+fn void an_app_changes_the_row_height_in_the_look_without_a_skin() {
+	@pool() {
+		path::Path root = path::temp_directory(tmem)!!.tappend("qbui_kit_tree_look")!!;
+		if (path::exists(root)) (void)path::rmtree(root);
+		path::mkdir(root, recursive: true)!!;
+		defer (void)path::rmtree(root);
+		file::save(root.tappend("a.c3")!!, "a")!!;
+		file::save(root.tappend("b.c3")!!, "b")!!;
+
+		App app;
+		app.init(mem);
+		defer app.free();
+		app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+		kit::FileTree ft = kit::file_tree(root);
+		ft.look_of = &short_rows;
+		entity::Handle{kit::FileTree} tree = entity::create(&app, ft);
+		entity::Handle{TreeHost} host = entity::create(&app, (TreeHost) { .tree = tree });
+		app.set_root(host);
+		tree_step(&app);
+
+		Element* a = find_tree_text(app.root_tree(), "a.c3").parent;
+		Element* b = find_tree_text(app.root_tree(), "b.c3").parent;
+		test::eq(a.rect.h, 20);
+		test::eq(b.rect.y - a.rect.y, 20);
+		test::eq(tree.get(&app)!!.row_height, 20);
+	};
 }
