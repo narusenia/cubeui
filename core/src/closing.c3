@@ -59,6 +59,12 @@ fn bool guarded(App* self, Window* w) @private {
 	return slot.live && slot.generation == e.generation;
 }
 
+<*
+ Ask to close window `w` (the current window when null) as its close button does: a guard set with `cx.guard_close`
+ gets its message, otherwise the window closes. For tests and commands that close a window.
+*>
+fn void App.request_close(&self, Window* w = null) => ask_close(self, w ?: self.window);
+
 fn void ask_close(App* self, Window* w) @private {
 	if (!guarded(self, w)) {
 		self.close_window(w); // the App's first window stays

@@ -166,6 +166,19 @@ fn void a_guarded_window_asks_its_view_before_closing() {
 	test::@check(!app.has_windows());
 }
 
+fn void a_close_request_without_a_platform_goes_to_the_guard() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Doc} doc = entity::create(&app, (Doc) { .dirty = true });
+	app.set_root(doc);
+	app.frame(); // the view sets its guard as it renders
+
+	app.request_close();
+	app.frame();
+	test::eq(doc.get(&app)!!.asked, 1);
+}
+
 fn void releasing_a_child_view_draws_the_window_that_showed_it() {
 	App app;
 	app.init(mem);
