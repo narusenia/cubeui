@@ -52,7 +52,7 @@ fn void describe_element(DString* out, Element* e) {
 	if (s.grow) out.appendf(" grow=%g", s.grow);
 	if (s.bg.a) out.appendf(" bg=%s", hex(s.bg));
 	if (s.fade) out.appendf(" fade=%g", s.fade);
-	if (s.transition.duration) out.appendf(" transition=%dms", (long)s.transition.duration / 1000);
+	if (s.transition.duration) out.appendf(" transition=%dms", s.transition.duration.to_ms());
 	if (s.transition.layout) out.append(" transition.layout");
 	if (s.key) out.appendf(" key=%d", s.key);
 	if (s.rounded) out.appendf(" rounded=%g", s.rounded);

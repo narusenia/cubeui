@@ -155,11 +155,11 @@ fn void look_tree(App* self, Element* e, Element* hovered, Element* pressed, Ele
 
 // The eased progress of a motion that started at `start`.
 fn float progress(Transition t, Duration start, Duration now) @private {
-	return t.ease.at((float)((long)now - (long)start) / (float)(long)t.duration);
+	return t.ease.at((float)(now - start) / (float)t.duration);
 }
 
 fn flex::Rect rect_at(Moving* m, Transition t, Duration now) @private {
-	if ((long)now - (long)m.rect_start >= (long)t.duration) return m.rect_to;
+	if (now - m.rect_start >= t.duration) return m.rect_to;
 	float k = progress(t, m.rect_start, now);
 	flex::Rect a = m.rect_from;
 	flex::Rect b = m.rect_to;
@@ -167,7 +167,7 @@ fn flex::Rect rect_at(Moving* m, Transition t, Duration now) @private {
 }
 
 fn Look look_at(Moving* m, Transition t, Duration now) @private {
-	if ((long)now - (long)m.look_start >= (long)t.duration) return m.look_to;
+	if (now - m.look_start >= t.duration) return m.look_to;
 	float k = progress(t, m.look_start, now);
 	Look a = m.look_from;
 	Look b = m.look_to;

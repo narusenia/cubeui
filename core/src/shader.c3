@@ -48,7 +48,7 @@ macro void Cx.shader(
 ) {
 	self.open(style, $$FILE, $$LINE);
 	attach_all(self, ...$vaarg);
-	ShaderFill fill = { shader, (float)((double)self.app.time / 1_000_000), a, b, false };
+	ShaderFill fill = { shader, (float)self.app.time.to_sec(), a, b, false };
 	self.parent.shader = alloc::new(self.elements, ShaderFill, fill);
 	self.close();
 	if (animated) self.notify();
@@ -68,7 +68,7 @@ macro void Cx.@shader(
 	bool animated = false; @body()
 ) {
 	self.open(style, $$FILE, $$LINE);
-	ShaderFill fill = { effect, (float)((double)self.app.time / 1_000_000), a, b, true };
+	ShaderFill fill = { effect, (float)self.app.time.to_sec(), a, b, true };
 	self.parent.shader = alloc::new(self.elements, ShaderFill, fill);
 	@body();
 	self.close();

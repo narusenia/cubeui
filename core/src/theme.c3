@@ -145,9 +145,7 @@ fn void mix_colors(Theme* out, Theme from, Theme to, float k) @private {
 <* Set the theme for the frame time while it moves to a new one, and render every entity again; part of `frame`. *>
 fn void App.step_theme(&self) {
 	if (!self.theme_moving) return;
-	float t = (long)self.theme_duration > 0 ? (float)((long)self.time - (long)self.theme_start)
-		/ (float)(long)self.theme_duration
-		: 1;
+	float t = (long)self.theme_duration > 0 ? (float)(self.time - self.theme_start) / (float)self.theme_duration : 1;
 	Theme to = self.theme_to;
 	if (t >= 1) {
 		self.theme = to;

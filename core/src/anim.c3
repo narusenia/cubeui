@@ -255,7 +255,7 @@ macro void Tween.to(&self, ctx, Value target, Duration duration, Ease ease = eas
 <* The value at `now`. *>
 fn Value Tween.at(&self, Duration now) {
 	if (!self.running(now)) return self.target;
-	float t = (float)((long)now - (long)self.start) / (float)(long)self.duration;
+	float t = (float)(now - self.start) / (float)self.duration;
 	return mix(self.from, self.target, self.ease.at(t));
 }
 
@@ -322,7 +322,7 @@ const float SPRING_REST @private = 0.001f; // distance and speed under which it 
 fn void advance(Spring* self, Duration now) @private {
 	float stiffness = self.stiffness > 0 ? self.stiffness : SPRING_STIFFNESS;
 	float damping = self.damping > 0 ? self.damping : SPRING_DAMPING;
-	float dt = (float)(long)SPRING_STEP / (float)(long)time::SEC;
+	float dt = (float)SPRING_STEP.to_sec();
 	float[<4>] goal = to_vector(self.target);
 	while (self.moving && self.time + SPRING_STEP <= now) {
 		float[<4>] force = (goal - self.position) * stiffness - self.velocity * damping;

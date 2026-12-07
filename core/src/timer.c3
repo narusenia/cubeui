@@ -15,7 +15,7 @@ struct Timer {
 }
 
 <* Time since the App started, as timers see it. *>
-fn Duration App.now(&self) => self.time_fixed ? self.fixed_time : (Duration)((long)self.started.to_now() / 1000);
+fn Duration App.now(&self) => self.time_fixed ? self.fixed_time : self.started.to_now().to_duration();
 
 <* Make timers and animations see `now` as the time since the App started, from now on; for tests. *>
 fn void App.set_time(&self, Duration now) {
