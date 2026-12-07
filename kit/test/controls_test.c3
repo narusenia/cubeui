@@ -84,7 +84,9 @@ fn void each_control_answers_its_keys_once_tab_reaches_it() {
 	press(&app, TAB); // the first radio button
 	press(&app, DOWN);
 	test::eq(f.choice, (usz)1);
-	press(&app, UP);
+	press(&app, DOWN);
+	test::eq(f.choice, (usz)2); // on from the chosen one
+	press(&app, DOWN);
 	press(&app, UP);
 	test::@check(f.choice == 2, "up from the first wraps to the last");
 
@@ -219,6 +221,10 @@ fn void a_slider_moves_by_steps_and_to_its_ends_and_follows_the_pointer() {
 	app.pointer({ .kind = POINTER_UP, .x = 300, .y = 8, .button = qbui::LEFT_BUTTON });
 	@step(&app);
 	test::@check(s.value == 10f, "dragged past the end");
+	app.pointer({ .kind = POINTER_DOWN, .x = 58, .y = 8, .button = 3 });
+	app.pointer({ .kind = POINTER_UP, .x = 58, .y = 8, .button = 3 });
+	@step(&app);
+	test::@check(s.value == 10f, "another button leaves it");
 }
 
 fn void a_select_steps_while_closed_and_chooses_from_its_open_list() {

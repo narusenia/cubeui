@@ -104,8 +104,9 @@ macro void @radio_group(Cx* cx, String[] labels, usz selected, method, bool disa
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = t.space }) {
 		foreach (usz i, label : labels) {
-			usz before = i ? i - 1 : (usz)labels.len - 1;
-			usz after = i + 1 < (usz)labels.len ? i + 1 : 0;
+			// from the selected one, as the focus stays where it was
+			usz before = selected ? selected - 1 : (usz)labels.len - 1;
+			usz after = selected + 1 < (usz)labels.len ? selected + 1 : 0;
 			On choose = cx.on_click(method, i);
 			Style row = choice_style(cx, disabled);
 			if (disabled) {
@@ -184,8 +185,9 @@ macro void @tabs(Cx* cx, String[] labels, usz selected, method) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = ROW }) {
 		foreach (usz i, label : labels) {
-			usz before = i ? i - 1 : (usz)labels.len - 1;
-			usz after = i + 1 < (usz)labels.len ? i + 1 : 0;
+			// from the selected one, as the focus stays where it was
+			usz before = selected ? selected - 1 : (usz)labels.len - 1;
+			usz after = selected + 1 < (usz)labels.len ? selected + 1 : 0;
 			On choose = cx.on_click(method, i);
 			cx.@div(
 				{

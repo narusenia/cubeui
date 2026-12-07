@@ -51,8 +51,9 @@ fn void Slider.to_bound(&self, Cx* cx, bool to_end) => self.set(to_end ? self.ma
 <* Follow the pointer while the left button is held down on the slider. *>
 fn void Slider.use_pointer(&self, Cx* cx, PointerEvent event) {
 	if (event.kind == POINTER_DOWN && event.button == qbui::LEFT_BUTTON) self.dragging = true;
-	if (event.kind == POINTER_UP) self.dragging = false;
-	if (!self.dragging && event.kind != POINTER_UP) return cx.skip_render();
+	bool held = self.dragging;
+	if (event.kind == POINTER_UP && event.button == qbui::LEFT_BUTTON) self.dragging = false;
+	if (!held) return cx.skip_render(); // other buttons, and a release of a press that began elsewhere
 	float usable = math::max(track_width(self) - SLIDER_THUMB, 1f);
 	float t = math::clamp((event.x - SLIDER_THUMB / 2) / usable, 0f, 1f);
 	self.set(self.min + t * (self.max - self.min)); // the press gave it the focus
