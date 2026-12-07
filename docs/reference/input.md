@@ -39,7 +39,7 @@ struct KeyEvent {
 
 Other keys are `Key` constants: `ENTER`, `ESCAPE`, `BACKSPACE`, `TAB`, `SPACE`, `DELETE`, `INSERT`, `HOME`, `END`, `PAGE_UP`, `PAGE_DOWN`, `LEFT`, `RIGHT`, `UP`, `DOWN`, and `F1` to `F12`. Compare printable keys with a character: `event.key == 's'`.
 
-Tab and Shift+Tab move the focus while the window has focusable elements, and then do not reach key handlers.
+Tab and Shift+Tab move the focus while the window has focusable elements, and then do not reach key handlers. A focused element with `.takes_tab = true`, such as the editor, gets them instead, and Ctrl+Tab and Ctrl+Shift+Tab move the focus from it.
 
 ## Typed text
 

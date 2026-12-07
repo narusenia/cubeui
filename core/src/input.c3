@@ -533,7 +533,9 @@ fn bool App.scroll(&self, Event event) {
 fn bool App.key(&self, Event event) {
 	if (menu_key(self, event)) return true;
 	Modifiers m = event.mods;
-	if (event.key == TAB && !m.ctrl && !m.alt && !m.cmd) {
+	Element* focused = self.focused_element(self.root_tree());
+	bool typed = focused && focused.style.takes_tab;
+	if (event.key == TAB && m.ctrl == typed && !m.alt && !m.cmd) {
 		if (event.kind == KEY_DOWN && self.focus_next(m.shift)) return true;
 		if (event.kind == KEY_UP && self.has_focusable()) return false; // its press moved the focus
 	}

@@ -157,6 +157,7 @@ struct Style {
 	bool drag; // dragging here moves the window
 	Cursor cursor; // the pointer's shape over the element; DEFAULT = the parent's
 	bool focusable; // pressing the element, or Tab, gives the focus to the entity that rendered it
+	bool takes_tab; // while focused, Tab goes to its key handlers; Ctrl+Tab moves the focus instead
 	bool text_caret; // while its entity has the focus: text input is on, and input method candidates appear here
 	// text: unset values come from the nearest ancestor that sets them, then the defaults
 	Color color; // zero = inherited, else DEFAULT_TEXT_COLOR

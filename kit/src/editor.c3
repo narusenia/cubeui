@@ -748,6 +748,7 @@ fn void Editor.render(&self, Cx* cx) {
 				.font = self.font,
 				.font_size = text.font_size,
 				.focusable = true,
+				.takes_tab = true,
 				.cursor = TEXT
 			},
 			cx.on_key_down(&Editor.press_key),

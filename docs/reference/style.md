@@ -70,6 +70,7 @@ These apply to `cx.text` and `cx.textf`. `color`, `font`, `font_size` and `line_
 | `cursor` | `Cursor` | The pointer's shape over the element: `POINTER` (a hand), `TEXT`, `MOVE`, ...; `DEFAULT` = the parent's |
 | `drag` | `bool` | Dragging here moves the window (for custom title bars); clickable children still get clicks |
 | `focusable` | `bool` | Pressing the element, or Tab, gives it the focus |
+| `takes_tab` | `bool` | While it has the focus, Tab and Shift+Tab go to its key handlers, and Ctrl+Tab and Ctrl+Shift+Tab move the focus |
 | `text_caret` | `bool` | While the focused element is one of its entity's: text input is on, and input method candidates appear here |
 | `key` | `ulong` | Names the element across renders wherever it is among its siblings: give list rows their item id, so transitions follow the row when the list is reordered |
 

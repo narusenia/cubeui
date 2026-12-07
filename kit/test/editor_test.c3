@@ -449,3 +449,17 @@ fn void a_word_drag_goes_on_after_the_text_shrank() {
 	@step(&app);
 	test::@check(e.selections[0].caret <= 4 && e.selections[0].anchor <= 4);
 }
+
+fn void tab_goes_into_the_editor_and_ctrl_tab_moves_the_focus() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "x");
+	press(&app, TAB);
+	@pool() {
+		test::@check(h.get(&app)!!.text(tmem) != "x", "tab put in spaces");
+	};
+	String before = h.get(&app)!!.text(mem);
+	defer before.free(mem);
+	press(&app, TAB, { .ctrl = true });
+	@expect(&app, h, before);
+}
