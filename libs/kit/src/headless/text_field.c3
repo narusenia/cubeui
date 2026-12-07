@@ -1,6 +1,6 @@
 // A one-line text field: an entity that edits its text with the keyboard, the clipboard and input methods.
 module qbui::kit::headless;
-import qbui, qbui::entity, qbui::keymap, std::time, std::math, std::collections::list;
+import qbui, qbui::keymap, std::time, std::math, std::collections::list;
 
 <* What a key press does in a text field; its keymap binds chords to these. *>
 enum TextAction {
@@ -395,8 +395,7 @@ fn void TextField.render(&self, Cx* cx) {
 	Theme* theme = cx.theme();
 	if (self.look_of) self.look = self.look_of(theme);
 	bool focused = cx.has_focus();
-	entity::Handle{TextField} me = entity::current(cx);
-	if (focused && !(ulong)self.blink) self.blink = me.send_every(cx, CARET_BLINK, TextFieldMsg.BLINK);
+	if (focused && !(ulong)self.blink) self.blink = cx.send_every(CARET_BLINK, TextFieldMsg.BLINK);
 	if (!focused && (ulong)self.blink) {
 		cx.cancel_timer(self.blink);
 		self.blink = (TimerId)0;

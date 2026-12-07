@@ -32,7 +32,7 @@ fn void Tips.update(&self, Cx* cx, TipMsg msg) {
 			if ((ulong)self.timer) cx.cancel_timer(self.timer);
 			self.pending = msg.key;
 			self.shown = 0;
-			self.timer = entity::current{Tips}(cx).send_after(cx, TOOLTIP_DELAY, (TipMsg) { msg.key, DUE });
+			self.timer = cx.send_after(TOOLTIP_DELAY, (TipMsg) { msg.key, DUE });
 		case LEAVE:
 			if (self.pending != msg.key) return cx.skip_render();
 			if ((ulong)self.timer) cx.cancel_timer(self.timer);

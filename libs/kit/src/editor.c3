@@ -750,7 +750,7 @@ fn void Editor.drag(&self, Cx* cx, PointerEvent event) {
 	if (!outside) {
 		stop_drag_scroll(self, cx);
 	} else if (!(ulong)self.drag_timer) {
-		self.drag_timer = entity::current{Editor}(cx).send_every(cx, DRAG_SCROLL_EVERY, EditorMsg.DRAG_SCROLL);
+		self.drag_timer = cx.send_every(DRAG_SCROLL_EVERY, EditorMsg.DRAG_SCROLL);
 	}
 	sz at = offset_at_point(self, cx, event);
 	Selection* p = &self.selections[self.primary];
@@ -818,7 +818,7 @@ fn void track_hover(Editor* self, Cx* cx, PointerEvent event) @private {
 		self.hover_pending = at;
 		if ((ulong)self.hover_timer) cx.cancel_timer(self.hover_timer);
 		self.hover_timer = (TimerId)0;
-		if (at >= 0) self.hover_timer = entity::current{Editor}(cx).send_after(cx, HOVER_DELAY, EditorMsg.HOVER);
+		if (at >= 0) self.hover_timer = cx.send_after(HOVER_DELAY, EditorMsg.HOVER);
 	}
 	if (shown) {
 		cx.repaint(); // the popup closed, which only the editor shows
@@ -904,8 +904,7 @@ fn void Editor.render(&self, Cx* cx) {
 	if (self.look_of) self.look = self.look_of(theme);
 	if (self.completion_look_of) self.completion_look = self.completion_look_of(theme);
 	bool focused = cx.has_focus();
-	entity::Handle{Editor} me = entity::current(cx);
-	if (focused && !(ulong)self.blink) self.blink = me.send_every(cx, CARET_BLINK, EditorMsg.BLINK);
+	if (focused && !(ulong)self.blink) self.blink = cx.send_every(CARET_BLINK, EditorMsg.BLINK);
 	if (!focused && (ulong)self.blink) {
 		cx.cancel_timer(self.blink);
 		self.blink = (TimerId)0;
