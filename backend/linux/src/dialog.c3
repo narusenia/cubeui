@@ -14,7 +14,8 @@ fn String[] XlibWindow.choose_files(&self, FileDialog dialog, Allocator allocato
 		logging::warn("no session bus, so there is no file dialog");
 		return { };
 	}
-	dbus::bus_add_match(p.bus, RESPONSES, null);
+	if (!p.watching_responses) dbus::bus_add_match(p.bus, RESPONSES, null); // once: the bus keeps each rule added
+	p.watching_responses = true;
 	dbus::Message* reply = ask_portal(self, dialog);
 	if (!reply) return { };
 	// temp memory lives until the caller's pool ends, so `allocator` may be tmem

@@ -55,6 +55,7 @@ struct Xlib (Platform) {
 	List{String} texts; // copies of the queued events' text, freed once the queue is taken
 	CInt[2] wake_pipe; // `wake` writes a byte to [1]; the loop polls [0]
 	dbus::Connection* bus; // the session bus, for the desktop portal's color scheme; null without one
+	bool watching_responses; // the bus passes the portal's Response signals on, for file dialogs
 	CInt bus_fd; // -1 without a bus
 	bool prefers_dark; // the portal's color scheme prefers dark
 	ulong last_window_id;
