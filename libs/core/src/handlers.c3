@@ -156,6 +156,13 @@ fn void Kept.free(&self) {
 *>
 macro On Cx.on_click(&self, ...) @nodiscard => { .kind = CLICK, .envelope = new_envelope(self, ...$vaarg) };
 
+<*
+ A handler that is not a click: the same message or method as `on_click` takes, for a component's notification
+ (`self.volume.on_change(cx, cx.handler(&Main.volume_changed))`), a menu item's `.on`, a toast's `on_action` or
+ `guard_close`. Given to an element, it answers the left button, as `on_click` does.
+*>
+macro On Cx.handler(&self, ...) @nodiscard => { .kind = CLICK, .envelope = new_envelope(self, ...$vaarg) };
+
 <* As `on_click`, when the element is clicked with the right button. *>
 macro On Cx.on_right_click(&self, ...) @nodiscard => { .kind = RIGHT_CLICK, .envelope = new_envelope(self, ...$vaarg) };
 
