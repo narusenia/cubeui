@@ -58,6 +58,7 @@ struct TextField {
 	sz[2] composition_target; // the part of the composition the input method converts now, as byte offsets in it
 	keymap::Keymap{TextAction} keymap;
 	String placeholder; // shown while the field is empty
+	float width; // in logical pixels; 0 = as wide as its parent lets it grow
 	TimerId blink; // 0 while the field has no focus
 	bool caret_hidden; // the off half of a blink
 	List{TextSnapshot} undo; // oldest first
@@ -73,8 +74,8 @@ struct TextField {
 }
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
-fn TextField text_field(Allocator allocator, String text = "", String placeholder = "") {
-	TextField f = { .allocator = allocator, .placeholder = placeholder.copy(allocator) };
+fn TextField text_field(Allocator allocator, String text = "", String placeholder = "", float width = 0) {
+	TextField f = { .allocator = allocator, .placeholder = placeholder.copy(allocator), .width = width };
 	f.value.init(allocator);
 	f.value.append(text);
 	f.caret = f.anchor = text.len;
@@ -415,6 +416,7 @@ fn void TextField.render(&self, Cx* cx) {
 			{
 				.flex = ROW,
 				.align = CENTER,
+				.w = self.width,
 				.h = theme.font_size.md * 2,
 				.px = theme.space,
 				.bg = theme.surface,

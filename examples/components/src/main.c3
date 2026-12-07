@@ -123,9 +123,7 @@ fn void Gallery.render(&self, Cx* cx) {
 						cx.view(self.volume);
 						cx.textf("volume %.0f", self.volume.get(cx)!!.value, style: { .color = t.muted });
 						cx.view(self.color);
-						cx.@div({ .flex = COLUMN, .w = 200 }) {
-							cx.view(self.name);
-						};
+						cx.view(self.name);
 					};
 					cx.view(self.fruit);
 				};
@@ -200,7 +198,7 @@ fn Gallery new_gallery(App* app) {
 		.volume = entity::create(app, kit::slider(40, 0, 100, 1)),
 		.color = entity::create(app, kit::select(mem, { "Red", "Green", "Blue" })),
 		.fruit = entity::create(app, kit::list_box(mem, FRUITS[..], width: 180, height: 180)),
-		.name = entity::create(app, kit::text_field(mem, placeholder: "Your name")),
+		.name = entity::create(app, kit::text_field(mem, placeholder: "Your name", width: 200)),
 		.bar = entity::create(app, kit::menu_bar()),
 		.split = entity::create(app, kit::split(80, min: 40, min_other: 40, sized: SECOND, vertical: true)),
 		.code = entity::create(app, code),
