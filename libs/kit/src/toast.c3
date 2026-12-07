@@ -35,7 +35,7 @@ fn Toaster toaster(
 <*
  Show a toast in the toaster `handle` from a handler or a render; returns its id. `duration` 0 takes the toaster's,
  TOAST_FOREVER keeps it until dismissed, and a LOADING toast stays until `update_toast` gives it another kind. `action`
- is the label of a button that sends the message of `on_action` (from `cx.on_click`) and dismisses the toast; `custom`
+ is the label of a button that sends the message of `on_action` (from `cx.handler`) and dismisses the toast; `custom`
  marks a toast that a body of `@toasts` draws itself. The strings are copied.
  `kit::toast(cx, self.toaster, "Saved", description: "main.c3", kind: SUCCESS);`
 *>

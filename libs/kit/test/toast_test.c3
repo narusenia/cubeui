@@ -273,7 +273,7 @@ fn void the_action_button_sends_its_message_and_dismisses_the_toast() {
 	ulong id;
 	@pool() {
 		Cx cx = { .app = &s.app, .entity = s.host.index, .elements = tmem };
-		id = kit::toast(&cx, s.toaster, "Deleted", action: "Undo", on_action: cx.on_click(undo, &Undo.undo));
+		id = kit::toast(&cx, s.toaster, "Deleted", action: "Undo", on_action: cx.handler(undo, &Undo.undo));
 	}; // the toaster keeps its own copy of the message
 	s.step();
 	s.toaster.send(&s.app, (headless::ToastMsg) { id, ACTION });

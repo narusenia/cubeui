@@ -16,7 +16,7 @@ fn void Doc.render(&self, Cx* cx) {
 		{
 			.label = "Save",
 			.keys = "primary+s",
-			.on = cx.on_click(&Doc.save),
+			.on = cx.handler(&Doc.save),
 			.disabled = !self.can_save,
 			.checked = self.can_save
 		},
@@ -27,7 +27,7 @@ fn void Doc.render(&self, Cx* cx) {
 }
 
 fn void Doc.open_context(&self, Cx* cx) {
-	cx.show_menu({ { .label = "Copy", .on = cx.on_click(&Doc.copy) } }); // at the pointer
+	cx.show_menu({ { .label = "Copy", .on = cx.handler(&Doc.copy) } }); // at the pointer
 }
 
 macro void press_save(App* app) {
@@ -136,7 +136,7 @@ fn void Pad.pressed(&self, Cx* cx, KeyEvent event) {
 
 fn void Pad.render(&self, Cx* cx) {
 	MenuItem[] file = {
-		{ .label = "Save", .keys = "primary+s", .on = cx.on_click(&Pad.save), .disabled = !self.can_save }
+		{ .label = "Save", .keys = "primary+s", .on = cx.handler(&Pad.save), .disabled = !self.can_save }
 	};
 	cx.set_menu_bar({ { .label = "File", .items = file } });
 	cx.box({ .w = 50, .h = 20, .focusable = true }, cx.on_key_down(&Pad.pressed));

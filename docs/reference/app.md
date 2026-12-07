@@ -64,14 +64,14 @@ fn void Main.render(&self, Cx* cx) {
 	bool modified = self.editor.get(cx)!!.modified();
 	cx.set_title(self.name);
 	cx.set_edited(modified); // a dot in the close button on macOS, `*` before the title elsewhere
-	cx.guard_close(modified ? cx.on_click(&Main.ask_close) : (On) { });
+	cx.guard_close(cx.handler(&Main.ask_close), when: modified);
 	...
 }
 
 fn void Main.close_anyway(&self, Cx* cx) => cx.close_window();
 ```
 
-- While a guard is set, the close button and quitting the app (Cmd+Q, the Dock) send its message instead of closing. The handler asks the user, then calls `cx.close_window()` or leaves the window open.
+- While a guard is set, the close button and quitting the app (Cmd+Q, the Dock) send its message instead of closing. `when: false`, or an `on` without a message, lets the window close again. The handler asks the user, then calls `cx.close_window()` or leaves the window open.
 - Quitting closes the windows without a guard at once, and asks the others. SIGINT and SIGTERM quit the same way, once per signal: a guarded window stays open until the user answers.
 - `cx.window()` is the window of the view: the one it is the root of, or the window of the event being handled.
 - `app.request_close()` asks to close a window as its close button does, through its guard; tests use it without a platform.

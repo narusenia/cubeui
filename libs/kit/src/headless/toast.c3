@@ -31,7 +31,7 @@ struct Toast {
 	String description; // under the title; empty = none
 	Icon icon; // zero = the look's for the kind
 	String action; // the label of the action button; empty = none
-	On on_action; // from `cx.on_click`: sent when the action button is pressed, which also dismisses the toast
+	On on_action; // from `cx.handler`: sent when the action button is pressed, which also dismisses the toast
 	Duration duration; // 0 = the toaster's; TOAST_FOREVER = until dismissed
 	ulong custom; // the app's own: a body draws a toast with it as it likes; 0 = the default content
 	// kept by the toaster

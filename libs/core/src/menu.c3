@@ -3,13 +3,13 @@ module qbui;
 import qbui::entity, std::collections::list;
 
 <*
- One item of a menu: a command, a submenu, or a separator. Build items in render, with the message from `cx.on_click`:
- `{ .label = "Save", .keys = "primary+s", .on = cx.on_click(&Editor.save) }`.
+ One item of a menu: a command, a submenu, or a separator. Build items in render, with the message from `cx.handler`:
+ `{ .label = "Save", .keys = "primary+s", .on = cx.handler(&Editor.save) }`.
 *>
 struct MenuItem {
 	String label; // empty with no items: a separator line
 	String keys; // a chord as `on_key` reads it ("primary+s"): shown beside the label, and pressed anywhere it sends `on`
-	On on; // the message the item sends, from `cx.on_click`
+	On on; // the message the item sends, from `cx.handler`
 	MenuItem[] items; // a submenu; a menu of the menu bar holds its items here
 	bool disabled;
 	bool checked; // shows a check mark before the label, for settings that are on

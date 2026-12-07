@@ -136,14 +136,14 @@ cx.@div(BUTTON, cx.on_click(&Demo.toggle_menu)) {
 
 ```c3
 fn void Main.context_menu(&self, Cx* cx) {
-	cx.show_menu({ { .label = "Copy", .on = cx.on_click(&Main.copy) } });
+	cx.show_menu({ { .label = "Copy", .on = cx.handler(&Main.copy) } });
 }
 
 fn void Main.render(&self, Cx* cx) {
 	MenuItem[] edit = {
-		{ .label = "Undo", .keys = "primary+z", .on = cx.on_click(&Main.undo) },
+		{ .label = "Undo", .keys = "primary+z", .on = cx.handler(&Main.undo) },
 		{ }, // a separator
-		{ .label = "Copy", .keys = "primary+c", .on = cx.on_click(&Main.copy) },
+		{ .label = "Copy", .keys = "primary+c", .on = cx.handler(&Main.copy) },
 	};
 	cx.set_menu_bar({ { .label = "Edit", .items = edit } });
 	cx.@div({ .flex = COLUMN, .grow = 1 }, cx.on_right_click(&Main.context_menu)) {

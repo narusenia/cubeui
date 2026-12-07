@@ -140,7 +140,7 @@ Short notifications stacked in a corner of the window, in the spirit of Sonner: 
 kit::toasts(cx, self.toaster);
 // in a handler
 kit::toast(cx, self.toaster, "Saved", description: "main.c3", kind: SUCCESS);
-kit::toast(cx, self.toaster, "File deleted", action: "Undo", on_action: cx.on_click(&Main.undo));
+kit::toast(cx, self.toaster, "File deleted", action: "Undo", on_action: cx.handler(&Main.undo));
 kit::toast(cx, self.toaster, "Disconnected", kind: ERROR, duration: kit::TOAST_FOREVER);
 // a loading toast that becomes a success when its work ends
 self.building = kit::toast(cx, self.toaster, "Building…", kind: LOADING);

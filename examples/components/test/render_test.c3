@@ -33,3 +33,17 @@ fn void the_gallery_draws_its_toasts() {
 		test::eq(app.render_offscreen(760, 760, 1, tmem)!!.len, 760 * 760 * 4);
 	};
 }
+
+// The "Show line numbers" checkbox takes a typed lambda as its handler, which runs as a method would.
+fn void a_typed_lambda_is_a_handler() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{Gallery} h = entity::create{Gallery}(&app, components::new_gallery(&app));
+	app.set_root(h);
+	app.step(760, 1500);
+	bool before = h.get(&app)!!.checked;
+	app.click_element(qbui::find_text(app.root_tree(), "Show line numbers"));
+	test::eq(h.get(&app)!!.checked, !before);
+}

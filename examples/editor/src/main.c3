@@ -286,9 +286,9 @@ fn void Main.toggle_wrap(&self, Cx* cx) {
 fn void Main.context_menu(&self, Cx* cx) {
 	cx.show_menu(
 		{
-			{ .label = "Cut", .on = cx.on_click(&Main.edit, kit::EditorAction.CUT) },
-			{ .label = "Copy", .on = cx.on_click(&Main.edit, kit::EditorAction.COPY) },
-			{ .label = "Paste", .on = cx.on_click(&Main.edit, kit::EditorAction.PASTE) },
+			{ .label = "Cut", .on = cx.handler(&Main.edit, kit::EditorAction.CUT) },
+			{ .label = "Copy", .on = cx.handler(&Main.edit, kit::EditorAction.COPY) },
+			{ .label = "Paste", .on = cx.handler(&Main.edit, kit::EditorAction.PASTE) },
 		}
 	);
 }
@@ -298,7 +298,7 @@ fn void Main.render(&self, Cx* cx) {
 	bool modified = e.modified();
 	cx.set_title(name_of(self.path));
 	cx.set_edited(modified);
-	cx.guard_close(modified ? cx.on_click(&Main.ask_close) : (On) { });
+	cx.guard_close(cx.handler(&Main.ask_close), when: modified);
 	kit::Dock* dock = self.dock.get(cx)!!;
 	int document = dock.find(DOCUMENT);
 	if (document >= 0) {
@@ -309,26 +309,26 @@ fn void Main.render(&self, Cx* cx) {
 	}
 
 	MenuItem[] file = {
-		{ .label = "Open…", .keys = "primary+o", .on = cx.on_click(&Main.open) },
-		{ .label = "Save", .keys = "primary+s", .on = cx.on_click(&Main.save), .disabled = document < 0 },
+		{ .label = "Open…", .keys = "primary+o", .on = cx.handler(&Main.open) },
+		{ .label = "Save", .keys = "primary+s", .on = cx.handler(&Main.save), .disabled = document < 0 },
 		{
 			.label = "Save As…",
 			.keys = "primary+shift+s",
-			.on = cx.on_click(&Main.save_as),
+			.on = cx.handler(&Main.save_as),
 			.disabled = document < 0
 		},
 	};
 	MenuItem[] edit = {
-		{ .label = "Undo", .keys = "primary+z", .on = cx.on_click(&Main.edit, kit::EditorAction.UNDO) },
-		{ .label = "Redo", .keys = "primary+shift+z", .on = cx.on_click(&Main.edit, kit::EditorAction.REDO) },
+		{ .label = "Undo", .keys = "primary+z", .on = cx.handler(&Main.edit, kit::EditorAction.UNDO) },
+		{ .label = "Redo", .keys = "primary+shift+z", .on = cx.handler(&Main.edit, kit::EditorAction.REDO) },
 		{ },
-		{ .label = "Cut", .keys = "primary+x", .on = cx.on_click(&Main.edit, kit::EditorAction.CUT) },
-		{ .label = "Copy", .keys = "primary+c", .on = cx.on_click(&Main.edit, kit::EditorAction.COPY) },
-		{ .label = "Paste", .keys = "primary+v", .on = cx.on_click(&Main.edit, kit::EditorAction.PASTE) },
-		{ .label = "Select All", .keys = "primary+a", .on = cx.on_click(&Main.edit, kit::EditorAction.SELECT_ALL) },
+		{ .label = "Cut", .keys = "primary+x", .on = cx.handler(&Main.edit, kit::EditorAction.CUT) },
+		{ .label = "Copy", .keys = "primary+c", .on = cx.handler(&Main.edit, kit::EditorAction.COPY) },
+		{ .label = "Paste", .keys = "primary+v", .on = cx.handler(&Main.edit, kit::EditorAction.PASTE) },
+		{ .label = "Select All", .keys = "primary+a", .on = cx.handler(&Main.edit, kit::EditorAction.SELECT_ALL) },
 	};
 	bool wraps = self.editor.get(cx)!!.wrap;
-	MenuItem[] view = { { .label = "Wrap Lines", .on = cx.on_click(&Main.toggle_wrap), .checked = wraps } };
+	MenuItem[] view = { { .label = "Wrap Lines", .on = cx.handler(&Main.toggle_wrap), .checked = wraps } };
 	cx.set_menu_bar(
 		{ { .label = "File", .items = file }, { .label = "Edit", .items = edit }, { .label = "View", .items = view } }
 	);

@@ -57,7 +57,7 @@ fn void Gallery.toast_kind(&self, Cx* cx, usz kind) {
 }
 
 fn void Gallery.toast_action(&self, Cx* cx) {
-	kit::toast(cx, self.toaster, "File deleted", action: "Undo", on_action: cx.on_click(&Gallery.undo));
+	kit::toast(cx, self.toaster, "File deleted", action: "Undo", on_action: cx.handler(&Gallery.undo));
 }
 
 fn void Gallery.undo(&self, Cx* cx) => self.undone++;
@@ -128,11 +128,11 @@ fn void Gallery.toggle_own_menus(&self, Cx* cx) => cx.app.draw_context_menus(!cx
 fn void Gallery.context_menu(&self, Cx* cx) {
 	cx.show_menu(
 		{
-			{ .label = "Cut", .on = cx.on_click(&Gallery.command, "Cut") },
-			{ .label = "Copy", .on = cx.on_click(&Gallery.command, "Copy") },
+			{ .label = "Cut", .on = cx.handler(&Gallery.command, "Cut") },
+			{ .label = "Copy", .on = cx.handler(&Gallery.command, "Copy") },
 			{ },
 			{ .label = "Disabled", .disabled = true },
-			{ .label = "More", .items = { { .label = "Paste", .on = cx.on_click(&Gallery.command, "Paste") } } },
+			{ .label = "More", .items = { { .label = "Paste", .on = cx.handler(&Gallery.command, "Paste") } } },
 		}
 	);
 }
@@ -151,17 +151,17 @@ fn void Gallery.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	bool panel = !self.split.get(cx)!!.collapsed;
 	MenuItem[] file = {
-		{ .label = "New", .keys = "primary+n", .on = cx.on_click(&Gallery.command, "New") },
-		{ .label = "Recent", .items = { { .label = "gallery.c3", .on = cx.on_click(&Gallery.command, "Recent") } } },
+		{ .label = "New", .keys = "primary+n", .on = cx.handler(&Gallery.command, "New") },
+		{ .label = "Recent", .items = { { .label = "gallery.c3", .on = cx.handler(&Gallery.command, "Recent") } } },
 		{ },
 		{ .label = "Disabled", .disabled = true },
 	};
 	MenuItem[] view = {
-		{ .label = "Dark Theme", .on = cx.on_click(&Gallery.toggle_theme), .checked = t.dark },
+		{ .label = "Dark Theme", .on = cx.handler(&Gallery.toggle_theme), .checked = t.dark },
 		{
 			.label = "Panel",
 			.keys = "primary+j",
-			.on = cx.on_click(self.split, kit::SplitToggle.TOGGLE),
+			.on = cx.handler(self.split, kit::SplitToggle.TOGGLE),
 			.checked = panel
 		},
 	};
@@ -186,7 +186,12 @@ fn void Gallery.render(&self, Cx* cx) {
 			@section(cx, "Choices") {
 				cx.@div({ .flex = ROW, .gap = t.space * 8, .align = START }) {
 					cx.@div({ .flex = COLUMN, .gap = t.space * 2 }) {
-						kit::checkbox(cx, "Show line numbers", self.checked, cx.on_click(&Gallery.check));
+						kit::checkbox(
+							cx,
+							"Show line numbers",
+							self.checked,
+							cx.on_click(fn void (Gallery* g, Cx* c) => g.checked = !g.checked)
+						);
 						kit::checkbox(cx, "Disabled", true, cx.on_click(&Gallery.check), disabled: true);
 						kit::toggle_switch(cx, "Notifications", self.notify, cx.on_click(&Gallery.toggle_notify));
 					};

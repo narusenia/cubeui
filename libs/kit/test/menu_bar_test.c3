@@ -12,11 +12,11 @@ fn void Window.save(&self, Cx* cx) => self.saved++;
 fn void Window.open_recent(&self, Cx* cx) => self.opened++;
 
 fn void Window.render(&self, Cx* cx) {
-	MenuItem[] recent = { { .label = "a.txt", .on = cx.on_click(&Window.open_recent) } };
+	MenuItem[] recent = { { .label = "a.txt", .on = cx.handler(&Window.open_recent) } };
 	MenuItem[] file = {
-		{ .label = "Save", .keys = "primary+s", .on = cx.on_click(&Window.save) },
+		{ .label = "Save", .keys = "primary+s", .on = cx.handler(&Window.save) },
 		{ .label = "Recent", .items = recent },
-		{ .label = "Close", .disabled = true, .on = cx.on_click(&Window.save) },
+		{ .label = "Close", .disabled = true, .on = cx.handler(&Window.save) },
 	};
 	cx.set_menu_bar({ { .label = "File", .items = file } });
 	cx.@div({ .flex = COLUMN, .align = START }) {

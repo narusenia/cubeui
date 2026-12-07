@@ -12,14 +12,15 @@ fn Window* Cx.window(&self) {
 }
 
 <*
- While `on` has a message, a request to close the window, from its close button or from quitting the app, sends it
- instead of closing; the handler then calls `cx.close_window()` or leaves the window open. An `on` without one, such as
- `{ }`, lets the window close again. Call it on each render, from the window's root view.
+ While `when` holds and `on` has a message, a request to close the window, from its close button or from quitting the
+ app, sends it instead of closing; the handler then calls `cx.close_window()` or leaves the window open. Otherwise the
+ window closes again. Call it on each render, from the window's root view:
+ `cx.guard_close(cx.handler(&Main.ask_close), when: self.modified);`.
 *>
-fn void Cx.guard_close(&self, On on) {
+fn void Cx.guard_close(&self, On on, bool when = true) {
 	Window* w = self.window();
 	free_guard(w);
-	if (!on.envelope) return;
+	if (!when || !on.envelope) return;
 	Envelope e = *on.envelope;
 	e.next = null;
 	if (e.size) {
