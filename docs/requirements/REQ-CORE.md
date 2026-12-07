@@ -241,11 +241,13 @@
 - While a view renders, the entities it reads through handles (`handle.get(cx)`) are recorded (ADR-0016)
 - When a recorded entity is notified, every view that read it in its last render renders again; no subscription is written by hand
 - A view's record is replaced on each of its renders, so what it no longer reads stops rendering it
+- `handle.peek(ctx)` reads without recording, for fields that do not change what the view shows, such as the handler a component keeps (`kit::on_change`); `cx.repaint()` in an update renders the entity again without its readers, for changes only it shows, such as a caret blink
 
 ### Acceptance criteria
 
 - [x] A view that read another entity in its render renders again when that entity is notified, and a view that did not read it does not (unit test counting renders)
 - [x] After a render that no longer reads the entity, notifying it does not render the view again (unit test)
+- [x] A peek in render is not recorded, and a repaint renders the entity but not the view that read it (unit tests); a caret blink of a text field or editor whose parent keeps its `on_change` renders only the field (`libs/kit/test/render_cost_test.c3`)
 
 ### Dependencies
 

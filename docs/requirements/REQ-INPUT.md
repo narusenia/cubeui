@@ -151,6 +151,7 @@
 - Handlers without an event keep the three forms of `on_click` (a method of the rendering entity, a message to it, a message to a handle): `on_click`, `on_right_click`, `on_double_click`, `on_enter`, `on_leave`, `on_focus`, `on_blur`, and `on_key(chord, ...)` for one key chord in the keymap's notation
 - Handlers with an event take only a method, which gets the event as its last parameter: `on_hover` (`bool over`), `on_key_down`, `on_key_up` (`KeyEvent`), `on_text` (`TextEvent`), `on_pointer_down`, `on_pointer_move`, `on_pointer_up` (`PointerEvent`, from the element's top-left corner), `on_scroll`
 - The focus belongs to an element. Keys and text go to the focused element and then to its ancestors, across views, until a handler takes them; a handler takes its event unless it calls `cx.propagate()`
+- When the focused element is not found again after a render, because the elements above it changed (a dock panel hidden, a split turned), its entity keeps the focus on its first focusable element
 - The element that gets a pointer press gets the moves and the release until the button goes up. Wheel events go from the innermost element outwards to the first `on_scroll`, then to built-in scrolling
 - The `key`, `pointer` and `text` methods of entities are removed; `TextField` uses element handlers
 
@@ -159,6 +160,7 @@
 - [x] Each handler runs for its input on the element it is attached to, in each form it takes (unit tests)
 - [x] A key goes to the focused element, then to its ancestors, and stops at the first handler that does not call `cx.propagate()` (unit test)
 - [x] Two focusable elements of one entity take the focus in turn with Tab (unit test)
+- [x] A focused text field in a dock keeps the focus when a sibling panel hides and shows (`libs/kit/test/dock_test.c3`)
 - [x] The examples and `TextField` handle input with element handlers only
 
 ### Dependencies

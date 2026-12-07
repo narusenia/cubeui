@@ -18,3 +18,4 @@ A view renders only when it is notified. State shared by several views (settings
 - No hand-written subscriptions, and shared state needs no handles passed down
 - Reads outside render (in `update`) are not recorded; an entity that keeps state derived in `update` still asks for what it needs with messages
 - A view that reads a large entity renders again on every notify of it, even when the part it shows did not change; splitting the entity is the answer, as in gpui
+- Later: a read that must not render the reader again, such as keeping a component's handler, uses `handle.peek(cx)`; a change only the entity shows, such as a caret blink, uses `cx.repaint()`, which renders it without its readers. Without them a blink rendered every view that kept a handler of the field

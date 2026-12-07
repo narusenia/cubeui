@@ -193,7 +193,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Keyboard (REQ-INPUT-003)
 
-- The focused element is remembered by its key (source line and place, or `Style.key`): when its place in the tree changes without a `key`, the focus is lost
+- The focused element is remembered by its key (source line and place, or `Style.key`): when its place in the tree changes without a `key`, the focus goes to the first focusable element of its entity, which is another element when the entity has several
 - An `on_key` chord string is read on every render; a string that is not a chord stops the app
 - `Key` names only the keys that type no character (arrows, function keys, editing keys); others are the character they type without Shift, so layouts decide what `'a'` is
 - Modifiers do not tell left from right
