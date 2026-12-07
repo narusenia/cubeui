@@ -49,6 +49,8 @@ fn void Gallery.show_panel_tab(&self, Cx* cx, usz index) => self.panel_tab = ind
 
 fn void Gallery.command(&self, Cx* cx, String name) => self.last_command = name;
 
+fn void Gallery.toggle_own_menus(&self, Cx* cx) => cx.app.draw_context_menus(!cx.app.menus.draw_context);
+
 fn void Gallery.context_menu(&self, Cx* cx) {
 	cx.show_menu(
 		{
@@ -153,6 +155,12 @@ fn void Gallery.render(&self, Cx* cx) {
 				) {
 					cx.text("Right-click here for a context menu", { .color = t.muted });
 				};
+				kit::checkbox(
+					cx,
+					"Context menus in the app's own look, also where the OS has them",
+					cx.app.menus.draw_context,
+					cx.on_click(&Gallery.toggle_own_menus)
+				);
 				cx.text(
 					self.last_command.len ? self.last_command : "Choose an item from the menu bar or the context menu",
 					{ .color = t.muted }
