@@ -8,6 +8,15 @@ alias Dock = headless::Dock;
 <* Where a dragged tab lands on a group. *>
 alias DockSide = headless::DockSide;
 
+<* A panel or a document of a dock; see `kit::headless::DockPanel`. *>
+alias DockPanel = headless::DockPanel;
+
+<* How `@dock` draws a dock; see `kit::headless::DockLook`. *>
+alias DockLook = headless::DockLook;
+
+<* Makes a dock's look from the theme, on each render. *>
+alias DockLookOf = headless::DockLookOf;
+
 <* An empty dock with one group, whose lists are in `allocator`; free it with `free`. *>
 fn Dock dock(Allocator allocator = mem) => headless::dock(allocator);
 
@@ -39,48 +48,21 @@ fn DockLook dock_look(Theme* t) {
 	Style shown_toggle = toggle;
 	shown_toggle.bg = t.selection;
 	shown_toggle.color = t.text;
+	// the tab strip's look on the strip's surface color: tabs without a color of their own
+	TabStripLook tabs = tab_strip_look(t);
+	tabs.tab.bg = { };
+	tabs.shown_tab.hover = { };
+	tabs.shown_icon = tabs.icon;
 	return {
+		.tab_strip = tabs,
 		.strip = { .h = TAB_STRIP_HEIGHT, .bg = t.surface },
 		.rule = { .h = 1, .bg = t.border },
-		.tab = {
-			.flex = COLUMN,
-			.hover = { .bg = t.hover },
-			.focused = { .border_color = t.focus },
-			.cursor = POINTER
-		},
-		.shown_tab = { .flex = COLUMN, .bg = t.background, .focused = { .border_color = t.focus }, .cursor = POINTER },
-		.marker = { .h = 2, .bg = t.primary },
 		.label = { .flex = ROW, .align = CENTER, .grow = 1, .gap = t.space * 1.5f, .px = t.space * 2.5f },
-		.divider = { .w = 1, .bg = t.border },
 		.document_strip = {
 			.h = TAB_STRIP_HEIGHT,
 			.bg = t.surface,
 			.scroll_bar = { .width = 3, .color = t.muted.alpha(64) },
 		},
-		.document_label = {
-			.flex = ROW,
-			.align = CENTER,
-			.grow = 1,
-			.gap = t.space * 1.5f,
-			.pl = t.space * 2.5f,
-			.pr = t.space * 1.5f,
-		},
-		.modified = { .w = 6, .h = 6, .rounded = 3, .bg = t.primary },
-		.detail = { .color = t.muted, .font_size = t.font_size.sm, .nowrap = true },
-		.close_button = {
-			.w = 18,
-			.h = 18,
-			.align = CENTER,
-			.justify = CENTER,
-			.rounded = t.radius.sm,
-			.hover = { .bg = t.hover },
-			.cursor = POINTER,
-		},
-		.close_icon = { .w = 10, .color = t.muted },
-		.close = qbui::icon(Lucide.X),
-		.icon = { .w = t.font_size.sm + 2, .color = t.muted },
-		.title = { .color = t.muted, .font_size = t.font_size.sm + 1, .nowrap = true },
-		.shown_title = { .color = t.text, .font_size = t.font_size.sm + 1, .nowrap = true },
 		.stripe = { .align = CENTER, .gap = t.space, .py = t.space * 1.5f, .px = t.space, .bg = t.surface },
 		.toggle = toggle,
 		.shown_toggle = shown_toggle,
@@ -131,12 +113,18 @@ fn DockLook dock_look(Theme* t) {
 }
 
 <*
- Lay out the dock `handle` with the style (it grows by default) in the kit's look: the body renders the page of the
- panel with the id it gets, as `kit::headless::@dock` does.
+ Lay out the dock `handle` with the style (it grows by default) in `look_of`, or in `dock_look` of the theme: the body
+ renders the page of the panel with the id it gets, as `kit::headless::@dock` does.
  `kit::@dock(cx, self.dock ; String id) { if (id == "files") cx.view(self.files); ... };`
 *>
-macro void @dock(Cx* cx, entity::Handle{Dock} handle, Style style = { .grow = 1 }; @body(String id)) {
-	headless::@dock(cx, handle, dock_look(cx.theme()), style ; String id) {
+macro void @dock(
+	Cx* cx,
+	entity::Handle{Dock} handle,
+	Style style = { .grow = 1 },
+	DockLookOf look_of = null; @body(String id)
+) {
+	DockLook look = look_of ? look_of(cx.theme()) : dock_look(cx.theme());
+	headless::@dock(cx, handle, look, style ; String id) {
 		@body(id);
 	};
 }

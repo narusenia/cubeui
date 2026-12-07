@@ -113,25 +113,18 @@ struct Dock {
 	Kept on_close; // sent when a document's close button or a middle click on its tab asks to close it
 }
 
-<* How `@dock` draws a dock: styles of its parts. *>
+<*
+ How `@dock` draws a dock: styles of its parts. Its tabs take the styles of a tab strip's, which the dock look holds
+ inline: `look.title` is `look.tab_strip.title`. A tool panel's tab is a `tab` or `shown_tab` holding the `marker` and
+ the dock's own `label`; a document's tab holds the tab strip's `label` (`look.tab_strip.label`) with its modified dot,
+ detail and close button. The tab strip's `strip`, `tabs`, `shown_icon` and add button are not used.
+*>
 struct DockLook {
+	inline TabStripLook tab_strip; // the tabs: every tab, its icon, title and divider, and a document tab's row
 	Style strip; // the row of a group's tabs
 	Style rule; // a line under the strip; zero height = none
-	Style tab; // a tab that is not shown, a column of its marker and its label
-	Style shown_tab; // the tab of the shown panel
-	Style marker; // across the top of the shown tab, such as an accent line; other tabs get the room empty
-	Style label; // the row of a tab's icon and title
-	Style title; // the text of a tab
-	Style shown_title; // the text of the shown tab
-	Style icon; // a tab's icon, before its title
-	Style divider; // after each tab, as tall as the strip; zero width = none
+	Style label; // the row of a tool panel tab's icon and title; a document tab's is `tab_strip.label`
 	Style document_strip; // the row of an editor group's tabs, which scrolls sideways under its `scroll_bar`
-	Style document_label; // the row of a document tab's icon, modified dot, title, detail and close button
-	Style modified; // the dot of a document with changes not saved
-	Style detail; // the text after a document's title
-	Style close_button; // closes a document
-	Style close_icon; // the icon in it
-	Icon close; // in the close button
 	// the column of toggle buttons on the left or right, apart from the panes by a line in `splitter`'s style; on the
 	// top or bottom a row, with its `px` and `py` swapped
 	Style stripe;
@@ -154,6 +147,9 @@ struct DockLook {
 	Style zone; // a drop zone while a tab is dragged
 	Style preview; // where a tab dropped on the zone under the pointer goes: the whole group, or a half of it
 }
+
+<* Makes a dock's look from the theme, on each render. *>
+alias DockLookOf = fn DockLook(Theme* theme);
 
 <* An empty dock with one group, whose lists are in `allocator`; free it with `free`. *>
 fn Dock dock(Allocator allocator = mem) {
@@ -1030,7 +1026,7 @@ fn void document_strip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* l
 				Style marker = look.marker;
 				if (!shown) marker.bg = { };
 				if (marker.h) cx.box(marker);
-				cx.@div(look.document_label) {
+				cx.@div(look.tab_strip.label) {
 					if (!p.icon.is_empty()) cx.icon(p.icon, look.icon);
 					if (p.modified) cx.box(look.modified);
 					cx.text(p.title, shown ? look.shown_title : look.title);

@@ -684,8 +684,43 @@ fn void a_focused_field_keeps_the_focus_when_a_sibling_panel_hides_and_the_split
 	test::@check(field.focused(&app));
 }
 
+struct ShortTabs {
+	entity::Handle{kit::Dock} dock;
+}
+
+fn void ShortTabs.render(&self, Cx* cx) {
+	kit::@dock(cx, self.dock, look_of: &dock_help::short_tabs ; String id) {
+		cx.box({ .grow = 1 });
+	};
+}
+
+fn void an_app_changes_the_height_and_titles_of_the_tabs_in_the_dock_look() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{kit::Dock} dock = entity::create(&app, three_groups());
+	entity::Handle{ShortTabs} window = entity::create(&app, (ShortTabs) { dock });
+	app.set_root(window);
+	@step(&app);
+
+	Element* title = dock_help::find_text(app.root_tree(), "Files");
+	test::eq(title.style.font_size, 10f);
+	Element* tab = title.parent.parent;
+	test::eq(tab.rect.h, 24f);
+}
+
 module qbui::kit::dock_help;
-import qbui;
+import qbui, qbui::kit;
+
+// An app's own look: the kit's, with lower tab strips and smaller titles, set through the tab strip look it holds.
+fn kit::DockLook short_tabs(Theme* t) {
+	kit::DockLook look = kit::dock_look(t);
+	look.strip.h = 24;
+	look.title.font_size = 10;
+	look.shown_title.font_size = 10;
+	return look;
+}
 
 fn Element* find_popup(Element* e) {
 	for (Element* c = e.first_child; c; c = c.next) {
