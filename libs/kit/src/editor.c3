@@ -310,7 +310,9 @@ fn void Editor.type_text(&self, Cx* cx, TextEvent event) {
 
 fn void Editor.update(&self, Cx* cx, EditorMsg msg) {
 	switch (msg) {
-		case BLINK: self.caret_hidden = !self.caret_hidden;
+		case BLINK:
+			self.caret_hidden = !self.caret_hidden;
+			cx.repaint(); // the views that read the editor show the same
 		case DRAG_SCROLL: self.drag(cx, self.drag_event);
 		case HOVER:
 			self.hover_timer = (TimerId)0;
@@ -786,7 +788,7 @@ fn void Editor.show_hover(&self, String text) {
 }
 
 <* Listen for an editor asking what to show where the pointer rests, from a render: `kit::on_hover_asked(cx, h, on)`. *>
-fn void on_hover_asked(Cx* cx, entity::Handle{Editor} handle, On on) => cx.keep(&handle.get(cx)!!.hover_asked, on);
+fn void on_hover_asked(Cx* cx, entity::Handle{Editor} handle, On on) => cx.keep(&handle.peek(cx)!!.hover_asked, on);
 
 // The editor's `on_hover`: the pointer leaving the text forgets where it rested.
 fn void Editor.pointer_over(&self, Cx* cx, bool over) {
@@ -794,7 +796,11 @@ fn void Editor.pointer_over(&self, Cx* cx, bool over) {
 	if ((ulong)self.hover_timer) cx.cancel_timer(self.hover_timer);
 	self.hover_timer = (TimerId)0;
 	self.hover_pending = -1;
-	if (!self.hover_text.len) cx.skip_render();
+	if (self.hover_text.len) {
+		cx.repaint(); // only the editor shows the popup
+	} else {
+		cx.skip_render();
+	}
 	close_hover(self);
 }
 
@@ -814,7 +820,11 @@ fn void track_hover(Editor* self, Cx* cx, PointerEvent event) @private {
 		self.hover_timer = (TimerId)0;
 		if (at >= 0) self.hover_timer = entity::current{Editor}(cx).send_after(cx, HOVER_DELAY, EditorMsg.HOVER);
 	}
-	if (!shown) cx.skip_render();
+	if (shown) {
+		cx.repaint(); // the popup closed, which only the editor shows
+	} else {
+		cx.skip_render();
+	}
 }
 
 fn void close_hover(Editor* self) @private {

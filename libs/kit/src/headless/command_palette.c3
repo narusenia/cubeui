@@ -94,7 +94,7 @@ fn void CommandPalette.free(&self) {
  Call in the parent view's `render`, alongside the styled kit's `on_change` for item confirmation.
 *>
 fn void on_palette_dismiss(Cx* cx, entity::Handle{CommandPalette} handle, On on) {
-	cx.keep(&handle.get(cx)!!.dismissed, on);
+	cx.keep(&handle.peek(cx)!!.dismissed, on);
 }
 
 <*

@@ -469,7 +469,7 @@ fn void Dock.ask_close(&self, Cx* cx, int panel) {
  close it; `dock.closing` is the document. Call it in the render that lays out the dock:
  `headless::on_dock_close(cx, self.dock, cx.on_click(&Main.close_document));`
 *>
-fn void on_dock_close(Cx* cx, entity::Handle{Dock} handle, On on) => cx.keep(&handle.get(cx)!!.on_close, on);
+fn void on_dock_close(Cx* cx, entity::Handle{Dock} handle, On on) => cx.keep(&handle.peek(cx)!!.on_close, on);
 
 <* Note whether the pointer is over the grip of `split`, whose line shows it. *>
 fn void Dock.hover(&self, Cx* cx, int split, bool over) {

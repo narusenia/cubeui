@@ -198,6 +198,7 @@ fn void TextField.type_text(&self, Cx* cx, TextEvent event) {
 
 fn void TextField.update(&self, Cx* cx, TextFieldMsg msg) {
 	self.caret_hidden = !self.caret_hidden;
+	cx.repaint(); // the views that read the field show the same
 }
 
 <* Do `action` to the text, the caret or the clipboard. *>
