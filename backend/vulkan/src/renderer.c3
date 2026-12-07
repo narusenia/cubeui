@@ -313,11 +313,8 @@ fn void draw_layer(
 		}
 		self.layers_made++;
 	}
-	set_uniforms(
-		self,
-		(VkDeviceSize)(1 + index),
-		{ { width / scale, height / scale }, scale, 0, { b[0], b[1] }, { 0, 0 } }
-	);
+	// the content fills the whole texture, rounded up to pixels, as the effect reads it from 0 to 1
+	set_uniforms(self, (VkDeviceSize)(1 + index), { { b[2], b[3] }, scale, 0, { b[0], b[1] }, { 0, 0 } });
 	write_descriptors(self, layer.draw_set, (VkDeviceSize)(1 + index));
 	write_descriptors(self, layer.read_set, 0, layer.view);
 

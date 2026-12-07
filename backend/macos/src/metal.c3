@@ -340,7 +340,8 @@ fn void encode_layer(
 
 	ObjId encoder = begin_pass(cmd, layer.texture, { 0, 0, 0, 0 });
 	if (end > start + 1) {
-		bind(self, encoder, buffer, { { width / scale, height / scale }, scale, 0, { b[0], b[1] }, { 0, 0 } });
+		// the content fills the whole texture, rounded up to pixels, as the effect reads it from 0 to 1
+		bind(self, encoder, buffer, { { b[2], b[3] }, scale, 0, { b[0], b[1] }, { 0, 0 } });
 		for (sz i = start + 1; i < end;) {
 			sz run_end = qbui::shader_run_end(quads, i, end);
 			draw_run(self, encoder, quads, i, run_end, shaders);
