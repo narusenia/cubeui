@@ -1,7 +1,7 @@
 // Controls without state of their own: the app keeps the value and passes it in, and each control sends the app's
 // message when the user changes it. Buttons, checkboxes, radio groups, switches and tabs.
 module qbui::kit;
-import qbui, std::time;
+import qbui, qbui::kit::headless, std::time;
 
 <* How a button looks: what it does next to the others. *>
 enum ButtonKind {
@@ -60,12 +60,8 @@ fn void button(Cx* cx, String label, On on, ButtonKind kind = DEFAULT, bool disa
 		style.hover = { };
 		style.pressed = { };
 		style.cursor = DEFAULT;
-		cx.@div(style) {
-			cx.text(label, { .color = fg, .nowrap = true });
-		};
-		return;
 	}
-	cx.@div(style, on, cx.key_sends("enter", on), cx.key_sends("space", on)) {
+	headless::@button(cx, style, on, disabled) {
 		cx.text(label, { .color = fg, .nowrap = true });
 	};
 }
@@ -75,7 +71,7 @@ fn void button(Cx* cx, String label, On on, ButtonKind kind = DEFAULT, bool disa
 *>
 fn void checkbox(Cx* cx, String label, bool checked, On on, bool disabled = false) {
 	Theme* t = cx.theme();
-	@choice_row(cx, disabled, on) {
+	headless::@toggle(cx, choice_style(cx, disabled), checked, on, disabled ; bool on_) {
 		cx.@div(
 			{
 				.w = 16,
@@ -105,25 +101,16 @@ macro void @radio_group(Cx* cx, String[] labels, usz selected, ..., bool disable
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = t.space }) {
 		foreach (usz i, label : labels) {
-			// from the selected one, as the focus stays where it was
-			usz before = selected ? selected - 1 : (usz)labels.len - 1;
-			usz after = selected + 1 < (usz)labels.len ? selected + 1 : 0;
-			On choose = cx.on_click(...$vaarg, i);
-			Style row = choice_style(cx, disabled);
-			if (disabled) {
-				cx.@div(row) {
-					radio_mark(cx, i == selected, label);
-				};
-				continue;
-			}
-			cx.@div(
-				row,
-				choose,
-				cx.key_sends("space", choose),
-				cx.on_key("up", ...$vaarg, before),
-				cx.on_key("down", ...$vaarg, after)
+			headless::@radio(
+				cx,
+				choice_style(cx, disabled),
+				i,
+				labels.len,
+				selected,
+				...$vaarg,
+				disabled: disabled ; bool chosen
 			) {
-				radio_mark(cx, i == selected, label);
+				radio_mark(cx, chosen, label);
 			};
 		}
 	};
@@ -151,7 +138,7 @@ fn void radio_mark(Cx* cx, bool selected, String label) @private {
 <* A switch with `label` beside it, on or off, sending the message of `on` when clicked or with Space. *>
 fn void toggle_switch(Cx* cx, String label, bool is_on, On on, bool disabled = false) {
 	Theme* t = cx.theme();
-	@choice_row(cx, disabled, on) {
+	headless::@toggle(cx, choice_style(cx, disabled), is_on, on, disabled ; bool on_) {
 		cx.@div(
 			{
 				.w = 32,
@@ -187,55 +174,30 @@ macro void @tabs(Cx* cx, String[] labels, usz selected, ...) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = ROW }) {
 		foreach (usz i, label : labels) {
-			// from the selected one, as the focus stays where it was
-			usz before = selected ? selected - 1 : (usz)labels.len - 1;
-			usz after = selected + 1 < (usz)labels.len ? selected + 1 : 0;
-			On choose = cx.on_click(...$vaarg, i);
-			cx.@div(
-				{
-					.flex = COLUMN,
-					.border = 1,
-					.border_color = { },
-					.rounded = t.radius.sm,
-					.hover = { .bg = t.hover },
-					.focused = { .border_color = t.focus },
-					.cursor = POINTER,
-					.focusable = true,
-				},
-				choose,
-				cx.on_key("left", ...$vaarg, before),
-				cx.on_key("right", ...$vaarg, after)
-			) {
+			Style tab = {
+				.flex = COLUMN,
+				.border = 1,
+				.border_color = { },
+				.rounded = t.radius.sm,
+				.hover = { .bg = t.hover },
+				.focused = { .border_color = t.focus },
+				.cursor = POINTER,
+			};
+			headless::@tab(cx, tab, i, labels.len, selected, ...$vaarg ; bool shown) {
 				cx.text(
 					label,
 					{
 						.px = t.space * CONTROL_PADDING,
 						.py = t.space * 1.5f,
 						.pt = t.space * 1.5f + 2, // as much again as the underline below, so the label sits mid-tab
-						.color = i == selected ? t.text : t.muted,
+						.color = shown ? t.text : t.muted,
 						.nowrap = true,
 					}
 				);
-				cx.box(
-					{ .h = 2, .bg = i == selected ? t.primary : { }, .transition = { .duration = CONTROL_TRANSITION } }
-				);
+				cx.box({ .h = 2, .bg = shown ? t.primary : { }, .transition = { .duration = CONTROL_TRANSITION } });
 			};
 		}
 	};
-}
-
-// A focusable row for a checkbox or a switch: its mark, then its label.
-macro void @choice_row(Cx* cx, bool disabled, On on; @body()) @private {
-	Style row = choice_style(cx, disabled);
-	if (disabled) {
-		cx.@div(row) {
-			@body();
-		};
-	} else {
-		cx.@div(row, on, cx.key_sends("space", on)) {
-			@body();
-		};
-	}
 }
 
 fn Style choice_style(Cx* cx, bool disabled) @private {
