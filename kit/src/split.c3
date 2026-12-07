@@ -122,17 +122,24 @@ macro void @split(Cx* cx, entity::Handle{Split} handle, Style style = { .grow = 
 }
 
 <*
- A docked panel: a header with tabs and a button that collapses `split`, the split it is the sized pane of, over the
- body, which shows the selected tab's page. Choosing a tab runs `method` with its index.
+ A docked panel: a header with tabs and a button labelled `hide` that collapses `split`, the split it is the sized
+ pane of, over the body, which shows the selected tab's page. Choosing a tab runs `method` with its index.
 *>
-macro void @panel(Cx* cx, entity::Handle{Split} split, String[] tabs, usz selected, method; @body()) {
+macro void @panel(
+	Cx* cx,
+	entity::Handle{Split} split,
+	String[] tabs,
+	usz selected,
+	method,
+	String hide = "Hide"; @body()
+) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .grow = 1, .bg = t.surface }) {
 		cx.@div({ .flex = ROW, .align = CENTER, .px = t.space, .gap = t.space }) {
 			cx.@div({ .grow = 1 }) {
 				@tabs(cx, tabs, selected, method);
 			};
-			button(cx, "Hide", cx.on_click(split, SplitToggle.TOGGLE), GHOST);
+			button(cx, hide, cx.on_click(split, SplitToggle.TOGGLE), GHOST);
 		};
 		cx.@div({ .flex = COLUMN, .grow = 1, .clip = true }) {
 			@body();
