@@ -35,11 +35,13 @@
 
 - Mouse wheel and trackpad scrolling; scroll regions clip their content
 - Thumbs can be dragged, and a press on a track beside its thumb scrolls a page toward the press
+- A region's thumbs can be hidden, or shown only while it scrolls or the pointer is over it and faded out at rest
 - Keys that no key handler takes (or that the last one passes on) scroll the region under the pointer, else the first one: arrows, Page Up / Page Down, Space and Shift+Space, Home and End
 
 ### Acceptance criteria
 
 - [x] In `examples/scroll` a long list scrolls and content outside the region is clipped
+- [x] Unit test: hidden thumbs draw nothing and have no track; auto-hiding thumbs show while scrolling or hovered and fade out at rest
 
 ### Dependencies
 

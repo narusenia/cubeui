@@ -1,5 +1,5 @@
 module qbui;
-import std::collections::list, std::math, flex;
+import std::collections::list, std::math, std::time, flex;
 
 <* One instance for the backend's quad shader; the layout matches its vertex attributes. *>
 struct Quad {
@@ -131,6 +131,11 @@ const float SCROLL_BAR_GAP = 2;
 <* Default thumb color: mid gray, half transparent, so it shows on light and dark backgrounds. *>
 const Color SCROLL_BAR_COLOR = { 128, 128, 128, 140 };
 
+<* How long auto-hiding thumbs stay after the region last scrolled or the pointer left it. *>
+const Duration SCROLL_BAR_REST = 800 * time::MS;
+<* How long auto-hiding thumbs take to fade out after SCROLL_BAR_REST. *>
+const Duration SCROLL_BAR_FADE = 300 * time::MS;
+
 <* How much more opaque a thumb is under the pointer, out of 255. *>
 const int SCROLL_BAR_HOVER = 80;
 
@@ -142,7 +147,7 @@ struct Thumbs {
 
 <*
  Thumbs along the right and bottom edges of scroll region `e`, after layout; their length is the visible part of
- the content and their place the scroll position.
+ the content and their place the scroll position. None when its `scroll_bar.mode` is HIDDEN.
  @require e.style.scroll != null
 *>
 fn Thumbs scroll_thumbs(Element* e) {
@@ -151,6 +156,7 @@ fn Thumbs scroll_thumbs(Element* e) {
 	float width = e.style.scroll_bar.width ?: SCROLL_BAR_WIDTH;
 	float edge = width + SCROLL_BAR_GAP;
 	Thumbs thumbs;
+	if (e.style.scroll_bar.mode == HIDDEN) return thumbs;
 	if (scroll.max_y > 0) {
 		float track = rect.h - 2 * SCROLL_BAR_GAP - (scroll.max_x > 0 ? edge : 0);
 		float length = math::max(width * 2, track * rect.h / (rect.h + scroll.max_y));
@@ -169,10 +175,13 @@ fn Thumbs scroll_thumbs(Element* e) {
 fn void push_scroll_bars(Element* e, List{Quad}* out, Clip clip) @private {
 	Thumbs thumbs = scroll_thumbs(e);
 	Color color = e.style.scroll_bar.color.a ? e.style.scroll_bar.color : SCROLL_BAR_COLOR;
+	float part = e.style.scroll_bar.mode == AUTO_HIDE ? e.style.scroll.shown : 1;
+	if (part <= 0) return;
 	foreach (i, r : (flex::Rect[]) { thumbs.vertical, thumbs.horizontal }) {
 		if (!r.w) continue;
 		Color shown = color;
 		if (e.style.scroll.hover == i + 1) shown.a = (char)math::min(255, (int)color.a + SCROLL_BAR_HOVER);
+		shown.a = (char)(shown.a * part);
 		float radius = math::min(r.w, r.h) / 2;
 		push_clipped(
 			out,

@@ -573,3 +573,92 @@ fn void a_list_that_shrinks_under_its_scroll_position_shows_its_last_rows() {
 	for (Element* c = app.root_tree().first_child.first_child; c; c = c.next) if (c.style.key >= 45) rows++;
 	test::@check(rows == 5, "the last rows show: %s", rows);
 }
+
+struct Hiding {
+	Scroll scroll;
+	ScrollBarMode mode;
+}
+
+// Ten 30 px rows in a 100 px region whose thumbs show as `mode` says.
+fn void Hiding.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		cx.@div({ .flex = COLUMN, .h = 100, .scroll = &self.scroll, .scroll_bar = { .mode = self.mode } }) {
+			for (int i = 0; i < 10; i++) {
+				cx.@div({ .h = 30, .bg = qbui::rgb(0x336699) }) {
+				};
+			}
+		};
+	};
+}
+
+// Render at `ms`, lay out at 200 x 400 and run transitions, as a window's draw does; the quads drawn.
+macro List{Quad} @draw_at(App* app, int ms) {
+	app.set_time(ms * time::MS);
+	app.frame();
+	Element* root = app.root_tree();
+	qbui::layout(root, 200, 400, tmem);
+	app.run_transitions(root);
+	List{Quad} quads;
+	quads.tinit();
+	qbui::draw_list(root, &quads);
+	return quads;
+}
+
+fn void hidden_scroll_bars_draw_nothing_and_have_no_track() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::Handle{Hiding} h = entity::create(&app, (Hiding) { .mode = HIDDEN });
+	app.window.pointer_x = 1000;
+
+	@pool() {
+		test::eq(@draw_at(&app, 0).len(), 4); // the rows in view, and no thumb
+		Element* region = app.root_tree().first_child;
+		test::eq(qbui::scroll_thumbs(region).vertical.w, 0);
+		test::@check(app.scroll({ .kind = SCROLL, .x = 10, .y = 10, .dy = 40 }), "the wheel still scrolls");
+		test::eq(h.get(&app)!!.scroll.y, 40);
+	};
+}
+
+fn void auto_hiding_scroll_bars_show_while_scrolling_and_fade_out_at_rest() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::Handle{Hiding} h = entity::create(&app, (Hiding) { .mode = AUTO_HIDE });
+	app.window.pointer_x = 1000; // away from the region
+
+	@pool() {
+		test::eq(@draw_at(&app, 0).len(), 4); // at rest from the start
+		test::@check(!app.needs_frame());
+
+		h.get(&app)!!.scroll.y = 30;
+		test::eq(@draw_at(&app, 100).len(), 5);
+		test::eq(@draw_at(&app, 900).len(), 5); // resting
+		test::@check(app.needs_frame(), "frames go on until the thumb is gone");
+		List{Quad} fading = @draw_at(&app, 100 + 800 + 150);
+		test::eq(fading.len(), 5);
+		test::@check(fading[^1].background[3] < 0.3f, "halfway faded: %s", fading[^1].background[3]);
+		test::eq(@draw_at(&app, 1300).len(), 4);
+		test::@check(!app.needs_frame(), "gone, so no more frames");
+	};
+}
+
+fn void auto_hiding_scroll_bars_show_while_the_pointer_is_over_the_region() {
+	App app;
+	defer app.free();
+	app.init(mem);
+	entity::create{Hiding}(&app, { .mode = AUTO_HIDE });
+	app.window.pointer_x = 1000;
+
+	@pool() {
+		test::eq(@draw_at(&app, 0).len(), 4);
+		app.pointer({ .kind = POINTER_MOVE, .x = 50, .y = 50 });
+		test::eq(@draw_at(&app, 100).len(), 5);
+		test::eq(@draw_at(&app, 5000).len(), 5); // still over it
+		test::@check(!app.needs_frame(), "a still pointer asks for no frames");
+
+		app.pointer({ .kind = POINTER_MOVE, .x = 50, .y = 300 });
+		test::eq(@draw_at(&app, 5100).len(), 5);
+		test::eq(@draw_at(&app, 5000 + 1200).len(), 4);
+	};
+}

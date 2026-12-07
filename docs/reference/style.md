@@ -78,7 +78,7 @@ These apply to `cx.text` and `cx.textf`. `color`, `font`, `font_size` and `line_
 | Field | Type | Meaning |
 |---|---|---|
 | `scroll` | `Scroll*` | Makes the element a scroll region (see [Scrolling](#scrolling)) |
-| `scroll_bar` | `ScrollBar` | Thumb `width` and `color` of a scroll region |
+| `scroll_bar` | `ScrollBar` | Thumb `width`, `color` and `mode` (when the thumbs show) of a scroll region |
 | `cursor` | `Cursor` | The pointer's shape over the element: `POINTER` (a hand), `TEXT`, `MOVE`, ...; `DEFAULT` = the parent's |
 | `drag` | `bool` | Dragging here moves the window (for custom title bars); clickable children still get clicks |
 | `focusable` | `bool` | Pressing the element, or Tab, gives it the focus |
@@ -167,6 +167,7 @@ fn void List.render(&self, Cx* cx) {
 - The region clips its children (rounded corners included) and scrolls with the wheel or trackpad, by dragging its scroll bar, and with the keyboard (see [Input](input.md#scrolling)).
 - `scroll.x` and `scroll.y` are how far it is scrolled; set them to scroll from code. `max_x` and `max_y` are set by layout, so `render` sees the values of the last frame.
 - Scroll bars show only along an axis whose content does not fit. `.scroll_bar = { .width = 8, .color = ... }` changes their look.
+- `.scroll_bar = { .mode = AUTO_HIDE }` shows the thumbs only while the region scrolls (by any means, code included) or the pointer is over it, and fades them out `SCROLL_BAR_FADE` (300 ms) after `SCROLL_BAR_REST` (800 ms) at rest. `.mode = HIDDEN` never shows them and leaves no track to press or thumb to drag; the wheel and keys still scroll. The default, `ALWAYS`, keeps them. The kit's tab strip and the dock's document strips take theirs from `TabStripLook.tabs` and `DockLook.document_strip`, so a look can set `.scroll_bar.mode` there.
 
 ## Shared styles
 

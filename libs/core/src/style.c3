@@ -1,5 +1,5 @@
 module qbui;
-import flex, std::math;
+import flex, std::math, std::time;
 
 <* Main axis of a flex container, re-exported so apps need not import flex. *>
 alias Direction = flex::Direction;
@@ -92,6 +92,10 @@ struct Scroll {
 	float view_w, view_h; // the region's size, set by layout like max_x and max_y
 	bool resized; // layout changed view_w or view_h, or moved x or y back inside the content; the App renders the region's entity again, which clears it
 	char hover; // the thumb under the pointer, drawn darker: 1 = vertical, 2 = horizontal, 0 = none; set by the App
+	// the rest is set by the App for thumbs that hide (`ScrollBar.mode = AUTO_HIDE`)
+	float shown; // how much they show, from 0 (hidden) to 1
+	Duration hide_at; // when they have faded out; 0 = they never showed
+	float seen_x, seen_y; // the position at the last frame, to notice scrolling
 }
 
 <*
@@ -119,10 +123,18 @@ struct Measure {
 	bool changed; // set by layout, cleared when the entity is asked to render again
 }
 
+<* When a scroll region shows its thumbs. *>
+enum ScrollBarMode {
+	ALWAYS, // while the content does not fit
+	AUTO_HIDE, // while it scrolls or the pointer is over the region, fading out SCROLL_BAR_REST after
+	HIDDEN, // never: no thumbs, and no track to press; the wheel and keys still scroll
+}
+
 <* Look of a scroll region's thumbs; zero values take SCROLL_BAR_WIDTH and SCROLL_BAR_COLOR. *>
 struct ScrollBar {
 	float width; // logical pixels
 	Color color;
+	ScrollBarMode mode;
 }
 
 <*

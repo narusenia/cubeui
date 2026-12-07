@@ -182,7 +182,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Scrolling (REQ-INPUT-002)
 
 - The wheel amounts are converted with macOS units (precise deltas as points, wheel lines as a fixed step); not yet measured against native apps on Linux and Windows
-- Scroll bar thumbs do not fade out while the region rests
+- Scroll bar thumbs fade out at rest only with `ScrollBar.mode = AUTO_HIDE`; while they wait to fade, the window draws every frame instead of waking with a timer
 - Keyboard scrolling runs only for keys no handler takes; a handler scrolls by writing `Scroll.x` / `Scroll.y`, the only way to scroll from code
 - Momentum is what macOS sends as wheel events after the fingers lift; qbui adds none, so wheels on other OSes will stop dead until it does
 - No rubber band at the ends: the backends do not read whether the fingers are down (the scroll phase) yet

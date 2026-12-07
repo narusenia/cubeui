@@ -57,6 +57,7 @@ fn void App.run_transitions(&self, Element* root) {
 		self.drop_element(root),
 		self.focused_element(root)
 	);
+	fade_scroll_bars(self, root, self.window.hovered);
 	@pool() {
 		List{ulong} gone;
 		gone.tinit();
@@ -151,6 +152,28 @@ fn void look_tree(App* self, Element* e, Element* hovered, Element* pressed, Ele
 	} else {
 		self.window.transitions_running = true;
 	}
+}
+
+// Show the auto-hiding thumbs of the scroll regions under `e` while they scroll or `hovered` is in them, and fade them
+// out SCROLL_BAR_REST later, asking for frames until they are gone.
+fn void fade_scroll_bars(App* self, Element* e, Element* hovered) @private {
+	for (Element* c = e.first_child; c; c = c.next) fade_scroll_bars(self, c, hovered);
+	Scroll* s = e.style.scroll;
+	if (!s || e.style.scroll_bar.mode != AUTO_HIDE) return;
+
+	bool over = false;
+	for (Element* h = hovered; h && !over; h = h.parent) over = h == e;
+	if (over || s.x != s.seen_x || s.y != s.seen_y) s.hide_at = self.time + SCROLL_BAR_REST + SCROLL_BAR_FADE;
+	s.seen_x = s.x;
+	s.seen_y = s.y;
+	if (!s.hide_at || over) {
+		s.shown = over ? 1 : 0; // a still pointer over it asks for no frames; leaving it moves the pointer
+		return;
+	}
+	long left = (long)s.hide_at - (long)self.time;
+	s.shown = math::clamp((float)left / (float)(long)SCROLL_BAR_FADE, 0f, 1f);
+	// shortcut: frames run through the whole rest, not only the fade; wake with a timer if idle power matters
+	if (s.shown > 0) self.window.transitions_running = true;
 }
 
 // The eased progress of a motion that started at `start`.
