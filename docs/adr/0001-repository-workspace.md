@@ -1,6 +1,6 @@
 # ADR-0001: The repository is a c3ro workspace
 
-- Status: Accepted
+- Status: Superseded (ADR-0035)
 - Date: 2026-12-04
 
 ## Context
