@@ -273,12 +273,13 @@ fn void command_palette_scrolls_long_lists_to_keep_highlighted_row_visible() {
 		test::@check(pal.get(&app)!!.highlighted >= 15);
 		test::@check(pal.get(&app)!!.scroll.y > 0);
 
-		// Ctrl+P moves up one row; Enter confirms the highlighted item
+		// Ctrl+P moves up one row on macOS, and is left to the app's menu elsewhere; Enter confirms the highlighted item
 		sz before = pal.get(&app)!!.highlighted;
+		sz after = env::DARWIN ? before - 1 : before;
 		palette_press(&app, (Key)'p', { .ctrl = true });
-		test::eq(pal.get(&app)!!.highlighted, before - 1);
+		test::eq(pal.get(&app)!!.highlighted, after);
 		palette_press(&app, ENTER);
-		test::eq(host.get(&app)!!.confirmed_index, before - 1);
+		test::eq(host.get(&app)!!.confirmed_index, after);
 	};
 }
 

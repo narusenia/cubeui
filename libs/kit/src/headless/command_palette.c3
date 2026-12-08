@@ -272,7 +272,8 @@ fn void CommandPalette.render(&self, Cx* cx) {
 <*
  The palette of a skin, while it is `open`: a scrim with `scrim` over the whole window, holding a panel with `panel`
  that the body fills, such as with the search field (`cx.view(palette.input)`) and `@palette_list`. A press on the
- scrim or Escape dismisses it; in the panel, Up and Down (or Ctrl+P and Ctrl+N), Page Up and Page Down move the
+ scrim or Escape dismisses it; in the panel, Up and Down (and Ctrl+P and Ctrl+N on macOS), Page Up and Page Down move
+ the
  highlight and Enter chooses, and a press on its parts that take no focus gives the focus back to the search field.
 *>
 macro void @palette(Cx* cx, CommandPalette* palette, Style scrim, Style panel; @body()) {
@@ -283,12 +284,15 @@ macro void @palette(Cx* cx, CommandPalette* palette, Style scrim, Style panel; @
 				cx.on_click(&CommandPalette.focus_input),
 				cx.on_key("down", &CommandPalette.step, 1),
 				cx.on_key("up", &CommandPalette.step, -1),
-				cx.on_key("ctrl+n", &CommandPalette.step, 1),
-				cx.on_key("ctrl+p", &CommandPalette.step, -1),
 				cx.on_key("pagedown", &CommandPalette.page, 1),
 				cx.on_key("pageup", &CommandPalette.page, -1),
 				cx.on_key("enter", &CommandPalette.confirm)
 			) {
+				// elsewhere ctrl is primary, and ctrl+p and ctrl+n belong to the app's menu
+				if (env::DARWIN) {
+					cx.attach(cx.on_key("ctrl+n", &CommandPalette.step, 1));
+					cx.attach(cx.on_key("ctrl+p", &CommandPalette.step, -1));
+				}
 				@body();
 			};
 		};
