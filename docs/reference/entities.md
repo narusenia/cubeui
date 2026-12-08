@@ -176,7 +176,7 @@ fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
 ```
 
 - `cx.spawn(work, input)` does the same for the entity being rendered or updated, without its handle: `if (catch cx.spawn(&count_primes, 3_000_000)) return;`. The result must be the type its `update` takes.
-- The work function gets a copy of the input and returns the message; both are copied by value, so pass and return plain data.
+- The work function gets a copy of the input and returns the message; both are copied by value, so pass and return plain data. It runs with a temp allocator of its own, so it can use `tmem` and `@pool` as the UI thread does; that memory goes when it returns, so the message must not point into it.
 - Results arrive in the order the tasks finish.
 - Without a pool, each task starts a thread of its own. `app.start_task_pool(n)` starts `n` workers instead, which take tasks in the order they were spawned.
 - `app.free()` waits for running tasks. A task that waits on something outside, such as a child process's output, returns only when that closes: close it in the entity's `stop` method, which `app.free()` calls first.

@@ -325,7 +325,8 @@ macro TimerId Handle.send_every(self, ctx, Duration interval, msg) {
 
 <*
  Run `work(input)` on a worker thread and send its result to this entity as a message, as `send` does; results
- arrive in the order the tasks finish. `work` gets a copy of `input` and must not touch the App or its entities.
+ arrive in the order the tasks finish. `work` gets a copy of `input` and must not touch the App or its entities;
+ it may use `tmem` and `@pool`, but its result must not point into temp memory.
  Fails, after logging why, when no thread can be started. `ctx` is the App or a Cx.
 *>
 macro void? Handle.spawn(self, ctx, work, input) {

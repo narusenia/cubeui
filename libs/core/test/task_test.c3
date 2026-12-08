@@ -1,6 +1,6 @@
 // Work and an entity for the tests; a module of its own, since every function of a @test module is a test.
 module qbui::task_test_support;
-import qbui, qbui::entity, std::thread;
+import qbui, qbui::entity, std::thread, std::core::string;
 
 struct Slept {
 	int ms;
@@ -9,6 +9,13 @@ struct Slept {
 fn Slept sleep_for(int ms) {
 	thread::sleep_ms(ms);
 	return { ms };
+}
+
+// Format in temp memory, as file and path helpers do, and return only a length.
+fn Slept measure_in_temp(int n) {
+	@pool() {
+		return { (int)string::tformat("%s", "abcdefghij"[:n]).len };
+	};
 }
 
 struct Collector {
@@ -154,4 +161,15 @@ fn void cx_spawn_sends_the_result_to_the_entity_of_the_context() {
 	cx.spawn(&task_test_support::sleep_for, 0)!!;
 	task_test_support::wait_for(&app, h, 1);
 	test::eq(h.get(&app)!!.count, 1);
+}
+
+fn void work_can_use_temp_memory_on_its_worker() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	CollectorHandle h = entity::create(&app, (Collector) { });
+
+	h.spawn(&app, &task_test_support::measure_in_temp, 7)!!;
+	task_test_support::wait_for(&app, h, 1);
+	test::eq(h.get(&app)!!.got[0], 7);
 }

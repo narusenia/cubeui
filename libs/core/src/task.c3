@@ -205,6 +205,9 @@ macro void? Cx.spawn(&self, work, input) {
 module qbui::task <Input, Msg>;
 import qbui;
 
+<* The first size of the temp allocator each task gets; it grows when the work needs more. *>
+const sz TASK_TEMP_SIZE = 256 * 1024;
+
 <* Work for a worker thread: computes the message for the entity from `input`. *>
 alias WorkFn = fn Msg(Input input);
 
@@ -217,10 +220,15 @@ struct Job {
 	Msg result;
 }
 
-<* The thread function of a task: run the work and hand the result to the App, which frees the job. *>
+<*
+ The thread function of a task: run the work and hand the result to the App, which frees the job. The work gets a
+ temp allocator of its own (`tmem`, `@pool`), gone once it returns, so its result must not point into it.
+*>
 fn int run(void* arg) {
 	Job* job = arg;
-	job.result = job.work(job.input);
+	@pool_init(mem, TASK_TEMP_SIZE) {
+		job.result = job.work(job.input);
+	};
 	job.app.finish_task(job.task, &job.result, Msg::size);
 	return 0;
 }
