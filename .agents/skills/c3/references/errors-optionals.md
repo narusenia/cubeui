@@ -107,6 +107,7 @@ Backed by `examples/errors-optionals/unwrap_flow.c3`.
 
 - `@ok(expr)` → `bool`, true if a result is present. Does not unwrap.
 - `@catch(expr)` → `fault` (empty `{}` on success). Does not unwrap. Works on `void?` calls.
+- `@catch(expr) != null` → `You cannot cast 'void*' to 'fault'`: a fault is not a pointer. Test a failure with `!@ok(expr)`, or one fault with `@catch(expr) == NEG` (`examples/errors/catch_compared_to_null.c3`).
 - `void?` cannot be a variable type → `The use of 'void?' as a variable type is not permitted`. Use `@catch(f())`.
 - `@try(var, expr)` exists (assign-or-rethrow) but `var = expr!;` is the idiom.
 

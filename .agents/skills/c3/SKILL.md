@@ -126,6 +126,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Unwrap: `if (try v = f())` / `if (catch err = f())`. `if (opt)` is an error
 - `if (catch x = f()) return;` binds the fault, not the value: write `T? x = f(); if (catch x) return;`, then `x` is the value
 - `if (a && catch f())` fails: `catch` is the whole condition. Nest the `if`s, or use `@catch(f())` inside an expression
+- `@catch(f()) != null` fails (`You cannot cast 'void*' to 'fault'`): test a failure with `!@ok(f())`, or one fault with `@catch(f()) == NEG`
 - An optional result cannot be ignored: handle it or `(void)f();`
 - `main` cannot return an optional
 
