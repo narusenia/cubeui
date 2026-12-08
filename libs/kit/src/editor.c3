@@ -30,6 +30,14 @@ enum EditorMsg {
 	HOVER, // the pointer rested on the text for HOVER_DELAY
 }
 
+<* Which spaces and tabs an editor marks: spaces with a faint dot, tabs with a faint line across their width. *>
+enum WhitespaceMarks {
+	NONE,
+	SELECTION, // only inside a selection
+	BOUNDARY, // all but single spaces between words: tabs, leading and trailing whitespace, runs of two or more
+	ALL,
+}
+
 <* How long the pointer rests on an editor's text before it asks the app what to show there. *>
 const Duration HOVER_DELAY = qbui::ms(500);
 
@@ -52,7 +60,7 @@ struct Editor {
 	float font_size; // 0 = the theme's
 	sz tab_width; // spaces Tab inserts, unless `hard_tabs`
 	bool hard_tabs; // Tab inserts a tab character; how wide it shows is the font's tab stop (`app.set_tab_stop`)
-	bool show_whitespace; // draw spaces as faint dots and tabs as faint lines; off by default
+	WhitespaceMarks show_whitespace; // which spaces and tabs show as faint dots and lines; NONE by default
 	bool show_indent_guides; // draw a faint line where each indent level of a line starts; off by default
 	Scroll scroll;
 	bool revealing; // scroll the primary caret into view once a layout has sized the editor; see `reveal_caret`
@@ -1044,7 +1052,7 @@ fn void Editor.render(&self, Cx* cx) {
 							hover_popup(self, cx);
 						};
 					}
-					if (self.show_whitespace) push_whitespace(self, cx, &layout, faint);
+					if (self.show_whitespace != NONE) push_whitespace(self, cx, &layout, start, composed, added, faint);
 					if (self.show_indent_guides) push_indent_guides(self, cx, &layout, self.rows.height(row), faint);
 					if (composed >= 0) {
 						// underlined as input methods show it: thin under all of it, thick under the part converted now
@@ -1079,10 +1087,33 @@ fn void Editor.render(&self, Cx* cx) {
 	};
 }
 
-// Faint marks on the spaces (a dot) and tabs (a line across the tab's width) of the line laid out as `layout`.
-fn void push_whitespace(Editor* self, Cx* cx, TextLayout* layout, Color color) @private {
-	foreach (at, c : layout.text) {
-		if (c != ' ' && c != '\t') continue;
+// Faint marks on the spaces (a dot) and tabs (a line across the tab's width) that `show_whitespace` picks, of the line
+// at byte `start` laid out as `layout`, which holds `added` bytes of composition at `composed`.
+fn void push_whitespace(
+	Editor* self,
+	Cx* cx,
+	TextLayout* layout,
+	sz start,
+	sz composed,
+	sz added,
+	Color color
+) @private {
+	String s = layout.text;
+	sz lead = 0;
+	while (lead < s.len && is_blank(s[lead])) lead++;
+	sz trail = s.len;
+	while (trail > lead && is_blank(s[trail - 1])) trail--;
+	foreach (at, c : s) {
+		if (!is_blank(c)) continue;
+		switch (self.show_whitespace) {
+			case SELECTION:
+				if (composed >= 0 && at >= composed && at < composed + added) continue; // not in the rope
+				if (!selected(self, start + (composed >= 0 && at >= composed ? at - added : at))) continue;
+			case BOUNDARY:
+				bool alone = c == ' ' && at > lead && at < trail && !is_blank(s[at - 1]) && !is_blank(s[at + 1]);
+				if (alone) continue;
+			default:
+		}
 		float[<2>] p = layout.position_of(at);
 		float w = layout.prefix[at + 1] - layout.prefix[at];
 		float y = p.y + self.row_height / 2;
@@ -1092,6 +1123,14 @@ fn void push_whitespace(Editor* self, Cx* cx, TextLayout* layout, Color color) @
 		mark.overlay = true;
 		cx.box(mark);
 	}
+}
+
+fn bool is_blank(char c) @private => c == ' ' || c == '\t';
+
+// Whether byte `at` is inside one of the selections.
+fn bool selected(Editor* self, sz at) @private {
+	foreach (s : self.selections) if (at >= low(s) && at < high(s)) return true;
+	return false;
 }
 
 // Faint lines `height` tall where each indent level of the line's leading whitespace starts: every `tab_width` spaces,

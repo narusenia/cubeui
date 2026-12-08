@@ -86,6 +86,19 @@ fn int count_overlays(Element* e) {
 	return n;
 }
 
+// The overlays drawn on " a  b c " with `marks`, the first four bytes selected.
+fn int overlays_with(kit::WhitespaceMarks marks) {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, " a  b c ");
+	h.@change(&app ; kit::Editor* e) {
+		e.select(0, 4);
+		e.show_whitespace = marks;
+	};
+	@step(&app);
+	return count_overlays(app.root_tree());
+}
+
 // Whether an element under `e` shows `text`.
 fn bool shows_text(Element* e, String text) {
 	if (e.text == text) return true;
@@ -980,13 +993,20 @@ fn void whitespace_marks_show_only_when_asked_and_hard_tabs_insert_a_tab() {
 	int plain = count_overlays(app.root_tree());
 	kit::Editor* e = h.get(&app)!!;
 	e.hard_tabs = true;
-	e.show_whitespace = true;
+	e.show_whitespace = ALL;
 	press(&app, TAB);
 	@expect(&app, h, "\ta b");
 	test::eq(count_overlays(app.root_tree()), plain + 2); // a line for the tab, a dot for the space
 	e.hard_tabs = false;
 	press(&app, TAB);
 	@expect(&app, h, "\t    a b");
+}
+
+fn void whitespace_marks_pick_the_selection_or_the_boundaries() {
+	int none = overlays_with(NONE);
+	test::eq(overlays_with(ALL), none + 5);
+	test::eq(overlays_with(BOUNDARY), none + 4); // not the single space between b and c
+	test::eq(overlays_with(SELECTION), none + 3);
 }
 
 fn void indent_guides_mark_each_level_of_spaces_or_tabs() {
