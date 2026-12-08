@@ -283,7 +283,7 @@ palette.skin = &my_palette;
 kit::title_bar(cx, { .title = "qbed", .detail = "main.c3", .on_minimize = cx.on_click(&Main.minimize), .on_maximize = ..., .on_close = ... });
 ```
 
-A bar `TITLE_BAR_HEIGHT` tall that drags the window, with a line under it. On macOS the window keeps its traffic lights over a transparent title bar and the bar leaves them room; elsewhere the window has no frame and the bar draws minimize, maximize and close buttons, each shown when its handler is set. The handlers call `cx.minimize_window()`, `cx.toggle_maximized()` and `app.request_close()`.
+A bar `TITLE_BAR_HEIGHT` tall that drags the window, with a line under it. On macOS the window keeps its traffic lights over a transparent title bar and the bar leaves them room; elsewhere the window has no frame and the bar draws minimize, maximize and close buttons, each shown when its handler is set. The handlers call `cx.minimize_window()`, `cx.toggle_maximized()` and `cx.request_close()`.
 
 `kit::title_bar(cx, bar, look_of: &my_title_bar_look)` draws it in a look of the app's own. `headless::@title_bar(cx, bar, look) { ... }` keeps the dragging, the room for the macOS buttons and the window buttons in a `headless::TitleBarLook` of the app's own, and its body draws the content, such as a search field; `headless::title_bar(cx, bar, look)` draws the title, detail and modified dot in that look. `kit::title_bar_look(theme)` is the kit's.
 

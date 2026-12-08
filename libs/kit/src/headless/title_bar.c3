@@ -22,7 +22,7 @@ struct TitleBar {
 	Titlebar frame; // TRANSPARENT: room for the macOS buttons; NONE: buttons of its own; STANDARD = `title_bar_frame()`
 	On on_minimize; // a method that calls `cx.minimize_window()`; empty = no button
 	On on_maximize; // calls `cx.toggle_maximized()`
-	On on_close; // asks to close, such as with `app.request_close()`
+	On on_close; // asks to close, such as with `cx.request_close()`
 }
 
 <* How `@title_bar` draws a title bar: styles of its parts. *>

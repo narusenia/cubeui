@@ -78,6 +78,20 @@ fn bool guarded(App* self, Window* w) @private {
 *>
 fn void App.request_close(&self, Window* w = null) => ask_close(self, w ?: self.window);
 
+<*
+ Ask to close this window as its close button does, from a handler such as a title bar's close button: a guard set
+ with `cx.guard_close` gets its message, otherwise the window closes once this frame is drawn.
+*>
+fn void Cx.request_close(&self) {
+	Window* w = self.window();
+	if (!guarded(self.app, w)) {
+		w.close_asked = true; // not at once: the handler's view may be the window's root
+		return;
+	}
+	queue(self.app, w.close_guard);
+	w.redraw = true;
+}
+
 fn void ask_close(App* self, Window* w) @private {
 	if (!guarded(self, w)) {
 		self.close_window(w); // the App's first window stays

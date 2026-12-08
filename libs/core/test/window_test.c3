@@ -179,6 +179,42 @@ fn void a_close_request_without_a_platform_goes_to_the_guard() {
 	test::eq(doc.get(&app)!!.asked, 1);
 }
 
+struct Closer {
+	bool guarded;
+	int asked;
+}
+
+fn void Closer.ask(&self, Cx* cx) => self.asked++;
+
+fn void Closer.close(&self, Cx* cx) => cx.request_close();
+
+fn void Closer.render(&self, Cx* cx) {
+	cx.guard_close(cx.handler(&Closer.ask), when: self.guarded);
+	cx.box({ .w = 10, .h = 10 }, cx.on_click(&Closer.close));
+}
+
+fn void a_close_request_from_a_handler_goes_to_the_guard_or_closes_the_window() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Closer} closer = entity::create(&app, (Closer) { .guarded = true });
+	Stub stub = { .number = 1 };
+	app.set_platform(&stub);
+	app.add_window(&stub, closer.index, closer.generation);
+	app.step();
+
+	app.click(5, 5);
+	test::eq(closer.get(&app)!!.asked, 1);
+	test::@check(!app.window.close_asked);
+
+	closer.get(&app)!!.guarded = false;
+	closer.notify(&app);
+	app.step();
+	app.click(5, 5);
+	test::eq(closer.get(&app)!!.asked, 1);
+	test::@check(app.window.close_asked); // run closes it after the frame
+}
+
 fn void releasing_a_child_view_draws_the_window_that_showed_it() {
 	App app;
 	app.init(mem);

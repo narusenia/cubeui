@@ -68,7 +68,7 @@ A window without a frame, or with a transparent title bar, is moved by elements 
 cx.box({ .h = 36, .drag = true, .bg = t.surface }); // a title bar of your own
 ```
 
-Its buttons call `cx.minimize_window()`, `cx.toggle_maximized()` (zoom on macOS) and `app.request_close()` or `cx.close_window()`.
+Its buttons call `cx.minimize_window()`, `cx.toggle_maximized()` (zoom on macOS) and `cx.request_close()` (through the guard) or `cx.close_window()`.
 
 ### Title, unsaved changes and closing
 
@@ -89,7 +89,7 @@ fn void Main.close_anyway(&self, Cx* cx) => cx.close_window();
 - While a guard is set, the close button and quitting the app (Cmd+Q, the Dock) send its message instead of closing. `when: false`, or an `on` without a message, lets the window close again. The handler asks the user, then calls `cx.close_window()` or leaves the window open.
 - Quitting closes the windows without a guard at once, and asks the others. SIGINT and SIGTERM quit the same way, once per signal: a guarded window stays open until the user answers.
 - `cx.window()` is the window of the view: the one it is the root of, or the window of the event being handled.
-- `app.request_close()` asks to close a window as its close button does, through its guard; tests use it without a platform.
+- `cx.request_close()` asks to close the window as its close button does, through its guard, from a handler such as a title bar's close button; `app.request_close()` does the same for tests and code outside a handler.
 
 ### File dialogs
 
