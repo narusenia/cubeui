@@ -82,7 +82,7 @@ The first build clones HarfBuzz and builds it with CMake (`tools/recipes/`), and
 
 ## Using qbui in another project
 
-Add qbui as a c3ro git dependency (c3ro 0.7.0 or later, which picks the backend per platform). The core, flex, text and the default backend come from the same commit, and HarfBuzz is built with the recipe in this repository:
+Add qbui as a c3ro git dependency (c3ro 0.7.4 or later, which picks the backend per platform and packs qbui for it on Linux and Windows). The core, flex, text and the default backend come from the same commit, and HarfBuzz is built with the recipe in this repository:
 
 ```sh
 c3ro new myapp && cd myapp
@@ -121,7 +121,7 @@ Without c3ro, take `qbui-<version>-<target>.zip` from a [release](https://github
 ## Development
 
 ```sh
-mise install          # c3c 0.8.6 and c3ro 0.7.3
+mise install          # c3c 0.8.6 and c3ro 0.7.4
 mise run build        # build every member
 mise run fonts        # download the bundled font (also run by `mise run test`)
 mise run test         # unit tests, then the format, boundary, shader and release checks
