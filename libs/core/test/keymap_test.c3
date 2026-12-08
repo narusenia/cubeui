@@ -35,6 +35,30 @@ fn void only_presses_with_exactly_the_modifiers_match() {
 	test::eq(@catch(map.lookup({ .key = (Key)'c', .down = true })), NOT_FOUND);
 }
 
+fn void chords_are_equal_with_the_same_key_and_modifiers() {
+	test::@check(qbui::chord("Cmd+Shift+Z")!! == qbui::chord("shift+cmd+z")!!);
+	test::@check(!(qbui::chord("cmd+z")!! == qbui::chord("cmd+shift+z")!!));
+	test::@check(!(qbui::chord("cmd+z")!! == qbui::chord("cmd+y")!!));
+}
+
+fn void unbinding_removes_a_chord_or_one_of_its_actions() {
+	EditKeymap map;
+	map.init(mem);
+	defer map.free();
+	map.bind("cmd+c", COPY)!!;
+	map.bind("cmd+v", PASTE)!!;
+	map.bind("cmd+v", MINE)!!;
+	KeyEvent paste = { .key = (Key)'v', .mods = { .cmd = true }, .down = true };
+
+	map.unbind_action(qbui::chord("cmd+v")!!, MINE);
+	test::eq(map.lookup(paste)!!, Edit.PASTE);
+	map.unbind(qbui::chord("cmd+v")!!);
+	test::eq(@catch(map.lookup(paste)), NOT_FOUND);
+	test::eq(map.lookup({ .key = (Key)'c', .mods = { .cmd = true }, .down = true })!!, Edit.COPY);
+	map.clear();
+	test::eq(map.bindings.len(), 0);
+}
+
 fn void a_later_binding_wins() {
 	EditKeymap map;
 	map.init(mem);

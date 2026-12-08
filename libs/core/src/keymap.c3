@@ -77,6 +77,13 @@ fn bool Chord.matches(&self, KeyEvent event) {
 		&& m.cmd == want.cmd;
 }
 
+<* Whether two chords name the same key with the same modifiers. *>
+fn bool Chord.equals(self, Chord other) @operator(==) {
+	Modifiers a = self.mods;
+	Modifiers b = other.mods;
+	return self.key == other.key && a.shift == b.shift && a.ctrl == b.ctrl && a.alt == b.alt && a.cmd == b.cmd;
+}
+
 module qbui::keymap <Action>;
 import qbui, std::collections::list;
 
@@ -107,6 +114,24 @@ fn void Keymap.free(&self) => self.bindings.free();
 fn void? Keymap.bind(&self, String chord, Action action) {
 	self.bindings.push({ qbui::chord(chord)!, action });
 }
+
+<* Remove every binding of `chord`, such as a default the user unbinds. *>
+fn void Keymap.unbind(&self, Chord chord) {
+	for (sz i = self.bindings.len(); i > 0; i--) {
+		if (self.bindings[i - 1].chord == chord) self.bindings.remove_at(i - 1);
+	}
+}
+
+<* Remove the bindings of `chord` to `action`, leaving its other bindings. *>
+fn void Keymap.unbind_action(&self, Chord chord, Action action) @if(types::is_equatable_type(Action)) {
+	for (sz i = self.bindings.len(); i > 0; i--) {
+		Binding b = self.bindings[i - 1];
+		if (b.chord == chord && b.action == action) self.bindings.remove_at(i - 1);
+	}
+}
+
+<* Remove every binding, to bind the keymap again from scratch. *>
+fn void Keymap.clear(&self) => self.bindings.clear();
 
 <* The action bound to the chord `event` presses, or NOT_FOUND. *>
 fn Action? Keymap.lookup(&self, KeyEvent event) {
