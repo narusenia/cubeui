@@ -173,7 +173,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `%s` on a struct prints `<struct type:..., addr:...>`. Give the type `fn sz? T.to_format(&self, Formatter* f) @dynamic` (`sz?`, with `import std::io`), or list fields with `$foreach $m : T::members:` and `value.$m`
 - A `DString`'s `str_view()` points into the builder: `copy(alloc)` it to keep it; freeing the view crashes
 - No `equals_ignore_case`: `a.compare_to_ignore_case(b) == 0`
-- `sort::quicksort(&list, cmp)`: pass a list by pointer. Also builtins after `import std::sort`: `insertionsort`, `mergesort` (stable), `binarysearch`, `is_sorted`
+- `sort::quicksort(&list, cmp)`: pass a list by pointer. Also builtins after `import std::sort`: `insertionsort`, `mergesort` (stable), `binarysearch`, `is_sorted`. These builtins win over an imported module's function of the same name: call yours qualified (`qbui::is_sorted(runs)`)
 - Your own worker pool → `std::thread::ThreadPool` (0.8.4; only `FixedThreadPool` is deprecated): `init(mem, n)!`, `add_task(&f, arg)!`, `destroy()` / `destroy_now()`. Shared counters → `Atomic{int}` (`import std::atomic`) (`examples/stdlib/thread_pool.c3`)
 - Hand-written ASCII ranges and UTF-8 bit tests → `c.is_upper()`, `is_digit()`, `to_lower()`; `conv::is_cont(b)`. `(double)d / 1_000_000` on a `Duration` → `d.to_sec()`, `d.to_ms()`; `nanos.to_duration()`
 - Declaring AppKit, Metal or CoreGraphics constants and structs by hand → `std::os::macos` (`NSEventType`, `NSEventModifierFlags`), `std::os::macos::cg` (`CGRect`), `std::os::darwin` (`MTLPixelFormat`), `std::os::darwin::cf`

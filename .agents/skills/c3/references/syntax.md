@@ -163,6 +163,7 @@ io::printfn("zero-prefix %d %d", 0777, 0o777);  // 777 511
 ## Modules, imports, visibility
 
 - A type declared in a submodule (`app::sub`, test modules such as `qbui::foo_test` included) is seen by the parent module `app` and hides an imported std type of the same name: a `struct List` there makes `List{int}` in `app` fail with "'List' is not a generic type" (`examples/errors/submodule_type_shadows_std.c3`). Do not reuse std type names in submodules.
+- A `@builtin` of an imported std module wins over an imported module's function of the same name: with `import ui, std::sort;`, an unqualified `is_sorted(runs)` calls std::sort's macro, which fails with `@require "$defined(a < b) ..." violated` on a struct slice. Qualify yours: `ui::is_sorted(runs)` (`examples/errors/builtin_hides_imported_fn.c3`).
 
 - `module a::b;` starts a module section. A file may contain several sections.
   Without a `module` line, the module name comes from the file name, so a file named after a keyword (`bitstruct.c3`) fails to compile.
