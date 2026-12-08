@@ -391,3 +391,10 @@ fn void an_empty_commit_ends_a_composition_and_keeps_the_selection() {
 	test::eq(f.text(), "hello");
 	test::eq(f.composition.len(), 0);
 }
+
+fn void text_actions_are_found_by_their_name_in_any_case() {
+	test::@check(kit::text_action_named("delete_word_left")!! == kit::TextAction.DELETE_WORD_LEFT);
+	test::@check(kit::text_action_named("SELECT_ALL")!! == kit::TextAction.SELECT_ALL);
+	test::@check(kit::text_action_named("complete")!! == kit::TextAction.COMPLETE);
+	test::@check(@catch(kit::text_action_named("fly")) == NOT_FOUND);
+}

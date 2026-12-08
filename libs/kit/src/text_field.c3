@@ -5,6 +5,9 @@ import qbui, qbui::kit::headless, std::time;
 <* What a key press does in a text field; see `kit::headless::TextAction`. *>
 alias TextAction = headless::TextAction;
 
+<* The action named `name` in any case, as key binding files write it; see `kit::headless::text_action_named`. *>
+fn TextAction? text_action_named(String name) => headless::text_action_named(name);
+
 <* Messages a text field sends itself. *>
 alias TextFieldMsg = headless::TextFieldMsg;
 

@@ -41,6 +41,17 @@ enum TextAction {
 	COMPLETE, // open the completion list of the word before the caret
 }
 
+<*
+ The action named `name`, its enum name in any case ("delete_word_left" or "DELETE_WORD_LEFT"), as key binding files
+ write them; NOT_FOUND for any other name.
+*>
+fn TextAction? text_action_named(String name) {
+	foreach (i, n : TextAction::names) {
+		if (n.compare_to_ignore_case(name) == 0) return TextAction::from_ordinal(i);
+	}
+	return NOT_FOUND~;
+}
+
 <* Messages a text field sends itself. *>
 enum TextFieldMsg {
 	BLINK,
