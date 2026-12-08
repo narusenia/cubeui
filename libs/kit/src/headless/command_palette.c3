@@ -67,7 +67,7 @@ struct PaletteItem {
 <*
  A modal picker: shows a search input above a virtualized, keyboard-navigable filtered list.
  Opens with `open_items`, closes on Escape / backdrop click (sending `dismissed`) or Enter / row click (setting `chosen`
- and sending `changed`, wired via the styled kit's `on_change`). It draws what its `skin` draws, with `@palette`,
+ and sending `changed`, listened to with `on_change`). It draws what its `skin` draws, with `@palette`,
  `@palette_list` and `@palette_row`.
 *>
 struct CommandPalette {

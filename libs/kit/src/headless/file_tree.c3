@@ -18,7 +18,7 @@ struct FileTreeRow {
 <*
  The files and folders under `root`, folders first, skipping `.git` and `.DS_Store`. A click opens or closes a folder,
  read when it opens; a click on a file makes it `selected_path` and the active file, and sends `changed` (listen with
- the styled kit's `on_change`). Make one with `file_tree` and create it as an entity; it draws what its `skin` draws.
+ `on_change`). Make one with `file_tree` and create it as an entity; it draws what its `skin` draws.
 *>
 struct FileTree {
 	String root; // heap path of the open folder; empty when no folder is open

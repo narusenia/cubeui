@@ -5,7 +5,7 @@ import qbui, qbui::kit::headless;
 <*
  A modal dialog with `title` above the body, in a panel `width` logical pixels wide in the middle of the window. The
  rest of the window is dimmed and takes no presses while it shows; Escape sends the message of `on_close`, a handler
- from `cx.on_click`. The app shows it while its state says so: `if (self.confirming) kit::@dialog(cx, "Delete?",
+ from `cx.handler`. The app shows it while its state says so: `if (self.confirming) kit::@dialog(cx, "Delete?",
  cx.on_click(&Main.cancel)) { ... };`
 *>
 macro void @dialog(Cx* cx, String title, On on_close, float width = 360; @body()) {
@@ -30,7 +30,7 @@ macro void @dialog(Cx* cx, String title, On on_close, float width = 360; @body()
 	};
 }
 
-<* What `confirm_dialog` asks and the handlers of its buttons, from `cx.on_click`. *>
+<* What `confirm_dialog` asks and the handlers of its buttons, from `cx.on_click` or `cx.handler`. *>
 struct Confirm {
 	String title;
 	String message; // under the title; empty = none

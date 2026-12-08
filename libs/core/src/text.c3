@@ -84,7 +84,7 @@ fn void? App.load_font(&self, String path) {
 
 <*
  Set text in the installed font named `name`: a family ("Hiragino Sans"), a full name or a PostScript name, case
- ignored. NOT_FOUND when no installed font has that name; only macOS looks installed fonts up for now.
+ ignored. NOT_FOUND when no installed font has that name. Windows matches family names only.
 *>
 fn void? App.load_system_font(&self, String name) {
 	if (self.fonts.loaded) self.free_font();

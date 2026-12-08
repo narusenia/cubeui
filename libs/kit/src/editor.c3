@@ -38,7 +38,7 @@ const Duration DRAG_SCROLL_EVERY @private = qbui::ms(16);
 <*
  A multi-line editor for code. Make one with `editor`, create it as an entity and place it with `cx.view(handle)`; its
  text is `buffer.text`. Every edit applies at each caret, and undo takes back what one key did at all of them. Lines
- do not wrap.
+ wrap at its width unless `wrap` is false.
 *>
 struct Editor {
 	Allocator allocator;

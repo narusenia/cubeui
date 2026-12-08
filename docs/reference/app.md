@@ -97,10 +97,10 @@ fn void Main.close_anyway(&self, Cx* cx) => cx.close_window();
 
 ```c3
 @pool() {
-	String[] paths = cx.choose_files({ .title = "Open", .extensions = { "txt", "md" } }, tmem);
+	String[] paths = cx.choose_files({ .title = "Open", .extensions = { "txt", "md" } });
 	if (paths.len) open_file(paths[0]);
-	String[] target = cx.choose_files({ .kind = SAVE, .name = "untitled.txt" }, tmem);
-	String[] project = cx.choose_files({ .kind = FOLDER }, tmem);
+	String[] target = cx.choose_files({ .kind = SAVE, .name = "untitled.txt" });
+	String[] project = cx.choose_files({ .kind = FOLDER });
 };
 ```
 
@@ -133,7 +133,7 @@ Without a font loaded, `run` sets text in the font the system shows its own inte
 | Call | What it does |
 |---|---|
 | `app.load_font(path)` | Sets text in a font file (TrueType or OpenType) |
-| `app.load_system_font(name)` | Sets text in an installed font, by family ("Hiragino Sans"), full name or PostScript name; `NOT_FOUND` when none has that name. Only macOS looks installed fonts up for now |
+| `app.load_system_font(name)` | Sets text in an installed font, by family ("Hiragino Sans"), full name or PostScript name; `NOT_FOUND` when none has that name. macOS (CoreText), Linux (fontconfig) and Windows (DirectWrite) look them up; Windows matches family names only |
 | `app.add_fallback_font(path)`, `app.add_system_fallback_font(name)` | Fonts tried in order for characters the main font lacks |
 | `app.add_font(path, weight)`, `app.add_system_font(name, weight)` | Another font, such as a monospace font for code or a bold weight of the main font, for text whose style sets the returned `FontId` as its `font` |
 | `app.set_font_features(id, features)` | OpenType features for the text in a font id (0 for the loaded font), such as `{ qbui::font_feature("liga", 0) }` to turn ligatures off or `{ qbui::font_feature("tnum") }` for digits of one width; add the same file twice for two settings |

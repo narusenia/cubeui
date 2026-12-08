@@ -35,8 +35,7 @@ enum DockStripe {
 }
 
 <*
- A panel of a dock: its stable id, the title on its tab, and the group it is in. A tool panel's strings are kept, not
- copied; a document's are the dock's copies.
+ A panel of a dock: its stable id, the title on its tab, and the group it is in. Its strings are the dock's copies.
 *>
 struct DockPanel {
 	String id;
@@ -176,7 +175,7 @@ fn Dock dock(Allocator allocator = mem) {
 	return d;
 }
 
-<* Free the dock's lists and its copies of the documents' strings; the tool panels' ids and titles are the caller's. *>
+<* Free the dock's lists and its copies of the panels' strings. *>
 fn void Dock.free(&self) {
 	foreach (&p : self.panels) free_strings(self, p);
 	self.close_asked.free();

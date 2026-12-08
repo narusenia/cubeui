@@ -111,8 +111,9 @@ struct On {
 }
 
 <*
- The message of an `On` from `cx.on_click`, kept past the render that made it: what a component sends when something
- happens, such as a slider whose value changed. `cx.keep` sets it, `cx.send` queues it, and `free` lets it go.
+ The message of an `On` from `cx.on_click` or `cx.handler`, kept past the render that made it: what a component sends
+ when something happens, such as a slider whose value changed. `cx.keep` sets it, `cx.send` queues it, and `free`
+ lets it go.
 *>
 struct Kept {
 	Allocator allocator;
