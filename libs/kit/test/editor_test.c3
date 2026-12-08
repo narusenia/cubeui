@@ -146,7 +146,11 @@ struct Hoverer {
 fn void Hoverer.ask(&self, Cx* cx) {
 	self.asked++;
 	kit::Editor* e = self.editor.get(cx)!!;
-	e.show_hover(e.hover_at == 7 ? "fn void world()" : "other");
+	if (e.hover_at == 7) {
+		e.show_hover("fn void world()", { { .start = 0, .end = 2, .underline = true } }); // as an app marks code
+	} else {
+		e.show_hover("other");
+	}
 	self.editor.notify(cx);
 }
 
@@ -921,6 +925,9 @@ fn void resting_the_pointer_on_a_word_asks_the_app_and_shows_its_answer_until_th
 	@step(&app);
 	test::eq(hoverer.get(&app)!!.asked, 1);
 	test::@check(find_popup(app.root_tree()) != null && shows_text(app.root_tree(), "fn void world()"));
+	Element* hover = find_text(app.root_tree(), "fn void world()");
+	test::eq(hover.runs.len, 1);
+	test::@check(hover.runs[0].underline && hover.runs[0].end == 2, "the hover keeps the app's runs");
 
 	app.pointer({ .kind = POINTER_MOVE, .x = at.x + 3, .y = at.y }); // still in world
 	@step(&app);

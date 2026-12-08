@@ -91,6 +91,7 @@ struct Editor {
 	Kept hover_asked; // sent when the pointer rests on the text for HOVER_DELAY; `hover_at` is the byte under it
 	sz hover_at; // the byte the pointer rested on; -1 = none
 	String hover_text; // shown in a popup at `hover_at`, set with `show_hover`; owned
+	TextRun[] hover_runs; // how parts of `hover_text` are painted; owned
 	sz hover_pending; // the byte under the pointer now, waiting for HOVER_DELAY; -1 = none
 	TimerId hover_timer;
 	sz chosen; // the word Enter or Tab puts in
@@ -200,7 +201,7 @@ fn void Editor.free(&self) {
 	self.changed.free();
 	self.completion_asked.free();
 	self.hover_asked.free();
-	self.hover_text.free(self.allocator);
+	close_hover(self);
 }
 
 // The buffer tells its `on_change` with the editor's `hook_data`, as the other hooks get it.
@@ -795,12 +796,16 @@ fn void Editor.release(&self, Cx* cx, PointerEvent event) {
 }
 
 <*
- Show `text` in a popup at `hover_at`, as the app's answer to `hover_asked`; empty closes it. Render the editor again
- to show it, as `handle.notify(cx)` does.
+ Show `text` in a popup at `hover_at`, as the app's answer to `hover_asked`; empty closes it. `runs` paint parts of it
+ their own way, as `cx.styled_text` does, such as code colored and Markdown the app parsed. Both are copied. Render the
+ editor again to show it, as `handle.notify(cx)` does.
+ @require qbui::is_sorted(runs) : "runs are sorted by start and do not overlap"
 *>
-fn void Editor.show_hover(&self, String text) {
+fn void Editor.show_hover(&self, String text, TextRun[] runs = { }) {
 	close_hover(self);
-	if (self.hover_at >= 0 && text.len) self.hover_text = text.copy(self.allocator);
+	if (self.hover_at < 0 || !text.len) return;
+	self.hover_text = text.copy(self.allocator);
+	if (runs.len) self.hover_runs = alloc::clone_slice(self.allocator, runs);
 }
 
 <*
@@ -849,6 +854,8 @@ fn void track_hover(Editor* self, Cx* cx, PointerEvent event) @private {
 fn void close_hover(Editor* self) @private {
 	self.hover_text.free(self.allocator);
 	self.hover_text = { };
+	alloc::free(self.allocator, self.hover_runs.ptr);
+	self.hover_runs = { };
 }
 
 // The hover text, in a popup under the box it is made in.
@@ -865,7 +872,7 @@ fn void hover_popup(Editor* self, Cx* cx) @private {
 		.shadow = t.shadow,
 	};
 	cx.@popup({ .side = BELOW, .gap = 2 }, box) {
-		cx.text(self.hover_text, { .color = t.text, .font_size = t.font_size.sm });
+		cx.styled_text(self.hover_text, self.hover_runs, { .color = t.text, .font_size = t.font_size.sm });
 	};
 }
 
