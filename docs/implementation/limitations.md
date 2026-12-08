@@ -340,3 +340,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Windows reports a rename as a removal and a creation, having no inode in the listing; times there are in 100 ns steps
 - On Linux, a watched folder removed and made again is not watched again until something else wakes the watch
 - Without a notifier (other systems, or when the system refuses one) a watch lists again every 500 ms
+
+## Child processes (REQ-APP-003)
+
+- On Windows, ending a program does not end the programs it started; macOS and Linux end its process group
+- Writing to a program's standard input waits on the UI thread while the program does not read and its pipe is full
+- A program that closes its output and goes on running is looked for every 10 ms until it exits
+- On macOS and Linux the app ignores SIGPIPE once it has run a program

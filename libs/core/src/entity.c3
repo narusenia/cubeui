@@ -375,6 +375,30 @@ macro WatchId? Handle.watch(
 	return app.add_watch(path, handler, recursive, debounce);
 }
 
+<*
+ Run `command` and run `method` of this entity with a `ProcessOutput` for each line the program writes to its
+ standard output or error, then once when it exits: `h.run_process(app, { .args = { "c3ro", "build" } },
+ &Workspace.build_output)!`, with `fn void Workspace.build_output(&self, Cx* cx, ProcessOutput output)`. Returns the
+ program's id, for `write_process` and `end_process`; the program is killed when the entity is released. Fails, after
+ logging why, when the program cannot be started. `ctx` is the App or a Cx.
+*>
+macro ProcessId? Handle.run_process(self, ctx, Command command, method) {
+	App* app = qbui::app_of(ctx);
+	// assigning to the handler's own type makes a method of another shape a compile error
+	event_handler::Method{Type, ProcessOutput} m = method;
+	EventHandler handler = {
+		.index = self.index,
+		.generation = self.generation,
+		.type = Type::typeid,
+		.deliver = &event_handler::call{Type, ProcessOutput},
+		.bind = &event_handler::bind{Type, ProcessOutput},
+		.method = alloc::clone(app.allocator, m),
+		.event_type = ProcessOutput::typeid,
+		.label = $stringify(method),
+	};
+	return app.add_process(command, handler);
+}
+
 <* `msg` for this entity, copied into `allocator`, ready to queue. *>
 macro Envelope Handle.envelope(self, Allocator allocator, msg) {
 	return {

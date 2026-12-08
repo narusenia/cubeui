@@ -63,7 +63,7 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 
 - Start a child process with arguments, write to its standard input, read its standard output and standard error, and learn when it exits
 - Watch a file or a folder tree for created, changed, removed and renamed files: `handle.watch(cx, path, &T.method)` runs the entity's method with a `FileChange` per change, once changes have settled for a debounce, and `cx.unwatch` stops it; a watched file replaced by a rename, as editors save, is reported modified (ADR-0041)
-- Child processes: a workspace member that does not import qbui, like `libs/rope/`; an application runs it on worker threads and hands its results to entities as messages (ADR-0013). Until it exists the kit's language server client uses `std::os::process` (ADR-0038)
+- Child processes: `handle.run_process(cx, command, &T.method)` starts a program with its arguments, folder and added environment variables, and runs the entity's method with a `ProcessOutput` for each line of its standard output and error and for its exit; `cx.write_process`, `cx.close_process_input` and `cx.end_process` (with a grace) drive it, and it is killed when the entity is released (ADR-0043)
 - On macOS, Linux and Windows
 - Coroutines and an await equivalent stay for later (REQ-FUT-009)
 

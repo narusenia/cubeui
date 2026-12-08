@@ -211,6 +211,40 @@ cx.unwatch(self.settings_watch);
 - The watch stops when the entity is released, and `app.free()` stops every watch.
 - macOS uses FSEvents, Linux inotify and Windows change notifications to learn that something changed; each watch then compares a new listing of the folder with the last one, on a thread of its own. Elsewhere, or when the system refuses, it lists the folder again every `POLL_INTERVAL` (500 ms) and logs a warning.
 
+## Running programs
+
+`run_process` starts a program and runs a method of the entity with a `ProcessOutput` for each line it writes, as it writes it, then once when it exits. Nothing runs on the UI thread while the program is silent.
+
+```c3
+fn void Workspace.build(&self, Cx* cx) {
+	self.build = cx.run_process({ .args = { "c3ro", "build" }, .cwd = self.root }, &Workspace.build_output) ?? (ProcessId)0;
+}
+
+fn void Workspace.build_output(&self, Cx* cx, ProcessOutput output) {
+	switch (output.kind) {
+		case STDOUT:
+		case STDERR: self.output.add_line(output.text); // copy it: it lives until the method returns
+		case EXITED: self.build_failed = output.exit_code != 0;
+	}
+}
+```
+
+| Call | What it does |
+|------|--------------|
+| `h.run_process(ctx, command, &T.method)` | Starts `command` and returns its `ProcessId`; fails, after logging why, when it cannot start |
+| `cx.run_process(command, &T.method)` | The same for the entity of the handler or render |
+| `cx.write_process(id, bytes)`, `app.write_process(id, bytes)` | Writes to the program's standard input |
+| `cx.close_process_input(id)`, `app.close_process_input(id)` | Closes its standard input, so it reads its end |
+| `cx.end_process(id)`, `app.end_process(id)` | Kills it and delivers nothing more |
+| `cx.end_process(id, grace: qbui::ms(300))` | Closes its input and kills it only if it has not exited after 300 ms; returns at once |
+
+- A `Command` has `args` (the program, looked up on the `PATH` unless it is a path, then its arguments), `cwd` (the folder it runs in; the app's when empty), `env` (entries such as `"NAME=value"` that add to the app's environment or replace a variable) and `raw_stdout`.
+- A `ProcessOutput` has the program's `id`, a `kind` (`STDOUT`, `STDERR`, `EXITED`), the `text` of a line without its line break, and for `EXITED` the `exit_code`, which is `PROCESS_KILLED` (-1) when a signal ended it.
+- Lines of both streams come in the order they were read, and `EXITED` comes last. With `raw_stdout`, standard output comes in chunks as read, for a protocol such as a language server's; standard error is always lines.
+- Ending a program ends the programs it started too, on macOS and Linux, where each program has a process group of its own.
+- The program is killed when the entity is released, and `app.free()` kills every program before it joins their threads.
+- A write to standard input runs on the UI thread and waits while the program does not read and its pipe is full.
+
 ## Globals
 
 A global is one value of a type, shared by the whole app, such as settings or the signed-in user. It is held by an entity, so it has the same rules.
