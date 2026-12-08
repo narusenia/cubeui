@@ -14,11 +14,21 @@ struct Line {
  breaks. The returned array is allocated from `allocator`.
 *>
 fn Line[] Font.wrap(&self, String s, float size, float max_width, Allocator allocator) {
+	@pool() {
+		return wrap_widths(s, self.prefix_widths(s, size), max_width, allocator);
+	};
+}
+
+<*
+ Break `s` as `Font.wrap` does, with the running widths `prefix` of it (as `Font.prefix_widths` makes them), such as
+ of text shaped in parts with several fonts. The returned array is allocated from `allocator`.
+ @require prefix.len == s.len + 1
+*>
+fn Line[] wrap_widths(String s, float[] prefix, float max_width, Allocator allocator) {
 	List{Line} lines;
 	lines.init(allocator);
 
 	@pool() {
-		float[] prefix = self.prefix_widths(s, size);
 		sz start = 0;
 		sz brk = -1; // latest place a line may break, as a byte offset
 		sz char_brk = -1; // latest place between two characters that does not split a mark from its letter

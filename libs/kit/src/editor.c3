@@ -854,7 +854,8 @@ fn void Editor.release(&self, Cx* cx, PointerEvent event) {
 
 <*
  Show `text` in a popup at `hover_at`, as the app's answer to `hover_asked`; empty closes it. `runs` paint parts of it
- their own way, as `cx.styled_text` does, such as code colored and Markdown the app parsed. Both are copied. Render the
+ their own way, as `cx.styled_text` does, such as code colored and set in the editor's `font`, and Markdown the app
+ parsed. Both are copied. Render the
  editor again to show it, as `handle.notify(cx)` does.
  @require qbui::is_sorted(runs) : "runs are sorted by start and do not overlap"
 *>
@@ -1126,11 +1127,11 @@ fn void Editor.render(&self, Cx* cx) {
 						String own = added ? layout.text[:composed].tconcat(layout.text[composed + added..])
 							: layout.text;
 						self.highlight(self.hook_data, cx.theme(), row, own, &runs);
-						if (added) {
-							foreach (&run : runs) {
-								if (run.start >= composed) run.start += added;
-								if (run.end > composed) run.end += added;
-							}
+						foreach (&run : runs) {
+							run.font = 0; // carets and wrapping are measured in the editor's font
+							if (!added) continue;
+							if (run.start >= composed) run.start += added;
+							if (run.end > composed) run.end += added;
 						}
 						cx.styled_text(layout.text, runs.array_view(), line);
 					} else {

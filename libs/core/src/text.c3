@@ -234,8 +234,8 @@ fn float line_height(
 ) => font.metrics(size).ascender - font.metrics(size).descender + font.metrics(size).line_gap;
 
 <*
- How bytes [start, end) of a styled text are painted. Runs change only colors and lines, not the shaping, so they never
- move the text. Offsets keep to character boundaries.
+ How bytes [start, end) of a styled text are painted. Runs that set no `font` change only colors and lines, not the
+ shaping, so they never move the text. Offsets keep to character boundaries.
 *>
 struct TextRun {
 	sz start, end;
@@ -244,6 +244,8 @@ struct TextRun {
 	bool underline; // in the run's color
 	bool wavy; // a wavy underline, as under errors
 	Color underline_color; // zero = the run's color
+	// from `app.add_font`, at the element's size and line spacing, such as a monospace font for code; 0 = the element's
+	FontId font;
 }
 
 <* Whether `runs` are sorted by start and do not overlap, as styled text needs. *>
@@ -293,6 +295,7 @@ fn void overlay_run(List{TextRun}* runs, TextRun overlay) {
 		if (overlay.underline) under.underline = true;
 		if (overlay.wavy) under.wavy = true;
 		if (overlay.underline_color.a) under.underline_color = overlay.underline_color;
+		if (overlay.font) under.font = overlay.font;
 		cursor = under.end;
 		i++;
 	}
@@ -313,19 +316,82 @@ struct TextLeaf @private {
 	bool nowrap;
 	bool ellipsis;
 	ushort max_lines;
+	Fonts* fonts;
+	TextRun[] runs;
+}
+
+// The glyphs of `s`, bytes from `offset` of a styled text, each part shaped with the font of its run or with `font`,
+// in the temp allocator.
+fn text::Glyph[] shape_runs(Fonts* fonts, text::Font* font, String s, float size, TextRun[] runs, sz offset) @private {
+	if (!has_fonts(runs)) return font.shape(s, size, tmem);
+	List{text::Glyph} glyphs;
+	glyphs.tinit();
+	sz at = 0;
+	foreach (run : runs) {
+		sz a = math::clamp(run.start - offset, at, s.len);
+		sz b = math::clamp(run.end - offset, a, s.len);
+		if (!run.font || a == b) continue;
+		push_shaped(&glyphs, font, s, at, a, size);
+		push_shaped(&glyphs, fonts.get(run.font), s, a, b, size);
+		at = b;
+	}
+	push_shaped(&glyphs, font, s, at, s.len, size);
+	return glyphs.array_view();
+}
+
+// Shapes bytes [a, b) of `s` with `font` onto `glyphs`, their clusters counted in `s`.
+fn void push_shaped(List{text::Glyph}* glyphs, text::Font* font, String s, sz a, sz b, float size) @private {
+	if (a == b) return;
+	foreach (g : font.shape(s[a:b - a], size, tmem)) {
+		g.cluster += (uint)a;
+		glyphs.push(g);
+	}
+}
+
+fn bool has_fonts(TextRun[] runs) @private {
+	foreach (run : runs) if (run.font) return true;
+	return false;
+}
+
+// Running widths of `s` as `shape_runs` shapes it, as `Font.prefix_widths` makes them; in the temp allocator.
+fn float[] run_prefix(Fonts* fonts, text::Font* font, String s, float size, TextRun[] runs, sz offset) @private {
+	if (!has_fonts(runs)) return font.prefix_widths(s, size);
+	float[] prefix = mem::temp_array(float, s.len + 1);
+	foreach (g : shape_runs(fonts, font, s, size, runs, offset)) prefix[g.cluster + 1] += g.advance;
+	for (sz i = 1; i <= s.len; i++) prefix[i] += prefix[i - 1];
+	return prefix;
+}
+
+// `s` wrapped as `Font.wrap` does, with the widths the runs' fonts give it.
+fn text::Line[] wrap_runs(
+	Fonts* fonts,
+	text::Font* font,
+	String s,
+	float size,
+	float max_width,
+	TextRun[] runs,
+	Allocator allocator
+) @private {
+	if (!has_fonts(runs)) return font.wrap(s, size, max_width, allocator);
+	return text::wrap_widths(s, run_prefix(fonts, font, s, size, runs, 0), max_width, allocator);
 }
 
 fn flex::Size measure_text(void* data, float max_width) @private {
 	TextLeaf* leaf = data;
 	// unrounded: a line that never wraps can take its exact width
 	float full = leaf.font.width(leaf.text, leaf.size);
+	if (has_fonts(leaf.runs)) {
+		@pool() {
+			full = run_prefix(leaf.fonts, leaf.font, leaf.text, leaf.size, leaf.runs, 0)[^1];
+		};
+	}
 	if (leaf.ellipsis) return { math::min(full, math::max(max_width, 0f)), leaf.line_spacing }; // also with nowrap
 	if (leaf.nowrap) return { full, leaf.line_spacing };
 	float width = 0;
 	sz count;
 
 	@pool() {
-		text::Line[] lines = leaf.font.wrap(leaf.text, leaf.size, max_width, tmem);
+		text::Line[] lines = wrap_runs(leaf.fonts, leaf.font, leaf.text, leaf.size, max_width, leaf.runs, tmem);
 		foreach (line : lines) width = math::max(width, line.width);
 		count = leaf.max_lines ? math::min(lines.len, (sz)leaf.max_lines) : lines.len;
 		if (count < lines.len && max_width < float::inf) width = math::max(
@@ -359,8 +425,10 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 	};
 
 	@pool() {
+		// shortcut: the ellipsis cuts by the element's font, not the runs' fonts, until styled text needs ellipses
 		String s = e.style.ellipsis ? cut_to_width(font, e.text, size, r.w) : e.text;
-		text::Line[] lines = e.style.nowrap || e.style.ellipsis ? { { 0, s.len, 0 } } : font.wrap(s, size, r.w, tmem);
+		text::Line[] lines = e.style.nowrap || e.style.ellipsis ? { { 0, s.len, 0 } }
+			: wrap_runs(fonts, font, s, size, r.w, e.runs, tmem);
 		String last_cut; // the last line of text cut at `max_lines`, with "…"
 		if (e.style.max_lines && lines.len > e.style.max_lines) {
 			lines = lines[:e.style.max_lines];
@@ -376,6 +444,7 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 			String part = last_cut.ptr && i + 1 == lines.len ? last_cut : s[line.start:line.end - line.start];
 			if (e.runs.len) push_run_backgrounds(
 				out,
+				fonts,
 				font,
 				part,
 				e.runs,
@@ -387,7 +456,19 @@ fn void push_text(Element* e, List{Quad}* out, Fonts* fonts, float scale, Clip c
 				clip
 			);
 			push_line(out, fonts, font, part, r.x, baseline, size, color, scale, clip, e.runs, line.start);
-			if (e.runs.len) push_underlines(out, font, part, e.runs, line.start, r.x, baseline, size, color, clip);
+			if (e.runs.len) push_underlines(
+				out,
+				fonts,
+				font,
+				part,
+				e.runs,
+				line.start,
+				r.x,
+				baseline,
+				size,
+				color,
+				clip
+			);
 		}
 	};
 }
@@ -434,7 +515,7 @@ fn void push_line(
 ) @private {
 	float base = math::round(baseline * scale);
 	float pen = x * scale;
-	foreach (shaped : font.shape(s, size, tmem)) {
+	foreach (shaped : shape_runs(fonts, font, s, size, runs, offset)) {
 		float[4] paint = color;
 		if (runs.len) {
 			sz run = run_at(runs, offset + shaped.cluster);
@@ -497,6 +578,7 @@ fn sz run_at(TextRun[] runs, sz at) @private {
 
 <* Calls the body with the left and right x, in logical pixels, of each run's part of the line `s` at `offset`. *>
 macro @each_run_span(
+	Fonts* fonts,
 	text::Font* font,
 	String s,
 	TextRun[] runs,
@@ -504,7 +586,7 @@ macro @each_run_span(
 	float x,
 	float size; @body(TextRun run, float left, float right)
 ) {
-	float[] prefix = font.prefix_widths(s, size);
+	float[] prefix = run_prefix(fonts, font, s, size, runs, offset);
 	foreach (run : runs) {
 		sz a = math::max(run.start - offset, (sz)0);
 		sz b = math::min(run.end - offset, s.len);
@@ -515,6 +597,7 @@ macro @each_run_span(
 <* Backgrounds of the runs on one line, as high as the line. Shapes in the temp allocator. *>
 fn void push_run_backgrounds(
 	List{Quad}* out,
+	Fonts* fonts,
 	text::Font* font,
 	String s,
 	TextRun[] runs,
@@ -525,7 +608,7 @@ fn void push_run_backgrounds(
 	float size,
 	Clip clip
 ) @private {
-	@each_run_span(font, s, runs, offset, x, size ; TextRun run, float left, float right) {
+	@each_run_span(fonts, font, s, runs, offset, x, size ; TextRun run, float left, float right) {
 		if (run.background.a) {
 			push_clipped(
 				out,
@@ -539,6 +622,7 @@ fn void push_run_backgrounds(
 <* Underlines of the runs on one line, straight or wavy, in each run's underline color. Shapes in the temp allocator. *>
 fn void push_underlines(
 	List{Quad}* out,
+	Fonts* fonts,
 	text::Font* font,
 	String s,
 	TextRun[] runs,
@@ -552,7 +636,7 @@ fn void push_underlines(
 	text::Metrics m = font.metrics(size);
 	float thickness = math::max(1f, m.underline_thickness);
 	float y = baseline - m.underline_position;
-	@each_run_span(font, s, runs, offset, x, size ; TextRun run, float left, float right) {
+	@each_run_span(fonts, font, s, runs, offset, x, size ; TextRun run, float left, float right) {
 		float[4] paint = run.underline_color.a ? to_float(run.underline_color)
 			: run.color.a ? to_float(run.color)
 			: color;

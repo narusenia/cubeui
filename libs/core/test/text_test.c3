@@ -242,6 +242,42 @@ fn void an_added_font_sets_text_apart_and_keeps_its_own_glyphs() {
 	};
 }
 
+struct RunFonts {
+	FontId bold;
+}
+
+fn void RunFonts.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .align = START }) {
+		cx.text("SameSame", { .nowrap = true });
+		cx.styled_text("SameSame", { { .start = 4, .end = 8, .font = self.bold } }, { .nowrap = true });
+	};
+}
+
+fn void a_run_with_a_font_of_its_own_is_measured_and_drawn_in_it() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	FontId bold = app.add_font(NOTO, 700)!!;
+	entity::create{RunFonts}(&app, { .bold = bold });
+	app.frame();
+
+	@pool() {
+		qbui::layout(app.root_tree(), 400, 200, &app.fonts);
+		Element* plain = app.root_tree().first_child;
+		Element* styled = plain.next;
+		test::gt(styled.rect.w, plain.rect.w);
+
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(app.root_tree(), &quads, null, &app.fonts, 1);
+		// the first "S" of each line in the loaded font, the second "S" of the styled line in the bold one
+		test::eq(quads[0].uv, quads[8].uv);
+		test::eq(quads[4].uv, quads[0].uv);
+		test::ne(quads[12].uv[0] + quads[12].uv[1] * 10000, quads[0].uv[0] + quads[0].uv[1] * 10000);
+	};
+}
+
 struct Padded {
 	int unused;
 }
@@ -358,6 +394,17 @@ fn void overlay_run_splits_crossed_runs_and_fills_the_gaps() {
 	test::eq(runs.len(), 6);
 	assert(runs[5].wavy && runs[5].start == 12);
 	foreach (run : runs.array_view()[:5]) assert(!run.wavy);
+
+	// a font replaces the font under the overlay only; a run without one keeps its own
+	runs.clear();
+	runs.push({ .start = 0, .end = 4, .font = 2 });
+	qbui::overlay_run(&runs, { .start = 2, .end = 6, .font = 3 });
+	qbui::overlay_run(&runs, { .start = 0, .end = 1, .underline = true });
+	test::eq(runs.len(), 4);
+	test::eq((int)runs[0].font, 2);
+	test::eq((int)runs[1].font, 2);
+	test::eq((int)runs[2].font, 3);
+	test::eq((int)runs[3].font, 3);
 }
 
 fn void a_handler_sets_tab_stops_and_adds_fonts_through_its_cx() {
