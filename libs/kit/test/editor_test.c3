@@ -79,6 +79,13 @@ fn Element* find_text(Element* e, String text) {
 	return null;
 }
 
+// How many overlay boxes, such as carets and whitespace marks, are under `e`.
+fn int count_overlays(Element* e) {
+	int n = e.style.overlay ? 1 : 0;
+	for (Element* c = e.first_child; c; c = c.next) n += count_overlays(c);
+	return n;
+}
+
 // Whether an element under `e` shows `text`.
 fn bool shows_text(Element* e, String text) {
 	if (e.text == text) return true;
@@ -957,4 +964,20 @@ fn void select_moves_the_caret_and_reveals_it_once_the_editor_is_laid_out() {
 	e.select(-5, 1_000_000, reveal: false);
 	test::eq(e.selection().anchor, 0);
 	test::eq(e.caret(), lines.len());
+}
+
+fn void whitespace_marks_show_only_when_asked_and_hard_tabs_insert_a_tab() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "a b");
+	int plain = count_overlays(app.root_tree());
+	kit::Editor* e = h.get(&app)!!;
+	e.hard_tabs = true;
+	e.show_whitespace = true;
+	press(&app, TAB);
+	@expect(&app, h, "\ta b");
+	test::eq(count_overlays(app.root_tree()), plain + 2); // a line for the tab, a dot for the space
+	e.hard_tabs = false;
+	press(&app, TAB);
+	@expect(&app, h, "\t    a b");
 }

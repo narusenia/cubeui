@@ -50,7 +50,9 @@ struct Editor {
 	keymap::Keymap{TextAction} keymap;
 	FontId font; // a monospace font from `app.add_font`, or 0
 	float font_size; // 0 = the theme's
-	sz tab_width; // spaces Tab inserts
+	sz tab_width; // spaces Tab inserts, unless `hard_tabs`
+	bool hard_tabs; // Tab inserts a tab character; how wide it shows is the font's tab stop (`app.set_tab_stop`)
+	bool show_whitespace; // draw spaces as faint dots and tabs as faint lines; off by default
 	Scroll scroll;
 	bool revealing; // scroll the primary caret into view once a layout has sized the editor; see `reveal_caret`
 	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
@@ -341,12 +343,16 @@ fn void Editor.act(&self, Cx* cx, TextAction action) {
 		case SINGLE_CARET: self.set_caret(self.selections[self.primary].caret);
 		case NEWLINE: self.edit("\n");
 		case TAB:
-			@pool() {
-				DString spaces;
-				spaces.init(tmem);
-				spaces.append_char_repeat(' ', self.tab_width);
-				self.edit(spaces.str_view());
-			};
+			if (self.hard_tabs) {
+				self.edit("\t");
+			} else {
+				@pool() {
+					DString spaces;
+					spaces.init(tmem);
+					spaces.append_char_repeat(' ', self.tab_width);
+					self.edit(spaces.str_view());
+				};
+			}
 		case BACKSPACE: self.delete(LEFT);
 		case DELETE: self.delete(RIGHT);
 		case COPY: copy_selections(self, cx);
@@ -1028,6 +1034,12 @@ fn void Editor.render(&self, Cx* cx) {
 							hover_popup(self, cx);
 						};
 					}
+					if (self.show_whitespace) push_whitespace(
+						self,
+						cx,
+						&layout,
+						look_color(self.look.muted, theme.muted)
+					);
 					if (composed >= 0) {
 						// underlined as input methods show it: thin under all of it, thick under the part converted now
 						push_underline(self, cx, &layout, composed, composed + added, 1);
@@ -1059,6 +1071,22 @@ fn void Editor.render(&self, Cx* cx) {
 			};
 		};
 	};
+}
+
+// Faint marks on the spaces (a dot) and tabs (a line across the tab's width) of the line laid out as `layout`.
+fn void push_whitespace(Editor* self, Cx* cx, TextLayout* layout, Color color) @private {
+	color.a /= 2;
+	foreach (at, c : layout.text) {
+		if (c != ' ' && c != '\t') continue;
+		float[<2>] p = layout.position_of(at);
+		float w = layout.prefix[at + 1] - layout.prefix[at];
+		float y = p.y + self.row_height / 2;
+		Style mark = c == ' ' ? { .w = 2, .h = 2, .x = p.x + w / 2 - 1, .y = y - 1 }
+			: { .w = w * 0.7f, .h = 1, .x = p.x + w * 0.15f, .y = y };
+		mark.bg = color;
+		mark.overlay = true;
+		cx.box(mark);
+	}
 }
 
 // Lines `thickness` high under bytes [a, b) of the wrapped line laid out as `layout`, one per row they cover.
