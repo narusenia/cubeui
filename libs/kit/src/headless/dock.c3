@@ -323,12 +323,15 @@ fn int Dock.find(&self, String id) {
 	return -1;
 }
 
-<* Show `panel` in its group. *>
+<* Show `panel` in its group, sending `changed` when that makes another document active, as the user's choice. *>
 fn void Dock.show(&self, Cx* cx, int panel) {
 	int before = self.active;
-	self.set_hidden(panel, false);
+	self.activate(panel);
 	send_if_changed(self, cx, before);
 }
+
+<* Show `panel` in its group from code, making a document the `active` one; sends nothing. *>
+fn void Dock.activate(&self, int panel) => self.set_hidden(panel, false);
 
 <*
  Move `panel` to `group`: among its tabs, or into a new group on `side` of it. A group left without tabs is removed,
@@ -538,14 +541,16 @@ fn String Dock.save(&self, Allocator allocator) {
 
 <*
  Read a layout `save` wrote. Ids the dock does not have are dropped, and panels the text does not place go to the
- first group; text that is not such a layout is an error and leaves the layout as it was.
+ first group; text that is not such a layout is an error and leaves the layout as it was. The active document stays
+ active unless the layout places it in a group that shows another.
 *>
 fn void? Dock.load(&self, String text) {
 	@pool() {
 		String before = self.save(tmem);
+		int active = self.active;
 		Object* layout = json::tparse(text)!;
-		if (catch excuse = read_layout(self, layout)) {
-			read_layout(self, json::tparse(before)!!)!!;
+		if (catch excuse = read_layout(self, layout, active)) {
+			read_layout(self, json::tparse(before)!!, active)!!;
 			return excuse~;
 		}
 	};
@@ -1246,8 +1251,9 @@ fn void write_string(DString* out, String s) @private {
 	out.append_char('"');
 }
 
-// Replace the tree with the one `layout` describes.
-fn void? read_layout(Dock* d, Object* layout) @private {
+// Replace the tree with the one `layout` describes, keeping document `active` active unless the layout shows another
+// in its group.
+fn void? read_layout(Dock* d, Object* layout, int active) @private {
 	d.nodes.clear();
 	d.sizing = -1;
 	d.hovered = -1;
@@ -1264,6 +1270,8 @@ fn void? read_layout(Dock* d, Object* layout) @private {
 	int root = read_node(d, layout, -1)!;
 	if (root < 0) root = new_node(d, { .live = true, .parent = -1 });
 	d.root = root;
+	bool keep = active >= 0 && !closed(d.panels[active]);
+	if (keep && d.panels[active].group >= 0) keep = d.nodes[d.panels[active].group].shown == active;
 
 	// panels the text does not place: documents with the center panel, the rest in the first group
 	int first = first_group(d, root);
@@ -1278,6 +1286,7 @@ fn void? read_layout(Dock* d, Object* layout) @private {
 	}
 	settle_center(d);
 	d.active = shown_document(d, home);
+	if (keep) d.activate(active);
 }
 
 // Put `panel`, which the layout did not place, last in `group`; it is shown when it is the group's first tab, or a

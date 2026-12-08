@@ -521,6 +521,29 @@ fn void a_saved_layout_keeps_the_split_editor_area_of_the_documents_open_before_
 	test::@check(split.vertical, "the editor over the output, as before");
 }
 
+fn void loading_a_layout_keeps_the_active_document_unless_the_layout_shows_another() {
+	kit::Dock d = @ide();
+	defer d.free();
+	int a = d.open("a", "a.c3");
+	int b = d.open("b", "b.c3");
+	String shows_a = d.save(mem); // b is shown last, so a's group shows b: swap that for a
+	defer shows_a.free(mem);
+	kit::Dock bare = @ide();
+	defer bare.free();
+	String no_documents = bare.save(mem);
+	defer no_documents.free(mem);
+
+	d.load(no_documents)!!;
+	test::eq(d.active, b);
+	test::@check(d.showing(b));
+	d.activate(a);
+	test::eq(d.active, a);
+	test::@check(d.showing(a) && !d.showing(b));
+	d.activate(b);
+	d.load(shows_a.treplace(`"shown": "b"`, `"shown": "a"`))!!;
+	test::eq(d.active, a);
+}
+
 struct Editors {
 	entity::Handle{kit::Dock} dock;
 	int closed;
