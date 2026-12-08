@@ -102,7 +102,7 @@
 
 ### Description
 
-- A key binding table maps keys to actions: `Keymap{Action}` binds chords written as text ("primary+shift+z"; `primary` is Cmd on macOS and Ctrl elsewhere) to values of the app's or a widget's action type, and an `on_key_down` handler looks the event up (an entity's `key` method before v0.4). A later binding of the same chord wins, so apps bind over a widget's defaults
+- A key binding table maps keys to actions: `Keymap{Action}` binds chords written as text ("primary+shift+z"; `primary` is Cmd on macOS and Ctrl elsewhere) to values of the app's or a widget's action type, and an `on_key_down` handler looks the event up (an entity's `key` method before v0.4). A later binding of the same chord wins, so apps bind over a widget's defaults; bindings can be removed by chord, by chord and action, or all at once, so an app can rebuild a keymap from user settings
 
 ### Acceptance criteria
 
