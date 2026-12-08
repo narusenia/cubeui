@@ -50,6 +50,15 @@ fn TextLayout Cx.layout_text(
 fn Fonts* Cx.fonts(&self) => &self.app.fonts;
 
 <*
+ As `App.set_tab_stop`, from a handler, as when a setting changes while the app runs.
+ @require spaces > 0
+*>
+fn void Cx.set_tab_stop(&self, FontId id, float spaces) => self.app.set_tab_stop(id, spaces);
+
+<* As `App.add_system_font`, from a handler, as when a setting names another font while the app runs. *>
+fn FontId? Cx.add_system_font(&self, String name, float weight = 400) => self.app.add_system_font(name, weight);
+
+<*
  One of the app's fonts: 0 is the one `load_font` sets, the others come from `add_font` in the order they were added.
 *>
 alias FontId = ushort;

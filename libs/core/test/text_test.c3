@@ -359,3 +359,15 @@ fn void overlay_run_splits_crossed_runs_and_fills_the_gaps() {
 	assert(runs[5].wavy && runs[5].start == 12);
 	foreach (run : runs.array_view()[:5]) assert(!run.wavy);
 }
+
+fn void a_handler_sets_tab_stops_and_adds_fonts_through_its_cx() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	Cx cx = { .app = &app };
+
+	cx.set_tab_stop(0, 2);
+	test::eq(app.fonts.get(0).tab_stop, 2f);
+	assert(@catch(cx.add_system_font("No Such Font Anywhere")));
+}
