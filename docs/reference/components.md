@@ -311,20 +311,25 @@ To change a component from a handler and render it again, use `handle.@change(cx
 ```c3
 import qbui::kit::lsp;
 
-lsp::LspClient* client = lsp::start({ "ccu-lsp" }, root_dir, mem)!; // spawns it and sends `initialize`
+// in a handler of the entity that owns the client
+self.lsp = lsp::run(cx, { "ccu-lsp" }, root, &Workspace.lsp_output, cwd: root)!;
 String uri = lsp::path_to_uri(mem, file_path);
-client.did_open(uri, "c3", 1, text)!;
-long id = client.request_completion(uri, { .line = 3, .character = 12 })!;
+self.lsp.did_open(uri, "c3", 1, text)!;
+long id = self.lsp.request_completion(uri, { .line = 3, .character = 12 })!;
 
-// on a worker, e.g. a task from `handle.spawn`: one call in flight at a time
-String raw = client.read_next_frame(); // empty at EOF
-// back on the entity's thread, with the frame in a message
-List{lsp::LspEvent} events;
-client.process_frame(raw, &events); // frees `raw`; free each event with `ev.free(mem)`, the client's allocator
-client.stop();
+fn void Workspace.lsp_output(&self, Cx* cx, ProcessOutput output) {
+	List{lsp::LspEvent} events;
+	events.init(mem);
+	self.lsp.receive(output, &events); // free each event with `ev.free(mem)`, the client's allocator
+	...
+}
+
+self.lsp.stop(); // returns at once
 ```
 
-`qbui::kit::lsp` runs a language server as a child process and talks the Language Server Protocol to it over its standard input and output. It draws nothing and takes no qbui types, so an app wires it to its own entities. `start` spawns the command, drains its standard error and sends `initialize`; `is_ready()` turns true once the server answered, and `is_trigger_char(ch)` tells the server's completion trigger characters. `did_open`, `did_change` (the whole text), `did_save` and `did_close` notify it; `request_completion`, `request_definition` and `request_hover` return the request's id, which comes back in the `LspEvent` that answers it. `read_next_frame` blocks until a message arrives, so it runs on a worker (see [background tasks](entities.md#background-tasks)); `process_frame` decodes the message on the thread that owns the client, answers the server's own requests and `initialize`, and appends events: `DIAGNOSTICS` (`uri`, `diagnostics`), `COMPLETION` (`completions`), `DEFINITION` (`locations`), `HOVER` (`hover`, Markdown), `ERROR` (`error_message`) and `SERVER_EXITED`. A frame not handed to `process_frame` is freed with `lsp::free_raw_frame`. `stop` sends `shutdown` and `exit`, ends the process if it does not, waits for a `read_next_frame` in flight and frees the client.
+`qbui::kit::lsp` runs a language server as a child process of an entity (see [running programs](entities.md#running-programs)) and talks the Language Server Protocol to it over its standard input and output. It draws nothing. `lsp::run(cx, command, root, &T.method)` starts the server, with `cwd:` and `env:` as in a `Command`, and sends `initialize`; the method gets each `ProcessOutput` of the server and hands it to `receive`, which decodes the server's messages, answers its requests and `initialize`, and appends events: `DIAGNOSTICS` (`uri`, `diagnostics`), `COMPLETION` (`completions`), `DEFINITION` and `REFERENCES` (`locations`), `HOVER` (`hover`, Markdown), `RENAME` (`edits`, each a `TextEdit` with its `uri`), `CODE_ACTION` (`actions`, each with a `title`, `kind`, `preferred` and `edits`), `SIGNATURE_HELP` (`signature_help`: `signatures` with their `label`, `documentation` and `parameters`, and the active signature and parameter), `ERROR` (`error_message`), `STDERR` (`line`, a line the server wrote to its standard error, for an output panel) and `SERVER_EXITED`. `is_ready()` turns true once the server answered `initialize`, and `is_trigger_char(ch)` tells the server's completion trigger characters. `did_open`, `did_change` (the whole text), `did_save` and `did_close` notify it; `request_completion`, `request_definition`, `request_hover`, `request_references`, `request_rename`, `request_code_action` (with the diagnostics of the range) and `request_signature_help` return the request's id, which comes back in the event that answers it. The app applies the edits of a rename or a code action itself. Code actions that only run a command on the server are left out. `stop` sends `shutdown` and `exit` and frees the client at once; the server is killed if it has not exited 300 ms later, and when the entity is released.
+
+`lsp::start(command, root, allocator)`, `read_next_frame` and `process_frame` are the older form, deprecated: the app reads frames on a worker of its own, the server's standard error is dropped, and `stop` waits for the server.
 
 Positions are LSP's: zero-based lines and UTF-16 columns. `lsp::utf16_col_to_byte(line, col)` and `lsp::byte_to_utf16_col(line, byte)` convert within a line of UTF-8; `lsp::path_to_uri` and `lsp::uri_to_path` convert `file://` URIs, Windows drive paths included. The JSON builders (`build_*`) and `decode_lsp_message(allocator, payload, kind)` are public for apps that send other requests.
 

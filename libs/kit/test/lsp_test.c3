@@ -1,5 +1,51 @@
+// An entity that runs a language server and keeps the events of its client; a module of its own, since every function
+// of a @test module is a test.
+module qbui::kit::lsp_test_support;
+import qbui, qbui::entity, qbui::kit::lsp, std::collections::list, std::thread;
+
+struct Server {
+	lsp::LspClient* client;
+	List{lsp::LspEvent} events;
+}
+
+fn void Server.output(&self, Cx* cx, ProcessOutput output) => (void)self.client.receive(output, &self.events);
+
+fn void Server.free(&self) {
+	foreach (&e : self.events) e.free(mem);
+	self.events.free();
+}
+
+alias ServerHandle = entity::Handle{Server};
+
+// A Server running `command`, or null when it cannot start.
+fn ServerHandle? run(App* app, String[] command, String root) {
+	Server server;
+	server.events.init(mem);
+	ServerHandle h = entity::create(app, server);
+	h.@update(app ; Cx* cx, Server* s) {
+		s.client = lsp::run(cx, command, root, &Server.output) ?? null;
+	};
+	if (!h.get(app)!!.client) return NOT_FOUND~;
+	return h;
+}
+
+// The event of `kind` answering `id` (0: any), or null.
+fn lsp::LspEvent* find(App* app, ServerHandle h, lsp::LspEventKind kind, long id = 0) {
+	foreach (&e : h.get(app)!!.events) if (e.kind == kind && (!id || e.request_id == id)) return e;
+	return null;
+}
+
+// Frame until an event of `kind` answering `id` came, or about ten seconds passed.
+fn lsp::LspEvent* wait_for(App* app, ServerHandle h, lsp::LspEventKind kind, long id = 0) {
+	for (int i = 0; i < 1000 && !find(app, h, kind, id); i++) {
+		thread::sleep_ms(10);
+		if (app.needs_frame()) app.frame();
+	}
+	return find(app, h, kind, id);
+}
+
 module qbui::kit::lsp_test @test;
-import qbui::kit::lsp, std::collections::list, std::io::file, std::io::path;
+import qbui, qbui::kit::lsp, qbui::kit::lsp_test_support, std::collections::list, std::io::file, std::io::path, std::time, std::thread;
 
 fn void uri_conversions_round_trip_posix_windows_and_spaces() {
 	String u1 = lsp::path_to_uri(mem, "/Users/test/my project/main.c3");
@@ -70,7 +116,123 @@ fn void decode_lsp_messages_handles_diagnostics_completion_definition_and_hover(
 	test::eq(hover_ev.hover.contents, "fn int add(int a, int b)");
 }
 
+fn void decode_lsp_messages_handles_references_rename_code_actions_and_signature_help() {
+	String refs_json = `{"jsonrpc":"2.0","id":3,"result":[{"uri":"file:///a.c3","range":{"start":{"line":1,"character":2},"end":{"line":1,"character":5}}},{"uri":"file:///b.c3","range":{"start":{"line":4,"character":0},"end":{"line":4,"character":3}}}]}`;
+	lsp::LspEvent refs = lsp::decode_lsp_message(mem, refs_json, REFERENCES)!!;
+	defer refs.free(mem);
+	test::eq(refs.kind, lsp::LspEventKind.REFERENCES);
+	test::eq(refs.locations.len(), 2);
+	test::eq(refs.locations[1].uri, "file:///b.c3");
+	test::eq(refs.locations[1].range.start.line, 4);
+
+	String rename_json = `{"jsonrpc":"2.0","id":4,"result":{"changes":{"file:///a.c3":[{"range":{"start":{"line":1,"character":2},"end":{"line":1,"character":5}},"newText":"bar"}]}}}`;
+	lsp::LspEvent rename = lsp::decode_lsp_message(mem, rename_json, RENAME)!!;
+	defer rename.free(mem);
+	test::eq(rename.kind, lsp::LspEventKind.RENAME);
+	test::eq(rename.edits.len(), 1);
+	test::eq(rename.edits[0].uri, "file:///a.c3");
+	test::eq(rename.edits[0].new_text, "bar");
+	test::eq(rename.edits[0].range.end.character, 5);
+
+	String doc_changes_json = `{"jsonrpc":"2.0","id":5,"result":{"documentChanges":[{"textDocument":{"uri":"file:///b.c3","version":2},"edits":[{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":3}},"newText":"baz"}]}]}}`;
+	lsp::LspEvent doc_changes = lsp::decode_lsp_message(mem, doc_changes_json, RENAME)!!;
+	defer doc_changes.free(mem);
+	test::eq(doc_changes.edits.len(), 1);
+	test::eq(doc_changes.edits[0].uri, "file:///b.c3");
+
+	String actions_json = `{"jsonrpc":"2.0","id":6,"result":[{"title":"Add import","kind":"quickfix","isPreferred":true,"edit":{"changes":{"file:///a.c3":[{"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"newText":"import std::io;\n"}]}}},{"title":"Run","command":"x.run"}]}`;
+	lsp::LspEvent actions = lsp::decode_lsp_message(mem, actions_json, CODE_ACTION)!!;
+	defer actions.free(mem);
+	test::eq(actions.kind, lsp::LspEventKind.CODE_ACTION);
+	test::eq(actions.actions.len(), 1); // the command-only action is left out
+	test::eq(actions.actions[0].title, "Add import");
+	test::eq(actions.actions[0].kind, "quickfix");
+	test::@check(actions.actions[0].preferred);
+	test::eq(actions.actions[0].edits[0].new_text, "import std::io;\n");
+
+	String sig_json = `{"jsonrpc":"2.0","id":7,"result":{"signatures":[{"label":"fn int add(int a, int b)","documentation":"Adds.","parameters":[{"label":[11,16]},{"label":"int b"}]}],"activeSignature":0,"activeParameter":1}}`;
+	lsp::LspEvent sig = lsp::decode_lsp_message(mem, sig_json, SIGNATURE_HELP)!!;
+	defer sig.free(mem);
+	test::eq(sig.kind, lsp::LspEventKind.SIGNATURE_HELP);
+	test::eq(sig.signature_help.active_parameter, 1);
+	test::eq(sig.signature_help.signatures.len(), 1);
+	test::eq(sig.signature_help.signatures[0].documentation, "Adds.");
+	test::eq(sig.signature_help.signatures[0].parameters[0], "int a");
+	test::eq(sig.signature_help.signatures[0].parameters[1], "int b");
+}
+
+fn void request_builders_put_the_new_parameters_in_the_params() {
+	@pool() {
+		String refs = lsp::build_references_request(tmem, 3, "file:///a.c3", { 1, 2 }, false);
+		test::@check(
+			refs.ends_with(`"position":{"line":1,"character":2},"context":{"includeDeclaration":false}}}`),
+			"%s",
+			refs
+		);
+		String rename = lsp::build_rename_request(tmem, 4, "file:///a.c3", { 1, 2 }, "new \"name\"");
+		test::@check(rename.ends_with(`"character":2},"newName":"new \"name\""}}`), "%s", rename);
+		lsp::Diagnostic[1] diags = { { .range = { { 0, 1 }, { 0, 4 } }, .severity = WARNING, .message = "unused" } };
+		String action = lsp::build_code_action_request(tmem, 5, "file:///a.c3", { { 0, 0 }, { 0, 4 } }, &diags);
+		test::@check(
+			action.contains(`"context":{"diagnostics":[{"range":{"start":{"line":0,"character":1}`),
+			"%s",
+			action
+		);
+		test::@check(action.ends_with(`"severity":2,"message":"unused"}]}}}`), "%s", action);
+	};
+}
+
+fn void a_server_runs_as_a_child_process_and_its_answers_and_standard_error_arrive() {
+	$if env::WIN32:
+		return; // cat echoes the client's own messages back; Windows has no program that echoes bytes as they come
+	$endif
+	App app;
+	app.init(mem);
+	defer app.free();
+	// an echo "server": each request comes back, the client answers it with null, and that answer comes back too
+	ServerHandle h = lsp_test_support::run(&app, { "sh", "-c", "echo starting >&2; exec cat" }, "")!!;
+	lsp::LspClient* client = h.get(&app)!!.client;
+
+	test::@check(lsp_test_support::wait_for(&app, h, STDERR) != null, "no standard error");
+	test::eq(lsp_test_support::find(&app, h, STDERR).line, "starting");
+	test::@check(lsp_test_support::wait_for(&app, h, INITIALIZED) != null, "not initialized");
+	test::@check(client.is_ready());
+	long id = client.request_references("file:///a.c3", { 1, 2 })!!;
+	lsp::LspEvent* refs = lsp_test_support::wait_for(&app, h, REFERENCES, id);
+	test::@check(refs != null, "no answer to references");
+	test::eq(refs.locations.len(), 0);
+
+	client.stop();
+	h.get(&app)!!.client = null;
+	for (int i = 0; i < 20; i++) {
+		thread::sleep_ms(10);
+		if (app.needs_frame()) app.frame();
+	}
+	test::@check(lsp_test_support::find(&app, h, SERVER_EXITED) == null, "events after stop");
+}
+
+fn void stopping_a_client_does_not_wait_for_the_server() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	String[] command = env::WIN32 ? (String[]) { "cmd", "/c", "ping -n 30 127.0.0.1 > nul" }
+		: (String[]) { "sh", "-c", "sleep 30" };
+	ServerHandle h = lsp_test_support::run(&app, command, "")!!;
+
+	Clock started = clock::now();
+	h.get(&app)!!.client.stop();
+	h.get(&app)!!.client = null;
+	test::@check(started.mark().to_duration() < 100 * time::MS, "stop waited for the server");
+	app.free(); // kills it
+	test::@check(started.mark().to_duration() < 2 * time::SEC, "free waited for the grace");
+	app = { };
+	app.init(mem); // for the deferred free
+}
+
 fn void live_ccu_lsp_reports_diagnostics_completion_hover_and_cross_file_definition() {
+	App app;
+	app.init(mem);
+	defer app.free();
 	@pool() {
 		path::Path base = path::temp_directory(tmem)!!;
 		path::Path root = base.tappend("qbui_kit_lsp_live_test")!!;
@@ -91,26 +253,13 @@ fn void live_ccu_lsp_reports_diagnostics_completion_hover_and_cross_file_definit
 		String main_code = "module demo;\n\nfn int main() {\n\treturn add_one(41);\n}\n";
 		file::save(main_path, main_code)!!;
 
-		lsp::LspClient*? client = lsp::start({ "ccu-lsp" }, root, mem);
-		if (catch client) return; // skip cleanly if ccu-lsp is not on PATH
+		ServerHandle? h = lsp_test_support::run(&app, { "ccu-lsp" }, root);
+		if (catch h) return; // skip cleanly if ccu-lsp is not on PATH
+		lsp::LspClient* client = h.get(&app)!!.client;
 		defer client.stop();
+		test::@check(lsp_test_support::wait_for(&app, h, INITIALIZED) != null, "ccu-lsp failed to initialize");
 
-		List{lsp::LspEvent} events;
-		events.init(mem);
-		defer events.free();
-
-		// Wait for initialize response by reading framed messages from stdout.
-		for (int i = 0; i < 20 && !client.is_ready(); i++) {
-			String raw = client.read_next_frame();
-			test::@check(raw.len > 0, "unexpected EOF waiting for initialize");
-			(void)client.process_frame(raw, &events);
-			foreach (&ev : events) ev.free(mem);
-			events.clear();
-		}
-		test::@check(client.is_ready(), "ccu-lsp failed to initialize");
-
-		String main_uri = lsp::path_to_uri(mem, main_path);
-		defer main_uri.free(mem);
+		String main_uri = lsp::path_to_uri(tmem, main_path);
 		client.did_open(main_uri, "c3", 1, main_code)!!;
 
 		// Line 3: "\treturn add_one(41);" -> character 10 is inside `add_one`
@@ -118,35 +267,34 @@ fn void live_ccu_lsp_reports_diagnostics_completion_hover_and_cross_file_definit
 		long hover_id = client.request_hover(main_uri, { 3, 10 })!!;
 		long comp_id = client.request_completion(main_uri, { 3, 12 })!!;
 
-		bool got_def = false;
-		bool got_hover = false;
-		bool got_comp = false;
-		for (int i = 0; i < 30 && (!got_def || !got_hover || !got_comp); i++) {
-			String raw = client.read_next_frame();
-			test::@check(raw.len > 0, "unexpected EOF waiting for responses");
-			(void)client.process_frame(raw, &events);
-			foreach (&ev : events) {
-				if (ev.kind == DEFINITION && ev.request_id == def_id) {
-					test::@check(ev.locations.len() >= 1, "expected definition location");
-					test::@check(ev.locations[0].uri.ends_with("helper.c3"), "expected helper.c3");
-					test::eq(ev.locations[0].range.start.line, 3);
-					got_def = true;
-				} else if (ev.kind == HOVER && ev.request_id == hover_id) {
-					test::@check(ev.hover.contents.contains("add_one"), "expected add_one in hover");
-					got_hover = true;
-				} else if (ev.kind == COMPLETION && ev.request_id == comp_id) {
-					bool found = false;
-					foreach (&ci : ev.completions) {
-						if (ci.label == "add_one") found = true;
-					}
-					test::@check(found, "expected add_one in completion items");
-					got_comp = true;
-				}
-				ev.free(mem);
-			}
-			events.clear();
+		lsp::LspEvent* def = lsp_test_support::wait_for(&app, h, DEFINITION, def_id);
+		test::@check(def != null, "no definition");
+		test::@check(def.locations.len() >= 1, "expected definition location");
+		test::@check(def.locations[0].uri.ends_with("helper.c3"), "expected helper.c3");
+		test::eq(def.locations[0].range.start.line, 3);
+		lsp::LspEvent* hover = lsp_test_support::wait_for(&app, h, HOVER, hover_id);
+		test::@check(hover != null && hover.hover.contents.contains("add_one"), "expected add_one in hover");
+		lsp::LspEvent* comp = lsp_test_support::wait_for(&app, h, COMPLETION, comp_id);
+		test::@check(comp != null, "no completion");
+		bool found = false;
+		foreach (&ci : comp.completions) {
+			if (ci.label == "add_one") found = true;
 		}
-		test::@check(got_def && got_hover && got_comp, "did not receive definition/hover/completion");
+		test::@check(found, "expected add_one in completion items");
+
+		long refs_id = client.request_references(main_uri, { 3, 10 })!!;
+		long sig_id = client.request_signature_help(main_uri, { 3, 17 })!!;
+		lsp::LspEvent* refs = lsp_test_support::wait_for(&app, h, REFERENCES, refs_id);
+		test::@check(refs != null, "no references");
+		test::@check(refs.locations.len() >= 1, "expected a reference to add_one");
+		lsp::LspEvent* sig = lsp_test_support::wait_for(&app, h, SIGNATURE_HELP, sig_id);
+		test::@check(sig != null, "no signature help");
+		test::@check(sig.signature_help.signatures.len() >= 1, "expected the signature of add_one");
+		test::@check(
+			sig.signature_help.signatures[0].label.contains("add_one"),
+			"%s",
+			sig.signature_help.signatures[0].label
+		);
 
 		// Introduce a type error, save to disk, notify didChange + didSave, and expect diagnostics.
 		String bad_code = "module demo;\n\nfn int main() {\n\tint x = \"oops\";\n\treturn x;\n}\n";
@@ -154,21 +302,18 @@ fn void live_ccu_lsp_reports_diagnostics_completion_hover_and_cross_file_definit
 		client.did_change(main_uri, 2, bad_code)!!;
 		client.did_save(main_uri)!!;
 
-		bool got_diag = false;
-		for (int i = 0; i < 20 && !got_diag; i++) {
-			String raw = client.read_next_frame();
-			test::@check(raw.len > 0, "unexpected EOF waiting for diagnostics");
-			(void)client.process_frame(raw, &events);
-			foreach (&ev : events) {
-				if (ev.kind == DIAGNOSTICS && ev.diagnostics.len() > 0) {
-					test::eq(ev.diagnostics[0].severity, lsp::DiagnosticSeverity.ERROR);
-					test::eq(ev.diagnostics[0].range.start.line, 3);
-					got_diag = true;
-				}
-				ev.free(mem);
+		lsp::LspEvent* diag;
+		for (int i = 0; i < 1000 && !diag; i++) {
+			lsp::LspEvent* e = lsp_test_support::wait_for(&app, h, DIAGNOSTICS);
+			if (e && e.diagnostics.len()) diag = e;
+			if (e && !diag) {
+				// an empty report: drop it and wait for the next
+				e.free(mem);
+				e.kind = ERROR;
 			}
-			events.clear();
 		}
-		test::@check(got_diag, "expected c3c error diagnostic from ccu-lsp after save");
+		test::@check(diag != null, "expected c3c error diagnostic from ccu-lsp after save");
+		test::eq(diag.diagnostics[0].severity, lsp::DiagnosticSeverity.ERROR);
+		test::eq(diag.diagnostics[0].range.start.line, 3);
 	};
 }

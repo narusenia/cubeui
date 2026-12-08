@@ -347,3 +347,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Writing to a program's standard input waits on the UI thread while the program does not read and its pipe is full
 - A program that closes its output and goes on running is looked for every 10 ms until it exits
 - On macOS and Linux the app ignores SIGPIPE once it has run a program
+
+## Language server client (REQ-APP-006)
+
+- Code actions that only run a command on the server, or that need `codeAction/resolve` for their edit, are left out; there is no `workspace/executeCommand`
+- A rename's file operations (creating, renaming or deleting files) are left out; only its text edits arrive
+- The server's own requests, such as `workspace/applyEdit` and `workspace/configuration`, are answered with null

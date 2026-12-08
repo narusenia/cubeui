@@ -145,17 +145,18 @@ qbed, a code editor written with qbui in its own repository, finds what qbui lac
 
 ### Description
 
-- A client of the Language Server Protocol in the kit (`qbui::kit::lsp`), moved from qbed (ADR-0038): it starts a language server as a child process, talks to it over standard input and output, and gives diagnostics, completions, definitions and hover text as events
-- Reading runs on a worker thread, one message at a time; decoding and requests run on the thread that owns the client, so an app hands frames to its entities as messages (ADR-0013)
+- A client of the Language Server Protocol in the kit (`qbui::kit::lsp`), moved from qbed (ADR-0038): it starts a language server as a child process of an entity, in a folder and with added environment variables, talks to it over standard input and output, and gives diagnostics, completions, definitions, references, renames, code actions, signature help, hover text and the server's standard error as events
+- The server's output arrives as the entity's messages (ADR-0043); decoding and requests run on the UI thread, and stopping the client does not wait for the server
 - JSON-RPC framing with `Content-Length` headers (`qbui::kit::jsonrpc`), read in pieces as they arrive and refusing broken headers and oversized messages
 - Positions in UTF-16 columns convert to and from byte offsets in UTF-8 lines; paths convert to and from `file://` URIs, Windows drive paths included
-- No qbui types in its API, nothing drawn; tree-sitter and its grammars stay in the application
+- Nothing drawn; tree-sitter and its grammars stay in the application
 
 ### Acceptance criteria
 
 - [x] Unit test: framed messages are read whole, batched and byte by byte, with LF headers, and broken headers are refused
-- [x] Unit test: diagnostics, completion, definition and hover messages decode into events; URIs and UTF-16 columns convert both ways
-- [x] Unit test: against `ccu-lsp`, when it is on the PATH, a definition in another file, hover text, completion and a diagnostic after a save arrive (skipped without it)
+- [x] Unit test: diagnostics, completion, definition, hover, references, rename, code action and signature help messages decode into events; URIs and UTF-16 columns convert both ways
+- [x] Unit test: a server's standard error arrives as events and answers reach the client through its process (macOS and Linux); stopping the client returns before the server exits
+- [x] Unit test: against `ccu-lsp`, when it is on the PATH, a definition in another file, hover text, completion, references, signature help and a diagnostic after a save arrive (skipped without it)
 - [ ] qbed uses the kit's client in place of its own
 
 ### Dependencies

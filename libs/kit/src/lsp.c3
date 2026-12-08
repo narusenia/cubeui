@@ -1,6 +1,6 @@
 // Generic Language Server Protocol (LSP) client over stdio, built on qbui::kit::jsonrpc.
 module qbui::kit::lsp;
-import qbui::kit::jsonrpc, qbui::logging, std::collections::list, std::collections::map, std::collections::object, std::core::mem::allocators, std::encoding::json, std::io, std::math, std::os::process, std::thread, std::time;
+import qbui, qbui::kit::jsonrpc, qbui::logging, std::collections::list, std::collections::map, std::collections::object, std::core::mem::allocators, std::encoding::json, std::io, std::math, std::os::process, std::thread, std::time;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* Faults returned when starting or talking to a language server process. *>
@@ -60,6 +60,38 @@ struct HoverInfo {
 	Range range;
 }
 
+<* One change of a workspace edit: replace `range` of the document `uri` with `new_text`. *>
+struct TextEdit {
+	String uri;
+	Range range;
+	String new_text;
+}
+
+<*
+ A fix or refactoring offered by `textDocument/codeAction`: its `title`, its `kind` (such as "quickfix"), whether the
+ server prefers it, and the `edits` that apply it.
+*>
+struct CodeAction {
+	String title;
+	String kind;
+	bool preferred;
+	List{TextEdit} edits;
+}
+
+<* One signature of `textDocument/signatureHelp`: its label, documentation, and the label of each parameter. *>
+struct Signature {
+	String label;
+	String documentation;
+	List{String} parameters;
+}
+
+<* The answer to `textDocument/signatureHelp`: the signatures, and which one and which parameter are active. *>
+struct SignatureHelp {
+	List{Signature} signatures;
+	sz active_signature;
+	sz active_parameter;
+}
+
 <* Kind of pending client-to-server LSP request tracked by `LspClient`. *>
 enum RequestKind {
 	INITIALIZE,
@@ -67,9 +99,13 @@ enum RequestKind {
 	DEFINITION,
 	HOVER,
 	SHUTDOWN,
+	REFERENCES,
+	RENAME,
+	CODE_ACTION,
+	SIGNATURE_HELP,
 }
 
-<* Kind of event delivered by `LspClient.process_frame`. *>
+<* Kind of event delivered by `LspClient.receive`. *>
 enum LspEventKind {
 	INITIALIZED,
 	DIAGNOSTICS,
@@ -78,6 +114,11 @@ enum LspEventKind {
 	HOVER,
 	SERVER_EXITED,
 	ERROR,
+	REFERENCES,
+	RENAME,
+	CODE_ACTION,
+	SIGNATURE_HELP,
+	STDERR,
 }
 
 <*
@@ -90,9 +131,13 @@ struct LspEvent {
 	String uri; // populated for DIAGNOSTICS
 	List{Diagnostic} diagnostics; // populated for DIAGNOSTICS
 	List{CompletionItem} completions; // populated for COMPLETION
-	List{Location} locations; // populated for DEFINITION
+	List{Location} locations; // populated for DEFINITION and REFERENCES
 	HoverInfo hover; // populated for HOVER
 	String error_message; // populated for ERROR
+	List{TextEdit} edits; // populated for RENAME
+	List{CodeAction} actions; // populated for CODE_ACTION
+	SignatureHelp signature_help; // populated for SIGNATURE_HELP
+	String line; // populated for STDERR: a line the server wrote to its standard error
 }
 
 <* Free heap memory owned by this diagnostic in `allocator`. *>
@@ -148,6 +193,38 @@ fn void HoverInfo.free(&self, Allocator allocator) {
 	*self = { };
 }
 
+<* Free heap memory owned by this edit in `allocator`. *>
+fn void TextEdit.free(&self, Allocator allocator) {
+	if (self.uri.ptr) self.uri.free(allocator);
+	if (self.new_text.ptr) self.new_text.free(allocator);
+	*self = { };
+}
+
+<* Free heap memory owned by this code action in `allocator`. *>
+fn void CodeAction.free(&self, Allocator allocator) {
+	if (self.title.ptr) self.title.free(allocator);
+	if (self.kind.ptr) self.kind.free(allocator);
+	foreach (&e : self.edits) e.free(allocator);
+	self.edits.free();
+	*self = { };
+}
+
+<* Free heap memory owned by this signature in `allocator`. *>
+fn void Signature.free(&self, Allocator allocator) {
+	if (self.label.ptr) self.label.free(allocator);
+	if (self.documentation.ptr) self.documentation.free(allocator);
+	foreach (p : self.parameters) if (p.ptr) p.free(allocator);
+	self.parameters.free();
+	*self = { };
+}
+
+<* Free heap memory owned by this signature help in `allocator`. *>
+fn void SignatureHelp.free(&self, Allocator allocator) {
+	foreach (&sig : self.signatures) sig.free(allocator);
+	self.signatures.free();
+	*self = { };
+}
+
 <* Free all lists and strings owned by this event in `allocator`. *>
 fn void LspEvent.free(&self, Allocator allocator) {
 	if (self.uri.ptr) self.uri.free(allocator);
@@ -159,19 +236,27 @@ fn void LspEvent.free(&self, Allocator allocator) {
 	self.locations.free();
 	self.hover.free(allocator);
 	if (self.error_message.ptr) self.error_message.free(allocator);
+	foreach (&e : self.edits) e.free(allocator);
+	self.edits.free();
+	foreach (&a : self.actions) a.free(allocator);
+	self.actions.free();
+	self.signature_help.free(allocator);
+	if (self.line.ptr) self.line.free(allocator);
 	*self = { };
 }
 
 <*
- Heap-allocated LSP client connected to a child language server process over stdio pipes.
- Start with `start`, write requests on the owner thread (`did_open`, `request_completion`, ...), read one framed
- message at a time on a worker thread via `read_next_frame` (e.g. with `Handle.spawn`), decode each returned
- frame on the owner thread via `process_frame`, and shut down with `stop`.
+ Heap-allocated LSP client connected to a child language server process over stdio pipes. Start it with `run`, which
+ runs the server as a child process of an entity; write requests (`did_open`, `request_completion`, ...), hand each
+ output of the process to `receive`, which decodes it into events, and shut down with `stop`. The older `start`,
+ `read_next_frame` and `process_frame` drive the process from the app's own worker instead.
 *>
 struct LspClient {
 	Allocator allocator; // owner thread allocator for decoded events and metadata
 	LibcAllocator wire_alloc; // thread-safe libc allocator for raw frames handed from worker to owner
-	Process process;
+	App* app; // the App that runs the server for `run`; null for `start`
+	ProcessId process_id; // the server's process in `app`
+	Process process; // the server's process for `start`
 	jsonrpc::FrameReader reader; // owned by the single in-flight `read_next_frame` worker
 	Thread stderr_thread; // drains stderr so the child cannot block on a full pipe buffer
 	bool stderr_started;
@@ -302,7 +387,7 @@ fn String build_initialize_request(Allocator allocator, long id, String root_uri
 		out.append("null");
 	}
 	out.append(
-		`,"capabilities":{"textDocument":{"synchronization":{"didSave":true},"completion":{"completionItem":{"snippetSupport":false}},"hover":{"contentFormat":["markdown","plaintext"]},"definition":{"linkSupport":true},"publishDiagnostics":{}}}}}`
+		`,"capabilities":{"workspace":{"workspaceEdit":{"documentChanges":true}},"textDocument":{"synchronization":{"didSave":true},"completion":{"completionItem":{"snippetSupport":false}},"hover":{"contentFormat":["markdown","plaintext"]},"definition":{"linkSupport":true},"references":{},"rename":{"prepareSupport":false},"codeAction":{"codeActionLiteralSupport":{"codeActionKind":{"valueSet":["","quickfix","refactor","refactor.extract","refactor.inline","refactor.rewrite","source","source.organizeImports"]}}},"signatureHelp":{"signatureInformation":{"documentationFormat":["markdown","plaintext"],"parameterInformation":{"labelOffsetSupport":true}}},"publishDiagnostics":{}}}}}`
 	);
 	String result = out.copy_str(allocator);
 	out.free();
@@ -398,6 +483,66 @@ fn String build_hover_request(Allocator allocator, long id, String uri, Position
 	return build_position_request(allocator, id, "textDocument/hover", uri, pos);
 }
 
+<* Build an LSP `textDocument/references` JSON-RPC request payload into `allocator`. *>
+fn String build_references_request(Allocator allocator, long id, String uri, Position pos, bool include_declaration) {
+	String request = build_position_request(tmem, id, "textDocument/references", uri, pos);
+	// the position request ends with its params' and the message's braces; the context goes inside the params
+	return string::format(
+		allocator,
+		`%s,"context":{"includeDeclaration":%s}}}`,
+		request[:^2],
+		include_declaration ? "true" : "false"
+	);
+}
+
+<* Build an LSP `textDocument/rename` JSON-RPC request payload into `allocator`. *>
+fn String build_rename_request(Allocator allocator, long id, String uri, Position pos, String new_name) {
+	DString out;
+	out.init(allocator);
+	out.append(build_position_request(tmem, id, "textDocument/rename", uri, pos)[:^2]);
+	out.append(`,"newName":`);
+	jsonrpc::append_json_string(&out, new_name);
+	out.append(`}}`);
+	String result = out.copy_str(allocator);
+	out.free();
+	return result;
+}
+
+<*
+ Build an LSP `textDocument/codeAction` JSON-RPC request payload into `allocator`, for `range` of `uri` with the
+ `diagnostics` reported there, which servers read to offer quick fixes.
+*>
+fn String build_code_action_request(Allocator allocator, long id, String uri, Range range, Diagnostic[] diagnostics) {
+	DString out;
+	out.init(allocator);
+	out.appendf(`{"jsonrpc":"2.0","id":%d,"method":"textDocument/codeAction","params":{"textDocument":{"uri":`, id);
+	jsonrpc::append_json_string(&out, uri);
+	out.append(`},"range":`);
+	append_range(&out, range);
+	out.append(`,"context":{"diagnostics":[`);
+	foreach (i, d : diagnostics) {
+		if (i) out.append(',');
+		out.append(`{"range":`);
+		append_range(&out, d.range);
+		out.appendf(`,"severity":%d,"message":`, d.severity.ordinal + 1);
+		jsonrpc::append_json_string(&out, d.message);
+		if (d.source.len) {
+			out.append(`,"source":`);
+			jsonrpc::append_json_string(&out, d.source);
+		}
+		out.append('}');
+	}
+	out.append(`]}}}`);
+	String result = out.copy_str(allocator);
+	out.free();
+	return result;
+}
+
+<* Build an LSP `textDocument/signatureHelp` JSON-RPC request payload into `allocator`. *>
+fn String build_signature_help_request(Allocator allocator, long id, String uri, Position pos) {
+	return build_position_request(allocator, id, "textDocument/signatureHelp", uri, pos);
+}
+
 <* Build an LSP `shutdown` JSON-RPC request payload into `allocator`. *>
 fn String build_shutdown_request(Allocator allocator, long id) {
 	return string::format(allocator, `{"jsonrpc":"2.0","id":%d,"method":"shutdown","params":null}`, id);
@@ -444,18 +589,100 @@ fn LspEvent? decode_lsp_message(Allocator allocator, String payload, RequestKind
 			case COMPLETION: return decode_completion_event(allocator, req_id, res);
 			case DEFINITION: return decode_definition_event(allocator, req_id, res);
 			case HOVER: return decode_hover_event(allocator, req_id, res);
+			case REFERENCES: return decode_references_event(allocator, req_id, res);
+			case RENAME: return decode_rename_event(allocator, req_id, res);
+			case CODE_ACTION: return decode_code_action_event(allocator, req_id, res);
+			case SIGNATURE_HELP: return decode_signature_help_event(allocator, req_id, res);
 			case SHUTDOWN: return NOT_FOUND~;
 		}
 	}
 	return NOT_FOUND~;
 }
 
+<* How long `stop` lets a server run by `run` exit on its own after `exit` before it is killed. *>
+const Duration STOP_GRACE = 300 * time::MS;
+
+<*
+ Run `command` as a stdio language server for the entity of this context, rooted at `root_dir`, and send `initialize`:
+ `self.lsp = lsp::run(cx, { "ccu-lsp" }, root, &Workspace.lsp_output)!`, where
+ `fn void Workspace.lsp_output(&self, Cx* cx, ProcessOutput output)` hands each output to `receive`. `cwd` is the
+ folder the server runs in (the app's when empty), and `env` holds entries such as "NAME=value" added to the app's
+ environment. The server is killed when the entity is released. Release the client with `stop`.
+*>
+macro LspClient*? run(
+	Cx* cx,
+	String[] command,
+	String root_dir,
+	method,
+	String cwd = "",
+	String[] env = { },
+	Allocator allocator = mem
+) {
+	if (!command.len) return START_FAILED~;
+	ProcessId? id = cx.run_process({ .args = command, .cwd = cwd, .env = env, .raw_stdout = true }, method);
+	if (catch id) return START_FAILED~;
+	return attach(qbui::app_of(cx), id, root_dir, allocator);
+}
+
+<*
+ Make a client for the language server that `app` runs as `id`, started with `raw_stdout`, and send `initialize`; `run`
+ calls it. The process's outputs go to `receive`. Ends the process and fails when `initialize` cannot be sent.
+*>
+fn LspClient*? attach(App* app, ProcessId id, String root_dir, Allocator allocator = mem) {
+	LspClient*? client = new_client(root_dir, allocator);
+	if (catch err = client) {
+		app.end_process(id);
+		return err~;
+	}
+	client.app = app;
+	client.process_id = id;
+	if (catch send_initialize(client)) {
+		logging::error("cannot send initialize to the language server");
+		client.stop();
+		return START_FAILED~;
+	}
+	return client;
+}
+
+<*
+ Hand one output of the server's process, as the method given to `run` gets it, to the client, and append the events
+ it makes to `out`: the server's messages decoded, a STDERR event for each line of its standard error, and
+ SERVER_EXITED when it exits. Outputs of other processes are ignored. Returns true when an event was appended.
+*>
+fn bool LspClient.receive(&self, ProcessOutput output, List{LspEvent}* out) {
+	if (!self || !self.app || output.id != self.process_id) return false;
+	sz before = out.len();
+	switch (output.kind) {
+		case STDOUT:
+			self.reader.feed(output.text);
+			while (true) {
+				String? frame = self.reader.next_frame(&self.wire_alloc);
+				if (catch err = frame) {
+					if (err == NOT_FOUND) break;
+					logging::warn("dropped what the language server wrote: %s", err);
+					self.reader.free();
+					self.reader.init(&self.wire_alloc);
+					break;
+				}
+				handle_incoming_frame(self, frame, out);
+				frame.free(&self.wire_alloc);
+			}
+		case STDERR:
+			out.push({ .kind = STDERR, .line = output.text.copy(self.allocator) });
+		case EXITED:
+			if (!self.exit_reported) out.push({ .kind = SERVER_EXITED });
+			self.exit_reported = true;
+	}
+	return out.len() > before;
+}
+
 <*
  Spawn `command` as a stdio language server rooted at `root_dir` and send the initial LSP `initialize` request.
  Caller drives reads via `read_next_frame` (e.g. on a worker thread through `Handle.spawn`) and decodes each
- frame on the owner thread via `process_frame`. Release with `stop`.
+ frame on the owner thread via `process_frame`. Release with `stop`. Its standard error is read and dropped, and
+ `stop` waits up to 300 ms for the server to exit: `run` forwards it and does not wait.
 *>
-fn LspClient*? start(String[] command, String root_dir, Allocator allocator = mem) {
+fn LspClient*? start(String[] command, String root_dir, Allocator allocator = mem) @deprecated("use lsp::run") {
 	if (!command.len) return START_FAILED~;
 	Process? proc = process::spawn(
 		command,
@@ -469,33 +696,13 @@ fn LspClient*? start(String[] command, String root_dir, Allocator allocator = me
 		return START_FAILED~;
 	}
 
-	LspClient* client = alloc::new(allocator, LspClient);
-	client.allocator = allocator;
+	LspClient*? client = new_client(root_dir, allocator);
+	if (catch err = client) {
+		(void)proc.terminate();
+		(void)proc.destroy();
+		return err~;
+	}
 	client.process = proc;
-	client.next_id = 1;
-	client.reader.init(&client.wire_alloc);
-	client.pending.init(allocator);
-	client.trigger_chars.init(allocator);
-	if (catch client.read_lock.init()) {
-		(void)client.process.terminate();
-		(void)client.process.destroy();
-		client.reader.free();
-		client.pending.free();
-		client.trigger_chars.free();
-		alloc::free(allocator, client);
-		return START_FAILED~;
-	}
-	if (catch client.read_done.init()) {
-		client.read_lock.destroy();
-		(void)client.process.terminate();
-		(void)client.process.destroy();
-		client.reader.free();
-		client.pending.free();
-		client.trigger_chars.free();
-		alloc::free(allocator, client);
-		return START_FAILED~;
-	}
-	client.root_uri = root_dir.len ? path_to_uri(allocator, root_dir) : (String) { };
 	if (@ok(client.stderr_thread.create(&stderr_drain_main, client))) {
 		client.stderr_started = true;
 	}
@@ -509,8 +716,9 @@ fn LspClient*? start(String[] command, String root_dir, Allocator allocator = me
 }
 
 <*
- Shut down the language server process cleanly, wait for any in-flight `read_next_frame` call to return,
- and free `self`. Call on the owner thread.
+ Shut down the language server: send `shutdown` and `exit`, and free `self`. A server from `run` is killed by its
+ process's thread if it has not exited after STOP_GRACE, and `stop` returns at once. One from `start` is waited for,
+ up to 300 ms, with any in-flight `read_next_frame` call. Call on the owner thread.
 *>
 fn void LspClient.stop(&self) {
 	if (!self) return;
@@ -524,7 +732,36 @@ fn void LspClient.stop(&self) {
 		String exit_msg = build_exit_notification(tmem);
 		(void)send_raw(self, exit_msg);
 	};
+	if (self.app) {
+		self.app.end_process(self.process_id, STOP_GRACE);
+	} else {
+		end_started_process(self);
+	}
+	free_client(self);
+}
 
+fn LspClient*? new_client(String root_dir, Allocator allocator) @private {
+	LspClient* client = alloc::new(allocator, LspClient);
+	client.allocator = allocator;
+	client.next_id = 1;
+	if (catch client.read_lock.init()) {
+		alloc::free(allocator, client);
+		return START_FAILED~;
+	}
+	if (catch client.read_done.init()) {
+		client.read_lock.destroy();
+		alloc::free(allocator, client);
+		return START_FAILED~;
+	}
+	client.reader.init(&client.wire_alloc);
+	client.pending.init(allocator);
+	client.trigger_chars.init(allocator);
+	client.root_uri = root_dir.len ? path_to_uri(allocator, root_dir) : (String) { };
+	return client;
+}
+
+// Wait up to 300 ms for a server from `start` to exit, kill it if it has not, and wait for the reads in flight.
+fn void end_started_process(LspClient* self) @private {
 	for (int i = 0; i < 30; i++) {
 		bool alive = self.process.is_running() ?? false;
 		if (!alive) break;
@@ -541,7 +778,9 @@ fn void LspClient.stop(&self) {
 	};
 	if (self.stderr_started) (void)self.stderr_thread.join();
 	(void)self.process.destroy();
+}
 
+fn void free_client(LspClient* self) @private {
 	self.reader.free();
 	self.pending.free();
 	foreach (tc : self.trigger_chars) tc.free(self.allocator);
@@ -640,11 +879,55 @@ fn long? LspClient.request_hover(&self, String uri, Position pos) {
 }
 
 <*
+ Send `textDocument/references` for the symbol at `pos` in `uri`, with its declaration when `include_declaration`,
+ and return its JSON-RPC request id; the answer is a REFERENCES event with `locations`.
+*>
+fn long? LspClient.request_references(&self, String uri, Position pos, bool include_declaration = true) {
+	@pool() {
+		return send_request(
+			self,
+			REFERENCES,
+			build_references_request(tmem, self.next_id, uri, pos, include_declaration)
+		);
+	};
+}
+
+<*
+ Send `textDocument/rename` of the symbol at `pos` in `uri` to `new_name` and return its JSON-RPC request id; the
+ answer is a RENAME event whose `edits` make the rename, which the app applies.
+*>
+fn long? LspClient.request_rename(&self, String uri, Position pos, String new_name) {
+	@pool() {
+		return send_request(self, RENAME, build_rename_request(tmem, self.next_id, uri, pos, new_name));
+	};
+}
+
+<*
+ Send `textDocument/codeAction` for `range` in `uri`, with the `diagnostics` reported there, and return its JSON-RPC
+ request id; the answer is a CODE_ACTION event with `actions`.
+*>
+fn long? LspClient.request_code_action(&self, String uri, Range range, Diagnostic[] diagnostics = { }) {
+	@pool() {
+		return send_request(self, CODE_ACTION, build_code_action_request(tmem, self.next_id, uri, range, diagnostics));
+	};
+}
+
+<*
+ Send `textDocument/signatureHelp` at `pos` in `uri` and return its JSON-RPC request id; the answer is a
+ SIGNATURE_HELP event with `signature_help`.
+*>
+fn long? LspClient.request_signature_help(&self, String uri, Position pos) {
+	@pool() {
+		return send_request(self, SIGNATURE_HELP, build_signature_help_request(tmem, self.next_id, uri, pos));
+	};
+}
+
+<*
  Block until one complete `Content-Length` framed JSON payload arrives from the server's stdout, returning it
  allocated in `self.wire_alloc` (consume with `process_frame` or `free_raw_frame`), or empty on EOF / shutdown.
  Intended to run on a worker thread (one call in flight at a time, e.g. via `Handle.spawn`).
 *>
-fn String LspClient.read_next_frame(&self) {
+fn String LspClient.read_next_frame(&self) @deprecated("use lsp::run and LspClient.receive") {
 	bool aborted = false;
 	self.read_lock.@in_lock() {
 		if (self.stopping) {
@@ -693,7 +976,11 @@ fn String LspClient.read_next_frame(&self) {
  state (sending `initialized` or replying to server requests), and appending any decoded `LspEvent` to `out`.
  An empty `raw_frame` marks EOF and appends `SERVER_EXITED`. Returns true when an event was appended.
 *>
-fn bool LspClient.process_frame(&self, String raw_frame, List{LspEvent}* out) {
+fn bool LspClient.process_frame(
+	&self,
+	String raw_frame,
+	List{LspEvent}* out
+) @deprecated("use lsp::run and LspClient.receive") {
 	if (!raw_frame.len) {
 		free_raw_frame(raw_frame);
 		if (!self.exit_reported) {
@@ -724,9 +1011,24 @@ fn void? send_initialize(LspClient* self) @private {
 	};
 }
 
+// Send `body`, a request with the next id, and remember its kind for its answer.
+fn long? send_request(LspClient* self, RequestKind kind, String body) @private {
+	long id = self.next_id++;
+	self.pending.set(id, kind);
+	if (catch err = send_raw(self, body)) {
+		(void)self.pending.remove(id);
+		return err~;
+	}
+	return id;
+}
+
 fn void? send_raw(LspClient* self, String body) @private {
 	@pool() {
 		String wire = jsonrpc::frame_message(tmem, body);
+		if (self.app) {
+			if (catch self.app.write_process(self.process_id, wire)) return WRITE_FAILED~;
+			return;
+		}
 		sz? written = self.process.write_stdin((char[])wire);
 		if (catch written) return WRITE_FAILED~;
 		if (written != wire.len) return WRITE_FAILED~;
@@ -934,6 +1236,125 @@ fn LspEvent decode_hover_event(Allocator allocator, long req_id, Object* result)
 		ev.hover.contents = parse_hover_contents(allocator, contents);
 	}
 	return ev;
+}
+
+fn LspEvent decode_references_event(Allocator allocator, long req_id, Object* result) @private {
+	LspEvent ev = decode_definition_event(allocator, req_id, result);
+	ev.kind = REFERENCES;
+	return ev;
+}
+
+fn LspEvent decode_rename_event(Allocator allocator, long req_id, Object* result) @private {
+	LspEvent ev = { .kind = RENAME, .request_id = req_id };
+	ev.edits.init(allocator);
+	push_workspace_edit(allocator, result, &ev.edits);
+	return ev;
+}
+
+// Append the changes of a WorkspaceEdit, given as `changes` or as `documentChanges`, to `out`.
+fn void push_workspace_edit(Allocator allocator, Object* edit, List{TextEdit}* out) @private {
+	if (!edit || !edit.is_map()) return;
+	if (try docs = edit.get("documentChanges") && docs.is_array()) {
+		for (sz i = 0; i < docs.get_len(); i++) {
+			Object* doc = docs.get_at(i);
+			if (!doc || !doc.is_map()) continue;
+			// shortcut: creating, renaming and deleting files are left out; add them when an app's rename moves files
+			Object*? text_document = doc.get("textDocument");
+			if (catch text_document) continue;
+			String uri = text_document.get_string("uri") ?? "";
+			if (try edits = doc.get("edits")) push_text_edits(allocator, uri, edits, out);
+		}
+		return;
+	}
+	if (try changes = edit.get("changes") && changes.is_map()) {
+		changes.map.@each(; String uri, Object* edits) {
+			push_text_edits(allocator, uri, edits, out);
+		};
+	}
+}
+
+fn void push_text_edits(Allocator allocator, String uri, Object* edits, List{TextEdit}* out) @private {
+	if (!uri.len || !edits.is_array()) return;
+	for (sz i = 0; i < edits.get_len(); i++) {
+		Object* e = edits.get_at(i);
+		if (!e || !e.is_map()) continue;
+		Range rng;
+		if (try r = e.get("range")) rng = parse_range(r);
+		out.push(
+			{ .uri = uri.copy(allocator), .range = rng, .new_text = copy_str(allocator, e.get_string("newText") ?? "") }
+		);
+	}
+}
+
+fn LspEvent decode_code_action_event(Allocator allocator, long req_id, Object* result) @private {
+	LspEvent ev = { .kind = CODE_ACTION, .request_id = req_id };
+	ev.actions.init(allocator);
+	if (!result.is_array()) return ev;
+	for (sz i = 0; i < result.get_len(); i++) {
+		Object* item = result.get_at(i);
+		// shortcut: actions that only run a command on the server, or that need codeAction/resolve for their edit, are
+		// left out; add workspace/executeCommand and resolving when an app offers such actions
+		if (!item || !item.is_map() || !item.has_key("edit")) continue;
+		CodeAction action = {
+			.title = copy_str(allocator, item.get_string("title") ?? ""),
+			.kind = copy_str(allocator, item.get_string("kind") ?? ""),
+			.preferred = item.get_bool("isPreferred") ?? false,
+		};
+		action.edits.init(allocator);
+		push_workspace_edit(allocator, item.get("edit") ?? null, &action.edits);
+		ev.actions.push(action);
+	}
+	return ev;
+}
+
+fn LspEvent decode_signature_help_event(Allocator allocator, long req_id, Object* result) @private {
+	LspEvent ev = { .kind = SIGNATURE_HELP, .request_id = req_id };
+	ev.signature_help.signatures.init(allocator);
+	if (!result.is_map()) return ev;
+	ev.signature_help.active_signature = (sz)(result.get_long("activeSignature") ?? 0);
+	ev.signature_help.active_parameter = (sz)(result.get_long("activeParameter") ?? 0);
+	Object*? signatures = result.get("signatures");
+	if (catch signatures) return ev;
+	if (!signatures.is_array()) return ev;
+	for (sz i = 0; i < signatures.get_len(); i++) {
+		Object* item = signatures.get_at(i);
+		if (!item || !item.is_map()) continue;
+		String label = item.get_string("label") ?? "";
+		Signature sig = {
+			.label = copy_str(allocator, label),
+			.documentation = parse_documentation(allocator, item),
+		};
+		sig.parameters.init(allocator);
+		if (try params = item.get("parameters") && params.is_array()) {
+			for (sz j = 0; j < params.get_len(); j++) {
+				Object* param = params.get_at(j);
+				if (param && param.is_map()) sig.parameters.push(parameter_label(allocator, label, param));
+			}
+		}
+		ev.signature_help.signatures.push(sig);
+	}
+	return ev;
+}
+
+// A parameter's label: a string, or UTF-16 offsets [start, end] into the signature's label.
+fn String parameter_label(Allocator allocator, String signature, Object* param) @private {
+	Object*? label = param.get("label");
+	if (catch label) return (String) { };
+	if (label.is_string()) return copy_str(allocator, label.s);
+	if (!label.is_array() || label.get_len() != 2) return (String) { };
+	sz start = utf16_col_to_byte(signature, (sz)(label.get_long_at(0) ?? 0));
+	sz end = utf16_col_to_byte(signature, (sz)(label.get_long_at(1) ?? 0));
+	return end > start ? signature[start:end - start].copy(allocator) : (String) { };
+}
+
+fn void append_range(DString* out, Range range) @private {
+	out.appendf(
+		`{"start":{"line":%d,"character":%d},"end":{"line":%d,"character":%d}}`,
+		range.start.line,
+		range.start.character,
+		range.end.line,
+		range.end.character
+	);
 }
 
 fn String parse_hover_contents(Allocator allocator, Object* contents) @private {
