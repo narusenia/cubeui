@@ -1026,6 +1026,30 @@ fn void enter_keeps_the_indent_and_adds_a_level_after_a_bracket_in_one_undo_step
 	@expect(&app, h, "  a\n\n\tb {");
 }
 
+fn void the_bracket_at_the_caret_and_its_pair_are_outlined() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "f(a[0], (b)) x");
+	int plain = count_overlays(app.root_tree());
+	h.@change(&app ; kit::Editor* ed) {
+		ed.match_brackets = true;
+		ed.set_caret(2); // after the first '('
+	};
+	@step(&app);
+	test::eq(count_overlays(app.root_tree()), plain + 2);
+	h.@change(&app ; kit::Editor* ed) {
+		ed.set_caret(14); // after x
+	};
+	@step(&app);
+	test::eq(count_overlays(app.root_tree()), plain);
+	h.@change(&app ; kit::Editor* ed) {
+		ed.set_text("f(a");
+		ed.set_caret(2); // after a '(' that is never closed
+	};
+	@step(&app);
+	test::eq(count_overlays(app.root_tree()), plain);
+}
+
 fn void indent_guides_mark_each_level_of_spaces_or_tabs() {
 	App app;
 	defer app.free();

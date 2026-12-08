@@ -63,6 +63,7 @@ struct Editor {
 	WhitespaceMarks show_whitespace; // which spaces and tabs show as faint dots and lines; NONE by default
 	bool show_indent_guides; // draw a faint line where each indent level of a line starts; off by default
 	bool auto_indent; // Enter indents the new line as the caret's, one level more after `{`, `(` or `[`; on by default
+	bool match_brackets; // outline the bracket beside the primary caret and its pair; off by default
 	Scroll scroll;
 	bool revealing; // scroll the primary caret into view once a layout has sized the editor; see `reveal_caret`
 	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
@@ -1023,6 +1024,7 @@ fn void Editor.render(&self, Cx* cx) {
 		Color caret_color = focused && !self.caret_hidden ? look_color(self.look.caret, text_color) : { 0, 0, 0, 0 };
 		Color faint = look_color(self.look.muted, theme.muted); // of whitespace marks and indent guides
 		faint.a /= 2;
+		sz[2] brackets = self.match_brackets ? bracket_pair(self) : { -1, -1 };
 		box.grow = 1;
 		box.color = text_color;
 		box.font = self.font;
@@ -1101,6 +1103,12 @@ fn void Editor.render(&self, Cx* cx) {
 					}
 					if (self.show_whitespace != NONE) push_whitespace(self, cx, &layout, start, composed, added, faint);
 					if (self.show_indent_guides) push_indent_guides(self, cx, &layout, self.rows.height(row), faint);
+					foreach (at : brackets) {
+						if (at < start || at >= end - added) continue;
+						sz i = at - start;
+						if (composed >= 0 && i >= composed) i += added;
+						push_outline(self, cx, &layout, i, look_color(self.look.muted, theme.muted));
+					}
 					if (composed >= 0) {
 						// underlined as input methods show it: thin under all of it, thick under the part converted now
 						push_underline(self, cx, &layout, composed, composed + added, 1);
@@ -1173,6 +1181,42 @@ fn void push_whitespace(
 }
 
 fn bool is_blank(char c) @private => c == ' ' || c == '\t';
+
+// How far `bracket_pair` looks for a match, in bytes.
+const sz BRACKET_REACH @private = 50_000;
+
+// The bracket just before the primary caret, or else just after it, and the bracket that pairs with it, as byte
+// offsets; { -1, -1 } when there is none. Brackets in strings and comments count too.
+fn sz[2] bracket_pair(Editor* self) @private {
+	rope::Rope* r = &self.buffer.text;
+	sz caret = self.caret();
+	foreach (at : (sz[2]) { caret - 1, caret }) {
+		if (at < 0 || at >= r.len()) continue;
+		char c = r.byte_at(at);
+		sz kind = -1;
+		foreach (k, b : "([{)]}") if (b == c) kind = k;
+		if (kind < 0) continue;
+		char open = "([{"[kind % 3];
+		char close = ")]}"[kind % 3];
+		sz step = kind < 3 ? 1 : -1;
+		sz depth = 0;
+		// shortcut: a pair further apart than BRACKET_REACH is not found, until a syntax tree can tell
+		for (sz i = at; i >= 0 && i < r.len() && math::abs(i - at) <= BRACKET_REACH; i += step) {
+			char b = r.byte_at(i);
+			if (b == open) depth += step;
+			if (b == close) depth -= step;
+			if (depth == 0) return { at, i };
+		}
+	}
+	return { -1, -1 };
+}
+
+// An outline around byte `at` of the line laid out as `layout`.
+fn void push_outline(Editor* self, Cx* cx, TextLayout* layout, sz at, Color color) @private {
+	float[<2>] p = layout.position_of(at);
+	float w = layout.prefix[at + 1] - layout.prefix[at];
+	cx.box({ .w = w, .h = self.row_height, .x = p.x, .y = p.y, .border = 1, .border_color = color, .overlay = true });
+}
 
 // Whether byte `at` is inside one of the selections.
 fn bool selected(Editor* self, sz at) @private {
