@@ -117,8 +117,16 @@ fn Editor editor(String text = "", FontId font = 0, float font_size = 0, Allocat
 	e.matches.init(allocator);
 	e.hover_at = e.hover_pending = -1;
 	e.composition.init(allocator);
-	foreach (binding : DEFAULT_EDITOR_KEYS) e.keymap.bind(binding.chord, binding.action)!!;
+	bind_editor_keys(&e.keymap);
 	return e;
+}
+
+<*
+ Bind the editor's default keys in `keys`, after its other bindings: an app that rebuilds an editor's keymap from
+ the user's settings calls `keys.clear()`, this, then binds the user's chords over them.
+*>
+fn void bind_editor_keys(keymap::Keymap{TextAction}* keys) {
+	foreach (binding : DEFAULT_EDITOR_KEYS) keys.bind(binding.chord, binding.action)!!;
 }
 
 struct EditorKey @private {

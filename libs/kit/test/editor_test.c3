@@ -151,7 +151,19 @@ fn void Hoverer.render(&self, Cx* cx) {
 fn void count_changes(void* data, rope::Buffer* buffer, rope::Change change) => (*(int*)data)++;
 
 module qbui::kit::editor_test @test;
-import qbui, qbui::kit, qbui::entity, flex, rope, std::time, std::os::env;
+import qbui, qbui::kit, qbui::entity, qbui::keymap, flex, rope, std::time, std::os::env;
+
+fn void a_keymap_gets_the_editors_default_keys() {
+	kit::Editor e = kit::editor();
+	defer e.free();
+	keymap::Keymap{kit::TextAction} keys;
+	keys.init(mem);
+	defer keys.free();
+
+	kit::bind_editor_keys(&keys);
+	test::eq(keys.bindings.len(), e.keymap.bindings.len());
+	test::eq(keys.lookup({ .key = LEFT, .down = true })!!, kit::TextAction.LEFT);
+}
 
 fn void typing_goes_in_at_every_caret_and_undoes_at_once() {
 	App app;
