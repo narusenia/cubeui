@@ -145,13 +145,14 @@ fn void pump(Mac* self, long wait_ms) @private {
 				!= 0;
 			// the app's own menu chords go to the app, which offers them to the focused element before the menu; other
 			// shortcuts go to the menus first, such as Quit; one a menu takes is not a key for the app
-			if (chord && !is_menu_chord(self.menu_chords.array_view(), e) && self.app.send(ObjId, "mainMenu")
-				.send(bool, "performKeyEquivalent:", e)) {
+			bool app_chord = chord && is_menu_chord(self.menu_chords.array_view(), e);
+			if (chord && !app_chord && self.app.send(ObjId, "mainMenu").send(bool, "performKeyEquivalent:", e)) {
 				until = date_class.send(ObjId, "distantPast");
 				continue;
 			}
 			handle_key(e, type == NSEventType.KEY_DOWN);
-			if (command) self.app.send_void("sendEvent:", e);
+			// AppKit would offer the event to the menu bar too, which runs the app's menu item a second time
+			if (command && !app_chord) self.app.send_void("sendEvent:", e);
 		} else {
 			self.app.send_void("sendEvent:", e);
 		}
