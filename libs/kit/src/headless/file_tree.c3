@@ -16,9 +16,10 @@ struct FileTreeRow {
 }
 
 <*
- The files and folders under `root`, folders first, skipping `.git` and `.DS_Store`. A click opens or closes a folder,
- read when it opens; a click on a file makes it `selected_path` and the active file, and sends `changed` (listen with
- `on_change`). Make one with `file_tree` and create it as an entity; it draws what its `skin` draws.
+ The files and folders under `root`, folders first, skipping what `ignore_of` says (`.git` and `.DS_Store` unless
+ set). A click opens or closes a folder, read when it opens; a click on a file makes it `selected_path` and the active
+ file, and sends `changed` (listen with `on_change`); a right click on a row sends `menu_asked` (listen with `on_menu`).
+ Make one with `file_tree` and create it as an entity; it draws what its `skin` draws.
 *>
 struct FileTree {
 	String root; // heap path of the open folder; empty when no folder is open
@@ -27,6 +28,10 @@ struct FileTree {
 	String selected_path; // heap path of the file last clicked by the user
 	Scroll scroll;
 	Kept changed; // sent when a file row is clicked; read `selected_path` in the handler
+	String menu_path; // heap path of the row last right-clicked, which sent `menu_asked`
+	Kept menu_asked; // sent when a row is right-clicked; read `menu_path` in the handler
+	FileIgnoreFn ignore_of; // whether a folder's entry is skipped when read; null = `ignored_by_default`
+	void* hook_data; // what `ignore_of` gets as `data`, such as the app's state; must outlive the tree
 	FileIconFn icon_of; // the icon of a file's row; null, or a zero Icon from it, = `kit::file_icon` of its name
 	float row_height; // of every row, as the last render laid them out; 0 = FILE_TREE_ROW_HEIGHT
 	FileTreeSkin skin; // renders it; null = nothing
@@ -39,6 +44,13 @@ struct FileTree {
  component: `self.file_tree.on_change(cx, cx.handler(&Main.file_tree_changed));`. Values set from code send nothing.
 *>
 fn void entity::Handle{FileTree}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when a row is right-clicked, to open a context menu for
+ it with `cx.show_menu`; read `menu_path` in the handler. Call it in the render that places the component:
+ `self.file_tree.on_menu(cx, cx.handler(&Main.file_menu));`. Without it, a right click on a row does nothing.
+*>
+fn void entity::Handle{FileTree}.on_menu(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.menu_asked, on);
 
 <*
  How the styled kit's skin draws a file tree: styles of its parts, the size of its rows and its icons. Make one with
@@ -76,6 +88,15 @@ alias FileTreeSkin = fn void(FileTree* self, Cx* cx);
 <* The icon a file tree shows for the file of `row`, such as one by its language. *>
 alias FileIconFn = fn Icon(FileTreeRow* row);
 
+<*
+ Whether a file tree skips the entry of `row` when it reads a folder, such as build output; `data` is the tree's
+ `hook_data`. The row's strings live only for the call.
+*>
+alias FileIgnoreFn = fn bool(void* data, FileTreeRow* row);
+
+<* The entries a file tree skips when its `ignore_of` is null: `.git` and `.DS_Store`. *>
+fn bool ignored_by_default(void* data, FileTreeRow* row) => row.name == ".git" || row.name == ".DS_Store";
+
 <* A file tree of the folder at `root`, or of no folder when empty, without a skin. Released with its entity. *>
 fn FileTree file_tree(String root = "") {
 	FileTree ft;
@@ -91,7 +112,9 @@ fn void FileTree.free(&self) {
 	if (self.root.ptr) self.root.free(mem);
 	if (self.active_path.ptr) self.active_path.free(mem);
 	if (self.selected_path.ptr) self.selected_path.free(mem);
+	if (self.menu_path.ptr) self.menu_path.free(mem);
 	self.changed.free();
+	self.menu_asked.free();
 }
 
 <* Load the top-level entries of `root`, replacing any previous tree; false when `root` cannot be read. *>
@@ -100,7 +123,30 @@ fn bool FileTree.load(&self, String root) {
 	replace_string(&self.root, root);
 	self.scroll = { };
 	if (!root.len) return true;
-	return read_dir_rows(root, 0, &self.rows);
+	return read_dir_rows(self, root, 0, &self.rows);
+}
+
+<*
+ Read the folders in view again, as after files changed on disk, keeping open the folders that were and still exist,
+ the scroll, and the active and selected file; false when `root` cannot be read.
+*>
+fn bool FileTree.refresh(&self) {
+	if (!self.root.len) return true;
+	@pool() {
+		List{String} open;
+		open.init(tmem);
+		foreach (row : self.rows) {
+			if (row.expanded) open.push(row.path.tcopy());
+		}
+		free_rows(&self.rows);
+		if (!read_dir_rows(self, self.root, 0, &self.rows)) return false;
+		// a folder opened here splices its children in after it, so the loop reaches them next
+		for (sz i = 0; i < self.rows.len(); i++) {
+			if (self.rows[i].is_dir && open.contains(self.rows[i].path)) (void)expand_row(self, i);
+		}
+	};
+	clamp_scroll(self);
+	return true;
 }
 
 <* Highlight `path` as the active file in the tree (empty clears the highlight). *>
@@ -131,6 +177,14 @@ fn void FileTree.click_row(&self, Cx* cx, usz index) {
 	cx.send(self.changed);
 }
 
+<* What a right click on row `index` does: make its path `menu_path` and send `menu_asked` (`on_menu`). *>
+fn void FileTree.ask_menu(&self, Cx* cx, usz index) {
+	cx.skip_render();
+	if (index >= (usz)self.rows.len()) return;
+	replace_string(&self.menu_path, self.rows[(sz)index].path);
+	cx.send(self.menu_asked);
+}
+
 <* Whether the row at `index` is the active file, which a skin highlights. *>
 fn bool FileTree.is_active(&self, sz index) {
 	FileTreeRow* row = &self.rows[index];
@@ -155,16 +209,15 @@ macro void @file_tree_list(Cx* cx, FileTree* tree, Style style, float row_height
 
 <*
  The row at `index` of a file tree, with `style`, as tall as its rows; the body gets the row and whether it is the
- active file. A click opens or closes a folder, or makes a file the active one and sends the change.
+ active file. A click opens or closes a folder, or makes a file the active one and sends the change; a right click
+ sends `menu_asked` (`on_menu`).
 *>
 macro void @file_tree_row(Cx* cx, FileTree* tree, Style style, sz index; @body(FileTreeRow* row, bool active)) {
 	style.h = tree.row_height;
-	cx.@div(style, cx.on_click(&FileTree.click_row, (usz)index)) {
+	cx.@div(style, cx.on_click(&FileTree.click_row, (usz)index), cx.on_right_click(&FileTree.ask_menu, (usz)index)) {
 		@body(&tree.rows[index], tree.is_active(index));
 	};
 }
-
-fn bool is_ignored_entry(String name) @private => name == ".git" || name == ".DS_Store";
 
 fn int compare_tree_rows(FileTreeRow a, FileTreeRow b) @private {
 	if (a.is_dir != b.is_dir) return a.is_dir ? -1 : 1;
@@ -172,7 +225,7 @@ fn int compare_tree_rows(FileTreeRow a, FileTreeRow b) @private {
 	return cmp != 0 ? cmp : a.name.compare_to(b.name);
 }
 
-fn bool read_dir_rows(String dir_path, int depth, List{FileTreeRow}* out) @private {
+fn bool read_dir_rows(FileTree* tree, String dir_path, int depth, List{FileTreeRow}* out) @private {
 	@pool() {
 		path::Path? dir = path::tnew(dir_path);
 		if (catch err = dir) {
@@ -187,17 +240,14 @@ fn bool read_dir_rows(String dir_path, int depth, List{FileTreeRow}* out) @priva
 		sz start = out.len();
 		foreach (entry : entries) {
 			String name = entry;
-			if (!name.len || is_ignored_entry(name)) continue;
+			if (!name.len) continue;
 			path::Path? full = dir.tappend(name);
 			if (catch full) continue;
-			out.push(
-				{
-					.path = ((String)full).copy(mem),
-					.name = name.copy(mem),
-					.depth = depth,
-					.is_dir = path::is_dir(full),
-				}
-			);
+			FileTreeRow row = { .path = (String)full, .name = name, .depth = depth, .is_dir = path::is_dir(full) };
+			if (tree.ignore_of ? tree.ignore_of(tree.hook_data, &row) : ignored_by_default(null, &row)) continue;
+			row.path = row.path.copy(mem);
+			row.name = row.name.copy(mem);
+			out.push(row);
 		}
 		if (out.len() > start + 1) {
 			quicksort(out.array_view()[start..], &compare_tree_rows);
@@ -212,7 +262,7 @@ fn bool expand_row(FileTree* self, sz index) @private {
 	defer children.free();
 
 	FileTreeRow* parent = &self.rows[index];
-	if (!read_dir_rows(parent.path, parent.depth + 1, &children)) {
+	if (!read_dir_rows(self, parent.path, parent.depth + 1, &children)) {
 		free_rows(&children);
 		return false;
 	}
@@ -241,6 +291,11 @@ fn void collapse_row(FileTree* self, sz index) @private {
 	sz remaining = self.rows.len() - end;
 	for (sz i = 0; i < remaining; i++) self.rows[index + 1 + i] = self.rows[end + i];
 	for (sz i = 0; i < removed; i++) (void)self.rows.pop();
+	clamp_scroll(self);
+}
+
+// Keep the scroll within the rows, which may have become fewer.
+fn void clamp_scroll(FileTree* self) @private {
 	if (self.scroll.view_h > 0) {
 		float row_h = self.row_height ?: FILE_TREE_ROW_HEIGHT;
 		float max_y = math::max(0f, (float)self.rows.len() * row_h - self.scroll.view_h);

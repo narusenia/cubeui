@@ -235,10 +235,13 @@ kit::@dock(cx, self.dock ; String id) {
 ```c3
 // in main: .files = entity::create(&app, kit::file_tree(folder)),
 self.files.on_change(cx, cx.handler(&Main.open_chosen)); // reads self.files.get(cx)!!.selected_path
+self.files.on_menu(cx, cx.handler(&Main.file_menu)); // reads menu_path and calls cx.show_menu
 cx.view(self.files);
 ```
 
-The files and folders under a folder, folders first, without `.git` and `.DS_Store`. A folder is read when it is opened. A click on a file makes it the active one, highlighted, and sends the change; `set_active(path)` highlights the file an app shows, and `load(folder)` shows another folder.
+The files and folders under a folder, folders first, without `.git` and `.DS_Store`. A folder is read when it is opened. A click on a file makes it the active one, highlighted, and sends the change; `set_active(path)` highlights the file an app shows, `load(folder)` shows another folder, and `refresh()` reads the folders in view again after files changed on disk, keeping open the folders that were, the scroll and the active file. A right click on a row sends `on_menu` with its path in `menu_path`, for the app to open a context menu with `cx.show_menu`, as the dock's document tabs do.
+
+Set `ignore_of`, a `fn bool(void* data, FileTreeRow* row)` that gets the tree's `hook_data`, to choose which entries are skipped, such as build output; it replaces `kit::ignored_by_default` (`.git` and `.DS_Store`), which it can call for those. Call `refresh()` after changing it.
 
 A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data, configuration, text, images, archives, shell scripts, else a plain file). Set `icon_of`, a `fn Icon(FileTreeRow* row)`, to choose others; a zero `Icon` from it falls back to `file_icon`.
 
@@ -297,7 +300,7 @@ self.volume.on_change(cx, cx.handler(&Main.volume_changed));
 cx.view(self.volume);
 ```
 
-A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette` or `Dock`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active. The other notifications take the same form: `palette.on_dismiss`, `dock.on_close`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette` or `Dock`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active. The other notifications take the same form: `palette.on_dismiss`, `dock.on_close`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
 
@@ -367,7 +370,7 @@ level.skin = &bars;
 | `Split` | `@splitter` (the panes are laid out by `@split`) |
 | `Dock` | a `DockLook` given to `@dock` |
 | `MenuBar` | `@menu_title`, `@menu_popup`, `@menu_item` |
-| `FileTree` | `@file_tree_list` holding an `@file_tree_row` for each row in view (the body gets the row and whether it is the active file) |
+| `FileTree` | `@file_tree_list` holding an `@file_tree_row` for each row in view (the body gets the row and whether it is the active file; the row takes clicks and right clicks) |
 | `CommandPalette` | `@palette` (the scrim and panel with the keys), holding `cx.view(palette.input)` and `@palette_list` with an `@palette_row` for each match |
 
 - `TextField` and `Editor` draw their text, caret, selection and input method composition themselves (`kit::TextField` is `headless::TextField`, which the palette's search field is). Their `look` (`kit::TextLook`) sets the style of their box (with `own_box`) and the colors of the text, the placeholder or line numbers, the selection and the caret. An editor's `completion_look` does the same for its completion list: the list's box (with `own_box`; its `max_h` and `max_w` bound the list, which scrolls), the color of the words and the background of the chosen one. To follow theme changes, set `look_of` (and the editor's `completion_look_of`) to a `fn TextLook(Theme* theme)`: the component makes its look from the current theme on each render.

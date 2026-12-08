@@ -17,6 +17,12 @@ alias FileTree = headless::FileTree;
 <* The icon a file tree shows for the file of `row`, such as one by its language. *>
 alias FileIconFn = headless::FileIconFn;
 
+<* Whether a file tree skips an entry when it reads a folder; see `kit::headless::FileIgnoreFn`. *>
+alias FileIgnoreFn = headless::FileIgnoreFn;
+
+<* The entries a file tree skips when its `ignore_of` is null: `.git` and `.DS_Store`. *>
+alias ignored_by_default = headless::ignored_by_default;
+
 <* How a file tree renders in the app's own look; see `kit::headless::FileTreeSkin`. *>
 alias FileTreeSkin = headless::FileTreeSkin;
 

@@ -5,10 +5,17 @@ struct TreeHost {
 	entity::Handle{kit::FileTree} tree;
 	String opened;
 	int opens;
+	String menu; // the path whose row was right-clicked last
 }
 
 fn void TreeHost.free(&self) {
 	if (self.opened.ptr) self.opened.free(mem);
+	if (self.menu.ptr) self.menu.free(mem);
+}
+
+fn void TreeHost.on_tree_menu(&self, Cx* cx) {
+	if (self.menu.ptr) self.menu.free(mem);
+	self.menu = self.tree.get(cx)!!.menu_path.copy(mem);
 }
 
 fn void TreeHost.on_tree_open(&self, Cx* cx) {
@@ -20,6 +27,7 @@ fn void TreeHost.on_tree_open(&self, Cx* cx) {
 
 fn void TreeHost.render(&self, Cx* cx) {
 	self.tree.on_change(cx, cx.handler(&TreeHost.on_tree_open));
+	self.tree.on_menu(cx, cx.handler(&TreeHost.on_tree_menu));
 	cx.@div({ .flex = COLUMN, .grow = 1 }) {
 		cx.view(self.tree);
 	};
@@ -43,15 +51,18 @@ fn void tree_step(App* app) {
 	};
 }
 
-fn void click_tree_label(App* app, String label) {
+fn void click_tree_label(App* app, String label, uint button = qbui::LEFT_BUTTON) {
 	Element* found = find_tree_text(app.root_tree(), label);
 	test::@check(found != null, "tree label %s not found", label);
 	float x = found.rect.x + found.rect.w / 2;
 	float y = found.rect.y + found.rect.h / 2;
-	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = qbui::LEFT_BUTTON, .clicks = 1 });
-	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_DOWN, .x = x, .y = y, .button = button, .clicks = 1 });
+	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = button });
 	tree_step(app);
 }
+
+// An app's rule: skip build output, show everything else.
+fn bool skip_build(void* data, kit::FileTreeRow* row) => row.is_dir && row.name == "build";
 
 // An app's own look: the kit's, with shorter rows.
 fn kit::FileTreeLook short_rows(Theme* t) {
@@ -202,5 +213,80 @@ fn void an_app_changes_the_row_height_in_the_look_without_a_skin() {
 		test::eq(a.rect.h, 20);
 		test::eq(b.rect.y - a.rect.y, 20);
 		test::eq(tree.get(&app)!!.row_height, 20);
+	};
+}
+
+fn void a_refresh_reads_the_folders_again_and_keeps_the_open_ones_open() {
+	@pool() {
+		path::Path root = path::temp_directory(tmem)!!.tappend("qbui_kit_tree_refresh")!!;
+		if (path::exists(root)) (void)path::rmtree(root);
+		path::mkdir(root.tappend("src", "nested")!!, recursive: true)!!;
+		defer (void)path::rmtree(root);
+		file::save(root.tappend("src", "a.c3")!!, "a")!!;
+		file::save(root.tappend("old.txt")!!, "old")!!;
+
+		kit::FileTree ft = kit::file_tree(root);
+		defer ft.free();
+		test::@check(ft.toggle(0)); // src
+		ft.set_active((String)root.tappend("src", "a.c3")!!);
+		test::eq(ft.rows.len(), 4);
+
+		file::save(root.tappend("src", "b.c3")!!, "b")!!;
+		file::save(root.tappend("new.txt")!!, "new")!!;
+		file::delete(root.tappend("old.txt")!!)!!;
+		test::@check(ft.refresh());
+
+		test::eq(ft.rows.len(), 5);
+		test::eq(ft.rows[0].name, "src");
+		test::@check(ft.rows[0].expanded);
+		test::eq(ft.rows[1].name, "nested");
+		test::@check(!ft.rows[1].expanded);
+		test::eq(ft.rows[2].name, "a.c3");
+		test::eq(ft.rows[3].name, "b.c3");
+		test::eq(ft.rows[4].name, "new.txt");
+		test::@check(ft.is_active(2));
+	};
+}
+
+fn void an_app_rule_replaces_the_entries_skipped_by_default() {
+	@pool() {
+		path::Path root = path::temp_directory(tmem)!!.tappend("qbui_kit_tree_ignore")!!;
+		if (path::exists(root)) (void)path::rmtree(root);
+		path::mkdir(root.tappend("build")!!, recursive: true)!!;
+		path::mkdir(root.tappend(".git")!!)!!;
+		defer (void)path::rmtree(root);
+		file::save(root.tappend("main.c3")!!, "main")!!;
+
+		kit::FileTree ft = kit::file_tree(root);
+		defer ft.free();
+		test::eq(ft.rows.len(), 2); // build and main.c3; .git skipped by default
+
+		ft.ignore_of = &skip_build;
+		test::@check(ft.refresh());
+		test::eq(ft.rows.len(), 2);
+		test::eq(ft.rows[0].name, ".git");
+		test::eq(ft.rows[1].name, "main.c3");
+	};
+}
+
+fn void a_right_click_on_a_row_asks_the_app_for_its_menu() {
+	@pool() {
+		path::Path root = path::temp_directory(tmem)!!.tappend("qbui_kit_tree_menu")!!;
+		if (path::exists(root)) (void)path::rmtree(root);
+		path::mkdir(root.tappend("lib")!!, recursive: true)!!;
+		defer (void)path::rmtree(root);
+
+		App app;
+		app.init(mem);
+		defer app.free();
+		app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+		entity::Handle{kit::FileTree} tree = entity::create(&app, kit::file_tree(root));
+		entity::Handle{TreeHost} host = entity::create(&app, (TreeHost) { .tree = tree });
+		app.set_root(host);
+		tree_step(&app);
+
+		click_tree_label(&app, "lib", qbui::RIGHT_BUTTON);
+		test::eq(host.get(&app)!!.menu, (String)root.tappend("lib")!!);
+		test::@check(!tree.get(&app)!!.rows[0].expanded, "a right click does not open the folder");
 	};
 }
