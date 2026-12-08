@@ -1,5 +1,5 @@
 module qbui_macos @test;
-import qbui;
+import qbui, std::collections::list;
 
 fn void arrows_and_function_keys_map_by_key_code() {
 	test::eq(key_for(0x7B, 0xF702), Key.LEFT);
@@ -16,4 +16,17 @@ fn void letters_map_to_lowercase_characters() {
 fn void modifier_flags_map_to_modifiers() {
 	Modifiers mods = modifiers((1 << 17) | (1 << 20));
 	test::@check(mods.shift && mods.cmd && !mods.ctrl && !mods.alt);
+}
+
+fn void menu_items_that_send_messages_give_their_chords_to_the_app() {
+	MenuItem[] edit = { { .label = "Copy", .keys = "cmd+c", .id = 2 }, { .label = "Shown only", .keys = "cmd+x" } };
+	MenuItem[] bar = { { .label = "Edit", .items = edit }, { .label = "Save", .keys = "cmd+s", .id = 1 } };
+	List{Chord} chords;
+	chords.init(mem);
+	defer chords.free();
+
+	add_menu_chords(&chords, bar);
+	test::eq(chords.len(), 2);
+	test::eq(chords[0].key, (Key)'c');
+	test::eq(chords[1].key, (Key)'s');
 }

@@ -1,8 +1,11 @@
 // Native menus: the menu bar under the application menu, and context menus, as NSMenu.
 module qbui_macos;
-import qbui, std::os::darwin::objc, std::os::macos;
+import qbui, std::os::darwin::objc, std::os::macos, std::collections::list;
 
-<* Show `menus` after the application menu; the menu bar takes the chords of their items itself. *>
+<*
+ Show `menus` after the application menu. The App takes the chords of their items, so the focused element gets them
+ first, as an Edit menu's Copy in a text field; the menu bar takes those of the application menu.
+*>
 fn MenuSupport Mac.set_menu_bar(&self, MenuItem[] menus) @dynamic {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);
@@ -13,7 +16,26 @@ fn MenuSupport Mac.set_menu_bar(&self, MenuItem[] menus) @dynamic {
 		bar.send_void("addItem:", item);
 	}
 	self.app.send_void("setMainMenu:", bar);
-	return NATIVE_KEYS;
+	self.menu_chords.clear();
+	add_menu_chords(&self.menu_chords, menus);
+	return NATIVE;
+}
+
+// The chords of the items in `items` and their submenus that send a message.
+fn void add_menu_chords(List{Chord}* chords, MenuItem[] items) @private {
+	foreach (&item : items) {
+		if (item.id && item.keys.len) {
+			if (try c = qbui::chord(item.keys)) chords.push(c);
+		}
+		add_menu_chords(chords, item.items);
+	}
+}
+
+// Whether the key event `e` presses one of `chords`.
+fn bool is_menu_chord(Chord[] chords, ObjId e) @private {
+	KeyEvent key = { .key = key_of(e), .mods = modifiers(e.send(ulong, "modifierFlags")), .down = true };
+	foreach (c : chords) if (c.matches(key)) return true;
+	return false;
 }
 
 <* Pop `items` up at `x`, `y` in the view; AppKit runs the menu until an item is chosen or it is dismissed. *>
