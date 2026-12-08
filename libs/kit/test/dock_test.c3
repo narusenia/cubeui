@@ -606,6 +606,50 @@ fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
 	test::eq(d.nodes[d.panels[d.find("editor")].group].shown, d.find("editor"));
 }
 
+struct TabMenus {
+	entity::Handle{kit::Dock} dock;
+	int asked;
+	int panel;
+}
+
+fn void TabMenus.render(&self, Cx* cx) {
+	self.dock.on_menu(cx, cx.handler(&TabMenus.tab_menu));
+	kit::@dock(cx, self.dock ; String id) {
+		cx.box({ .grow = 1 });
+	};
+}
+
+fn void TabMenus.tab_menu(&self, Cx* cx) {
+	self.asked++;
+	self.panel = self.dock.get(cx)!!.menu_panel;
+}
+
+fn void a_right_click_on_a_documents_tab_asks_the_app_for_its_menu() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::Dock value = kit::dock();
+	value.add_center("editor");
+	value.open("a", "a.c3");
+	int b = value.open("b", "b.c3");
+	entity::Handle{kit::Dock} dock = entity::create(&app, value);
+	entity::Handle{TabMenus} window = entity::create(&app, (TabMenus) { .dock = dock, .panel = -1 });
+	app.set_root(window);
+	@step(&app);
+	dock.notify(&app);
+	@step(&app);
+
+	kit::Dock* d = dock.get(&app)!!;
+	int shown = d.nodes[d.panels[b].group].shown;
+	dock_help::click(&app, dock_help::find_text(app.root_tree(), "b.c3"), qbui::RIGHT_BUTTON);
+	test::eq(window.get(&app)!!.asked, 1);
+	test::eq(window.get(&app)!!.panel, b);
+	test::eq(d.nodes[d.panels[b].group].shown, shown); // the menu does not show another document
+	d.remove(b);
+	test::eq(d.menu_panel, -1);
+}
+
 struct Switcher {
 	entity::Handle{kit::Dock} dock;
 	int changes;

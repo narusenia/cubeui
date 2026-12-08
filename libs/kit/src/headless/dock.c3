@@ -111,6 +111,8 @@ struct Dock {
 	int closing; // the document whose close button or middle click sent `close_asked`; -1 = none
 	Kept close_asked; // sent when a document's close button or a middle click on its tab asks to close it
 	Kept changed; // sent when the user makes another document `active`; see `on_change`
+	int menu_panel; // the document whose tab was right-clicked last, which sent `menu_asked`; -1 = none
+	Kept menu_asked; // sent when a document's tab is right-clicked; see `on_menu`
 }
 
 <*
@@ -125,6 +127,13 @@ fn void entity::Handle{Dock}.on_close(self, Cx* cx, On on) => cx.keep(&self.peek
  clicking or dropping its tab, or closing the active one without a close handler. Changes from code send nothing.
 *>
 fn void entity::Handle{Dock}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+
+<*
+ Send the message of `on` (from `cx.on_click` or `cx.handler`) when a document's tab is right-clicked, to open a
+ context menu for it with `cx.show_menu`; `dock.menu_panel` is the document. Call it in the render that lays out the
+ dock: `self.dock.on_menu(cx, cx.handler(&Main.tab_menu));`. Without it, a right click on a tab does nothing.
+*>
+fn void entity::Handle{Dock}.on_menu(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.menu_asked, on);
 
 <*
  How `@dock` draws a dock: styles of its parts. Its tabs take the styles of a tab strip's, which the dock look holds
@@ -172,6 +181,7 @@ fn Dock dock(Allocator allocator = mem) {
 	d.nodes.push({ .live = true, .parent = -1 });
 	d.active = -1;
 	d.closing = -1;
+	d.menu_panel = -1;
 	return d;
 }
 
@@ -180,6 +190,7 @@ fn void Dock.free(&self) {
 	foreach (&p : self.panels) free_strings(self, p);
 	self.close_asked.free();
 	self.changed.free();
+	self.menu_asked.free();
 	self.panels.free();
 	self.nodes.free();
 }
@@ -452,6 +463,7 @@ fn void Dock.remove(&self, int panel) {
 	if (!tabs(self, group)) remove_group(self, group);
 	settle_center(self);
 	if (self.closing == panel) self.closing = -1;
+	if (self.menu_panel == panel) self.menu_panel = -1;
 	if (self.active == panel) self.active = shown_document(self, group);
 }
 
@@ -488,6 +500,13 @@ fn void Dock.ask_close(&self, Cx* cx, int panel) {
 	}
 	self.closing = panel;
 	cx.send(self.close_asked);
+}
+
+<* What a right click on a document's tab does: make it `menu_panel` and send `menu_asked` (`on_menu`). *>
+fn void Dock.ask_menu(&self, Cx* cx, int panel) {
+	cx.skip_render();
+	self.menu_panel = panel;
+	cx.send(self.menu_asked);
 }
 
 // Send `changed` when the user's action made another document active than `before`.
@@ -1051,6 +1070,7 @@ fn void document_strip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* l
 				cx.on_key("left", handle, &Dock.show, before),
 				cx.on_key("right", handle, &Dock.show, after),
 				cx.on_middle_click(handle, &Dock.ask_close, panel),
+				cx.on_right_click(handle, &Dock.ask_menu, panel),
 				cx.drag((DockDocument) { handle.index, panel })
 			) {
 				Style marker = look.marker;
@@ -1261,6 +1281,7 @@ fn void? read_layout(Dock* d, Object* layout, int active) @private {
 	d.pinned_shown = { -1, -1, -1, -1, -1 };
 	d.active = -1;
 	d.closing = -1;
+	d.menu_panel = -1;
 	foreach (&p : d.panels) {
 		if (closed(*p)) continue;
 		p.group = -1;
