@@ -13,6 +13,39 @@ fn void Panel.render(&self, Cx* cx) {
 	};
 }
 
+struct EarlyPanel {
+	int unused;
+}
+
+fn void EarlyPanel.side(&self, Cx* cx, bool empty) {
+	cx.@div({ .w = 30 }) {
+		if (empty) return; // closes the div all the same
+		cx.box({ .h = 5 });
+	};
+}
+
+fn void EarlyPanel.render(&self, Cx* cx) {
+	cx.@div({ .flex = ROW }) {
+		self.side(cx, true);
+		cx.@div({ .grow = 1 }) {
+		};
+	};
+}
+
+fn void a_return_inside_a_div_closes_it_so_later_elements_stay_its_siblings() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{EarlyPanel} h = entity::create(&app, { });
+	app.frame();
+
+	Element* row = app.entities.slots[h.index].tree;
+	Element* side = row.first_child;
+	test::eq(side.first_child, null);
+	assert(side.next != null, "the second div is the side's sibling, not its child");
+	test::eq(side.next.next, null);
+}
+
 fn void macros_build_a_tree_that_lays_out() {
 	App app;
 	app.init(mem);
@@ -77,7 +110,7 @@ fn void box_and_textf_make_leaves_where_they_are_called() {
 	Element* box = root.first_child;
 	test::eq(box.first_child, null);
 	test::eq(box.style.w, 8);
-	test::eq(box.line, 64);
+	test::eq(box.line, 97);
 	test::eq(box.next.text, "3 left");
 }
 

@@ -32,15 +32,15 @@ macro void Cx.@uniform_list(&self, Scroll* scroll, sz count, float row_height, S
 	sz[2] rows = visible_rows(count, row_height, scroll.y, view, style.layout().padding.top);
 
 	self.open(style, $$FILE, $$LINE);
+	defer self.close(); // also when a row's body returns
 	attach_all(self, ...$vaarg);
 	if (rows[0] > 0) self.box({ .h = (float)rows[0] * row_height });
 	for (sz row = rows[0]; row < rows[1]; row++) {
 		self.open({ .h = row_height, .flex = COLUMN, .key = (ulong)row + 1 }, $$FILE, $$LINE);
+		defer self.close(); // also when the body returns
 		@body(row);
-		self.close();
 	}
 	if (rows[1] < count) self.box({ .h = (float)(count - rows[1]) * row_height });
-	self.close();
 }
 
 <*
@@ -142,13 +142,13 @@ macro void Cx.@list(&self, Scroll* scroll, RowHeights* rows, Style style = { }, 
 	while (last < count && rows.top(last) < scroll.y - top + view) last++;
 
 	self.open(style, $$FILE, $$LINE);
+	defer self.close(); // also when a row's body returns
 	attach_all(self, ...$vaarg);
 	if (first > 0) self.box({ .h = rows.top(first) });
 	for (sz row = first; row < last; row++) {
 		self.open({ .h = rows.height(row), .flex = COLUMN, .key = (ulong)row + 1 }, $$FILE, $$LINE);
+		defer self.close(); // also when the body returns
 		@body(row);
-		self.close();
 	}
 	if (last < count) self.box({ .h = rows.top(count) - rows.top(last) });
-	self.close();
 }

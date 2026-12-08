@@ -69,11 +69,11 @@ macro void Cx.@shader(
 	bool animated = false; @body()
 ) {
 	self.open(style, $$FILE, $$LINE);
+	defer if (animated) self.notify();
+	defer self.close(); // also when the body returns
 	ShaderFill fill = { effect, (float)self.app.time.to_sec(), a, b, true };
 	self.parent.shader = alloc::new(self.elements, ShaderFill, fill);
 	@body();
-	self.close();
-	if (animated) self.notify();
 }
 
 <* The quad of a shader element: kind 5, the shader's place in params.y, the time in uv.x and the opacity in uv.y. *>

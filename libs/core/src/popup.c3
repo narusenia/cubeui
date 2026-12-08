@@ -28,10 +28,10 @@ struct Popup {
 *>
 macro void Cx.@popup(&self, Popup popup, Style style = { }, ...; @body()) {
 	self.open(style, $$FILE, $$LINE);
+	defer self.close(); // also when the body returns
 	self.parent.popup = alloc::new(self.elements, Popup, popup);
 	attach_all(self, ...$vaarg);
 	@body();
-	self.close();
 }
 
 // Lays out and places the popups under `e`, after the tree they are made in, in a `width` x `height` window.

@@ -51,9 +51,9 @@ fn ulong Element.key(&self) {
 <* A box with children, and handlers after the style: `cx.@div({ .p = 4 }, cx.on_click(&Demo.go)) { ... };` *>
 macro void Cx.@div(&self, Style style = { }, ...; @body()) {
 	self.open(style, $$FILE, $$LINE);
+	defer self.close(); // also when the body returns
 	attach_all(self, ...$vaarg);
 	@body();
-	self.close();
 }
 
 <*

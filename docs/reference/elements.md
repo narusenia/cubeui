@@ -28,6 +28,8 @@ fn void Card.render(&self, Cx* cx) {
 
 The style argument is optional for `@div`, `box`, `text` and `image`: `cx.@div() { ... };`, `cx.text("Hi");`.
 
+A `return` inside the body of `cx.@div`, `cx.@popup`, a shader element or a list row returns from the render function and still closes the element, so what the caller draws next stays its sibling. The kit's `@dock` body does not, as it walks its tree with explicit opens and closes: do not return from it.
+
 Each element remembers the source file and line it was made on. The layout overlay and `dump` show them (see [Debugging](app.md#debugging)), and qbui uses them, with the element's place among its siblings, to recognise the same element in the next render (for clicks, hovering and transitions).
 
 ## div and box
