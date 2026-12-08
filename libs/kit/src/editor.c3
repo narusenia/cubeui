@@ -53,6 +53,7 @@ struct Editor {
 	sz tab_width; // spaces Tab inserts, unless `hard_tabs`
 	bool hard_tabs; // Tab inserts a tab character; how wide it shows is the font's tab stop (`app.set_tab_stop`)
 	bool show_whitespace; // draw spaces as faint dots and tabs as faint lines; off by default
+	bool show_indent_guides; // draw a faint line where each indent level of a line starts; off by default
 	Scroll scroll;
 	bool revealing; // scroll the primary caret into view once a layout has sized the editor; see `reveal_caret`
 	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
@@ -965,6 +966,8 @@ fn void Editor.render(&self, Cx* cx) {
 		if (!focused) highlight.a /= 2;
 		Color text_color = look_color(self.look.text, theme.text);
 		Color caret_color = focused && !self.caret_hidden ? look_color(self.look.caret, text_color) : { 0, 0, 0, 0 };
+		Color faint = look_color(self.look.muted, theme.muted); // of whitespace marks and indent guides
+		faint.a /= 2;
 		box.grow = 1;
 		box.color = text_color;
 		box.font = self.font;
@@ -1041,12 +1044,8 @@ fn void Editor.render(&self, Cx* cx) {
 							hover_popup(self, cx);
 						};
 					}
-					if (self.show_whitespace) push_whitespace(
-						self,
-						cx,
-						&layout,
-						look_color(self.look.muted, theme.muted)
-					);
+					if (self.show_whitespace) push_whitespace(self, cx, &layout, faint);
+					if (self.show_indent_guides) push_indent_guides(self, cx, &layout, self.rows.height(row), faint);
 					if (composed >= 0) {
 						// underlined as input methods show it: thin under all of it, thick under the part converted now
 						push_underline(self, cx, &layout, composed, composed + added, 1);
@@ -1082,7 +1081,6 @@ fn void Editor.render(&self, Cx* cx) {
 
 // Faint marks on the spaces (a dot) and tabs (a line across the tab's width) of the line laid out as `layout`.
 fn void push_whitespace(Editor* self, Cx* cx, TextLayout* layout, Color color) @private {
-	color.a /= 2;
 	foreach (at, c : layout.text) {
 		if (c != ' ' && c != '\t') continue;
 		float[<2>] p = layout.position_of(at);
@@ -1093,6 +1091,18 @@ fn void push_whitespace(Editor* self, Cx* cx, TextLayout* layout, Color color) @
 		mark.bg = color;
 		mark.overlay = true;
 		cx.box(mark);
+	}
+}
+
+// Faint lines `height` tall where each indent level of the line's leading whitespace starts: every `tab_width` spaces,
+// or at each tab.
+fn void push_indent_guides(Editor* self, Cx* cx, TextLayout* layout, float height, Color color) @private {
+	sz level = self.tab_width ?: 4;
+	sz column = 0;
+	foreach (at, c : layout.text) {
+		if (c != ' ' && c != '\t') break;
+		if (column % level == 0) cx.box({ .w = 1, .h = height, .bg = color, .overlay = true, .x = layout.prefix[at] });
+		column = c == '\t' ? (column / level + 1) * level : column + 1;
 	}
 }
 

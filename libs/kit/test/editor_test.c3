@@ -988,3 +988,14 @@ fn void whitespace_marks_show_only_when_asked_and_hard_tabs_insert_a_tab() {
 	press(&app, TAB);
 	@expect(&app, h, "\t    a b");
 }
+
+fn void indent_guides_mark_each_level_of_spaces_or_tabs() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "      x\n\t\ty\nz");
+	int plain = count_overlays(app.root_tree());
+	h.get(&app)!!.show_indent_guides = true;
+	h.notify(&app);
+	@step(&app);
+	test::eq(count_overlays(app.root_tree()), plain + 4); // columns 0 and 4 of the spaces, one per tab, none for z
+}
