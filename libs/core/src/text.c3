@@ -243,6 +243,59 @@ fn bool is_sorted(TextRun[] runs) {
 	return true;
 }
 
+<*
+ Lay `overlay` over `runs`, which are sorted and do not overlap, and keep them so: runs that cross its edges are split,
+ the parts under it take its non-zero fields (a color with alpha, `underline`, `wavy`) and keep the others, and the
+ bytes no run covered get the overlay's own runs. Used to layer find matches or diagnostics over syntax colors.
+
+ @param [&inout] runs : "sorted runs that do not overlap"
+ @param overlay : "the run laid on top; an empty one changes nothing"
+*>
+fn void overlay_run(List{TextRun}* runs, TextRun overlay) {
+	sz cursor = overlay.start;
+	sz i = 0;
+	while (i < runs.len() && cursor < overlay.end) {
+		TextRun run = runs.get(i);
+		if (run.end <= cursor) {
+			i++;
+			continue;
+		}
+		if (run.start >= overlay.end) break;
+		if (cursor < run.start) {
+			runs.insert_at(i++, overlay_part(overlay, cursor, run.start));
+			cursor = run.start;
+			continue;
+		}
+		if (run.start < cursor) {
+			TextRun before = run;
+			before.end = cursor;
+			runs.get_ref(i).start = cursor;
+			runs.insert_at(i++, before);
+		}
+		if (run.end > overlay.end) {
+			TextRun after = run;
+			after.start = overlay.end;
+			runs.get_ref(i).end = overlay.end;
+			runs.insert_at(i + 1, after);
+		}
+		TextRun* under = runs.get_ref(i);
+		if (overlay.color.a) under.color = overlay.color;
+		if (overlay.background.a) under.background = overlay.background;
+		if (overlay.underline) under.underline = true;
+		if (overlay.wavy) under.wavy = true;
+		if (overlay.underline_color.a) under.underline_color = overlay.underline_color;
+		cursor = under.end;
+		i++;
+	}
+	if (cursor < overlay.end) runs.insert_at(i, overlay_part(overlay, cursor, overlay.end));
+}
+
+fn TextRun overlay_part(TextRun overlay, sz start, sz end) @private {
+	overlay.start = start;
+	overlay.end = end;
+	return overlay;
+}
+
 struct TextLeaf @private {
 	text::Font* font;
 	String text;

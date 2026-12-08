@@ -53,7 +53,7 @@ cx.textf("%d of %d done", done, total, style: { .color = cx.theme().muted });
 - `.nowrap = true` keeps it on one line, as wide as the text. `.ellipsis = true` keeps it on one line, no wider than its parent allows, and ends it with "…" where it does not fit. `.max_lines = 3` lets it wrap into three lines at most, the last ending with "…".
 - `text` copies the string into the render's arena, so a temporary string is fine. `textf` formats into the same arena.
 - Characters that the loaded font lacks are drawn with fallback fonts (see [Fonts](app.md#fonts)).
-- `cx.styled_text(s, runs)` styles byte ranges of one text with `TextRun`s, sorted and apart: `color`, `background` (as high as the line), `underline`, `wavy` (a wavy underline, as under errors) and `underline_color` (zero = the run's color).
+- `cx.styled_text(s, runs)` styles byte ranges of one text with `TextRun`s, sorted and apart: `color`, `background` (as high as the line), `underline`, `wavy` (a wavy underline, as under errors) and `underline_color` (zero = the run's color). `qbui::overlay_run(&runs, run)` lays a run over a list of such runs, as find matches or diagnostics over syntax colors: it splits the runs it crosses, gives the parts under it its non-zero fields, fills the bytes no run covered, and keeps the list sorted and apart.
 
 ## image
 

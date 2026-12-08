@@ -323,3 +323,39 @@ fn void a_font_file_that_cannot_load_is_an_error_and_leaks_nothing() {
 	defer app.free();
 	test::@check(!@ok(app.add_font("no such font.ttf")), "added a missing font");
 }
+
+fn void overlay_run_splits_crossed_runs_and_fills_the_gaps() {
+	Color red = qbui::rgb(0xff0000);
+	Color blue = qbui::rgb(0x0000ff);
+	Color yellow = qbui::rgb(0xffff00);
+	List{TextRun} runs;
+	defer runs.free();
+	runs.push({ .start = 0, .end = 4, .color = red });
+	runs.push({ .start = 6, .end = 10, .color = blue, .underline = true });
+
+	qbui::overlay_run(&runs, { .start = 2, .end = 8, .background = yellow });
+
+	TextRun[] expected = {
+		{ .start = 0, .end = 2, .color = red },
+		{ .start = 2, .end = 4, .color = red, .background = yellow },
+		{ .start = 4, .end = 6, .background = yellow },
+		{ .start = 6, .end = 8, .color = blue, .background = yellow, .underline = true },
+		{ .start = 8, .end = 10, .color = blue, .underline = true },
+	};
+	test::eq(runs.len(), expected.len);
+	foreach (i, run : expected) {
+		test::eq(runs[i].start, run.start);
+		test::eq(runs[i].end, run.end);
+		test::eq(runs[i].color.b, run.color.b);
+		test::eq(runs[i].color.r, run.color.r);
+		test::eq(runs[i].background.a, run.background.a);
+		test::eq(runs[i].underline, run.underline);
+	}
+	assert(qbui::is_sorted(runs.array_view()));
+
+	qbui::overlay_run(&runs, { .start = 12, .end = 14, .wavy = true });
+	qbui::overlay_run(&runs, { .start = 3, .end = 3, .wavy = true });
+	test::eq(runs.len(), 6);
+	assert(runs[5].wavy && runs[5].start == 12);
+	foreach (run : runs.array_view()[:5]) assert(!run.wavy);
+}
