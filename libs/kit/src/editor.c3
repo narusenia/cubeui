@@ -62,6 +62,7 @@ struct Editor {
 	bool hard_tabs; // Tab inserts a tab character; how wide it shows is the font's tab stop (`app.set_tab_stop`)
 	WhitespaceMarks show_whitespace; // which spaces and tabs show as faint dots and lines; NONE by default
 	bool show_indent_guides; // draw a faint line where each indent level of a line starts; off by default
+	bool auto_indent; // Enter indents the new line as the caret's, one level more after `{`, `(` or `[`; on by default
 	Scroll scroll;
 	bool revealing; // scroll the primary caret into view once a layout has sized the editor; see `reveal_caret`
 	bool typing; // the last edit was typed text, which the next typed text joins in one undo step
@@ -118,7 +119,14 @@ fn void entity::Handle{Editor}.on_change(self, Cx* cx, On on) => cx.keep(&self.p
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
 fn Editor editor(String text = "", FontId font = 0, float font_size = 0, Allocator allocator = mem) {
-	Editor e = { .allocator = allocator, .font = font, .font_size = font_size, .tab_width = 4, .wrap = true };
+	Editor e = {
+		.allocator = allocator,
+		.font = font,
+		.font_size = font_size,
+		.tab_width = 4,
+		.wrap = true,
+		.auto_indent = true
+	};
 	e.rows.init(allocator);
 	e.buffer = rope::buffer(allocator, text);
 	e.selections.init(allocator);
@@ -351,7 +359,7 @@ fn void Editor.act(&self, Cx* cx, TextAction action) {
 		case ADD_CARET_ABOVE: self.add_caret_by_line(cx, -1);
 		case ADD_CARET_BELOW: self.add_caret_by_line(cx, 1);
 		case SINGLE_CARET: self.set_caret(self.selections[self.primary].caret);
-		case NEWLINE: self.edit("\n");
+		case NEWLINE: newline(self);
 		case TAB:
 			if (self.hard_tabs) {
 				self.edit("\t");
@@ -494,19 +502,58 @@ fn void paste(Editor* self, String text) @private {
 		String[] lines = text.trim_right("\n").tsplit("\n");
 		if (lines.len != self.selections.len()) return self.edit(text);
 		self.begin_edit();
-		sz shift = 0;
-		foreach (i, &s : self.selections) {
-			sz from = math::min(s.anchor, s.caret) + shift;
-			sz to = math::max(s.anchor, s.caret) + shift;
-			hand_hook_data(self);
-			self.buffer.replace(from, to, lines[i]);
-			self.revision++;
-			s.anchor = s.caret = from + lines[i].len;
-			shift += lines[i].len - (to - from);
-		}
-		forget_redo(self);
-		normalize(self);
+		replace_each(self, lines);
 	};
+}
+
+// Puts `texts[i]` in place of selection `i`, in the current undo step.
+fn void replace_each(Editor* self, String[] texts) @private {
+	sz shift = 0;
+	foreach (i, &s : self.selections) {
+		sz from = math::min(s.anchor, s.caret) + shift;
+		sz to = math::max(s.anchor, s.caret) + shift;
+		hand_hook_data(self);
+		self.buffer.replace(from, to, texts[i]);
+		self.revision++;
+		s.anchor = s.caret = from + texts[i].len;
+		shift += texts[i].len - (to - from);
+	}
+	forget_redo(self);
+	normalize(self);
+}
+
+// Enter at every caret, as one undo step; with `auto_indent` each new line starts as indented as the caret's line.
+fn void newline(Editor* self) @private {
+	if (!self.auto_indent) return self.edit("\n");
+	@pool() {
+		String[] texts = mem::temp_array(String, self.selections.len());
+		foreach (i, s : self.selections) texts[i] = indented_newline(self, low(s));
+		self.begin_edit();
+		replace_each(self, texts);
+	};
+}
+
+// A line break before byte `at` and the leading whitespace of its line, one level more after an opening bracket.
+fn String indented_newline(Editor* self, sz at) @private {
+	rope::Rope* r = &self.buffer.text;
+	sz start = r.line_start(r.line_of(at));
+	sz indent = start;
+	while (indent < at && is_blank(r.byte_at(indent))) indent++;
+	sz last = at;
+	while (last > indent && is_blank(r.byte_at(last - 1))) last--;
+	char before = last > start ? r.byte_at(last - 1) : 0;
+	DString out;
+	out.init(tmem);
+	out.append_char('\n');
+	out.append(r.copy(tmem, start, indent));
+	if (before == '{' || before == '(' || before == '[') {
+		if (self.hard_tabs) {
+			out.append_char('\t');
+		} else {
+			out.append_char_repeat(' ', self.tab_width);
+		}
+	}
+	return out.str_view();
 }
 
 <*

@@ -1009,6 +1009,23 @@ fn void whitespace_marks_pick_the_selection_or_the_boundaries() {
 	test::eq(overlays_with(SELECTION), none + 3);
 }
 
+fn void enter_keeps_the_indent_and_adds_a_level_after_a_bracket_in_one_undo_step() {
+	App app;
+	defer app.free();
+	EditorHandle h = @open(&app, "  a\n\tb {");
+	kit::Editor* e = h.get(&app)!!;
+	e.set_caret(3);
+	e.add_caret(e.buffer.text.len());
+	press(&app, ENTER);
+	@expect(&app, h, "  a\n  \n\tb {\n\t    ");
+	undo_or_redo(&app, false);
+	@expect(&app, h, "  a\n\tb {");
+	e.auto_indent = false;
+	e.set_caret(3);
+	press(&app, ENTER);
+	@expect(&app, h, "  a\n\n\tb {");
+}
+
 fn void indent_guides_mark_each_level_of_spaces_or_tabs() {
 	App app;
 	defer app.free();
