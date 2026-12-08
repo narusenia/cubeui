@@ -111,6 +111,7 @@ fn bool shows_text(Element* e, String text) {
 
 // What a highlighter was asked: the rows, and the line it got for row 0.
 struct Asked {
+	kit::Editor* editor; // the editor the highlighter was given
 	int rows;
 	sz last_row;
 	char[16] first;
@@ -124,8 +125,9 @@ fn void mark_second(void* data, Cx* cx, sz row) {
 }
 
 // Colors each line as one run, and notes what it was asked.
-fn void color_all(void* data, Theme* theme, sz row, String line, List{TextRun}* runs) {
+fn void color_all(void* data, kit::Editor* editor, Theme* theme, sz row, String line, List{TextRun}* runs) {
 	Asked* asked = data;
+	asked.editor = editor;
 	asked.rows++;
 	asked.last_row = row;
 	if (row == 0) {
@@ -828,6 +830,7 @@ fn void a_highlighter_gets_its_data_the_row_and_the_line_without_the_composition
 	h.notify(&app);
 	@step(&app);
 	test::eq(asked.last_row, 2);
+	test::@check(asked.editor == e);
 
 	press(&app, RIGHT);
 	app.text({ .kind = COMPOSE, .text = "かな", .selection_start = -1 });

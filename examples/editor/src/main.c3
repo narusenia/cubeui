@@ -115,7 +115,7 @@ fn void track_comments(void* data, rope::Buffer* buffer, rope::Change c) {
 }
 
 // Colors a line of C3: comments, also those over several lines, strings and characters, numbers and keywords.
-fn void highlight(void* data, Theme* theme, sz row, String line, List{TextRun}* runs) {
+fn void highlight(void* data, kit::Editor* editor, Theme* theme, sz row, String line, List{TextRun}* runs) {
 	sz i = 0;
 	if (row < inside.len() && inside[row]) {
 		sz end = comment_end(line, 0);

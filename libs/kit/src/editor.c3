@@ -5,10 +5,11 @@ import qbui, qbui::entity, qbui::keymap, rope, std::math, std::time, std::collec
 <*
  Colors line `row` (from 0) of an editor's text: append to `runs` the runs of `line` (offsets in the line, sorted and
  apart), in the temp allocator, such as syntax colors from `theme`. `data` is the editor's `hook_data`, such as a
- syntax tree of the whole text that the buffer's `on_change` keeps up to date. `line` is the text's own, without an
- input method's composition; the editor moves the runs around it.
+ syntax tree of the whole text that the buffer's `on_change` keeps up to date. `editor` is the editor being drawn,
+ to read its carets and selections, such as to mark the bracket that matches the caret's; do not change it here.
+ `line` is the text's own, without an input method's composition; the editor moves the runs around it.
 *>
-alias Highlighter = fn void(void* data, Theme* theme, sz row, String line, List{TextRun}* runs);
+alias Highlighter = fn void(void* data, Editor* editor, Theme* theme, sz row, String line, List{TextRun}* runs);
 
 <*
  Draws the marks of line `row` (from 0), such as a diagnostic's icon and its tooltip, with `cx` inside a column
@@ -1126,7 +1127,7 @@ fn void Editor.render(&self, Cx* cx) {
 						runs.tinit();
 						String own = added ? layout.text[:composed].tconcat(layout.text[composed + added..])
 							: layout.text;
-						self.highlight(self.hook_data, cx.theme(), row, own, &runs);
+						self.highlight(self.hook_data, self, cx.theme(), row, own, &runs);
 						foreach (&run : runs) {
 							run.font = 0; // carets and wrapping are measured in the editor's font
 							if (!added) continue;
