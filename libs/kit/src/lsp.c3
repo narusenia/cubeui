@@ -718,7 +718,8 @@ fn LspClient*? start(String[] command, String root_dir, Allocator allocator = me
 <*
  Shut down the language server: send `shutdown` and `exit`, and free `self`. A server from `run` is killed by its
  process's thread if it has not exited after STOP_GRACE, and `stop` returns at once. One from `start` is waited for,
- up to 300 ms, with any in-flight `read_next_frame` call. Call on the owner thread.
+ up to 300 ms, with any in-flight `read_next_frame` call. Call on the owner thread. Outputs of the process can still
+ arrive after it: drop them instead of passing them to the freed client.
 *>
 fn void LspClient.stop(&self) {
 	if (!self) return;

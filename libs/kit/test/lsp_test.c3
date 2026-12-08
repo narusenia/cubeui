@@ -8,7 +8,10 @@ struct Server {
 	List{lsp::LspEvent} events;
 }
 
-fn void Server.output(&self, Cx* cx, ProcessOutput output) => (void)self.client.receive(output, &self.events);
+// outputs can still arrive after a test stopped the client and cleared it
+fn void Server.output(&self, Cx* cx, ProcessOutput output) {
+	if (self.client) (void)self.client.receive(output, &self.events);
+}
 
 fn void Server.free(&self) {
 	foreach (&e : self.events) e.free(mem);
