@@ -25,7 +25,7 @@ With [c3ro](https://github.com/narusenia/c3ro) 0.7.0 or later:
 
 ```sh
 c3ro new myapp && cd myapp
-c3ro add "github:narusenia/qbui@v0.8.4"
+c3ro add "github:narusenia/qbui@v0.8.5"
 ```
 
 The first build clones and builds HarfBuzz, so it needs `cmake`, a C compiler and network access. c3ro 0.6.0 and later ask before running that build recipe. Without c3ro, use the `qbui.c3l` library from a release zip (see the repository README).
