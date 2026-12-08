@@ -266,7 +266,10 @@ fn void Editor.mark_saved(&self) => self.buffer.mark_saved();
 <* A copy of the whole text; free it with `allocator`. *>
 fn String Editor.text(&self, Allocator allocator) => self.buffer.text.to_string(allocator);
 
-<* The editor's `on_key_down`: runs the action its keymap binds the key to; other keys go on up the tree. *>
+<*
+ The editor's `on_key_down`: runs the action its keymap binds the key to; other keys go on up the tree, and so does
+ SINGLE_CARET (Escape) when there is one caret, no selection and no popup.
+*>
 fn void Editor.press_key(&self, Cx* cx, KeyEvent event) {
 	if (self.composition.len()) return cx.skip_render(); // the input method has the keys
 	if (self.completing && completion_key(self, cx, event)) return;
@@ -276,7 +279,19 @@ fn void Editor.press_key(&self, Cx* cx, KeyEvent event) {
 		cx.skip_render();
 		return;
 	}
+	if (action == SINGLE_CARET && has_nothing_to_collapse(self)) {
+		cx.propagate(); // such as Escape for the app's find bar
+		cx.skip_render();
+		return;
+	}
 	self.act(cx, action);
+}
+
+// One caret, nothing selected and no popup: SINGLE_CARET would change nothing.
+fn bool has_nothing_to_collapse(Editor* self) @private {
+	if (self.selections.len() != 1 || self.hover_text.len) return false;
+	Selection s = self.selections[0];
+	return s.anchor == s.caret;
 }
 
 <* The editor's `on_text`: inserts typed text at every caret, or shows an input method's composition. *>

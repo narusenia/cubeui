@@ -174,6 +174,20 @@ fn void Hoverer.render(&self, Cx* cx) {
 	cx.view(self.editor);
 }
 
+// An app with its own use for Escape, such as closing a find bar.
+struct Escaper {
+	EditorHandle editor;
+	int escapes;
+}
+
+fn void Escaper.escape(&self, Cx* cx) => self.escapes++;
+
+fn void Escaper.render(&self, Cx* cx) {
+	cx.@div({ }, cx.on_key("escape", &Escaper.escape)) {
+		cx.view(self.editor);
+	};
+}
+
 fn void count_changes(void* data, rope::Buffer* buffer, rope::Change change) => (*(int*)data)++;
 
 module qbui::kit::editor_test @test;
@@ -951,6 +965,26 @@ fn void resting_the_pointer_on_a_word_asks_the_app_and_shows_its_answer_until_th
 	app.pointer({ .kind = POINTER_MOVE, .x = hello, .y = at.y });
 	@step(&app);
 	test::@check(find_popup(app.root_tree()) == null);
+}
+
+fn void escape_collapses_a_selection_and_otherwise_goes_up_to_the_app() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	EditorHandle h = entity::create(&app, kit::editor("hello"));
+	entity::Handle{Escaper} escaper = entity::create(&app, (Escaper) { .editor = h });
+	app.set_root(escaper);
+	app.set_focus(h.index, h.generation);
+	@step(&app);
+	kit::Editor* e = h.get(&app)!!;
+	e.select(1, 3);
+
+	press(&app, ESCAPE);
+	test::eq(escaper.get(&app)!!.escapes, 0);
+	test::eq(e.selection().anchor, e.caret());
+	press(&app, ESCAPE);
+	test::eq(escaper.get(&app)!!.escapes, 1);
 }
 
 fn void select_moves_the_caret_and_reveals_it_once_the_editor_is_laid_out() {
