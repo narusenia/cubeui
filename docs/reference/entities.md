@@ -190,8 +190,7 @@ fn void Workspace.settings_changed(&self, Cx* cx, FileChange change) {
 	if (change.path.ends_with("themes.json") || change.path.ends_with("keymap.json")) self.reload_settings(cx);
 }
 
-entity::Handle{Workspace} me = entity::current(cx);
-self.settings_watch = me.watch(cx, config_dir, &Workspace.settings_changed) ?? (WatchId)0; // 0: failed, logged already
+self.settings_watch = cx.watch(config_dir, &Workspace.settings_changed) ?? (WatchId)0; // 0: failed, logged already
 ...
 cx.unwatch(self.settings_watch);
 ```
@@ -201,6 +200,7 @@ cx.unwatch(self.settings_watch);
 | `h.watch(ctx, path, &T.method)` | Watches `path`, a file or a folder, and returns its `WatchId` |
 | `h.watch(ctx, path, &T.method, recursive: true)` | Watches the folders below a watched folder too |
 | `h.watch(ctx, path, &T.method, debounce: qbui::ms(300))` | Waits for 300 ms without changes before reporting; the default is `WATCH_DEBOUNCE`, 100 ms |
+| `cx.watch(path, &T.method)` | The same for the entity of the handler or render, with the same `recursive` and `debounce` |
 | `cx.unwatch(id)`, `app.unwatch(id)` | Stops the watch and drops what it reported that was not delivered yet |
 
 - A `FileChange` has a `kind` (`CREATED`, `MODIFIED`, `REMOVED`, `RENAMED`), the `path` that changed (the watched folder joined with the entry's path below it, or the watched file), `old_path` for a rename, and `is_dir`. Its strings live until the method returns: copy what you keep.

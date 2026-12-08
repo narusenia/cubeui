@@ -5,6 +5,13 @@ import qbui, qbui::entity, std::io, std::io::path, std::thread, std::time, libc;
 
 struct Seen {
 	DString log; // a line per change: "CREATED a.txt", "RENAMED b.txt from a.txt"
+	String dir; // what a click on its box watches
+}
+
+fn void Seen.start(&self, Cx* cx) => (void)cx.watch(self.dir, &Seen.changed, debounce: 20 * time::MS);
+
+fn void Seen.render(&self, Cx* cx) {
+	cx.box({ .w = 10, .h = 10 }, cx.on_click(&Seen.start));
 }
 
 fn void Seen.changed(&self, Cx* cx, FileChange change) {
@@ -160,6 +167,24 @@ fn void a_recursive_watch_reports_changes_in_folders_below() {
 	test::@check(watch_test_support::wait_for(&app, h, "CREATED sub"), "%s", h.get(&app)!!.log);
 	watch_test_support::write(dir, "sub/b.txt", "below");
 	test::@check(watch_test_support::wait_for(&app, h, "CREATED b.txt"), "%s", h.get(&app)!!.log);
+}
+
+fn void a_handler_watches_for_its_own_entity() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	String dir = watch_test_support::new_folder("watch_cx");
+	defer watch_test_support::remove(dir);
+	Seen seen = watch_test_support::new_seen();
+	seen.dir = dir;
+	SeenHandle h = entity::create(&app, seen);
+	app.set_root(h);
+	app.step();
+
+	app.click(5, 5);
+	test::eq(app.watches.len(), 1);
+	watch_test_support::write(dir, "a.txt", "one");
+	test::@check(watch_test_support::wait_for(&app, h, "CREATED a.txt"), "%s", h.get(&app)!!.log);
 }
 
 fn void unwatch_stops_the_changes() {
