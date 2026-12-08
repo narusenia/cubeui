@@ -64,6 +64,12 @@ fn void click_tree_label(App* app, String label, uint button = qbui::LEFT_BUTTON
 // An app's rule: skip build output, show everything else.
 fn bool skip_build(void* data, kit::FileTreeRow* row) => row.is_dir && row.name == "build";
 
+// An app's marks: a modified file in red with an "M", read from the app's state.
+fn kit::FileDecor mark_modified(void* data, kit::FileTreeRow* row) {
+	if (row.name != *(String*)data) return { };
+	return { .color = qbui::rgb(0xff0000), .badge = "M" };
+}
+
 // An app's own look: the kit's, with shorter rows.
 fn kit::FileTreeLook short_rows(Theme* t) {
 	kit::FileTreeLook look = kit::file_tree_look(t);
@@ -288,5 +294,37 @@ fn void a_right_click_on_a_row_asks_the_app_for_its_menu() {
 		click_tree_label(&app, "lib", qbui::RIGHT_BUTTON);
 		test::eq(host.get(&app)!!.menu, (String)root.tappend("lib")!!);
 		test::@check(!tree.get(&app)!!.rows[0].expanded, "a right click does not open the folder");
+	};
+}
+
+fn void the_app_marks_rows_with_a_color_and_a_badge() {
+	@pool() {
+		path::Path root = path::temp_directory(tmem)!!.tappend("qbui_kit_tree_decor")!!;
+		if (path::exists(root)) (void)path::rmtree(root);
+		path::mkdir(root, recursive: true)!!;
+		defer (void)path::rmtree(root);
+		file::save(root.tappend("a.c3")!!, "a")!!;
+		file::save(root.tappend("b.c3")!!, "b")!!;
+
+		App app;
+		app.init(mem);
+		defer app.free();
+		app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+		String modified = "b.c3";
+		kit::FileTree ft = kit::file_tree(root);
+		ft.decor_of = &mark_modified;
+		ft.hook_data = &modified;
+		entity::Handle{kit::FileTree} tree = entity::create(&app, ft);
+		entity::Handle{TreeHost} host = entity::create(&app, (TreeHost) { .tree = tree });
+		app.set_root(host);
+		tree_step(&app);
+
+		Element* b = find_tree_text(app.root_tree(), "b.c3");
+		test::eq(b.style.color, qbui::rgb(0xff0000));
+		test::eq(b.next.text, "M");
+		test::eq(b.next.style.color, qbui::rgb(0xff0000));
+		Element* a = find_tree_text(app.root_tree(), "a.c3");
+		test::eq(a.style.color, app.theme.text);
+		test::@check(a.next == null, "an unmarked row has no badge");
 	};
 }

@@ -31,7 +31,8 @@ struct FileTree {
 	String menu_path; // heap path of the row last right-clicked, which sent `menu_asked`
 	Kept menu_asked; // sent when a row is right-clicked; read `menu_path` in the handler
 	FileIgnoreFn ignore_of; // whether a folder's entry is skipped when read; null = `ignored_by_default`
-	void* hook_data; // what `ignore_of` gets as `data`, such as the app's state; must outlive the tree
+	FileDecorFn decor_of; // how a row is marked, such as by its Git status; null = none
+	void* hook_data; // what `ignore_of` and `decor_of` get as `data`, such as the app's state; must outlive the tree
 	FileIconFn icon_of; // the icon of a file's row; null, or a zero Icon from it, = `kit::file_icon` of its name
 	float row_height; // of every row, as the last render laid them out; 0 = FILE_TREE_ROW_HEIGHT
 	FileTreeSkin skin; // renders it; null = nothing
@@ -74,6 +75,7 @@ struct FileTreeLook {
 	Style active_file; // the active file's icon
 	Style name; // the name of a file or folder
 	Style active_name; // the name of the active file
+	Style badge; // the short text at the end of a row from `decor_of`
 }
 
 <* Makes a file tree's look from the theme, on each render. *>
@@ -93,6 +95,15 @@ alias FileIconFn = fn Icon(FileTreeRow* row);
  `hook_data`. The row's strings live only for the call.
 *>
 alias FileIgnoreFn = fn bool(void* data, FileTreeRow* row);
+
+<* How an app marks a row of a file tree, such as by its Git status; a zero one marks nothing. *>
+struct FileDecor {
+	Color color; // of the row's name and badge; zero alpha = the look's
+	String badge; // short text at the end of the row, such as "M"; copied when drawn, so it may be temporary
+}
+
+<* How the app marks the row `row` of a file tree; `data` is the tree's `hook_data`. Called for each row drawn. *>
+alias FileDecorFn = fn FileDecor(void* data, FileTreeRow* row);
 
 <* The entries a file tree skips when its `ignore_of` is null: `.git` and `.DS_Store`. *>
 fn bool ignored_by_default(void* data, FileTreeRow* row) => row.name == ".git" || row.name == ".DS_Store";
@@ -184,6 +195,9 @@ fn void FileTree.ask_menu(&self, Cx* cx, usz index) {
 	replace_string(&self.menu_path, self.rows[(sz)index].path);
 	cx.send(self.menu_asked);
 }
+
+<* How the app marks the row at `index`, from `decor_of`; zero without one. *>
+fn FileDecor FileTree.decor(&self, sz index) => self.decor_of ? self.decor_of(self.hook_data, &self.rows[index]) : { };
 
 <* Whether the row at `index` is the active file, which a skin highlights. *>
 fn bool FileTree.is_active(&self, sz index) {

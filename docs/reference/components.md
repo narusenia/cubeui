@@ -243,9 +243,11 @@ The files and folders under a folder, folders first, without `.git` and `.DS_Sto
 
 Set `ignore_of`, a `fn bool(void* data, FileTreeRow* row)` that gets the tree's `hook_data`, to choose which entries are skipped, such as build output; it replaces `kit::ignored_by_default` (`.git` and `.DS_Store`), which it can call for those. Call `refresh()` after changing it.
 
+Set `decor_of`, a `fn FileDecor(void* data, FileTreeRow* row)` that gets `hook_data` too, to mark rows, such as by their Git status: a `FileDecor`'s `color` tints the row's name and its `badge`, a short text such as `"M"` drawn at the end of the row. A skin of the app's own reads it with `tree.decor(index)`.
+
 A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data, configuration, text, images, archives, shell scripts, else a plain file). Set `icon_of`, a `fn Icon(FileTreeRow* row)`, to choose others; a zero `Icon` from it falls back to `file_icon`.
 
-`kit::FileTreeLook` (`kit::file_tree_look`): the line shown with no folder or an empty one, the list, the row height and the indent of a level, rows active or not, the chevron, folder and file icons and the names. `kit::FileTree` is `headless::FileTree`; `kit::file_tree` gives it the kit's skin (`kit::file_tree_skin`), which draws in that look. `headless::file_tree(folder)` has none, for a skin of the app's own that draws its rows with `@file_tree_list` and `@file_tree_row` (see [below](#your-own-look-kitheadless)).
+`kit::FileTreeLook` (`kit::file_tree_look`): the line shown with no folder or an empty one, the list, the row height and the indent of a level, rows active or not, the chevron, folder and file icons, the names and the badge. `kit::FileTree` is `headless::FileTree`; `kit::file_tree` gives it the kit's skin (`kit::file_tree_skin`), which draws in that look. `headless::file_tree(folder)` has none, for a skin of the app's own that draws its rows with `@file_tree_list` and `@file_tree_row` (see [below](#your-own-look-kitheadless)).
 
 ## Fuzzy matching
 

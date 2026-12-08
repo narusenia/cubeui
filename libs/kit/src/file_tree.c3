@@ -20,6 +20,12 @@ alias FileIconFn = headless::FileIconFn;
 <* Whether a file tree skips an entry when it reads a folder; see `kit::headless::FileIgnoreFn`. *>
 alias FileIgnoreFn = headless::FileIgnoreFn;
 
+<* How an app marks a row of a file tree; see `kit::headless::FileDecor`. *>
+alias FileDecor = headless::FileDecor;
+
+<* How the app marks a row of a file tree; see `kit::headless::FileDecorFn`. *>
+alias FileDecorFn = headless::FileDecorFn;
+
 <* The entries a file tree skips when its `ignore_of` is null: `.git` and `.DS_Store`. *>
 alias ignored_by_default = headless::ignored_by_default;
 
@@ -121,7 +127,8 @@ fn FileTree file_tree(String root = "") {
 <*
  The kit's look of a file tree: rows FILE_TREE_ROW_HEIGHT tall with a chevron and a folder icon for folders and
  `icon_of` or `file_icon` for files, indented by FILE_TREE_INDENT a level, the active file on the selection color with
- its icon in the primary color, and a muted line when no folder is open or the folder is empty.
+ its icon in the primary color, a row's badge from `decor_of` small at its end, and a muted line when no folder is open
+ or the folder is empty.
 *>
 fn FileTreeLook file_tree_look(Theme* t) {
 	Style row = {
@@ -155,6 +162,7 @@ fn FileTreeLook file_tree_look(Theme* t) {
 		.active_file = { .w = 13, .color = t.primary },
 		.name = name,
 		.active_name = name,
+		.badge = { .color = t.muted, .font_size = t.font_size.sm },
 	};
 }
 
@@ -182,7 +190,15 @@ fn void file_tree_skin(FileTree* self, Cx* cx) {
 				if (icon.is_empty()) icon = file_icon(entry.name);
 				cx.icon(icon, active ? look.active_file : look.file);
 			}
-			cx.text(entry.name, active ? look.active_name : look.name);
+			FileDecor decor = self.decor(index);
+			Style name = active ? look.active_name : look.name;
+			Style badge = look.badge;
+			if (decor.color.a) {
+				name.color = decor.color;
+				badge.color = decor.color;
+			}
+			cx.text(entry.name, name);
+			if (decor.badge.len) cx.text(decor.badge, badge);
 		};
 	};
 }
