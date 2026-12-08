@@ -25,7 +25,11 @@ module qbui::message <Type, Msg>;
 import qbui;
 
 <* The DeliverFn for messages of type `Msg` to entities of type `Type`. *>
-fn void deliver(void* entity, Cx* cx, void* msg) @if($defined(Type.update)) => ((Type*)entity).update(cx, *(Msg*)msg);
+fn void deliver(void* entity, Cx* cx, void* msg) {
+	$if $defined(Type.update):
+		((Type*)entity).update(cx, *(Msg*)msg);
+	$endif
+}
 
 <* The DescribeFn for messages of type `Msg`. *>
 fn void describe(DString* out, void* msg) => out.appendf("%s", *(Msg*)msg);

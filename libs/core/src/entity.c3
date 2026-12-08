@@ -271,16 +271,28 @@ fn void describe_of(DString* out, void* entity) {
 }
 
 <* Calls `Type.free`; the FreeFn stored for entities of `Type`. *>
-fn void free_of(void* entity) @if($defined(Type.free)) => ((Type*)entity).free();
+fn void free_of(void* entity) {
+	$if $defined(Type.free):
+		((Type*)entity).free();
+	$endif
+}
 
 // a stop method that takes more than self, such as a timer's, is something else
 const bool HAS_STOP @private = $defined(Type.stop) &&& $Typeof(&Type.stop)::params.len == 1;
 
 <* Calls `Type.stop`; the FreeFn stored for entities of `Type` that have one. *>
-fn void stop_of(void* entity) @if(HAS_STOP) => ((Type*)entity).stop();
+fn void stop_of(void* entity) {
+	$if HAS_STOP:
+		((Type*)entity).stop();
+	$endif
+}
 
 <* Calls `Type.render`; the RenderFn stored for entities of `Type`. *>
-fn void render_of(void* entity, Cx* cx) @if($defined(Type.render)) => ((Type*)entity).render(cx);
+fn void render_of(void* entity, Cx* cx) {
+	$if $defined(Type.render):
+		((Type*)entity).render(cx);
+	$endif
+}
 
 <* The handle of the entity being updated or rendered. *>
 fn Handle current(Cx* cx) => { cx.entity, cx.app.entities.slots[cx.entity].generation };
