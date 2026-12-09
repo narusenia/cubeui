@@ -567,6 +567,7 @@ fn Window* new_window(App* app) @private {
 }
 
 fn void free_window(Window* w) @private {
+	if (w.surface && w.relative) w.surface.set_relative_pointer(false); // the OS hides the pointer for the whole app
 	if (w.surface) w.surface.close();
 	free_window_state(w);
 	w.hover_keys.free();
