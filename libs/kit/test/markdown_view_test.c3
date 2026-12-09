@@ -65,3 +65,24 @@ fn void each_kind_of_block_is_drawn_and_a_streamed_fence_shows_as_code() {
 	test::@check(qbui::find_text(app.root_tree(), "fn void main() {\n}") != null);
 	test::@check(qbui::find_text(app.root_tree(), "Done.") != null);
 }
+
+fn void the_cells_of_a_column_line_up_from_row_to_row() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	Reply reply = {
+		.doc = markdown::parse("| Part | Where |\n|---|--:|\n| Parser | libs/markdown |\n| View | kit |\n")
+	};
+	entity::Handle{Reply} h = entity::create(&app, reply);
+	app.set_root(h);
+	app.step();
+	Element* header = qbui::find_text(app.root_tree(), "Where").parent;
+	Element* wide = qbui::find_text(app.root_tree(), "libs/markdown").parent;
+	Element* narrow = qbui::find_text(app.root_tree(), "kit").parent;
+	test::eq(header.rect.x, wide.rect.x);
+	test::eq(header.rect.w, narrow.rect.w);
+	Element* kit = qbui::find_text(app.root_tree(), "kit");
+	Element* libs = qbui::find_text(app.root_tree(), "libs/markdown");
+	test::eq(kit.rect.x + kit.rect.w, libs.rect.x + libs.rect.w); // right-aligned
+}

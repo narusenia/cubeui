@@ -1,7 +1,7 @@
 // Markdown drawn as styled text in the kit's look: headings, paragraphs, lists, quotes, code blocks and tables from a
 // `markdown::Document`, which can grow while a reply streams in.
 module qbui::kit;
-import qbui, markdown, std::collections::list;
+import qbui, markdown, std::math, std::collections::list;
 
 <* Colors a code block: append to `runs` the runs of `code`, a block in the language `lang`, in the temp allocator. *>
 alias CodeHighlighter = fn void(void* data, String lang, String code, List{TextRun}* runs);
@@ -114,16 +114,33 @@ fn void list_item(Cx* cx, markdown::Block* b, MarkdownLook* look) @private {
 	};
 }
 
+// How wide each column's widest text is, so the cells of a column line up from row to row.
+fn float[] column_widths(Cx* cx, markdown::Block* b, MarkdownLook* look, float pad) @private {
+	float[] widths = mem::temp_array(float, b.columns);
+	if (!cx.fonts().loaded) return widths;
+	foreach (i, &cell : b.cells) {
+		int c = (int)(i % b.columns);
+		Style text = { .nowrap = true };
+		if (i < b.columns) text.font = look.bold;
+		foreach (line : cx.layout_text(cell.text, float::inf, text).lines) {
+			widths[c] = math::max(widths[c], line.width + pad);
+		}
+	}
+	return widths;
+}
+
 fn void table(Cx* cx, markdown::Block* b, MarkdownLook* look) @private {
 	Theme* t = cx.theme();
 	sz rows = b.columns ? b.cells.len() / b.columns : 0;
+	float pad = t.space * 3;
+	float[] widths = column_widths(cx, b, look, pad * 2);
 	cx.@div({ .flex = COLUMN, .border = 1, .border_color = t.border, .rounded = t.radius.md, .clip = true }) {
 		for (sz r = 0; r < rows; r++) {
 			if (r) cx.box({ .h = 1, .bg = t.border });
 			cx.@div({ .flex = ROW, .bg = r == 0 ? t.surface : { } }) {
 				for (int c = 0; c < b.columns; c++) {
-					// columns as wide as their text, sharing the room left over
-					Style cell = { .flex = COLUMN, .grow = 1, .px = t.space * 3, .py = t.space * 1.5f };
+					// every row gives a column the same width, and the same share of the room left over
+					Style cell = { .flex = COLUMN, .w = widths[c], .grow = 1, .px = pad, .py = t.space * 1.5f };
 					switch (b.aligns[c]) {
 						case CENTER: cell.align = CENTER;
 						case RIGHT: cell.align = END;
