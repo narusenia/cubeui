@@ -27,6 +27,29 @@ const Duration STREAM_STEP = 30 * time::MS;
 const Duration THINK_TIME = 900 * time::MS;
 const Duration TOOL_TIME = 1100 * time::MS;
 
+<* The part of README.md the agent proposes to change, and what it proposes. *>
+const String EDIT_BEFORE = "# qbui\n\n"
+	"A GPU-accelerated UI library for C3.\n\n"
+	"## Examples\n\n"
+	"- hello\n"
+	"- counter\n"
+	"- components\n"
+	"- editor\n"
+	"- tasks\n"
+	"- chart\n\n"
+	"Run one with `c3ro run -p hello`.\n";
+const String EDIT_AFTER = "# qbui\n\n"
+	"A GPU-accelerated UI library for C3, in the spirit of gpui.\n\n"
+	"## Examples\n\n"
+	"- hello\n"
+	"- counter\n"
+	"- components\n"
+	"- editor\n"
+	"- tasks\n"
+	"- chart\n"
+	"- agent_chat: a chat with a scripted agent\n\n"
+	"Run one with `c3ro run -p hello`.\n";
+
 <* A model's context, in characters, for the meter in the header. *>
 const float CONTEXT_LIMIT = 4000;
 
@@ -54,6 +77,10 @@ struct Message {
 	bool tool_open;
 	Measure tool;
 	Duration tool_took;
+	bool proposed; // the agent proposed `edit`
+	entity::Handle{kit::DiffView} edit;
+	bool edit_open;
+	Measure edit_size;
 }
 
 <* What the agent's timers tell the chat. *>
@@ -149,8 +176,30 @@ fn void Chat.update(&self, Cx* cx, AgentMsg msg) {
 			cx.cancel_timer(self.timer);
 			self.timer = (TimerId)0;
 			reply.stage = FINISHED;
+			reply.proposed = true;
+			reply.edit = entity::create(cx, kit::diff_view(EDIT_BEFORE, EDIT_AFTER, context: 2));
+			reply.edit_open = true;
 			self.set_running(cx, false);
 	}
+}
+
+// A change of the proposed edit was accepted or rejected: its card shows the state.
+fn void Chat.decided(&self, Cx* cx) {
+}
+
+// How the proposed edit stands: waiting while a change is undecided, then done if any was accepted.
+fn kit::ToolState edit_state(kit::DiffView* view) {
+	bool accepted = false;
+	foreach (h : view.diff.hunks) {
+		if (h.state == PENDING) return WAITING;
+		accepted = accepted || h.state == ACCEPTED;
+	}
+	return accepted ? DONE : FAILED;
+}
+
+fn void Chat.toggle_edit(&self, Cx* cx, sz row) {
+	Message* m = &self.messages[row];
+	m.edit_open = !m.edit_open;
 }
 
 <* A code block of a message: the message's row and the block's index in its document. *>
@@ -214,6 +263,12 @@ fn void Chat.message(&self, Cx* cx, sz row) {
 			);
 		};
 		if (m.stage == WRITING) kit::pulse_dots(cx);
+		if (!m.proposed) return;
+		m.edit.on_decide(cx, cx.handler(&Chat.decided));
+		kit::ToolCall edit = { "edit_file", "README.md", edit_state(m.edit.get(cx)!!), (Duration)0 };
+		kit::@tool_call(cx, edit, m.edit_open, cx.on_click(&Chat.toggle_edit, row), &m.edit_size) {
+			cx.view(m.edit);
+		};
 	};
 }
 

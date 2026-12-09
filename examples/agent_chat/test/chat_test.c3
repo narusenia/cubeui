@@ -79,3 +79,30 @@ fn void the_chat_renders_in_both_themes() {
 		};
 	}
 }
+
+fn void the_agent_proposes_an_edit_that_waits_until_each_change_is_decided() {
+	App app;
+	defer app.free();
+	entity::Handle{Chat} h = @open(&app);
+	app.type_text("Add yourself to the README");
+	app.press("enter");
+	@run_for(&app, (Duration)0, 8 * time::SEC);
+	Chat* chat = h.get(&app)!!;
+	kit::DiffView* edit = chat.reply().edit.get(&app)!!;
+	test::eq(edit.diff.hunks.len(), 2);
+	test::eq(agent_chat::edit_state(edit), kit::ToolState.WAITING);
+	test::@check(qbui::find_text(app.root_tree(), "edit_file") != null);
+
+	app.click_element(qbui::find_text(app.root_tree(), "Accept"));
+	@run_for(&app, 8 * time::SEC, 9 * time::SEC); // the card settles and the transcript follows it
+	test::eq(agent_chat::edit_state(edit), kit::ToolState.WAITING);
+	app.click_element(qbui::find_text(app.root_tree(), "Reject"));
+	app.step();
+	test::eq(agent_chat::edit_state(edit), kit::ToolState.DONE);
+	@pool() {
+		test::eq(
+			edit.diff.merged(tmem),
+			agent_chat::EDIT_BEFORE.replace(tmem, "C3.\n", "C3, in the spirit of gpui.\n")
+		);
+	};
+}
