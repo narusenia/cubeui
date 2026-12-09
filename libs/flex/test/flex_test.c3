@@ -98,6 +98,22 @@ fn void a_negative_margin_pulls_a_child_over_its_sibling() {
 	test::eq(out[0].w, 100f);
 }
 
+fn void zero_sizes_and_a_zero_basis_are_written_with_zero() {
+	Node[4] n = {
+		{ .style = { .align = START }, .children = { 1, 2, 3 } },
+		{ .style = { .width = flex::ZERO, .height = 10, .padding = { 0, 8, 0, 8 } } }, // 0 wide, though padded
+		{ .style = { .basis = flex::ZERO, .grow = 1, .padding = { 0, 30, 0, 0 } } }, // 30 wide from content alone
+		{ .style = { .basis = flex::ZERO, .grow = 1 } },
+	};
+	Rect[4] out;
+
+	flex::compute(&n, 0, 100, 50, &out);
+	test::eq(out[1].w, 0f);
+	test::eq(out[2].w, 50f); // a zero basis shares the room equally, as CSS flex: 1
+	test::eq(out[3].w, 50f);
+	test::@check(!flex::is_set(0) && flex::is_set(flex::ZERO) && flex::is_set(3));
+}
+
 fn void justify_center_end_and_space_between() {
 	Node[3] n = {
 		{ .style = { .justify = CENTER, .align = START }, .children = { 1, 2 } },

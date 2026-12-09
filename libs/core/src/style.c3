@@ -9,6 +9,8 @@ alias Align = flex::Align;
 alias SelfAlign = flex::SelfAlign;
 <* Where children sit on the main axis. *>
 alias Justify = flex::Justify;
+<* A `w`, `h` or `basis` of exactly 0, where a plain 0 means "not set": `.w = qbui::ZERO`. *>
+const float ZERO = flex::ZERO;
 
 <* An 8-bit RGBA color, straight alpha. *>
 struct Color {
@@ -156,7 +158,7 @@ struct Style {
 	float pt, pr, pb, pl; // padding of one side (top, right, bottom, left), over `px` / `py` and `p`
 	float m, mx, my; // margin, the same way
 	float mt, mr, mb, ml; // margin of one side, over `mx` / `my` and `m`
-	float w, h; // a set width never shrinks
+	float w, h; // 0 = from content, `ZERO` = 0; a set width never shrinks
 	float min_w, max_w, min_h, max_h; // 0 = no limit
 	float grow;
 	float basis; // the size along the parent's flex axis to start from before growing, over `w` / `h` and the content

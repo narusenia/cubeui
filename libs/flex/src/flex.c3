@@ -45,20 +45,29 @@ struct Style {
 	float gap;
 	Edges padding;
 	Edges margin; // space outside the box, kept from its siblings and its parent's padding
-	// shortcut: no explicit auto/zero distinction, add one when a zero-size element is needed
-	float width; // 0 = from content; a set width never shrinks
-	float height; // 0 = from content
+	float width; // 0 = from content, ZERO = 0; a set width never shrinks
+	float height; // 0 = from content, ZERO = 0
 	float min_width, max_width; // 0 = no limit; bounds content, grow, shrink and stretch
 	float min_height, max_height;
 	float grow;
 	// the size along the parent's main axis to start from, over `width` or `height` and the content, before growing
-	// and shrinking; 0 = not set. Children with the same basis and grow end the same size whatever their content
+	// and shrinking; 0 = not set, ZERO = start from 0. Children with the same basis and grow end the same size whatever
+	// their content
 	float basis;
 	SelfAlign self_align; // over the parent's `align`, for this node alone
 	bool scroll; // the content scrolls inside: it does not size the node, which takes width, height, grow or stretch
 	bool overlay; // takes no room along the parent's main axis: the next sibling starts where it does, under it
 	bool wrap; // a row puts the children that do not fit on further lines, `gap` apart, instead of shrinking them
 }
+
+<*
+ A width, height or basis of exactly 0, where a plain 0 means "not set": negative zero, which compares equal to 0 but
+ differs in its sign bit.
+*>
+const float ZERO = -0.0f;
+
+<* Whether a width, height or basis is set: above 0, or ZERO. *>
+fn bool is_set(float size) @inline => size > 0 || bitcast(size, uint) == 0x8000_0000;
 
 <* Content size of a leaf, such as text, given the width available to it. *>
 struct Size {
@@ -96,7 +105,7 @@ fn void compute(Node[] nodes, uint root, float width, float height, Rect[] out) 
 // shrinks them here, so text wraps at its final width and the row takes the height that needs.
 fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 	Style* s = &nodes[i].style;
-	float outer = s.width > 0 ? s.width : clamp_size(available, s.min_width, s.max_width);
+	float outer = is_set(s.width) ? s.width : clamp_size(available, s.min_width, s.max_width);
 	float inner = outer - s.padding.left - s.padding.right;
 	float main_sum = 0;
 	float cross_max = 0;
@@ -110,7 +119,7 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 	foreach (c : children) {
 		Style* cs = &nodes[c].style;
 		measure(nodes, c, inner - cs.margin.left - cs.margin.right, out);
-		if (cs.basis > 0) start_from_basis(nodes, s.direction, c, out);
+		if (is_set(cs.basis)) start_from_basis(nodes, s.direction, c, out);
 	}
 	bool wrapped = s.wrap && s.direction == ROW;
 	if (s.direction == ROW && !s.scroll && !wrapped) shrink_row(nodes, children, inner - gaps(nodes, s, children), out);
@@ -133,8 +142,9 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 		w = 0;
 		h = 0;
 	}
-	out[i].w = s.width > 0 ? s.width : clamp_size(w + s.padding.left + s.padding.right, s.min_width, s.max_width);
-	out[i].h = s.height > 0 ? s.height : clamp_size(h + s.padding.top + s.padding.bottom, s.min_height, s.max_height);
+	out[i].w = is_set(s.width) ? s.width : clamp_size(w + s.padding.left + s.padding.right, s.min_width, s.max_width);
+	out[i].h = is_set(s.height) ? s.height
+		: clamp_size(h + s.padding.top + s.padding.bottom, s.min_height, s.max_height);
 }
 
 // Set the main size of child `c` of a node laid out in direction `d` to its basis; in a row it is measured again at
@@ -172,7 +182,7 @@ fn void shrink_row(Node[] nodes, uint[] children, float room, Rect[] out) @priva
 			float w = math::max(out[c].w - excess * out[c].w / shrinkable, cs.min_width);
 			taken += out[c].w - w;
 			measure(nodes, c, w, out);
-			out[c].w = cs.basis > 0 ? w : math::min(out[c].w, w); // a basis is not its content
+			out[c].w = is_set(cs.basis) ? w : math::min(out[c].w, w); // a basis is not its content
 		}
 		excess -= taken;
 	}
@@ -215,7 +225,7 @@ fn sz wrap_end(Node[] nodes, Style* s, uint[] children, sz from, float room, Rec
 	return k;
 }
 
-fn bool can_shrink(Style* s, float width) @private => s.width <= 0 && !s.overlay && width > s.min_width;
+fn bool can_shrink(Style* s, float width) @private => !is_set(s.width) && !s.overlay && width > s.min_width;
 
 fn float gaps(Node[] nodes, Style* s, uint[] children) @private {
 	sz n = flow_count(nodes, children);
@@ -298,7 +308,7 @@ fn void place_line(Node[] nodes, Style* s, uint[] children, Rect inner, Rect[] o
 
 		float cross = cross_of(s.direction, out[c]);
 		float cross_room = inner_cross - cross_margin(s.direction, cs);
-		bool fixed_cross = (s.direction == ROW ? cs.height : cs.width) > 0;
+		bool fixed_cross = is_set(s.direction == ROW ? cs.height : cs.width);
 		Align align = aligned(s.align, cs.self_align);
 		if (align == STRETCH && !fixed_cross) {
 			cross = s.direction == ROW ? clamp_size(cross_room, cs.min_height, cs.max_height)
