@@ -355,7 +355,7 @@ fn void grow(Node[] nodes, Direction d, uint[] children, float free, Rect[] out)
 	for (int round = 0; free > 0.01 && round < 4; round++) {
 		float grow_sum = 0;
 		foreach (c : children) if (can_grow(d, &nodes[c].style, out[c])) grow_sum += nodes[c].style.grow;
-		if (grow_sum <= 0) return;
+		if (grow_sum <= 0) break;
 
 		float given = 0;
 		foreach (c : children) {
@@ -372,6 +372,15 @@ fn void grow(Node[] nodes, Direction d, uint[] children, float free, Rect[] out)
 			}
 		}
 		free -= given;
+	}
+	if (d != ROW) return;
+	// a child that started from its basis laid out its content at the basis: lay it out again at its grown width
+	foreach (c : children) {
+		Style* cs = &nodes[c].style;
+		if (cs.grow <= 0 || cs.overlay || !is_set(cs.basis)) continue;
+		float w = out[c].w;
+		measure(nodes, c, w, out);
+		out[c].w = w;
 	}
 }
 

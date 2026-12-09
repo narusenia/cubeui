@@ -163,6 +163,25 @@ fn void nested_size_comes_from_content() {
 	@expect(out[3], 3, 7, 6, 5);
 }
 
+fn void a_child_that_grows_from_its_basis_lays_out_its_content_at_its_grown_width() {
+	// three equal parts; the first centers 60 px of words, which its basis of 42 would have wrapped
+	float total = 60;
+	Node[6] n = {
+		{ .style = { .width = 300, .align = START }, .children = { 1, 2, 3 } },
+		{ .style = { .basis = flex::ZERO, .grow = 1, .min_width = 42 }, .children = { 4 } },
+		{ .style = { .basis = flex::ZERO, .grow = 1, .min_width = 42 } },
+		{ .style = { .basis = flex::ZERO, .grow = 1, .min_width = 42 } },
+		{ .style = { .grow = 1, .justify = CENTER }, .children = { 5 } },
+		{ .measure = &fake::words, .data = &total },
+	};
+	Rect[6] out;
+
+	flex::compute(&n, 0, 300, 100, &out);
+	test::eq(out[1].w, 100f);
+	test::eq(out[4].w, 100f);
+	@expect(out[5], 20, 0, 60, 10); // on one line, centered
+}
+
 fn void measured_leaf_wraps_to_the_width_it_is_offered() {
 	float total = 150;
 	Node[3] n = {
