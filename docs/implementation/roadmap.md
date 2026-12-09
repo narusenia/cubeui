@@ -16,7 +16,7 @@
 
 ## Notes
 
-- v0.10 order (planned 2026-12-10, ADR-0046, ADR-0047), one short branch each: signals (REQ-CORE-014); memos and effects (REQ-CORE-015); watched regions (REQ-CORE-016); resources on worker threads (REQ-CORE-017); charts with the dashboard example (REQ-KIT-017); a synx spike that switches stacks on the three systems, with an ADR for how; synx coroutines, scheduler, futures, timers and channels (REQ-SYNX-001, 002); coroutines in an app and resources that load on them (REQ-CORE-018). The signals come first so the charts and synx are written against them.
+- v0.10 order (planned 2026-12-10, ADR-0046, ADR-0047), one short branch each: signals (REQ-CORE-014); memos and effects (REQ-CORE-015); watched regions (REQ-CORE-016); resources on worker threads (REQ-CORE-017); charts with the dashboard example (REQ-KIT-017); a synx spike that switches stacks with assembly on the three systems, guard pages included; synx coroutines, scheduler, futures, timers and channels (REQ-SYNX-001, 002); coroutines in an app and resources that load on them (REQ-CORE-018). The signals come first so the charts and synx are written against them.
 
 - v0.4 order, one short branch each: element handlers as arguments, element focus and every `on_*` handler, removing the entities' `key`, `pointer` and `text` methods (the breaking changes first); drag and drop with file drops; multiple windows; entity list, message log and inspector; paths, icons with `IconName`, and canvas; performance targets. The native macOS backend moved to v0.5 so that v0.4 stays on SDL3.
 - v0.4 refactors, each before the step that needs it:
