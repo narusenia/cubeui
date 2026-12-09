@@ -150,3 +150,33 @@ fn void one_side_of_padding_and_margin_overrides_the_axis_and_all_sides() {
 	test::@check(l.padding.top == 4 && l.padding.right == 6 && l.padding.bottom == 4 && l.padding.left == 10);
 	test::@check(l.margin.top == 3 && l.margin.right == 1 && l.margin.bottom == 1 && l.margin.left == 1);
 }
+
+struct Placed {
+	Measure port;
+	Scroll scroll;
+}
+
+fn void Placed.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN, .p = 10, .h = 60, .scroll = &self.scroll }) {
+		cx.box({ .h = 40 });
+		cx.box({ .w = 8, .h = 8, .x = 5, .measure = &self.port });
+		cx.box({ .h = 100 });
+	};
+}
+
+fn void a_measure_holds_where_the_element_was_laid_out_after_moves_and_scrolling() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Placed} h = entity::create(&app, { });
+	app.step(200, 100);
+	Placed* p = h.get(&app)!!;
+	test::eq(p.port.x, 15f);
+	test::eq(p.port.y, 50f);
+
+	p.scroll.y = 30;
+	h.notify(&app);
+	app.step(200, 100);
+	test::eq(p.port.y, 20f);
+	test::eq(p.port.w, 8f);
+}

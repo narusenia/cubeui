@@ -160,6 +160,10 @@ fn void layout(Element* root, float width, float height, Fonts* fonts = null, Al
 fn void apply_moves(Element* e) @private {
 	if (e.style.x || e.style.y) move(e, e.style.x, e.style.y);
 	Measure* measure = e.style.measure;
+	if (measure) {
+		measure.x = e.rect.x;
+		measure.y = e.rect.y;
+	}
 	if (measure && (measure.w != e.rect.w || measure.h != e.rect.h)) {
 		measure.w = e.rect.w;
 		measure.h = e.rect.h;

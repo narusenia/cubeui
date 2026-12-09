@@ -115,11 +115,13 @@ fn float reveal_axis(float at, float view, float start, float length) @private {
 }
 
 <*
- Where layout writes an element's size, for a component that sizes its parts by the room it got, such as a split
- pane; the entity that renders the element renders again when it changes. Kept by that entity, like a Scroll.
+ Where layout writes an element's size and place, for a component that sizes its parts by the room it got, such as a
+ split pane, or draws between its parts, such as the wires of a node editor; the entity that renders the element
+ renders again when the size changes, not the place. Kept by that entity, like a Scroll.
 *>
 struct Measure {
 	float w, h; // logical pixels, from the last layout
+	float x, y; // the top-left corner in the window, in logical pixels, after moves and scrolling
 	bool changed; // set by layout, cleared when the entity is asked to render again
 }
 
