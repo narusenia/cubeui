@@ -29,6 +29,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Signals, derived values, effects and resources, written with methods in place of closures (`REQ-CORE`, v0.10)
 - Charts (`REQ-KIT`, v0.10)
 - synx, a coroutine library independent of qbui that qbui is the first user of (`REQ-SYNX`)
+- e3ct, a library independent of qbui that makes failure, ownership and temporary lifetimes visible, with checks in debug builds (`REQ-E3CT`)
 - Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
 - C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
 - Platforms: macOS first; Linux and Windows x64 with their native backends (v0.6)
@@ -167,6 +168,10 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload.
 | REQ-KIT-017 | Charts | Could | v0.10 | Draft |
 | REQ-SYNX-001 | Coroutines | Should | v0.10 | Draft |
 | REQ-SYNX-002 | Waiting | Should | v0.10 | Draft |
+| REQ-E3CT-001 | Absent values | Should | v0.10 | Draft |
+| REQ-E3CT-002 | Owned values | Should | v0.10 | Draft |
+| REQ-E3CT-003 | Temporary lifetimes | Should | v0.10 | Draft |
+| REQ-E3CT-004 | qbui on e3ct | Should | v0.11 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |
