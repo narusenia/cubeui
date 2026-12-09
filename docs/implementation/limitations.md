@@ -365,3 +365,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Messages not yet shown count as the estimate given to `kit::transcript`; when they are measured as they scroll into view, the content above can move by the difference while scrolling up
 - A transcript keeps a height for each message and rebuilds them when the count changes, which costs time in proportion to the messages, once per new message
 - The prompt does not show a focus ring around its box, only the caret in its field
+
+## Markdown (REQ-KIT-007)
+
+- A selection cannot span blocks: each block is its own text element
+- Strong and emphasis look different only with the bold and italic fonts of `kit::MarkdownLook`
+- Setext headings, HTML, reference links, images and lists continued across blank lines are not read (ADR-0044)
+- An unclosed `**` or `` ` `` shows as typed until it closes; only code fences show closed while they stream

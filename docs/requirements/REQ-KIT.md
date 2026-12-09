@@ -182,9 +182,9 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: the parser's output for the CommonMark examples it supports
-- [ ] Unit test: appending text a few characters at a time gives the same tree as parsing the whole text, and does not parse earlier blocks again
-- [ ] `examples/agent_chat` streams a reply with a list, a table and a code block
+- [x] Unit test: the parser's output for the CommonMark examples it supports
+- [x] Unit test: appending text a few characters at a time gives the same tree as parsing the whole text, and does not parse earlier blocks again
+- [x] `examples/agent_chat` streams a reply with a list, a table and a code block
 
 ### Dependencies
 

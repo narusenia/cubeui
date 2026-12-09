@@ -263,6 +263,21 @@ kit::@tool_call(cx, call, self.open, cx.on_click(&Chat.toggle_tool), &self.tool_
 - The header shows a mark of the state (`WAITING` a clock, `RUNNING` a spinner with the name shimmering, `DONE` a check, `FAILED` a cross), the name, the summary and, once finished, the time taken. Clicking it sends the handler, which flips the app's `open`; the body shows under it, moving as with collapsible sections.
 - A waiting call can carry buttons to allow or deny it in its body.
 
+## Markdown
+
+```c3
+// fields: markdown::Document doc = markdown::document();   free it with doc.free()
+self.doc.append(chunk);                      // as a reply streams in: only the last block is parsed again
+// in render
+kit::@markdown(cx, &self.doc, { .mono = self.mono, .bold = self.bold }; sz block) {
+	kit::icon_button(cx, qbui::icon(Lucide.COPY), cx.on_click(&Chat.copy, block), tip: "Copy");
+};
+```
+
+- `libs/markdown` (module `markdown`, no dependencies) parses ATX headings, paragraphs, fenced code, quotes, bulleted, numbered and task lists nested by indentation, tables with alignment, thematic breaks, and inline strong, emphasis, code, links, strikethrough and backslash escapes. Each block holds its text with the markup taken out and `spans` over it; `markdown::parse(text)` reads a whole text.
+- `kit::@markdown` draws the blocks in a column. The body draws the right end of each code block's header, such as a copy button (`cx.copy(doc.blocks[block].content.text)`); leave it empty for none. A fence that has not closed yet is drawn as code.
+- `kit::MarkdownLook` gives the fonts for code (`mono`), strong text and table headers (`bold`) and emphasis (`italic`), and a `highlight` for code blocks (`fn void(void* data, String lang, String code, List{TextRun}* runs)`). Without a bold font, strong text takes the text color. `kit::markdown_runs(&block.content, &look, theme)` gives the runs of one block's text for a view of the app's own.
+
 ## Split panes and docked panels
 
 ```c3
