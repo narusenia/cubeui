@@ -387,14 +387,14 @@
 
 ### Description
 
-- A `Resource{T}` is a value loaded by work on a worker thread (REQ-CORE-008) and read like a signal: loading, ready with its value, or failed with its fault
-- A resource that reads a signal for its input loads again when that signal changes; a result that comes back after a newer load started is dropped
+- `cx.resource(&Type.input, &work)` is a value loaded by work on a worker thread (REQ-CORE-008) and read like a signal: `LOADING`, the value, or the fault of the load
+- Its input is a method of the entity; when what it read changes and it gives another input, the resource loads again; a result that comes back after a newer load started is dropped
 - From REQ-FUT-009, the part an app's views need; loading on a coroutine comes with REQ-CORE-018
 
 ### Acceptance criteria
 
-- [ ] Unit test: a resource reads loading, then ready with the work's result, or failed with its fault, and its readers render again at each change
-- [ ] Unit test: changing the input signal while a load runs drops the older result
+- [x] Unit test: a resource reads loading, then ready with the work's result, or failed with its fault, and its readers render again at each change
+- [x] Unit test: changing the input signal while a load runs drops the older result
 
 ### Dependencies
 

@@ -183,7 +183,7 @@ fn void Primes.update(&self, Cx* cx, PrimesMsg msg) {
 
 ## Watching files
 
-`watch` runs a method of the entity with a `FileChange` each time a file or folder under a watched path is created, modified, removed or renamed. Between changes nothing runs on the UI thread, so an app that only waits for its settings files stays idle.
+`watch_path` runs a method of the entity with a `FileChange` each time a file or folder under a watched path is created, modified, removed or renamed. Between changes nothing runs on the UI thread, so an app that only waits for its settings files stays idle.
 
 ```c3
 fn void Workspace.settings_changed(&self, Cx* cx, FileChange change) {
@@ -345,6 +345,31 @@ fn void Clock.render(&self, Cx* cx) {
 
 - `cx.region(&Type.method, style)` draws `fn void Type.method(&self, Cx* cx)` in a box of `style`. It is made the first time and kept with the entity, found again by its method, so one method gives one region per entity.
 - It renders whenever its entity renders, and alone when only what the method read changed. Handlers in it, such as `cx.on_click(&Clock.reset)`, reach the entity.
+
+### Resources
+
+A resource is a value loaded on a worker thread, read like a signal. A method of the entity gives its input; when what that method read changes, the resource loads again.
+
+```c3
+// runs on a worker thread: it must not touch the App or any entity
+fn Text? read_text(String path) => ...;
+
+fn String Doc.path(&self, Cx* cx) => self.file.get(cx);
+
+fn void Doc.render(&self, Cx* cx) {
+	Text? text = cx.resource(&Doc.path, &read_text);
+	if (catch err = text) {
+		if (err == qbui::LOADING) kit::spinner(cx); else cx.text("Cannot read the file");
+		return;
+	}
+	cx.text(text.body);
+}
+```
+
+- `cx.resource(&Type.input, &work)` takes `fn Input Type.input(&self, Cx* cx)` and `fn Value? work(Input)`. It returns the value, `qbui::LOADING` while a load runs, or the fault `work` returned; read in a render, the view renders again when that changes.
+- It loads the first time and again when the input method gives another value (compared as `signal.set` compares) because something it read changed. A result that comes back after a newer load started is dropped, so the value always matches the latest input.
+- `work` runs as `spawn`'s work does: it gets a copy of the input and must not touch the App; a `String` input points at text the entity keeps, so keep it unchanged while it loads.
+- The resource belongs to the entity and is found again by its input method.
 
 ## Nested views
 
