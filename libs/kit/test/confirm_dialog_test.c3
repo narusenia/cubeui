@@ -4,6 +4,13 @@ import qbui, qbui::kit, qbui::entity;
 struct Host {
 	bool open;
 	int confirms, cancels, discards;
+	bool own_look;
+}
+
+fn kit::DialogLook red_title(Theme* t) {
+	kit::DialogLook look = kit::dialog_look(t);
+	look.title.color = qbui::rgb(0xff0000);
+	return look;
 }
 
 fn void Host.confirm(&self, Cx* cx) {
@@ -34,6 +41,7 @@ fn void Host.render(&self, Cx* cx) {
 					.on_confirm = cx.on_click(&Host.confirm),
 					.on_cancel = cx.on_click(&Host.cancel),
 					.on_discard = cx.on_click(&Host.discard),
+					.look_of = self.own_look ? &red_title : null,
 				}
 			);
 		}
@@ -68,4 +76,19 @@ fn void a_confirm_dialog_sends_each_buttons_message_and_cancels_on_escape() {
 	reopen(&app, host);
 	app.press("escape");
 	test::eq(host.get(&app)!!.cancels, 1);
+}
+
+fn void an_app_draws_a_dialog_in_a_look_of_its_own_and_enter_confirms_it() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{Host} host = entity::create(&app, (Host) { .open = true, .own_look = true });
+	app.set_root(host);
+	app.step(600, 400);
+	Element* title = qbui::find_text(app.root_tree(), "Save changes?");
+	test::eq(title.style.color, qbui::rgb(0xff0000));
+
+	app.press("enter"); // nothing has the focus: Enter confirms
+	test::eq(host.get(&app)!!.confirms, 1);
 }
