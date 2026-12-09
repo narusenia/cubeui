@@ -58,7 +58,7 @@
 
 ### Description
 
-- Row and column, gap, align, justify, grow
+- Row and column, gap, align, justify, grow, basis
 - `overlay` children take no room along the main axis: the next sibling starts where they do, under them (a text field's caret and selection)
 - The layout engine is written in this repository as its own member, `libs/flex/`, and does not import qbui (ADR-0007)
 

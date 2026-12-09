@@ -37,6 +37,7 @@ cx.@div(qbui::sx().col().center().grow(1).p(16).rounded(4).bg(qbui::rgb(0x1a1a1a
 | `w`, `h` | `float` | Width and height. A set width never shrinks |
 | `min_w`, `max_w`, `min_h`, `max_h` | `float` | Limits on the size from content, growing, shrinking and stretching; 0 = no limit |
 | `grow` | `float` | Share of the room left along the parent's main axis; `.grow = 1` fills it |
+| `basis` | `float` | The size along the parent's main axis to start from before growing and shrinking, over `w` / `h` and the content; 0 = not set |
 | `overlay` | `bool` | Takes no room along the parent's main axis: the next sibling starts where it does, under it. For badges and layers |
 | `x`, `y` | `float` | Moves the element and its children after layout, without moving anything else |
 
@@ -104,7 +105,7 @@ A color with alpha 0 is "not set": the element draws no background, and a `hover
 qbui lays elements out with its own flex layout, a subset of CSS flexbox.
 
 - A `@div` places its children in a row (`ROW`, the default) or a column (`COLUMN`), with `gap` between them and its padding around them.
-- An element's size along the main axis comes from `w` / `h`, else its content. `grow` hands out the room left: two children with `.grow = 1` share it equally.
+- An element's size along the main axis comes from `w` / `h`, else its content. `grow` hands out the room left: two children with `.grow = 1` share it equally. They share the room left after their content, so a child with more content ends wider; give them the same `basis` too (`.basis = 1, .grow = 1`) to make them the same size whatever their content.
 - Across the main axis, children fill the parent (`align = STRETCH`, the default), or sit at its start, center or end at their own size.
 - In a row whose children do not fit, the children without a set width shrink, and their text wraps at the narrower width; with `.wrap = true` they go on to the next line instead.
 - The window's root element fills the window.
