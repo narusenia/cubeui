@@ -340,13 +340,13 @@
 - A `Memo{T}` is a value computed by a method of its entity from signals and entities it reads; it computes again only when one of them changed, and its readers render again only when the result differs
 - An effect is a method of its entity that runs after an update in which something it read changed, for work that is not drawing, such as saving settings or starting a load
 - What a memo or effect reads is recorded as it runs, as a render's reads are, so nothing is listed by hand; methods take the place of closures, which C3 does not have
-- An effect that sets a signal it reads runs again at most once per frame, and a cycle between memos fails with a fault
+- An effect runs at most once a frame; one asked again waits for the next frame. Memos that read each other compute at most 16 times a frame, report the cycle once and keep their last value
 
 ### Acceptance criteria
 
-- [ ] Unit test: a memo computes once for several reads, again after a signal it read changed, and not after one it no longer reads changed
-- [ ] Unit test: an effect runs after the update that changed what it read, once per update, and not after other updates
-- [ ] Unit test: two memos that read each other fail with a fault instead of looping
+- [x] Unit test: a memo computes once for several reads, again after a signal it read changed, and not after one it no longer reads changed; its view does not render for an equal value
+- [x] Unit test: an effect runs after the update that changed what it read, once per update, and not after other updates
+- [x] Unit test: two memos that read each other stop instead of looping
 
 ### Dependencies
 

@@ -298,6 +298,36 @@ fn void Counter.add(&self, Cx* cx) => self.count.set(cx, self.count.peek(cx) + 1
 
 A signal holds its value by copy: a `String` in it is not copied or freed by the signal, so keep the text alive while the signal holds it.
 
+### Memos and effects
+
+A memo is a value computed by a method of the entity from what it reads; an effect is a method that runs when what it read changes, for work that is not drawing. Both are methods, given as `&Type.method`, since C3 functions capture nothing: the entity is what they work on.
+
+```c3
+struct Cart {
+	Signal{int} price;
+	Signal{int} count;
+}
+
+fn int Cart.total(&self, Cx* cx) => self.price.get(cx) * self.count.get(cx);
+
+fn void Cart.save(&self, Cx* cx) => io::printfn("saving %d", cx.memo(&Cart.total));
+
+fn void Cart.render(&self, Cx* cx) {
+	cx.effect(&Cart.save);
+	cx.textf("%d", cx.memo(&Cart.total));
+}
+```
+
+| Call | What it does |
+|---|---|
+| `cx.memo(&Type.method)` | The value of `fn Value Type.method(&self, Cx* cx)` for the entity of the Cx. It is computed the first time and kept; it is computed again only when a signal, memo or entity it read changed, and its readers render again only when the value differs (compared as `signal.set` compares) |
+| `cx.effect(&Type.method)` | Runs `fn void Type.method(&self, Cx* cx)` in the next frame, then after each frame in which something it read changed, once a frame. Calling it again, as each render does, changes nothing |
+
+- What a memo or effect reads is recorded while it runs, as a render's reads are; nothing is listed by hand, and what it stops reading stops running it.
+- Memos and effects belong to the entity of the Cx and go with it. They are found again by their method, so call `cx.memo` with the same method from a render, a handler, another memo or an effect.
+- A memo's method must not draw; an effect that sets a signal makes its readers render in the same frame.
+- Memos that read each other compute at most 16 times a frame: the cycle is reported once on standard error and the memo keeps its last value.
+
 ## Nested views
 
 A view can place another view in its tree with `cx.view(handle)`. The placed view renders on its own: when only it changes, only it renders again.
