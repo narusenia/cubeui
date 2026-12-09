@@ -331,9 +331,9 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: the curve's value at a time matches the segments' interpolation
-- [ ] Unit test: box selection, moves with snapping and handle edits give the expected keyframes
-- [ ] `examples/motion` animates a layer's position with the curve editor
+- [x] Unit test: the curve's value at a time matches the segments' interpolation
+- [x] Unit test: box selection, moves with snapping and handle edits give the expected keyframes
+- [x] `examples/motion` animates a layer's position with the curve editor
 
 ### Dependencies
 

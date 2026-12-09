@@ -386,3 +386,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Scroll events carry no modifiers, so a modifier cannot choose the axis the wheel zooms; `zoom_x` and `zoom_y` choose it
 - Ruler ticks are 1, 2 or 5 times a power of ten; a timeline that counts frames or seconds labels its own
 - Content handlers must pass on the presses and moves they do not use with `cx.propagate()` for a middle drag to pan
+
+## Curve editor (REQ-KIT-013)
+
+- No undo of its own: the app keeps the history from `on_commit`
+- The box selects when it is let go; keys inside it are not highlighted while it is dragged
+- A key added by a double click gets flat handles, so the curve's shape around it changes; it does not split the Bézier segment
+- Handles stay aligned by direction in time and value, not on screen, so their lengths change with the zoom of each axis
+- Keys are found by a search over every key of every curve, fine for hundreds of keys, not for many thousands

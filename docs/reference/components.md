@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -307,6 +307,25 @@ self.graph.get(cx)!!.fit(0, -1, 10, 1, margin: 16);                 // show a co
 - The wheel zooms around the pointer; a middle drag, or a left drag while Space is held and the view has the focus, pans. The content's pointer handlers get the other presses and pass on (`cx.propagate()`) those they do not use.
 - `kit::@pan_zoom` adds rulers along the top and left edges (`rulers: false` for none), and `headless::@pan_zoom` is the region alone. `headless::@ticks(&v.x, size, spacing; double value, double at)` runs for each tick at least `spacing` pixels apart, at 1, 2 or 5 times a power of ten, for grid lines; `headless::tick_decimals(step)` gives the decimals its labels need.
 
+## Curve editors
+
+```c3
+// in main: the view, then the editor with its curves, times snapping to frames at 30 a second and values to whole numbers
+kit::CurveEditor ed = kit::curve_editor(entity::create(&app, kit::pan_zoom(120, flip_y: true)), frame: 1.0 / 30, value_step: 1);
+ed.edit.add("x", qbui::rgb(0xe5484d), kit::headless::keyframe(0, 0, ease: 1), kit::headless::keyframe(4, 560, ease: 1));
+entity::Handle{kit::CurveEditor} curves = entity::create(&app, ed);
+
+// in render
+self.curves.on_commit(cx, cx.handler(&App.keep_undo_step));
+cx.view(self.curves);
+double x = self.curves.get(cx)!!.edit.curves[0].value_at(self.time);
+```
+
+- A `Curve` has a name, a color and its `Keyframe`s in order of time. A key has a time and a value, handles before and after it as offsets (`in_time`, `in_value`, `out_time`, `out_value`), how the segment to the next key goes (`interp`: `BEZIER`, `LINEAR` or `CONSTANT`), and whether its handles are `broken`. `headless::keyframe(time, value, ease:, interp:)` makes one with flat handles `ease` long. `value_at(time)` gives the curve's value, holding the first and the last key's value outside them; the handles' times are kept between their keys so that a curve has one value at each time.
+- A press selects a key, with Shift it joins or leaves the selection, and a drag moves the selected keys, the held one snapping to `frame` and `value_step` and the others moving as far. A drag from an empty place selects the keys in a box. The selected keys show their handles: a drag on one turns the other to stay on a line with it, and with Alt breaks them. A double click on a curve adds a key on it, and Delete or Backspace deletes the selected keys. The wheel and a middle drag zoom and pan as in a pan and zoom view.
+- `on_change` sends on every step of a drag, and `on_commit` once a change is done: at the end of a drag that changed a key and after an add or a delete, for an undo history. The app reads and changes `edit.curves` itself, and calls `notify` on the handle after a change of its own.
+- `has_playhead` and `playhead` draw a line at a time, as a player sets it. `headless::CurveEdit` holds the curves and the edits without drawing (`select_box`, `press_key`, `move_keys`, `press_handle`, `move_handle`, `add_key`, `delete_selected`), for an editor of another look.
+
 ## Split panes and docked panels
 
 ```c3
@@ -442,7 +461,7 @@ self.volume.on_change(cx, cx.handler(&Main.volume_changed));
 cx.view(self.volume);
 ```
 
-A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette` or `Dock`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active. The other notifications take the same form: `scrubber.on_commit`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock` or `CurveEditor`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
 
