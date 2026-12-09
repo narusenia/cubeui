@@ -9,6 +9,8 @@ struct Stub (Platform, Surface) {
 	bool handed;
 	Cursor[4] shown;
 	int cursors;
+	bool relative; // the last set_relative_pointer
+	int relative_calls;
 	ulong number; // the window id; 0 = 1
 	Surface opens; // what open_window returns; null = this stub
 	bool is_dark; // the system appearance
@@ -73,6 +75,11 @@ fn void Stub.set_window_area(&self, WindowAreaFn area, void* data) @dynamic {
 
 fn void Stub.set_cursor(&self, Cursor cursor) @dynamic {
 	if (self.cursors < self.shown.len) self.shown[self.cursors++] = cursor;
+}
+
+fn void Stub.set_relative_pointer(&self, bool on) @dynamic {
+	self.relative = on;
+	self.relative_calls++;
 }
 
 fn void Stub.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {

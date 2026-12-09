@@ -27,7 +27,8 @@ struct Event {
 	EventKind kind;
 	ulong window; // `Surface.id` of the window it happened in; 0 = the App's current window
 	float x, y; // pointer position, in logical pixels
-	float dx, dy; // SCROLL: how far to scroll, in logical pixels; positive moves toward the end (right, down)
+	float dx, dy; // SCROLL: how far to scroll, in logical pixels; positive moves toward the end (right, down);
+	// POINTER_MOVE while the pointer is relative: how far it moved, as x and y stay where the drag started
 	uint button; // pointer button: 1 left, 2 middle, 3 right
 	uint clicks; // POINTER_DOWN, POINTER_UP: 2 for the second click of a double click
 	Key key;
@@ -97,6 +98,7 @@ struct PointerEvent {
 	uint button;
 	uint clicks; // POINTER_DOWN: 2 for the second click of a double click, 3 for a triple click
 	Modifiers mods;
+	float dx, dy; // how far the pointer moved since the last pointer event, also while `cx.capture_pointer` hides it
 }
 
 <* Typed or composed text, as the entity's `text` method gets it. `text` lives until the end of the frame. *>
@@ -225,6 +227,11 @@ interface Surface {
 	fn void set_window_area(WindowAreaFn area, void* data);
 	<* Show `cursor` while the pointer is over the window. *>
 	fn void set_cursor(Cursor cursor);
+	<*
+	 While `on`, hide the pointer and keep it where it is, and send POINTER_MOVE events with how far it moved in `dx`
+	 and `dy`, so a drag goes on past the edge of the screen; when it ends the pointer shows again where it was.
+	*>
+	fn void set_relative_pointer(bool on);
 	<*
 	 Open `items` as a context menu at `x`, `y` in logical pixels; choosing one sends a MENU event as the menu bar does.
 	 False when the platform has no context menus, so the kit draws it.

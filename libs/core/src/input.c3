@@ -115,6 +115,11 @@ const uint RIGHT_BUTTON = 3;
 
 <* Track hover, clicks and enter / leave; true when the window needs drawing again. *>
 fn bool App.pointer(&self, Event event) {
+	if (!(event.kind == POINTER_MOVE && self.window.relative)) {
+		event.dx = event.x - self.window.pointer_x;
+		event.dy = event.y - self.window.pointer_y;
+	}
+	bool ends_relative = self.window.relative && event.kind == POINTER_UP && event.button == self.window.held_button;
 	self.window.pointer_x = event.x;
 	self.window.pointer_y = event.y;
 	$if DEBUG_TOOLS:
@@ -136,6 +141,7 @@ fn bool App.pointer(&self, Event event) {
 	}
 
 	if (!dismissed) pointer_to_handlers(self, event, root, hit);
+	if (ends_relative) set_relative(self, false);
 	if (!dismissed && track_drag(self, event, hit)) return true;
 
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
@@ -198,11 +204,29 @@ fn void pointer_to_handlers(App* self, Event event, Element* root, Element* hit)
 			.button = event.button,
 			.clicks = event.clicks,
 			.mods = event.mods,
+			.dx = event.dx,
+			.dy = event.dy,
 		};
 		chain.add(handler.envelope(&self.message_arena, &pointer));
 	}
 	if (chain.first) self.messages.push(*chain.first);
 	if (event.kind == POINTER_UP && event.button == self.window.held_button) self.window.held_key = 0;
+}
+
+fn void set_relative(App* self, bool on) @private {
+	if (self.window.relative == on || !self.window.surface) return; // without a backend the pointer is a test's
+	self.window.relative = on;
+	self.window.surface.set_relative_pointer(on);
+}
+
+<*
+ Hide the pointer until the button held down now goes up, and keep sending the drag's moves with how far the pointer
+ moved in `dx` and `dy`, past the edge of the screen; then the pointer shows again where the drag started. For a
+ drag that changes a value, such as a scrubber's or a knob's. Ignored while no button is held on a pointer handler.
+*>
+fn void Cx.capture_pointer(&self) {
+	if (!self.app.window.held_key) return;
+	set_relative(self.app, true);
 }
 
 // The parent of `e` for pointer events, which do not go from a popup to the element it is made in.

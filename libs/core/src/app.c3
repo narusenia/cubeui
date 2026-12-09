@@ -45,6 +45,7 @@ struct Window {
 	List{ulong} hover_keys; // keys of the hovered elements with enter or leave handlers
 	List{Envelope} hover_leaves; // their `on_leave`, owned, for elements that leave the tree; no deliver = none
 	float pointer_x, pointer_y;
+	bool relative; // the pointer is hidden and reports how far it moves, until the held button goes up
 	ThumbDrag thumb_drag; // a scroll bar thumb held down by the pointer
 	ThumbDrag thumb_hover; // the thumb under the pointer; only `scroll`, `entity`, `generation` and `vertical` are set
 	TrackHold track_hold; // a press held on a scroll bar's track, which pages again until the release
