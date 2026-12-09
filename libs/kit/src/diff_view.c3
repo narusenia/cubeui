@@ -44,17 +44,17 @@ fn void DiffView.free(&self) {
 	self.on_decided.free();
 }
 
-fn void DiffView.decide(&self, Cx* cx, sz hunk, HunkState state) @private {
+fn void decide_hunk(DiffView* self, Cx* cx, sz hunk, HunkState state) @private {
 	self.diff.hunks[hunk].state = state;
 	self.decided = hunk;
 	cx.send(self.on_decided);
 }
 
 <* Keep the new lines of hunk `hunk`, as its Accept button does. *>
-fn void DiffView.accept(&self, Cx* cx, sz hunk) => self.decide(cx, hunk, ACCEPTED);
+fn void DiffView.accept(&self, Cx* cx, sz hunk) => decide_hunk(self, cx, hunk, ACCEPTED);
 
 <* Keep the old lines of hunk `hunk`, as its Reject button does. *>
-fn void DiffView.reject(&self, Cx* cx, sz hunk) => self.decide(cx, hunk, REJECTED);
+fn void DiffView.reject(&self, Cx* cx, sz hunk) => decide_hunk(self, cx, hunk, REJECTED);
 
 <* Show the unchanged lines folded from line `first` on, as a click on the fold does. *>
 fn void DiffView.open_fold(&self, Cx* cx, sz first) => self.opened.push(first);

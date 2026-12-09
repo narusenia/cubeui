@@ -16,29 +16,29 @@ struct ViewAxis {
 }
 
 <* Where content value `value` is, in view pixels from the start. *>
-fn double ViewAxis.to_view(&self, double value) => (value - self.offset) * self.step();
+fn double ViewAxis.to_view(&self, double value) => (value - self.offset) * axis_step(self);
 
 <* The content value at `at` view pixels from the start. *>
-fn double ViewAxis.to_content(&self, double at) => self.offset + at / self.step();
+fn double ViewAxis.to_content(&self, double at) => self.offset + at / axis_step(self);
 
-fn double ViewAxis.step(&self) @private => self.flipped ? -self.scale : self.scale;
+fn double axis_step(ViewAxis* self) @private => self.flipped ? -self.scale : self.scale;
 
 <* Multiply the scale by `factor`, within the limits, keeping the content value at `at` view pixels where it is. *>
 fn void ViewAxis.zoom_at(&self, double at, double factor) {
 	double value = self.to_content(at);
 	self.scale = math::clamp(self.scale * factor, self.min_scale, self.max_scale);
-	self.offset = value - at / self.step();
+	self.offset = value - at / axis_step(self);
 }
 
 <* Move the content by `pixels` view pixels, as a drag does: positive moves it toward the end. *>
-fn void ViewAxis.pan(&self, double pixels) => self.offset -= pixels / self.step();
+fn void ViewAxis.pan(&self, double pixels) => self.offset -= pixels / axis_step(self);
 
 <* Show `from` to `to` in `size` view pixels less `margin` at both ends, at a scale within the limits. *>
 fn void ViewAxis.fit(&self, double from, double to, double size, double margin = 0) {
 	double room = math::max(size - 2 * margin, 1.0);
 	if (to - from > 0) self.scale = math::clamp(room / (to - from), self.min_scale, self.max_scale);
 	double middle = (from + to) / 2;
-	self.offset = middle - (size / 2) / self.step();
+	self.offset = middle - (size / 2) / axis_step(self);
 }
 
 <* The lowest and the highest content values in `size` view pixels. *>
