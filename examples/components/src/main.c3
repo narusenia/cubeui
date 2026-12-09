@@ -25,6 +25,8 @@ struct Gallery {
 	entity::Handle{kit::RangeSlider} trim;
 	entity::Handle{kit::Knob} gain;
 	entity::Handle{kit::Knob} pan;
+	entity::Handle{kit::ColorPicker} picker;
+	entity::Handle{kit::GradientEditor} gradient;
 	entity::Handle{kit::Select} color;
 	entity::Handle{kit::ListBox} fruit;
 	entity::Handle{kit::TextField} name;
@@ -176,9 +178,20 @@ enum Page : (String title, String note, Lucide icon) {
 	MENUS { "Menus", "The menu bar and a context menu.", MENU },
 	LAYOUT { "Split and panel", "Panes resized by dragging, and a docked panel.", PANEL_BOTTOM },
 	EDITOR { "Editor", "A code editor with word completion.", FILE_CODE },
+	COLORS { "Colors", "A color picker, and a gradient whose stops it colors.", EYE },
 	PAN_ZOOM { "Pan and zoom", "A graph the wheel zooms and a middle drag, or Space and a drag, pans.", SEARCH },
 	ICONS { "Icons", "The Lucide icons bundled with qbui.", BOX },
 	OWN_LOOK { "Your own look", "The kit's behavior in a look of the app's own, with kit::headless.", PENCIL },
+}
+
+fn void Gallery.picked(&self, Cx* cx) {
+	self.gradient.get(cx)!!.set_color(self.picker.peek(cx)!!.color());
+	self.gradient.notify(cx);
+}
+
+fn void Gallery.stop_chosen(&self, Cx* cx) {
+	self.picker.peek(cx)!!.set(cx.app, self.gradient.peek(cx)!!.color());
+	self.picker.notify(cx);
 }
 
 fn void Gallery.fit_graph(&self, Cx* cx) {
@@ -535,6 +548,23 @@ fn void Gallery.show_page(&self, Cx* cx) {
 					cx.view(self.code);
 				};
 			};
+		case COLORS:
+			self.picker.on_change(cx, cx.handler(&Gallery.picked));
+			self.gradient.on_change(cx, cx.handler(&Gallery.stop_chosen));
+			@demo(
+				cx,
+				"A color picker and a gradient",
+				"Click the strip to add a stop, drag one off or press Delete to remove it; the picker colors the selected stop."
+			) {
+				cx.@div({ .flex = ROW, .gap = t.space * 6, .align = START }) {
+					cx.view(self.picker);
+					cx.@div({ .flex = COLUMN, .gap = t.space * 3 }) {
+						cx.view(self.gradient);
+						Gradient g = self.gradient.get(cx)!!.gradient;
+						cx.box({ .w = 240, .h = 120, .rounded = t.radius.md, .bg_gradient = g });
+					};
+				};
+			};
 		case PAN_ZOOM:
 			@demo(cx, "A graph", "x zooms alone with the view's zoom_y off; y grows up. Press F to fit the curve.") {
 				cx.@div({ .flex = COLUMN }, cx.on_key("f", &Gallery.fit_graph)) {
@@ -620,6 +650,11 @@ fn Gallery new_gallery(App* app) {
 		.trim = entity::create(app, kit::range_slider(20, 80, 0, 100, 1, width: 240)),
 		.gain = entity::create(app, kit::knob(0, -24, 24, 0.1)),
 		.pan = entity::create(app, kit::knob(0, -1, 1, 0.01, around: true)),
+		.picker = entity::create(app, kit::color_picker(app, qbui::rgb(0x3e93de))),
+		.gradient = entity::create(
+			app,
+			kit::gradient_editor(qbui::linear_gradient(135, { { qbui::rgb(0x3e93de), 0 }, { qbui::rgb(0xe5484d), 1 } }))
+		),
 		.color = entity::create(app, kit::select({ "Red", "Green", "Blue" })),
 		.fruit = entity::create(app, kit::list_box(FRUITS[..], width: 180, height: 180)),
 		.name = entity::create(app, kit::text_field(placeholder: "Your name", width: 200)),
