@@ -22,6 +22,12 @@ fn void Chat.render(&self, Cx* cx) {
 	};
 }
 
+fn kit::PromptInputLook green_placeholder(Theme* t) {
+	kit::PromptInputLook look = kit::prompt_input_look(t);
+	look.placeholder.color = qbui::rgb(0x00ff00);
+	return look;
+}
+
 module qbui::kit::prompt_input_test @test;
 import qbui, qbui::entity, std::time;
 
@@ -131,4 +137,14 @@ fn void while_a_reply_runs_the_button_stops_it_and_enter_does_not_send() {
 	app.type_text("more");
 	app.press("enter");
 	test::eq(h.get(&app)!!.sends, 0);
+}
+
+fn void an_app_changes_the_prompts_look() {
+	App app;
+	defer app.free();
+	entity::Handle{Chat} h = @open(&app);
+	@prompt(&app, h).look_of = &green_placeholder;
+	h.get(&app)!!.prompt.notify(&app);
+	app.step();
+	test::eq(qbui::find_text(app.root_tree(), "Ask anything").style.color, qbui::rgb(0x00ff00));
 }

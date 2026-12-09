@@ -8,7 +8,8 @@ import qbui, qbui::entity, qbui::keymap, std::math, std::collections::list;
  Shift+Enter starts a new line, except while an input method composes. It grows with its lines up to `max_lines`, then
  scrolls. Files dropped on it are kept as attachments, shown as chips with a button that removes them. While the app
  sets `running`, the send button is a stop button. Make one with `prompt_input`, create it as an entity and place it
- with `cx.view(handle)`. On a send, read `sent` and `sent_attachments` in the `on_submit` handler.
+ with `cx.view(handle)`. On a send, read `sent` and `sent_attachments` in the `on_submit` handler. It draws what its
+ `skin` draws, `prompt_input_skin` unless the app sets another, in `look_of` or `prompt_input_look`.
 *>
 struct PromptInput {
 	entity::Handle{Editor} editor;
@@ -20,6 +21,49 @@ struct PromptInput {
 	List{String} sent_attachments; // the attachments of the last send, owned
 	Kept submitted; // see `on_submit`
 	Kept stopped; // see `on_stop`
+	PromptInputSkin skin; // renders it; null = nothing
+	PromptInputLookOf look_of; // null = `prompt_input_look`
+}
+
+<* Draws a prompt input; a skin of the app's own builds on `@prompt_box` and `prompt_field`. *>
+alias PromptInputSkin = fn void(PromptInput* self, Cx* cx);
+
+<* The styles `prompt_input_skin` draws in: the box, an attachment's chip and its name, and the placeholder. *>
+struct PromptInputLook {
+	Style box;
+	Style chip;
+	Style chip_text;
+	Style placeholder;
+}
+
+<* Makes the look a prompt input draws in from the theme; see `prompt_input_look`. *>
+alias PromptInputLookOf = fn PromptInputLook(Theme* t);
+
+<* The kit's prompt look: a raised box with a large radius whose border lights up while files are dragged over it. *>
+fn PromptInputLook prompt_input_look(Theme* t) {
+	return {
+		.box = {
+			.flex = COLUMN,
+			.gap = t.space * 2,
+			.p = t.space * 2,
+			.bg = t.surface,
+			.border = 1,
+			.border_color = t.border,
+			.rounded = t.radius.lg,
+			.drop_over = { .border_color = t.focus },
+		},
+		.chip = {
+			.flex = ROW,
+			.align = CENTER,
+			.gap = t.space,
+			.pl = t.space * 2,
+			.h = t.font_size.md * 1.8f,
+			.rounded = t.radius.md,
+			.bg = t.hover,
+		},
+		.chip_text = { .font_size = t.font_size.sm, .color = t.text, .nowrap = true },
+		.placeholder = { .color = t.muted, .nowrap = true },
+	};
 }
 
 <* Send the message of `on` when the user sends a prompt; read `sent` and `sent_attachments` in the handler. *>
@@ -35,7 +79,12 @@ fn PromptInput prompt_input(App* app, String placeholder = "", int max_lines = 8
 	e.look.own_box = true; // the prompt draws the box around the editor and its buttons
 	e.keymap.unbind(qbui::chord("enter")!!); // sends, from the prompt's own key handler
 	e.keymap.bind("shift+enter", NEWLINE)!!;
-	PromptInput p = { .editor = entity::create(app, e), .placeholder = placeholder.copy(mem), .max_lines = max_lines };
+	PromptInput p = {
+		.editor = entity::create(app, e),
+		.placeholder = placeholder.copy(mem),
+		.max_lines = max_lines,
+		.skin = &prompt_input_skin,
+	};
 	p.attachments.init(mem);
 	p.sent_attachments.init(mem);
 	return p;
@@ -105,45 +154,62 @@ fn String file_name(String path) @private {
 	return path[at..];
 }
 
-fn void PromptInput.render(&self, Cx* cx) {
-	Theme* t = cx.theme();
-	Editor* e = self.editor.get(cx)!!; // renders again as the text changes, to grow with it
-	float row = e.row_height ?: t.font_size.md * 1.4f;
-	sz lines = e.buffer.text.line_count();
-	float content = e.rows.len() == lines && e.row_height ? e.rows.top(lines) : (float)lines * row;
-	float h = math::clamp(content, row, row * self.max_lines);
-	bool empty = !e.buffer.text.len() && !e.composition.len();
-	Style box = {
-		.flex = COLUMN,
-		.gap = t.space * 2,
-		.p = t.space * 2,
-		.bg = t.surface,
-		.border = 1,
-		.border_color = t.border,
-		.rounded = t.radius.lg,
-		.drop_over = { .border_color = t.focus },
-	};
+<* Whether the field holds no text and no composition. *>
+fn bool PromptInput.is_empty(&self, Cx* cx) {
+	Editor* e = self.editor.peek(cx)!!;
+	return !e.buffer.text.len() && !e.composition.len();
+}
+
+<*
+ The prompt's box with `style`, holding the body: Enter sends, files dropped on it become attachments, and a press on
+ it gives the field the focus. For the skin of a prompt input, which renders as that entity.
+*>
+macro void @prompt_box(Cx* cx, Style style; @body()) {
 	cx.@div(
-		box,
+		style,
 		cx.on_key("enter", &PromptInput.submit),
 		cx.on_drop(&PromptInput.drop_files),
 		cx.on_click(&PromptInput.focus_field)
 	) {
+		@body();
+	};
+}
+
+<*
+ The field of `self`, as tall as its lines up to `max_lines`, with the placeholder in `placeholder` while it is empty.
+ Observes the editor, so the prompt renders again as the text changes and grows with it.
+*>
+fn void prompt_field(Cx* cx, PromptInput* self, Style placeholder) {
+	Theme* t = cx.theme();
+	Editor* e = self.editor.get(cx)!!;
+	float row = e.row_height ?: t.font_size.md * 1.4f;
+	sz lines = e.buffer.text.line_count();
+	float content = e.rows.len() == lines && e.row_height ? e.rows.top(lines) : (float)lines * row;
+	float h = math::clamp(content, row, row * self.max_lines);
+	cx.@div({ .flex = COLUMN, .grow = 1, .h = h }) {
+		if (self.is_empty(cx) && self.placeholder.len) {
+			placeholder.overlay = true; // takes no room: the editor lies over it
+			cx.text(self.placeholder, placeholder);
+		}
+		cx.view(self.editor);
+	};
+}
+
+fn void PromptInput.render(&self, Cx* cx) {
+	if (self.skin) self.skin(self, cx);
+}
+
+<* Draws a prompt input in the kit's look: the chips, the field, and the send or stop button. *>
+fn void prompt_input_skin(PromptInput* self, Cx* cx) {
+	Theme* t = cx.theme();
+	PromptInputLook look = self.look_of ? self.look_of(t) : prompt_input_look(t);
+	@prompt_box(cx, look.box) {
 		if (self.attachments.len()) {
 			cx.@div({ .flex = ROW, .wrap = true, .gap = t.space }) {
 				foreach (i, path : self.attachments) {
-					Style chip = {
-						.flex = ROW,
-						.align = CENTER,
-						.gap = t.space,
-						.pl = t.space * 2,
-						.h = t.font_size.md * 1.8f,
-						.rounded = t.radius.md,
-						.bg = t.hover,
-					};
-					cx.@div(chip) {
+					cx.@div(look.chip) {
 						cx.icon(Lucide.FILE, { .w = 14, .color = t.muted });
-						cx.text(file_name(path), { .font_size = t.font_size.sm, .color = t.text, .nowrap = true });
+						cx.text(file_name(path), look.chip_text);
 						icon_button(
 							cx,
 							qbui::icon(Lucide.CIRCLE_X),
@@ -154,13 +220,7 @@ fn void PromptInput.render(&self, Cx* cx) {
 			};
 		}
 		cx.@div({ .flex = ROW, .align = END, .gap = t.space * 2 }) {
-			cx.@div({ .flex = COLUMN, .grow = 1, .h = h }) {
-				if (empty && self.placeholder.len) {
-					// takes no room: the editor lies over it
-					cx.text(self.placeholder, { .overlay = true, .color = t.muted, .nowrap = true });
-				}
-				cx.view(self.editor);
-			};
+			prompt_field(cx, self, look.placeholder);
 			if (self.running) {
 				icon_button(cx, qbui::icon(Lucide.SQUARE), cx.on_click(&PromptInput.stop), DEFAULT, tip: "Stop");
 			} else {
@@ -169,7 +229,7 @@ fn void PromptInput.render(&self, Cx* cx) {
 					qbui::icon(Lucide.ARROW_UP),
 					cx.on_click(&PromptInput.submit),
 					PRIMARY,
-					empty && !self.attachments.len(),
+					self.is_empty(cx) && !self.attachments.len(),
 					"Send"
 				);
 			}
