@@ -46,7 +46,7 @@ struct GradientStop {
 }
 
 <* The most stops a gradient holds. *>
-const int GRADIENT_STOPS = 4;
+const int GRADIENT_STOPS = 8;
 
 <*
  A background that moves between colors, drawn in the element's rounded rect under its border like `bg`. Make one

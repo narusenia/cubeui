@@ -17,9 +17,9 @@ struct Quad {
 	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
 	float[4] clip_radius; // corner radii of `clip`: top-left, top-right, bottom-right, bottom-left
 	float[4] gradient; // GradientKind (0 = none), the angle in radians, the number of stops, unused
-	float[4] stop_rgb; // each stop's color as r + g * 256 + b * 65536, which a float holds exactly
-	float[4] stop_alpha; // 0..1
-	float[4] stop_at;
+	float[8] stop_rgb; // each stop's color as r + g * 256 + b * 65536, which a float holds exactly
+	float[8] stop_alpha; // 0..1
+	float[8] stop_at;
 	float[4] sides; // boxes: border widths of the top, right, bottom and left; all 0 = params[1] on each
 }
 

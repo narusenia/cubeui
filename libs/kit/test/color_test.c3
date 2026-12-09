@@ -41,7 +41,9 @@ fn void stops_are_added_in_the_gradients_color_moved_in_order_and_removed() {
 	test::eq(i, 1);
 	test::eq(g.stops[1].color, (Color) { 128, 128, 128, 255 }); // halfway from black to white
 	test::eq(headless::gradient_add_stop(&g, 0.25)!!, 1);
-	test::eq(@ok(headless::gradient_add_stop(&g, 0.75)), false); // four is the most
+	Gradient full = g;
+	for (int n = 0; n < qbui::GRADIENT_STOPS - 4; n++) headless::gradient_add_stop(&full, 0.6f + n * 0.05f)!!;
+	test::eq(@ok(headless::gradient_add_stop(&full, 0.75)), false); // GRADIENT_STOPS is the most
 
 	// the stop at 0.25 moved past the one at 0.5 and up to 1 lands before the stop already at 1
 	test::eq(headless::gradient_move_stop(&g, 1, 1.5), 2);

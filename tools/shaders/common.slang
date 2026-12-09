@@ -31,9 +31,12 @@ struct Quad
     float4 clip : CLIP;               // x, y, width, height in logical pixels; width 0 = no clip
     float4 clip_radius : CLIP_RADIUS; // corner radii of the clip: top-left, top-right, bottom-right, bottom-left
     float4 gradient : GRADIENT;       // kind (0 = none, 1 = linear, 2 = radial), angle in radians, number of stops
-    float4 stop_rgb : STOP_RGB;       // each stop's color as r + g * 256 + b * 65536
+    float4 stop_rgb : STOP_RGB;       // each stop's color as r + g * 256 + b * 65536: stops 0 to 3
+    float4 stop_rgb_more : STOP_RGB_MORE; // stops 4 to 7
     float4 stop_alpha : STOP_ALPHA;   // 0..1
+    float4 stop_alpha_more : STOP_ALPHA_MORE;
     float4 stop_at : STOP_AT;         // where each stop is, 0..1
+    float4 stop_at_more : STOP_AT_MORE;
     float4 sides : SIDES;             // boxes: border widths of the top, right, bottom and left; all 0 = params.y on each
 };
 
@@ -52,8 +55,11 @@ struct Varyings
     nointerpolation float4 segment : SEGMENT;   // segments: the two ends
     nointerpolation float4 gradient : GRADIENT;
     nointerpolation float4 stop_rgb : STOP_RGB;
+    nointerpolation float4 stop_rgb_more : STOP_RGB_MORE;
     nointerpolation float4 stop_alpha : STOP_ALPHA;
+    nointerpolation float4 stop_alpha_more : STOP_ALPHA_MORE;
     nointerpolation float4 stop_at : STOP_AT;
+    nointerpolation float4 stop_at_more : STOP_AT_MORE;
     nointerpolation float4 sides : SIDES;
 };
 
@@ -99,16 +105,20 @@ Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
     out.clip_radius = quad.clip_radius;
     out.gradient = quad.gradient;
     out.stop_rgb = quad.stop_rgb;
+    out.stop_rgb_more = quad.stop_rgb_more;
     out.stop_alpha = quad.stop_alpha;
+    out.stop_alpha_more = quad.stop_alpha_more;
     out.stop_at = quad.stop_at;
+    out.stop_at_more = quad.stop_at_more;
     out.sides = quad.sides;
     return out;
 }
 
 float4 stop_color(Varyings v, int i)
 {
-    uint rgb = (uint)v.stop_rgb[i];
-    return float4(float(rgb & 255) / 255, float((rgb >> 8) & 255) / 255, float((rgb >> 16) & 255) / 255, v.stop_alpha[i]);
+    uint rgb = (uint)(i < 4 ? v.stop_rgb[i] : v.stop_rgb_more[i - 4]);
+    float alpha = i < 4 ? v.stop_alpha[i] : v.stop_alpha_more[i - 4];
+    return float4(float(rgb & 255) / 255, float((rgb >> 8) & 255) / 255, float((rgb >> 16) & 255) / 255, alpha);
 }
 
 // The color of a gradient at this pixel: linear along its angle, as CSS measures the line, or radial to the sides.
@@ -134,14 +144,14 @@ float4 gradient_color(Varyings v)
     {
         return color;
     }
-    for (int i = 1; i < 4; i++)
+    for (int i = 1; i < 8; i++)
     {
         if (i >= count)
         {
             break;
         }
         float4 next = stop_color(v, i);
-        float next_at = v.stop_at[i];
+        float next_at = i < 4 ? v.stop_at[i] : v.stop_at_more[i - 4];
         if (t <= next_at)
         {
             // premultiplied, so a stop fading to transparent does not pull its neighbour's color toward black

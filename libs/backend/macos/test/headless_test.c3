@@ -709,6 +709,43 @@ fn void each_side_of_a_box_draws_its_own_border_width() {
 	};
 }
 
+// A box whose gradient has eight hard stops, red and blue in turn, from left to right.
+struct Bands {
+	int unused;
+}
+
+fn void Bands.render(&self, Cx* cx) {
+	GradientStop[8] stops;
+	for (int i = 0; i < 8; i++) stops[i] = { i % 2 ? qbui::rgb(0x0000ff) : qbui::rgb(0xff0000), (float)i / 7 };
+	cx.@div({ .bg = qbui::rgb(0x000000), .align = START }) {
+		cx.box({ .w = 140, .h = 20, .bg_gradient = qbui::linear_gradient(90, stops[..]) });
+	};
+}
+
+fn void a_gradient_reaches_its_eighth_stop() {
+	Headless target;
+	open_headless(&target, 140, 20, 1)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Bands}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		qbui::layout(root, 140, 20);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		// stop 6 (red) sits at 6/7 of the width, stop 7 (blue) at the right edge
+		test::@check(pixel_at(pixels, 140, 120, 10)[0] > 200, "red at the seventh stop");
+		test::@check(pixel_at(pixels, 140, 139, 10)[2] > 200, "blue at the eighth");
+	};
+}
+
 module qbui_macos::reference;
 import std::io, std::os::env;
 
