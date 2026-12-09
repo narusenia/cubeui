@@ -25,6 +25,10 @@ fn void nodes_drag_by_their_title_wires_link_ports_and_delete_removes_the_select
 	app.pointer({ .kind = POINTER_MOVE, .x = x + 30, .y = y + 10 });
 	app.pointer({ .kind = POINTER_UP, .x = x + 30, .y = y + 10, .button = qbui::LEFT_BUTTON });
 	app.step();
+	// the pressed node came to the front, the end of the list
+	a = 1;
+	b = 0;
+	test::eq(g.nodes[a].title, "Source");
 	test::@check(g.nodes[a].selected);
 	test::eq(g.nodes[a].x, 50.0);
 	test::eq(g.nodes[a].y, 30.0);

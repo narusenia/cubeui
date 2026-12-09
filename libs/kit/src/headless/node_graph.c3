@@ -117,6 +117,25 @@ fn void NodeGraph.select(&self, int node, bool add = false) {
 	foreach (i, &n : self.nodes) n.selected = i == node;
 }
 
+<*
+ Move `node` to the end of the list, where it is drawn over the others, renumbering the links; returns its new index.
+*>
+fn int NodeGraph.raise(&self, int node) {
+	int last = (int)self.nodes.len() - 1;
+	if (node == last) return node;
+	GraphNode moved = self.nodes[node];
+	self.nodes.remove_at(node);
+	self.nodes.push(moved);
+	foreach (&link : self.links) {
+		link.from = renumbered(link.from, node, last);
+		link.to = renumbered(link.to, node, last);
+	}
+	return last;
+}
+
+// Where node `i` is once node `moved` went to `last`.
+fn int renumbered(int i, int moved, int last) @private => i == moved ? last : i > moved ? i - 1 : i;
+
 <* Unselect every node. *>
 fn void NodeGraph.select_none(&self) {
 	foreach (&n : self.nodes) n.selected = false;

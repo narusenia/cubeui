@@ -71,6 +71,7 @@ fn void NodeEditor.use_node(&self, Cx* cx, int node, PointerEvent e) {
 	switch (e.kind) {
 		case POINTER_DOWN:
 			if (e.button != qbui::LEFT_BUTTON) return cx.propagate();
+			node = g.raise(node); // drawn over the others from now on
 			if (e.mods.shift) {
 				g.select(node, add: true);
 			} else if (!g.nodes[node].selected) {

@@ -86,3 +86,19 @@ fn void a_wire_links_to_the_nearest_port_of_the_other_kind_and_an_input_lets_its
 	test::eq(g.link_into(c, 0)!!.from, a);
 	test::eq(g.links.len(), 1);
 }
+
+fn void a_raised_node_goes_last_and_its_links_follow() {
+	kit::headless::NodeGraph g;
+	defer g.free();
+	int a = g.add("A", 0, 0, outputs: { "out" });
+	int b = g.add("B", 200, 0, { "in" }, { "out" });
+	int c = g.add("C", 400, 0, { "in" });
+	g.connect(a, 0, b, 0);
+	g.connect(b, 0, c, 0);
+
+	test::eq(g.raise(a), 2);
+	test::eq(g.nodes[2].title, "A");
+	test::eq(g.nodes[0].title, "B");
+	test::eq(g.link_into(0, 0)!!.from, 2); // B's input still comes from A
+	test::eq(g.link_into(1, 0)!!.from, 0); // C's from B
+}
