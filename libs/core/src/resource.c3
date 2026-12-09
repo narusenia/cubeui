@@ -1,0 +1,118 @@
+// Resources: a value loaded on a worker thread from an input a method of the entity computes, read like a signal.
+module qbui::resources <Type, Input, Value>;
+import qbui, qbui::entity, qbui::signals;
+
+alias InputFn = fn Input(Type*, Cx*);
+alias LoadFn = fn Value?(Input);
+
+<* One load: the work, its input, and which load of the resource it is. *>
+struct Load {
+	LoadFn work;
+	Input input;
+	uint id;
+}
+
+<* The result of a load, sent back to the resource. *>
+struct Loaded {
+	uint id;
+	Value value;
+	fault err;
+}
+
+<* Run a load on a worker thread. *>
+fn Loaded run(Load job) {
+	Value? value = job.work(job.input);
+	if (catch err = value) return { .id = job.id, .err = err };
+	return { .id = job.id, .value = value };
+}
+
+<* The entity that keeps a resource: how to get its input and load it, and the last result. *>
+struct ResourceCell {
+	InputFn input_of;
+	LoadFn work;
+	uint owner;
+	uint owner_generation;
+	Input input;
+	bool started;
+	uint load_id; // the load whose result is kept; results of older loads are dropped
+	bool ready;
+	Value value;
+	fault err;
+}
+
+fn void ResourceCell.update(&self, Cx* cx, Loaded loaded) {
+	if (loaded.id != self.load_id) {
+		cx.skip_render(); // a load the input has moved on from
+		return;
+	}
+	self.ready = true;
+	self.value = loaded.value;
+	self.err = loaded.err;
+}
+
+<* Compute the input again, recording what it reads, and start a load when it changed; true when one started. *>
+fn bool compute(void* cell, Cx* cx) {
+	ResourceCell* r = cell;
+	entity::Slot* owner = &cx.app.entities.slots[r.owner];
+	if (!owner.live || owner.generation != r.owner_generation) return false;
+	Input input = r.input_of(owner.value.ptr, cx);
+	if (r.started && signals::same{Input}(r.input, input)) return false;
+	r.input = input;
+	r.started = true;
+	r.load_id++;
+	r.ready = false;
+	entity::Handle{ResourceCell} me = { cx.computed, cx.app.entities.slots[cx.computed].generation };
+	if (catch err = me.spawn(cx.app, &run, (Load) { r.work, input, r.load_id })) {
+		r.ready = true;
+		r.err = err;
+	}
+	return true;
+}
+
+<* The resource of `input_of` and `work` for the entity of `cx`: its value, LOADING, or the fault of its load. *>
+macro Value? get(Cx* cx, InputFn input_of, LoadFn work) {
+	App* app = cx.app;
+	uint index;
+	if (try found = qbui::find_computed(app, cx.entity, input_of)) {
+		index = found;
+	} else {
+		uint generation = app.entities.slots[cx.entity].generation;
+		ResourceCell cell = { .input_of = input_of, .work = work, .owner = cx.entity, .owner_generation = generation };
+		entity::Handle{ResourceCell} h = entity::create{ResourceCell}(app, cell);
+		index = h.index;
+		app.entities.own(index, cx.entity);
+		app.entities.slots[index].compute = &compute;
+		app.entities.slots[index].dirty = false;
+		app.computed.push({ (ulong)cx.entity << 32 | generation, (void*)input_of, index });
+		qbui::run_compute(app, index);
+	}
+	if (cx.rendering) entity::note_read(&app.entities, cx.reader(), index, app.entities.slots[index].generation);
+	ResourceCell* r = app.entities.slots[index].value.ptr;
+	if (!r.ready) return qbui::LOADING~;
+	if (r.err) return r.err~;
+	return r.value;
+}
+
+module qbui;
+import qbui::resources;
+
+// c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
+<* A resource is still loading. *>
+excuse LOADING;
+// c3fmt on
+
+<*
+ A value loaded on a worker thread: `work(input)`, where `input` is what `input_of`, a method of the entity of the Cx,
+ returns. It loads the first time and again when what `input_of` read changed, such as a signal, giving the input
+ another value; a result that comes back after a newer load started is dropped. Returns the value, LOADING while it
+ loads, or the fault `work` returned; read in a render, the view renders again when that changes.
+ `if (try text = cx.resource(&Doc.path, &read_text)) ...`
+*>
+macro Cx.resource(&self, input_of, work) {
+	var $Type = $Typefrom($Typeof(input_of)::params[0].type.inner);
+	var $Input = $Typefrom($Typeof(input_of)::returns);
+	var $Value = $Typefrom($Typeof(work)::returns.inner);
+	assert(self.app.entities.slots[self.entity].value.type
+		== $Type::typeid, "a resource of %s in the Cx of another type", $Type::name);
+	return resources::get{$Type, $Input, $Value}(self, input_of, work);
+}
