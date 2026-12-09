@@ -82,8 +82,19 @@ fn GraphLink*? NodeGraph.link_into(&self, int node, int port) {
 
 // Whether `to` can be reached from `from` along links, which a link from `to` back to `from` would make a loop.
 fn bool reaches(NodeGraph* self, int from, int to) @private {
+	bool found;
+	@pool() {
+		bool[] seen = mem::temp_array(bool, self.nodes.len()); // each node once, not each path to it
+		found = reaches_unseen(self, from, to, seen);
+	};
+	return found;
+}
+
+fn bool reaches_unseen(NodeGraph* self, int from, int to, bool[] seen) @private {
 	if (from == to) return true;
-	foreach (link : self.links) if (link.from == from && reaches(self, link.to, to)) return true;
+	if (from < 0 || from >= seen.len || seen[from]) return false;
+	seen[from] = true;
+	foreach (link : self.links) if (link.from == from && reaches_unseen(self, link.to, to, seen)) return true;
 	return false;
 }
 
@@ -168,6 +179,7 @@ fn void NodeGraph.select_box(&self, float x0, float y0, float x1, float y1, bool
 
 <* Delete the selected nodes and their links; the nodes after them move down in the list, and the links follow. *>
 fn void NodeGraph.delete_selected(&self) {
+	self.drag = NONE; // a drag may hold a node that goes
 	for (int i = (int)self.nodes.len() - 1; i >= 0; i--) {
 		if (!self.nodes[i].selected) continue;
 		for (sz l = self.links.len(); l > 0; l--) {

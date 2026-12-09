@@ -117,6 +117,7 @@ fn void PromptInput.drop_files(&self, Cx* cx, Paths dropped) {
 
 <* Remove attachment `index`, as its chip's button does. *>
 fn void PromptInput.remove_attachment(&self, Cx* cx, int index) {
+	if (index < 0 || index >= self.attachments.len()) return cx.skip_render(); // a second click before it rendered
 	self.attachments[index].free(mem);
 	self.attachments.remove_at(index);
 }

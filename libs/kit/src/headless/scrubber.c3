@@ -258,6 +258,7 @@ fn void Scrubber.left_input(&self, Cx* cx, int axis) {
 
 <* Take the typed value and type in the axis `by` away, or give the focus back after the last one. *>
 fn void Scrubber.type_next(&self, Cx* cx, int by) {
+	if (self.editing < 0) return cx.skip_render(); // Enter closed the field in the same batch of keys
 	int next = self.editing + by;
 	close_input(self, cx, true);
 	if (next >= 0 && next < self.axes.len()) return self.start_typing(cx, next);

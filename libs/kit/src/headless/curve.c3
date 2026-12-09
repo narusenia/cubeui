@@ -292,6 +292,7 @@ fn sz? CurveEdit.add_key(&self, sz curve, double time) {
 
 <* Delete the selected keys; returns whether there were any. *>
 fn bool CurveEdit.delete_selected(&self) {
+	self.drag = NONE; // a drag may hold a key that goes
 	bool deleted;
 	foreach (&c : self.curves) {
 		for (sz i = c.keys.len(); i > 0; i--) {

@@ -68,7 +68,10 @@ fn void MenuBar.choose(&self, Cx* cx, ulong id) => cx.choose_menu(id);
 fn void MenuBar.open_submenu(&self, Cx* cx, SubmenuAt at) {
 	if (self.open_sub[at.depth] == at.index + 1) return cx.skip_render();
 	self.open_sub[at.depth] = at.index + 1;
-	for (int d = at.depth + 1; d < SUBMENU_DEPTH; d++) self.open_sub[d] = 0;
+	for (int d = at.depth + 1; d < SUBMENU_DEPTH; d++) {
+		self.open_sub[d] = 0;
+		self.highlight[d] = 0; // it pointed into the submenu that closed
+	}
 }
 
 fn void MenuBar.close(&self, Cx* cx) {
@@ -126,6 +129,7 @@ fn void MenuBar.use_key(&self, Cx* cx, KeyEvent e) {
 	int d = open_depth(self, cx);
 	MenuItem[] items = self.items_at(cx, d);
 	int at = self.highlight[d] - 1;
+	if (at >= items.len) at = -1; // the menus changed since
 	switch (e.key) {
 		case Key.DOWN:
 			self.highlight[d] = next_item(items, at < 0 ? -1 : at, 1) + 1;

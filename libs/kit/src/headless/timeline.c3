@@ -254,7 +254,7 @@ fn String timecode(double seconds, double fps = 0) {
 		return string::tformat("%s%d:%02d", sign, whole / 60, whole % 60);
 	}
 	long frames = (long)math::round(seconds * fps);
-	long per_second = (long)math::round(fps);
+	long per_second = math::max((long)math::round(fps), 1L);
 	long whole = frames / per_second;
 	return string::tformat("%s%d:%02d:%02d", sign, whole / 60, whole % 60, frames % per_second);
 }
