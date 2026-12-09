@@ -190,6 +190,8 @@ fn void chart_skin(Chart* self, Cx* cx) {
 	Theme* t = cx.theme();
 	ChartLook look = self.look_of ? self.look_of(t) : chart_look(t);
 	ChartSeries[] data = self.data(cx);
+	sz most = self.kind == PIE ? (data.len ? data[0].values.len : 0) : headless::chart_points(data);
+	if (self.hover > most) self.hover = 0; // the data shrank under a still pointer
 	Style box = look.box;
 	box.w = self.width;
 	box.grow = self.width ? 0 : 1;
@@ -285,5 +287,6 @@ fn void draw_sparkline(Canvas* c, SparkPaint p) {
 
 <* A small line of `values` without axes, as in a table cell: `kit::sparkline(cx, visits, { .w = 80, .h = 20 })`. *>
 fn void sparkline(Cx* cx, double[] values, Style style = { .w = 80, .h = 20 }, Color color = { }) {
-	cx.canvas(style, &draw_sparkline, (SparkPaint) { values, color.a ? color : cx.theme().primary });
+	double[] kept = alloc::clone_slice(cx.elements, values); // drawn after the render's memory is gone
+	cx.canvas(style, &draw_sparkline, (SparkPaint) { kept, color.a ? color : cx.theme().primary });
 }
