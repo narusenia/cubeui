@@ -229,8 +229,10 @@ fn void node_box(Cx* cx, NodeEditor* self, PanZoom* v, int i) @private {
 		.flex = COLUMN,
 		.pb = pad / 2,
 		.bg = t.surface,
-		.border = n.selected ? 2 : 1,
+		.border = 1,
 		.border_color = n.selected ? t.primary : t.border,
+		.outline = n.selected ? 1 : 0, // thicker when selected, outside, so the content does not move
+		.outline_color = t.primary,
 		.rounded = t.radius.md * zoom,
 		.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 60 } },
 		.measure = &n.box,
@@ -292,8 +294,8 @@ fn void NodeEditor.render(&self, Cx* cx) {
 						.overlay = true,
 						.x = math::min(self.press_x, self.box_x) - v.size.x,
 						.y = math::min(self.press_y, self.box_y) - v.size.y,
-						.w = math::abs(self.box_x - self.press_x),
-						.h = math::abs(self.box_y - self.press_y),
+						.w = math::abs(self.box_x - self.press_x) ?: qbui::ZERO, // not the whole width at the press
+						.h = math::abs(self.box_y - self.press_y) ?: qbui::ZERO,
 						.bg = t.primary.alpha(30),
 						.border = 1,
 						.border_color = t.primary,

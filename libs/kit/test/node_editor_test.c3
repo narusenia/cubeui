@@ -1,5 +1,14 @@
+module qbui::kit::node_editor_helpers;
+import qbui, std::math;
+
+// The widest element tinted as a selection box is, in `widest`.
+fn void selection_box_width(Element* e, float* widest) {
+	if (e.style.bg.a == 30 && e.style.overlay) *widest = math::max(*widest, e.rect.w);
+	for (Element* c = e.first_child; c; c = c.next) selection_box_width(c, widest);
+}
+
 module qbui::kit::node_editor_test @test;
-import qbui, qbui::entity;
+import qbui, qbui::entity, qbui::kit::node_editor_helpers;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -56,4 +65,34 @@ fn void nodes_drag_by_their_title_wires_link_ports_and_delete_removes_the_select
 	app.step();
 	test::eq(g.nodes.len(), 1);
 	test::eq(g.links.len(), 0);
+}
+
+fn void selecting_keeps_a_nodes_content_in_place_and_a_box_starts_empty() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	entity::Handle{kit::PanZoom} view = entity::create(&app, kit::pan_zoom());
+	kit::NodeEditor editor = kit::node_editor(view);
+	editor.graph.add("Source", 20, 20, outputs: { "color" });
+	entity::Handle{kit::NodeEditor} h = entity::create(&app, editor);
+	app.set_root(h);
+	app.step(800, 500);
+	kit::NodeGraph* g = &h.get(&app)!!.graph;
+
+	Element* title = qbui::find_text(app.root_tree(), "Source");
+	float x = title.rect.x;
+	app.pointer({ .kind = POINTER_DOWN, .x = x + 4, .y = title.rect.y + 4, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_UP, .x = x + 4, .y = title.rect.y + 4, .button = qbui::LEFT_BUTTON });
+	app.step();
+	test::@check(g.nodes[0].selected);
+	test::eq(qbui::find_text(app.root_tree(), "Source").rect.x, x);
+
+	// a press on an empty place: the box has no size until the pointer moves
+	app.pointer({ .kind = POINTER_DOWN, .x = 600, .y = 400, .button = qbui::LEFT_BUTTON });
+	app.step();
+	test::@check(g.drag == BOX);
+	float widest = -1;
+	node_editor_helpers::selection_box_width(app.root_tree(), &widest);
+	test::eq(widest, 0f);
 }

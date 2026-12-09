@@ -245,8 +245,9 @@ fn void clip_box(Cx* cx, PanZoom* v, Track* track, TimelineClip* c) @private {
 		.rounded = 4,
 		.clip = true,
 		.bg = track.locked || track.muted ? c.color.alpha(110) : c.color,
-		.border = c.selected ? 2 : 0,
-		.border_color = t.text,
+		.outline = c.selected ? 2 : 0, // inside the clip, taking no room, so the name does not move
+		.outline_offset = -2,
+		.outline_color = t.text,
 	};
 	cx.@div(look) {
 		if (c.samples.len && c.sample_rate > 0) {
@@ -283,8 +284,8 @@ fn void tracks_area(TimelineView* self, Cx* cx, PanZoom* v) @private {
 			.overlay = true,
 			.x = math::min(self.press_x, self.box_x),
 			.y = math::min(self.press_y, self.box_y),
-			.w = math::abs(self.box_x - self.press_x),
-			.h = math::abs(self.box_y - self.press_y),
+			.w = math::abs(self.box_x - self.press_x) ?: qbui::ZERO, // not the whole width at the press
+			.h = math::abs(self.box_y - self.press_y) ?: qbui::ZERO,
 			.bg = t.primary.alpha(40),
 			.border = 1,
 			.border_color = t.primary,
