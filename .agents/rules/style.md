@@ -43,3 +43,4 @@ The C3 language rules are in `c3.md`. This file covers what the formatter does n
 - Beyond what the compiler enforces: whole words, except common short names (`x`, `y`, `w`, `h`, `i`, `n`, `e` for an element, `rect`, `msg`), the CSS-like shorthands of `Style` (`bg`, `p`, `px`, `mx`) and the steps of a theme `Scale` (`sm`, `md`, `lg`), which styles write many times in a line.
 - Booleans read as a fact: `loaded`, `dirty`, `has_text`.
 - Tests are named as the behavior they check: `narrower_boxes_wrap_into_more_lines`.
+- A public type or function of `libs/kit/` never reuses the name of one in the core (`qbui`): apps import both, and the core's name wins or the build fails, as `Timeline`, `Clip` and `Inspector` did. Name the kit's after what it shows (`TimelineView`, `TimelineClip`, `PropertyInspector`)
