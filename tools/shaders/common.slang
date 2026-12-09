@@ -34,6 +34,7 @@ struct Quad
     float4 stop_rgb : STOP_RGB;       // each stop's color as r + g * 256 + b * 65536
     float4 stop_alpha : STOP_ALPHA;   // 0..1
     float4 stop_at : STOP_AT;         // where each stop is, 0..1
+    float4 sides : SIDES;             // boxes: border widths of the top, right, bottom and left; all 0 = params.y on each
 };
 
 struct Varyings
@@ -53,6 +54,7 @@ struct Varyings
     nointerpolation float4 stop_rgb : STOP_RGB;
     nointerpolation float4 stop_alpha : STOP_ALPHA;
     nointerpolation float4 stop_at : STOP_AT;
+    nointerpolation float4 sides : SIDES;
 };
 
 [shader("vertex")]
@@ -99,6 +101,7 @@ Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
     out.stop_rgb = quad.stop_rgb;
     out.stop_alpha = quad.stop_alpha;
     out.stop_at = quad.stop_at;
+    out.sides = quad.sides;
     return out;
 }
 

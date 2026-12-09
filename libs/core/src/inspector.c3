@@ -584,11 +584,12 @@ fn void render_element(Inspector* self, Cx* cx) @private {
 	section(cx, "Box");
 	flex::Style l = e.style.layout();
 	flex::Rect r = e.rect;
-	float b = e.style.border;
+	float[4] b = e.style.border_sides();
+	flex::Edges border = { b[0], b[1], b[2], b[3] };
 	name_value(cx, "size", string::tformat("%g × %g at %g, %g", r.w, r.h, r.x, r.y));
-	name_value(cx, "margin", edges(l.margin, 0));
-	name_value(cx, "border", string::tformat("%g", b));
-	name_value(cx, "padding", edges(l.padding, b));
+	name_value(cx, "margin", edges(l.margin, { }));
+	name_value(cx, "border", edges(border, { }));
+	name_value(cx, "padding", edges(l.padding, border));
 
 	section(cx, "Style");
 	DString style;
@@ -599,8 +600,14 @@ fn void render_element(Inspector* self, Cx* cx) @private {
 }
 
 // Top, right, bottom and left, less `less` each.
-fn String edges(flex::Edges e, float less) @private {
-	return string::tformat("%g %g %g %g", e.top - less, e.right - less, e.bottom - less, e.left - less);
+fn String edges(flex::Edges e, flex::Edges less) @private {
+	return string::tformat(
+		"%g %g %g %g",
+		e.top - less.top,
+		e.right - less.right,
+		e.bottom - less.bottom,
+		e.left - less.left
+	);
 }
 
 <*

@@ -57,6 +57,14 @@ fn void describe_element(DString* out, Element* e) {
 	if (s.key) out.appendf(" key=%d", s.key);
 	if (s.rounded) out.appendf(" rounded=%g", s.rounded);
 	if (s.border) out.appendf(" border=%g", s.border);
+	float[4] sides = s.border_sides();
+	if (s.border_top || s.border_right || s.border_bottom || s.border_left) out.appendf(
+		" border_sides=%g,%g,%g,%g",
+		sides[0],
+		sides[1],
+		sides[2],
+		sides[3]
+	);
 	if (s.border_color.a) out.appendf(" border_color=%s", hex(s.border_color));
 	if (s.shadow.color.a) out.appendf(
 		" shadow=%g,%g,%g,%s",

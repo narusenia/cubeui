@@ -123,8 +123,8 @@ fn float reveal_axis(float at, float view, float start, float length) @private {
 *>
 struct Measure {
 	float w, h; // logical pixels, from the last layout
-	float x, y; // the top-left corner in the window, in logical pixels, after moves and scrolling
 	bool changed; // set by layout, cleared when the entity is asked to render again
+	float x, y; // the top-left corner in the window, in logical pixels, after moves and scrolling
 }
 
 <* When a scroll region shows its thumbs. *>
@@ -166,6 +166,7 @@ struct Style {
 	float fade; // 0 = opaque, 1 = invisible: how far the element and its children fade, on top of the parent's fade
 	float rounded; // corner radius
 	float border; // border width
+	float border_top, border_right, border_bottom, border_left; // the width of one side, over `border`
 	Color border_color;
 	Shadow shadow;
 	Hover hover;
@@ -194,6 +195,16 @@ struct Style {
 	ulong key; // names the element across renders wherever it is among its siblings (a row of a list); 0 = by its place
 }
 
+<* The border's width on the top, right, bottom and left: each side's own, else `border`. *>
+fn float[4] Style.border_sides(&self) {
+	return {
+		self.border_top ?: self.border,
+		self.border_right ?: self.border,
+		self.border_bottom ?: self.border,
+		self.border_left ?: self.border
+	};
+}
+
 <*
  The layout part of the style for the flex engine, with one side (`pt`) over `px` / `py` over `p`, and the same for
  the margin.
@@ -204,8 +215,13 @@ fn flex::Style Style.layout(&self) {
 	float mx = self.mx > 0 ? self.mx : self.m;
 	float my = self.my > 0 ? self.my : self.m;
 	// the border is drawn inside the box, so the children start inside it too
-	float b = self.border;
-	flex::Edges padding = { (self.pt ?: y) + b, (self.pr ?: x) + b, (self.pb ?: y) + b, (self.pl ?: x) + b };
+	float[4] b = self.border_sides();
+	flex::Edges padding = {
+		(self.pt ?: y) + b[0],
+		(self.pr ?: x) + b[1],
+		(self.pb ?: y) + b[2],
+		(self.pl ?: x) + b[3]
+	};
 	flex::Edges margin = { self.mt ?: my, self.mr ?: mx, self.mb ?: my, self.ml ?: mx };
 
 	return {

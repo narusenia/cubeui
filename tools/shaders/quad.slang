@@ -53,7 +53,17 @@ float4 shade(Varyings v)
 
     float coverage = saturate(0.5 - d * viewport.scale);
     float4 color = v.gradient.x > 0 ? gradient_color(v) : v.background;
-    if (border > 0)
+    if (any(v.sides > 0))
+    {
+        // the room inside borders of their own width on each side, its corners rounded by what the widest leaves
+        float4 s = v.sides; // top, right, bottom, left
+        float2 offset = float2(s.w - s.y, s.x - s.z) / 2;
+        float2 inner = max(v.half_size - float2(s.w + s.y, s.x + s.z) / 2, float2(0, 0));
+        float inner_radius = max(radius - max(max(s.x, s.y), max(s.z, s.w)), 0);
+        float inside_border = saturate(0.5 - rounded_box(v.local - offset, inner, inner_radius) * viewport.scale);
+        color = lerp(v.border_color, color, inside_border);
+    }
+    else if (border > 0)
     {
         float inside_border = saturate(0.5 - (d + border) * viewport.scale);
         color = lerp(v.border_color, color, inside_border);

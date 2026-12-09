@@ -229,6 +229,30 @@ fn Sx Sx.border(self, float value) {
 	return self;
 }
 
+<* Sets `border_top`: the top border's width, over `border`. *>
+fn Sx Sx.border_top(self, float value) {
+	self.style.border_top = value;
+	return self;
+}
+
+<* Sets `border_right`: the right border's width, over `border`. *>
+fn Sx Sx.border_right(self, float value) {
+	self.style.border_right = value;
+	return self;
+}
+
+<* Sets `border_bottom`: the bottom border's width, over `border`. *>
+fn Sx Sx.border_bottom(self, float value) {
+	self.style.border_bottom = value;
+	return self;
+}
+
+<* Sets `border_left`: the left border's width, over `border`. *>
+fn Sx Sx.border_left(self, float value) {
+	self.style.border_left = value;
+	return self;
+}
+
 <* Sets `border_color`. *>
 fn Sx Sx.border_color(self, Color value) {
 	self.style.border_color = value;

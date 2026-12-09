@@ -613,6 +613,59 @@ fn void the_content_of_effects_past_the_last_texture_shows_without_them() {
 	};
 }
 
+// A box with a thick bottom border and a thin left one, and nothing on the other sides.
+struct Sides {
+	int unused;
+}
+
+fn void Sides.render(&self, Cx* cx) {
+	cx.@div({ .bg = qbui::rgb(0x000000), .p = 10, .align = START }) {
+		cx.box(
+			{
+				.w = 40,
+				.h = 40,
+				.bg = qbui::rgb(0x0000ff),
+				.border_bottom = 8,
+				.border_left = 2,
+				.border_color = qbui::rgb(0xff0000)
+			}
+		);
+	};
+}
+
+macro char[4] pixel_at(char[] pixels, uint width, uint x, uint y) {
+	sz at = ((sz)y * width + x) * 4;
+	return { pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3] };
+}
+
+fn void each_side_of_a_box_draws_its_own_border_width() {
+	Headless target;
+	open_headless(&target, 60, 60, 1)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Sides}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		qbui::layout(root, 60, 60);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		// the box spans 10..50 on both axes
+		test::eq(pixel_at(pixels, 60, 30, 13)[2], 255); // the top: no border, blue
+		test::eq(pixel_at(pixels, 60, 47, 30)[2], 255); // the right: no border
+		test::eq(pixel_at(pixels, 60, 30, 45)[0], 255); // the bottom 8 pixels: red
+		test::eq(pixel_at(pixels, 60, 30, 41)[2], 255); // just above them: blue
+		test::eq(pixel_at(pixels, 60, 10, 30)[0], 255); // the left 2 pixels: red
+		test::eq(pixel_at(pixels, 60, 13, 30)[2], 255); // just right of them: blue
+	};
+}
+
 module qbui_vulkan::reference @feat(LINUX, WIN32);
 import std::io, std::os::env;
 

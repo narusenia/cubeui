@@ -20,6 +20,7 @@ struct Quad {
 	float[4] stop_rgb; // each stop's color as r + g * 256 + b * 65536, which a float holds exactly
 	float[4] stop_alpha; // 0..1
 	float[4] stop_at;
+	float[4] sides; // boxes: border widths of the top, right, bottom and left; all 0 = params[1] on each
 }
 
 // Pack `g` into the quad's gradient fields.
@@ -88,12 +89,16 @@ fn void draw_list(
 			clip
 		);
 	}
-	if (s.bg.a || s.bg_gradient.kind || (s.border && s.border_color.a)) {
+	float[4] sides = s.border_sides();
+	bool bordered = (s.border || sides[0] || sides[1] || sides[2] || sides[3]) && s.border_color.a;
+	if (s.bg.a || s.bg_gradient.kind || bordered) {
+		bool uniform = sides[0] == sides[1] && sides[1] == sides[2] && sides[2] == sides[3];
 		Quad q = {
 			.bounds = { rect.x, rect.y, rect.w, rect.h },
 			.background = to_float(s.bg),
 			.border_color = to_float(s.border_color),
-			.params = { s.rounded, s.border, 0, 0 },
+			.params = { s.rounded, uniform ? sides[0] : 0, 0, 0 },
+			.sides = uniform ? { 0, 0, 0, 0 } : sides,
 		};
 		if (s.bg_gradient.kind) put_gradient(&q, &s.bg_gradient);
 		push_clipped(out, q, clip);
