@@ -382,7 +382,7 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: the meter's zones and peak hold; the waveform reduces samples to one column per pixel
+- [x] Unit test: the meter's zones and peak hold; the waveform reduces samples to one column per pixel
 
 ### Dependencies
 

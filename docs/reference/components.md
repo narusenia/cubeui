@@ -392,6 +392,18 @@ kit::@property_inspector(cx, self.props, { .w = 320 }) {
 - `@property_group` is a collapsible section (as `@collapsible`) whose open state the inspector keeps, by the group's index.
 - A row with a `KeyState` other than `NONE` has a keyframe button at its end: a filled diamond for `ON`, a key at the current time, and an outline for `OFF`, an animated property without one; it sends `on_key`.
 
+## Level meters and waveforms
+
+```c3
+// field: kit::LevelMeter meter = kit::headless::level_meter(-60, yellow: -12, red: -3);
+self.meter.feed(level_db, cx.frame_time());                         // as the audio arrives
+kit::level_meter_view(cx, self.meter, { .w = 8, .h = 120 });
+kit::waveform(cx, self.samples[..], per_pixel: 48000 / pixels_a_second, style: { .grow = 1, .h = 40 });
+```
+
+- A `LevelMeter` holds a level in dBFS and its peak, which rises at once and falls to the level after `hold`. It shows `floor` to 0 dBFS in green, yellow from `yellow` and red from `red`, dim above the level, with a line at the peak; `zone` and `fraction` give where a level lies.
+- `kit::waveform` draws samples of -1 to 1 as a line for each pixel column from its lowest to its highest sample (`headless::reduce_waveform`), only for the columns in view. A timeline's clip with `samples` and a `sample_rate` draws them behind its name, from the clip's start, at the timeline's zoom.
+
 ## Split panes and docked panels
 
 ```c3

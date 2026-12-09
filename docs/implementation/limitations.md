@@ -354,6 +354,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A rename's file operations (creating, renaming or deleting files) are left out; only its text edits arrive
 - The server's own requests, such as `workspace/applyEdit` and `workspace/configuration`, are answered with null
 
+## Level meters and waveforms (REQ-KIT-015)
+
+- The app converts its audio to dBFS and feeds the meter; the peak falls to the level at once after the hold, without a falling motion
+- A waveform reduces its samples on every frame it is drawn, with no cache of reductions per zoom
+
 ## Property inspector (REQ-KIT-011)
 
 - Group indices of 64 and more cannot be closed
