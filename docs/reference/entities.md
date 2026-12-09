@@ -190,18 +190,18 @@ fn void Workspace.settings_changed(&self, Cx* cx, FileChange change) {
 	if (change.path.ends_with("themes.json") || change.path.ends_with("keymap.json")) self.reload_settings(cx);
 }
 
-self.settings_watch = cx.watch(config_dir, &Workspace.settings_changed) ?? (WatchId)0; // 0: failed, logged already
+self.settings_watch = cx.watch_path(config_dir, &Workspace.settings_changed) ?? (WatchId)0; // 0: failed, logged already
 ...
-cx.unwatch(self.settings_watch);
+cx.unwatch_path(self.settings_watch);
 ```
 
 | Call | What it does |
 |------|--------------|
-| `h.watch(ctx, path, &T.method)` | Watches `path`, a file or a folder, and returns its `WatchId` |
-| `h.watch(ctx, path, &T.method, recursive: true)` | Watches the folders below a watched folder too |
-| `h.watch(ctx, path, &T.method, debounce: qbui::ms(300))` | Waits for 300 ms without changes before reporting; the default is `WATCH_DEBOUNCE`, 100 ms |
-| `cx.watch(path, &T.method)` | The same for the entity of the handler or render, with the same `recursive` and `debounce` |
-| `cx.unwatch(id)`, `app.unwatch(id)` | Stops the watch and drops what it reported that was not delivered yet |
+| `h.watch_path(ctx, path, &T.method)` | Watches `path`, a file or a folder, and returns its `WatchId` |
+| `h.watch_path(ctx, path, &T.method, recursive: true)` | Watches the folders below a watched folder too |
+| `h.watch_path(ctx, path, &T.method, debounce: qbui::ms(300))` | Waits for 300 ms without changes before reporting; the default is `WATCH_DEBOUNCE`, 100 ms |
+| `cx.watch_path(path, &T.method)` | The same for the entity of the handler or render, with the same `recursive` and `debounce` |
+| `cx.unwatch_path(id)`, `app.unwatch_path(id)` | Stops the watch and drops what it reported that was not delivered yet |
 
 - A `FileChange` has a `kind` (`CREATED`, `MODIFIED`, `REMOVED`, `RENAMED`), the `path` that changed (the watched folder joined with the entry's path below it, or the watched file), `old_path` for a rename, and `is_dir`. Its strings live until the method returns: copy what you keep.
 - A burst of changes, such as a build writing many files, is reported once none came for the debounce, one message per change, in one frame.
@@ -327,6 +327,24 @@ fn void Cart.render(&self, Cx* cx) {
 - Memos and effects belong to the entity of the Cx and go with it. They are found again by their method, so call `cx.memo` with the same method from a render, a handler, another memo or an effect.
 - A memo's method must not draw; an effect that sets a signal makes its readers render in the same frame.
 - Memos that read each other compute at most 16 times a frame: the cycle is reported once on standard error and the memo keeps its last value.
+
+### Regions
+
+A region is part of a view drawn by a method of the entity, as a view of its own: when only what it reads changed, such as a signal that ticks, only the region renders again.
+
+```c3
+fn void Clock.time(&self, Cx* cx) => cx.text(string::tformat("%d s", self.seconds.get(cx)));
+
+fn void Clock.render(&self, Cx* cx) {
+	cx.@div({ .flex = COLUMN }) {
+		cx.text("A long panel that does not render every second");
+		cx.region(&Clock.time, { .p = 4 }); // renders alone when seconds is set
+	};
+}
+```
+
+- `cx.region(&Type.method, style)` draws `fn void Type.method(&self, Cx* cx)` in a box of `style`. It is made the first time and kept with the entity, found again by its method, so one method gives one region per entity.
+- It renders whenever its entity renders, and alone when only what the method read changed. Handlers in it, such as `cx.on_click(&Clock.reset)`, reach the entity.
 
 ## Nested views
 

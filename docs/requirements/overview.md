@@ -58,7 +58,7 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload.
 | REQ-CORE-013 | Multiple windows | Should | v0.4 | Draft |
 | REQ-CORE-014 | Signals | Should | v0.10 | Draft |
 | REQ-CORE-015 | Derived values and effects | Should | v0.10 | Draft |
-| REQ-CORE-016 | Watched regions | Could | v0.10 | Draft |
+| REQ-CORE-016 | Regions | Could | v0.10 | Draft |
 | REQ-CORE-017 | Resources | Should | v0.10 | Draft |
 | REQ-CORE-018 | Coroutines in an app | Could | v0.10 | Draft |
 | REQ-STYLE-001 | Tailwind-like style properties | Must | v0.1 | Draft |

@@ -352,7 +352,7 @@
 
 - REQ-CORE-014
 
-## REQ-CORE-016: Watched regions
+## REQ-CORE-016: Regions
 
 | Item | Value |
 |------|-------|
@@ -363,12 +363,12 @@
 
 ### Description
 
-- `cx.@watch(style) { ... }` lays out its body as a view of its own: what the body reads renders only the body again, not the view around it
-- The region keeps its place by its position among its siblings, or by a key given to it
+- `cx.region(&Type.method, style)` draws a method of the entity as a view of its own: what the method reads renders only the region again, not the view around it; a macro body cannot be run again alone, so a method stands for it (ADR-0046)
+- The region is kept with its entity and found again by its method; handlers in it reach the entity
 
 ### Acceptance criteria
 
-- [ ] Unit test: a signal read only inside a watched region renders the region again and not its view
+- [x] Unit test: a signal read only inside a region renders the region again and not its view, and a click in the region reaches the entity
 - [ ] The bench shows a timer label in a watched region costing no more than the same label in a nested view
 
 ### Dependencies
