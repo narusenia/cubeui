@@ -356,7 +356,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Node editor (REQ-KIT-016)
 
-- Nodes are drawn in list order, so a selected node does not come to the front; an app that wants it there moves it to the end of `graph.nodes` and renumbers its links
 - Zoom scales the nodes by drawing them larger, with font sizes rounded to whole pixels, so text steps rather than scaling smoothly
 - A dragged wire does not scroll the view at its edge, and ports have no types: any output links to any input
 
