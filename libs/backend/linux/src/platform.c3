@@ -61,6 +61,7 @@ struct Xlib (Platform) {
 	ulong last_window_id;
 	String clip; // what this app put on the clipboard, while it owns it
 	XCursor[Cursor::values.len] cursors; // made on first use
+	XCursor blank; // an empty cursor that hides the pointer while it is relative; made on first use
 	bool quit_after_frame; // QBUI_QUIT_AFTER_FIRST_FRAME=1: smoke tests of the examples
 	bool drawn;
 }
@@ -200,6 +201,7 @@ fn void resources_changed(Xlib* self) @private {
 fn void Xlib.close(&self) @dynamic {
 	self.renderer.free();
 	foreach (cursor : self.cursors) if (cursor) x11::free_cursor(self.display, cursor);
+	if (self.blank) x11::free_cursor(self.display, self.blank);
 	if (self.im) x11::close_im(self.im);
 	x11::destroy_window(self.display, self.helper);
 	x11::close_display(self.display);

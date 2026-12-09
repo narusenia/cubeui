@@ -15,6 +15,7 @@ alias Time = CULong;
 alias KeySym = CULong;
 alias Colormap = CULong;
 alias XCursor = CULong;
+alias Pixmap = CULong;
 alias Visual = void;
 alias Xim = void*;
 alias Xic = void*;
@@ -383,6 +384,17 @@ alias PfnUngrabPointer = fn int(Display*, Time);
 alias PfnDefineCursor = fn int(Display*, XWindow, XCursor);
 alias PfnCreateFontCursor = fn XCursor(Display*, uint);
 alias PfnFreeCursor = fn int(Display*, XCursor);
+alias PfnWarpPointer = fn int(Display*, XWindow, XWindow, int, int, uint, uint, int, int);
+alias PfnCreateBitmapFromData = fn Pixmap(Display*, XWindow, char*, uint, uint);
+alias PfnCreatePixmapCursor = fn XCursor(Display*, Pixmap, Pixmap, XColor*, XColor*, uint, uint);
+alias PfnFreePixmap = fn int(Display*, Pixmap);
+
+struct XColor {
+	CULong pixel;
+	ushort red, green, blue;
+	char flags;
+	char pad;
+}
 alias PfnLookupKeysym = fn KeySym(XKeyEvent*, int);
 alias PfnkbSetDetectableAutoRepeat = fn int(Display*, int, int*);
 alias PfnSetSelectionOwner = fn int(Display*, Atom, XWindow, Time);
@@ -439,6 +451,10 @@ PfnUngrabPointer ungrab_pointer;
 PfnDefineCursor define_cursor;
 PfnCreateFontCursor create_font_cursor;
 PfnFreeCursor free_cursor;
+PfnWarpPointer warp_pointer;
+PfnCreateBitmapFromData create_bitmap_from_data;
+PfnCreatePixmapCursor create_pixmap_cursor;
+PfnFreePixmap free_pixmap;
 PfnLookupKeysym lookup_keysym;
 PfnkbSetDetectableAutoRepeat xkb_set_detectable_auto_repeat;
 PfnSetSelectionOwner set_selection_owner;
@@ -502,6 +518,10 @@ fn void? load() {
 	@load(define_cursor, "XDefineCursor")!;
 	@load(create_font_cursor, "XCreateFontCursor")!;
 	@load(free_cursor, "XFreeCursor")!;
+	@load(warp_pointer, "XWarpPointer")!;
+	@load(create_bitmap_from_data, "XCreateBitmapFromData")!;
+	@load(create_pixmap_cursor, "XCreatePixmapCursor")!;
+	@load(free_pixmap, "XFreePixmap")!;
 	@load(lookup_keysym, "XLookupKeysym")!;
 	@load(xkb_set_detectable_auto_repeat, "XkbSetDetectableAutoRepeat")!;
 	@load(set_selection_owner, "XSetSelectionOwner")!;

@@ -101,7 +101,8 @@ fn uint button_of(ObjId e) @private {
 fn void queue_pointer(ObjId view, ObjId e, EventKind kind) @private {
 	MacWindow* w = window_of(view);
 	if (!w) return;
-	NSPoint at = location(view, e);
+	NSPoint at = w.relative ? w.held : location(view, e);
+	bool moved = kind == POINTER_MOVE && w.relative;
 	uint button = kind == POINTER_MOVE ? 0 : button_of(e);
 	if (kind == POINTER_DOWN && button == 1 && drag(w, at, e)) return;
 	w.mac.push(
@@ -110,6 +111,8 @@ fn void queue_pointer(ObjId view, ObjId e, EventKind kind) @private {
 			.window = w.window_id,
 			.x = (float)at.x,
 			.y = (float)at.y,
+			.dx = moved ? (float)e.send(double, "deltaX") : 0,
+			.dy = moved ? (float)e.send(double, "deltaY") : 0,
 			.button = button,
 			.clicks = kind == POINTER_MOVE ? 0 : (uint)e.send(long, "clickCount"),
 			.mods = modifiers(e.send(ulong, "modifierFlags"))

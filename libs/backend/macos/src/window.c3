@@ -32,6 +32,8 @@ struct MacWindow (Surface) {
 	RedrawFn redraw;
 	void* redraw_data;
 	Cursor cursor;
+	bool relative; // the pointer is hidden and held still; moves report deltas from `held`
+	NSPoint held; // where the pointer went relative, in the view
 	bool text_input;
 	float[4] caret; // logical pixels: x, y, w, h
 	bool composing;
@@ -168,6 +170,27 @@ fn void MacWindow.set_cursor(&self, Cursor cursor) @dynamic {
 	self.cursor = cursor;
 	ns_cursor(cursor).send_void("set");
 	self.window.send_void("invalidateCursorRectsForView:", self.view);
+}
+
+extern fn int cg_associate_mouse(bool connected) @cname("CGAssociateMouseAndMouseCursorPosition");
+
+<* Hide the pointer and hold it still while `on`, so moves report only deltas; it shows again where it was held. *>
+fn void MacWindow.set_relative_pointer(&self, bool on) @dynamic {
+	if (on == self.relative) return;
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+	self.relative = on;
+	if (on) {
+		NSPoint screen = objc::@class("NSEvent").send(NSPoint, "mouseLocation");
+		NSPoint in_window = self.window.send(NSPoint, "convertPointFromScreen:", screen);
+		self.held = self.view.send(NSPoint, "convertPoint:fromView:", in_window, (ObjId)null);
+	}
+	cg_associate_mouse(!on);
+	if (on) {
+		objc::@class("NSCursor").send_void("hide");
+	} else {
+		objc::@class("NSCursor").send_void("unhide");
+	}
 }
 
 <* Receive TEXT and COMPOSE events while `on`, with the input method's candidates placed by `caret`. *>

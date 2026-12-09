@@ -29,6 +29,9 @@ struct XlibWindow (Surface) {
 	Cursor cursor; // what the app asked for
 	Cursor shown; // what the pointer shows: `cursor`, or a resize arrow over an edge
 	WindowArea edge; // the resize edge under the pointer, NORMAL when none
+	bool relative; // the pointer is hidden and warped back to `held_x`, `held_y` after each move
+	int held_x, held_y; // physical pixels: where the pointer went relative
+	int pointer_x, pointer_y; // physical pixels: where the last motion or press was
 	bool text_input;
 	bool focused;
 	float[4] caret; // logical pixels: x, y, w, h
@@ -230,11 +233,50 @@ fn void XlibWindow.set_cursor(&self, Cursor cursor) @dynamic {
 	if (self.edge == NORMAL) show_cursor(self, cursor);
 }
 
+<*
+ Hide the pointer while `on` and warp it back where it was after each move, so moves report deltas past the edge of
+ the screen; it shows again there.
+*>
+fn void XlibWindow.set_relative_pointer(&self, bool on) @dynamic {
+	if (on == self.relative) return;
+	Xlib* p = self.platform;
+	self.relative = on;
+	if (!on) {
+		// what showed before; 0 (None), when it was never made, is the default arrow
+		x11::define_cursor(p.display, self.window, p.cursors[self.shown.ordinal]);
+		return;
+	}
+	self.held_x = self.pointer_x;
+	self.held_y = self.pointer_y;
+	if (!p.blank) {
+		char[1] none;
+		Pixmap empty = x11::create_bitmap_from_data(p.display, self.window, &none, 1, 1);
+		x11::XColor black;
+		p.blank = x11::create_pixmap_cursor(p.display, empty, empty, &black, &black, 0, 0);
+		x11::free_pixmap(p.display, empty);
+	}
+	x11::define_cursor(p.display, self.window, p.blank);
+}
+
+// Send how far a relative pointer moved from where it is held, and warp it back; the warp's own motion moves it by 0.
+fn void relative_motion(XlibWindow* self, x11::XMotionEvent* e) @private {
+	int dx = e.x - self.held_x;
+	int dy = e.y - self.held_y;
+	if (!dx && !dy) return;
+	Xlib* p = self.platform;
+	x11::warp_pointer(p.display, 0, self.window, 0, 0, 0, 0, self.held_x, self.held_y);
+	Event event = pointer_event(self, POINTER_MOVE, self.held_x, self.held_y, 0, e.state);
+	event.dx = dx / p.scale;
+	event.dy = dy / p.scale;
+	p.push(event);
+}
+
 fn void show_cursor(XlibWindow* self, Cursor cursor) @private {
 	if (cursor == self.shown) return;
 	self.shown = cursor;
 	Xlib* p = self.platform;
 	if (!p.cursors[cursor.ordinal]) p.cursors[cursor.ordinal] = x11::create_font_cursor(p.display, font_cursor(cursor));
+	if (self.relative) return; // hidden until the drag ends, which shows `shown`
 	x11::define_cursor(p.display, self.window, p.cursors[cursor.ordinal]);
 }
 
@@ -290,6 +332,9 @@ fn void XlibWindow.handle(&self, XEvent* e) {
 			if (!button) return;
 			p.push(pointer_event(self, POINTER_UP, e.xbutton.x, e.xbutton.y, button, e.xbutton.state));
 		case x11::MOTION_NOTIFY:
+			if (self.relative) return relative_motion(self, &e.xmotion);
+			self.pointer_x = e.xmotion.x;
+			self.pointer_y = e.xmotion.y;
 			follow_edge(self, e.xmotion.x, e.xmotion.y);
 			p.push(pointer_event(self, POINTER_MOVE, e.xmotion.x, e.xmotion.y, 0, e.xmotion.state));
 		case x11::CONFIGURE_NOTIFY:
@@ -352,6 +397,8 @@ fn void button_press(XlibWindow* self, x11::XButtonEvent* e) @private {
 	if (!button) return;
 	count_click(self, e, button);
 	if (button == 1 && move_or_resize(self, e)) return;
+	self.pointer_x = e.x;
+	self.pointer_y = e.y;
 	p.push(pointer_event(self, POINTER_DOWN, e.x, e.y, button, e.state));
 }
 

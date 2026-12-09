@@ -15,6 +15,8 @@ struct Win32Window (Surface) {
 	WindowOptions options;
 	ulong window_id;
 	uint width, height; // physical pixels of the client area
+	bool relative; // the pointer is hidden and set back to `held` after each move
+	Win32_POINT held; // client pixels: where the pointer went relative
 	float pixel_scale; // physical pixels per logical pixel, of the monitor the window is on
 	WindowAreaFn area;
 	void* area_data;
@@ -189,7 +191,44 @@ fn void Win32Window.set_redraw(&self, RedrawFn redraw, void* data) @dynamic {
 fn void Win32Window.set_cursor(&self, Cursor cursor) @dynamic {
 	if (cursor == self.cursor) return;
 	self.cursor = cursor;
-	win32::setCursor(cursor_handle(cursor));
+	if (!self.relative) win32::setCursor(cursor_handle(cursor));
+}
+
+<*
+ Hide the pointer while `on` and set it back where it was after each move, so moves report deltas past the edge of
+ the screen; it shows again there.
+*>
+fn void Win32Window.set_relative_pointer(&self, bool on) @dynamic {
+	if (on == self.relative) return;
+	self.relative = on;
+	if (!on) {
+		win32::setCursor(cursor_handle(self.cursor));
+		return;
+	}
+	win32::getCursorPos(&self.held);
+	win32::screenToClient(self.hwnd, &self.held);
+	win32::setCursor(null);
+}
+
+// Send how far a relative pointer moved from where it is held, and set it back; that move moves it by 0.
+fn void relative_move(Win32Window* self, Win32_LPARAM lparam) @private {
+	int dx = (short)(lparam & 0xFFFF) - self.held.x;
+	int dy = (short)((lparam >> 16) & 0xFFFF) - self.held.y;
+	if (!dx && !dy) return;
+	Win32_POINT back = self.held;
+	win32::clientToScreen(self.hwnd, &back);
+	win32::setCursorPos(back.x, back.y);
+	self.platform.push(
+		{
+			.kind = POINTER_MOVE,
+			.window = self.window_id,
+			.x = self.held.x / self.pixel_scale,
+			.y = self.held.y / self.pixel_scale,
+			.dx = dx / self.pixel_scale,
+			.dy = dy / self.pixel_scale,
+			.mods = modifiers()
+		}
+	);
 }
 
 fn Win32_HCURSOR cursor_handle(Cursor cursor) @private {
@@ -314,7 +353,7 @@ fn bool handle(
 			return hit_test(self, lparam, result);
 		case winapi::WM_SETCURSOR:
 			if ((lparam & 0xFFFF) != winapi::HTCLIENT) return false;
-			win32::setCursor(cursor_handle(self.cursor));
+			win32::setCursor(self.relative ? null : cursor_handle(self.cursor));
 			*result = 1;
 			return true;
 		case win32::WM_GETMINMAXINFO:
@@ -324,7 +363,11 @@ fn bool handle(
 			p.theme_changed();
 			return false;
 		case win32::WM_MOUSEMOVE:
-			p.push(pointer_event(self, POINTER_MOVE, lparam, 0, wparam));
+			if (self.relative) {
+				relative_move(self, lparam);
+			} else {
+				p.push(pointer_event(self, POINTER_MOVE, lparam, 0, wparam));
+			}
 			return true;
 		case win32::WM_LBUTTONDOWN: press(self, 1, lparam, wparam);
 		case win32::WM_MBUTTONDOWN: press(self, 2, lparam, wparam);
