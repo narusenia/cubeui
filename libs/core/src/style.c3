@@ -5,6 +5,8 @@ import flex, std::math, std::time;
 alias Direction = flex::Direction;
 <* Where children sit on the cross axis. *>
 alias Align = flex::Align;
+<* Where one element sits on its parent's cross axis; PARENT takes the parent's `align`. *>
+alias SelfAlign = flex::SelfAlign;
 <* Where children sit on the main axis. *>
 alias Justify = flex::Justify;
 
@@ -147,6 +149,7 @@ struct Style {
 	flex::Direction flex;
 	bool wrap; // a row puts the children that do not fit on further lines, `gap` apart, instead of shrinking them
 	flex::Align align;
+	flex::SelfAlign self_align; // where this element sits across its parent's flex axis; PARENT = the parent's `align`
 	flex::Justify justify;
 	float gap;
 	float p, px, py; // padding: all sides, then horizontal / vertical override it
@@ -208,6 +211,7 @@ fn flex::Style Style.layout(&self) {
 	return {
 		.direction = self.flex,
 		.align = self.align,
+		.self_align = self.self_align,
 		.justify = self.justify,
 		.gap = self.gap,
 		.padding = padding,

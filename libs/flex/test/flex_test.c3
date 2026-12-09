@@ -70,6 +70,21 @@ fn void a_basis_sets_the_start_size_in_a_column_and_a_wider_one_shrinks_in_a_row
 	test::eq(out[2].w, 50f);
 }
 
+fn void a_child_aligns_itself_over_its_parents_align() {
+	Node[4] n = {
+		{ .style = { .align = START }, .children = { 1, 2, 3 } },
+		{ .style = { .width = 10, .height = 10 } },
+		{ .style = { .width = 10, .height = 10, .self_align = END } },
+		{ .style = { .width = 10, .self_align = STRETCH } },
+	};
+	Rect[4] out;
+
+	flex::compute(&n, 0, 100, 50, &out);
+	@expect(out[1], 0, 0, 10, 10);
+	@expect(out[2], 10, 40, 10, 10);
+	@expect(out[3], 20, 0, 10, 50);
+}
+
 fn void justify_center_end_and_space_between() {
 	Node[3] n = {
 		{ .style = { .justify = CENTER, .align = START }, .children = { 1, 2 } },

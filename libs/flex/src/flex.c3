@@ -15,6 +15,15 @@ enum Align {
 	END
 }
 
+<* Where one child sits on its parent's cross axis: PARENT, the default, takes the parent's `align`. *>
+enum SelfAlign {
+	PARENT,
+	STRETCH,
+	START,
+	CENTER,
+	END
+}
+
 <* Where children sit on the main axis. Ignored while any child grows. *>
 enum Justify {
 	START,
@@ -45,6 +54,7 @@ struct Style {
 	// the size along the parent's main axis to start from, over `width` or `height` and the content, before growing
 	// and shrinking; 0 = not set. Children with the same basis and grow end the same size whatever their content
 	float basis;
+	SelfAlign self_align; // over the parent's `align`, for this node alone
 	bool scroll; // the content scrolls inside: it does not size the node, which takes width, height, grow or stretch
 	bool overlay; // takes no room along the parent's main axis: the next sibling starts where it does, under it
 	bool wrap; // a row puts the children that do not fit on further lines, `gap` apart, instead of shrinking them
@@ -289,12 +299,13 @@ fn void place_line(Node[] nodes, Style* s, uint[] children, Rect inner, Rect[] o
 		float cross = cross_of(s.direction, out[c]);
 		float cross_room = inner_cross - cross_margin(s.direction, cs);
 		bool fixed_cross = (s.direction == ROW ? cs.height : cs.width) > 0;
-		if (s.align == STRETCH && !fixed_cross) {
+		Align align = aligned(s.align, cs.self_align);
+		if (align == STRETCH && !fixed_cross) {
 			cross = s.direction == ROW ? clamp_size(cross_room, cs.min_height, cs.max_height)
 				: clamp_size(cross_room, cs.min_width, cs.max_width);
 		}
 		float cross_pos;
-		switch (s.align) {
+		switch (align) {
 			case STRETCH:
 			case START: cross_pos = 0;
 			case CENTER: cross_pos = (cross_room - cross) / 2;
@@ -305,6 +316,16 @@ fn void place_line(Node[] nodes, Style* s, uint[] children, Rect inner, Rect[] o
 			: { inner.x + m.left + cross_pos, pos + m.top, cross, main };
 		place(nodes, c, r, out);
 		if (!cs.overlay) pos += main + main_margin(s.direction, cs) + between;
+	}
+}
+
+fn Align aligned(Align parent, SelfAlign own) @private {
+	switch (own) {
+		case PARENT: return parent;
+		case STRETCH: return STRETCH;
+		case START: return START;
+		case CENTER: return CENTER;
+		case END: return END;
 	}
 }
 

@@ -31,6 +31,12 @@ fn Sx Sx.wrap(self, bool on = true) {
 	return self;
 }
 
+<* Sets `self_align`: where this element sits across its parent's flex axis. *>
+fn Sx Sx.self_align(self, flex::SelfAlign value) {
+	self.style.self_align = value;
+	return self;
+}
+
 <* Sets `align`. *>
 fn Sx Sx.align(self, flex::Align value) {
 	self.style.align = value;
