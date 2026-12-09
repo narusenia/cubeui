@@ -185,7 +185,9 @@ struct CanvasDraw {
 <*
  A canvas element: after layout, `method` of the rendering entity draws into it with a `Canvas` its size, as
  `fn void Chart.draw(&self, Canvas* c)`, or with one argument, `fn void Chart.draw(&self, Canvas* c, Series s)`
- for `cx.canvas(style, &Chart.draw, series)`. Give it a size with `.w` and `.h` or `.grow`.
+ for `cx.canvas(style, &Chart.draw, series)`. A function of no entity takes the canvas first and one argument,
+ `fn void draw_ring(Canvas* c, Ring ring)`, so components without state can draw too. Give it a size with `.w` and
+ `.h` or `.grow`.
 *>
 macro void Cx.canvas(&self, Style style, method, ...) {
 	self.open(style, $$FILE, $$LINE);
@@ -194,6 +196,24 @@ macro void Cx.canvas(&self, Style style, method, ...) {
 }
 
 macro CanvasDraw* canvas_draw(Cx* cx, method, ...) @private {
+	$if $Typeof(method)::params[0].type.inner == Canvas::typeid:
+		return canvas_function(cx, method, ...$vaarg);
+	$else
+		return canvas_method(cx, method, ...$vaarg);
+	$endif
+}
+
+// A function of no entity: `fn void draw_ring(Canvas* c, Ring ring)`.
+macro CanvasDraw* canvas_function(Cx* cx, f, ...) @private {
+	$assert $vaarg.len == 1 : "a canvas function takes the canvas and one argument";
+	var $Arg = $Typefrom($Typeof(f)::params[1].type);
+	canvas_fn::Bound{$Arg} bound = { f, $vaarg[0] };
+	CanvasDraw d = { .call = &canvas_fn::call{$Arg}, .method = alloc::clone(cx.elements, bound), .theme = cx.theme() };
+	return alloc::new(cx.elements, CanvasDraw, d);
+}
+
+// A method of the rendering entity, with or without one argument.
+macro CanvasDraw* canvas_method(Cx* cx, method, ...) @private {
 	var $Type = $Typefrom($Typeof(method)::params[0].type.inner); // the method's self
 	entity::Slot* slot = &cx.app.entities.slots[cx.entity];
 	assert(slot.value.type == $Type::typeid, "a canvas method of %s in the render of another type", $Type::name);
@@ -257,4 +277,22 @@ struct Bound {
 fn void call(void* entity, Canvas* canvas, void* bound) {
 	Bound* b = bound;
 	b.method((Type*)entity, canvas, b.arg);
+}
+
+module qbui::canvas_fn <Arg>;
+import qbui;
+
+<* A canvas function of no entity, with its argument: `fn void draw_ring(Canvas* c, Ring ring)`. *>
+alias Fn = fn void(Canvas*, Arg);
+
+<* A canvas function and its argument. *>
+struct Bound {
+	Fn f;
+	Arg arg;
+}
+
+<* The CanvasFn for a Bound; there is no entity. *>
+fn void call(void* entity, Canvas* canvas, void* bound) {
+	Bound* b = bound;
+	b.f(canvas, b.arg);
 }

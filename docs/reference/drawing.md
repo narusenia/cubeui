@@ -70,7 +70,7 @@ fn void Sparkline.draw(&self, Canvas* c) {
 }
 ```
 
-The method takes `(&self, Canvas* c)`, or `(&self, Canvas* c, Arg arg)` with the argument given to `cx.canvas`. A canvas has no `Cx`; `c.theme` is the App's theme, and anything else it needs from render comes as the argument.
+The method takes `(&self, Canvas* c)`, or `(&self, Canvas* c, Arg arg)` with the argument given to `cx.canvas`. A function of no entity draws too, taking the canvas first and one argument: `cx.canvas({ .w = 20, .h = 20 }, &draw_ring, ring)` with `fn void draw_ring(Canvas* c, Ring ring)`, as components without state, such as the kit's spinner, do. A canvas has no `Cx`; `c.theme` is the App's theme, and anything else it needs from render comes as the argument.
 
 | Call | What it does |
 |---|---|

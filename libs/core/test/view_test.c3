@@ -1,5 +1,5 @@
 module qbui::view_test @test;
-import qbui, qbui::entity, std::collections::list;
+import qbui, qbui::entity, qbui::view_parts, std::collections::list;
 
 struct Badge {
 	int clicks;
@@ -163,6 +163,28 @@ fn void a_child_view_whose_root_is_a_canvas_keeps_it_in_the_mount() {
 	test::@check(mount.canvas != null);
 }
 
+struct Plain {
+	int unused;
+}
+
+fn void Plain.render(&self, Cx* cx) => cx.canvas({ .w = 20, .h = 10 }, &view_parts::squares, 3);
+
+fn void a_canvas_draws_with_a_function_of_no_entity_and_its_argument() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::create{Plain}(&app, (Plain) { });
+	app.frame();
+	Element* root = app.root_tree();
+	qbui::layout(root, 100, 100, &app.fonts);
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads, fonts: &app.fonts);
+		test::eq(quads.len(), 3);
+	};
+}
+
 struct Colored {
 	int unused;
 }
@@ -205,4 +227,12 @@ fn void a_click_message_is_copied_out_of_the_element_arena_when_queued() {
 	test::eq(app.messages.len(), 1);
 	test::@check(app.messages[0].msg != mount(&app).on.click.msg);
 	test::eq(*(int*)app.messages[0].msg, 1);
+}
+
+module qbui::view_parts;
+import qbui;
+
+// Draws `n` squares along the top, from a function of no entity.
+fn void squares(Canvas* c, int n) {
+	for (int i = 0; i < n; i++) c.rect((float)i * 4, 0, 3, 3, { 255, 0, 0, 255 });
 }
