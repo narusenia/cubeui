@@ -42,6 +42,9 @@ struct Style {
 	float min_width, max_width; // 0 = no limit; bounds content, grow, shrink and stretch
 	float min_height, max_height;
 	float grow;
+	// the size along the parent's main axis to start from, over `width` or `height` and the content, before growing
+	// and shrinking; 0 = not set. Children with the same basis and grow end the same size whatever their content
+	float basis;
 	bool scroll; // the content scrolls inside: it does not size the node, which takes width, height, grow or stretch
 	bool overlay; // takes no room along the parent's main axis: the next sibling starts where it does, under it
 	bool wrap; // a row puts the children that do not fit on further lines, `gap` apart, instead of shrinking them
@@ -94,7 +97,11 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 	}
 
 	uint[] children = nodes[i].children;
-	foreach (c : children) measure(nodes, c, inner - nodes[c].style.margin.left - nodes[c].style.margin.right, out);
+	foreach (c : children) {
+		Style* cs = &nodes[c].style;
+		measure(nodes, c, inner - cs.margin.left - cs.margin.right, out);
+		if (cs.basis > 0) start_from_basis(nodes, s.direction, c, out);
+	}
 	bool wrapped = s.wrap && s.direction == ROW;
 	if (s.direction == ROW && !s.scroll && !wrapped) shrink_row(nodes, children, inner - gaps(nodes, s, children), out);
 	if (wrapped) {
@@ -120,6 +127,19 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 	out[i].h = s.height > 0 ? s.height : clamp_size(h + s.padding.top + s.padding.bottom, s.min_height, s.max_height);
 }
 
+// Set the main size of child `c` of a node laid out in direction `d` to its basis; in a row it is measured again at
+// that width, so its text wraps there.
+fn void start_from_basis(Node[] nodes, Direction d, uint c, Rect[] out) @private {
+	Style* s = &nodes[c].style;
+	if (d == COLUMN) {
+		out[c].h = clamp_size(s.basis, s.min_height, s.max_height);
+		return;
+	}
+	float w = clamp_size(s.basis, s.min_width, s.max_width);
+	measure(nodes, c, w, out);
+	out[c].w = w;
+}
+
 // Shrink the children of a row that do not fit in `room` (their margins included), in proportion to their
 // widths, down to their min_width. Children with a set width keep it. Shrunk children are measured again at
 // their new width.
@@ -142,7 +162,7 @@ fn void shrink_row(Node[] nodes, uint[] children, float room, Rect[] out) @priva
 			float w = math::max(out[c].w - excess * out[c].w / shrinkable, cs.min_width);
 			taken += out[c].w - w;
 			measure(nodes, c, w, out);
-			out[c].w = math::min(out[c].w, w);
+			out[c].w = cs.basis > 0 ? w : math::min(out[c].w, w); // a basis is not its content
 		}
 		excess -= taken;
 	}

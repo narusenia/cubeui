@@ -175,6 +175,12 @@ fn Sx Sx.grow(self, float value) {
 	return self;
 }
 
+<* Sets `basis`: the size along the parent's flex axis to start from before growing. *>
+fn Sx Sx.basis(self, float value) {
+	self.style.basis = value;
+	return self;
+}
+
 <* Sets `x`: moves the element and its children after layout, without moving anything else. *>
 fn Sx Sx.x(self, float value) {
 	self.style.x = value;

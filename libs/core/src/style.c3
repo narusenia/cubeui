@@ -154,6 +154,7 @@ struct Style {
 	float w, h; // a set width never shrinks
 	float min_w, max_w, min_h, max_h; // 0 = no limit
 	float grow;
+	float basis; // the size along the parent's flex axis to start from before growing, over `w` / `h` and the content
 	float x, y; // moves the element and its children after layout, without moving anything else
 	Color bg;
 	Gradient bg_gradient; // drawn in place of `bg` when it has a kind
@@ -216,6 +217,7 @@ fn flex::Style Style.layout(&self) {
 		.min_height = self.min_h,
 		.max_height = self.max_h,
 		.grow = self.grow,
+		.basis = self.basis,
 		.scroll = self.scroll != null,
 		.overlay = self.overlay,
 		.wrap = self.wrap,

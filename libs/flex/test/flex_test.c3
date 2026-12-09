@@ -34,6 +34,42 @@ fn void grow_shares_free_space() {
 	@expect(out[2], 25, 0, 75, 50);
 }
 
+fn void children_with_the_same_basis_and_grow_end_the_same_size_whatever_their_content() {
+	Node[3] n = {
+		{ .style = { .align = START }, .children = { 1, 2 } },
+		{ .style = { .basis = 1, .grow = 1 } },
+		{ .style = { .basis = 1, .grow = 1, .padding = { 0, 40, 0, 0 } } }, // 40 wide from its content alone
+	};
+	Rect[3] out;
+
+	flex::compute(&n, 0, 100, 50, &out);
+	test::eq(out[1].w, 50f);
+	test::eq(out[2].w, 50f);
+	test::eq(out[2].x, 50f);
+}
+
+fn void a_basis_sets_the_start_size_in_a_column_and_a_wider_one_shrinks_in_a_row() {
+	Node[3] n = {
+		{ .style = { .direction = COLUMN, .align = START }, .children = { 1, 2 } },
+		{ .style = { .basis = 30, .width = 10 } },
+		{ .style = { .basis = 20, .height = 5, .width = 10 } }, // over the height
+	};
+	Rect[3] out;
+	flex::compute(&n, 0, 100, 100, &out);
+	test::eq(out[1].h, 30f);
+	test::eq(out[2].h, 20f);
+	test::eq(out[2].y, 30f);
+
+	Node[3] row = {
+		{ .style = { .align = START }, .children = { 1, 2 } },
+		{ .style = { .basis = 80, .height = 10 } },
+		{ .style = { .basis = 80, .height = 10 } },
+	};
+	flex::compute(&row, 0, 100, 10, &out);
+	test::eq(out[1].w, 50f);
+	test::eq(out[2].w, 50f);
+}
+
 fn void justify_center_end_and_space_between() {
 	Node[3] n = {
 		{ .style = { .justify = CENTER, .align = START }, .children = { 1, 2 } },
