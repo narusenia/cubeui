@@ -182,6 +182,41 @@ fn void a_child_that_grows_from_its_basis_lays_out_its_content_at_its_grown_widt
 	@expect(out[5], 20, 0, 60, 10); // on one line, centered
 }
 
+fn void a_row_is_as_high_as_its_children_grown_from_zero() {
+	float total = 100; // one line at the 100 px each child grows to, ten lines at 0
+	Node[6] n = {
+		{ .style = { .direction = COLUMN, .align = START }, .children = { 1 } },
+		{ .style = { .width = 200 }, .children = { 2, 3 } },
+		{ .style = { .basis = flex::ZERO, .grow = 1 }, .children = { 4 } },
+		{ .style = { .basis = flex::ZERO, .grow = 1 }, .children = { 5 } },
+		{ .measure = &fake::words, .data = &total },
+		{ .measure = &fake::words, .data = &total },
+	};
+	Rect[6] out;
+
+	flex::compute(&n, 0, 300, 300, &out);
+	test::eq(out[2].w, 100f);
+	test::eq(out[1].h, 10f);
+}
+
+fn void growing_goes_on_while_children_reach_their_max_width() {
+	Node[7] n = {
+		{ .style = { .width = 200 }, .children = { 1, 2, 3, 4, 5, 6 } },
+		{ .style = { .grow = 1000, .max_width = 1 } },
+		{ .style = { .grow = 100, .max_width = 10 } },
+		{ .style = { .grow = 10, .max_width = 20 } },
+		{ .style = { .grow = 1, .max_width = 30 } },
+		{ .style = { .grow = 0.1, .max_width = 40 } },
+		{ .style = { .grow = 0.01 } },
+	};
+	Rect[7] out;
+
+	flex::compute(&n, 0, 200, 100, &out);
+	float sum = 0;
+	for (int i = 1; i < 7; i++) sum += out[i].w;
+	test::eq_approx(sum, 200f, delta: 0.1f);
+}
+
 fn void measured_leaf_wraps_to_the_width_it_is_offered() {
 	float total = 150;
 	Node[3] n = {

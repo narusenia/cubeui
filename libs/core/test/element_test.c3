@@ -180,3 +180,9 @@ fn void a_measure_holds_where_the_element_was_laid_out_after_moves_and_scrolling
 	test::eq(p.port.y, 20f);
 	test::eq(p.port.w, 8f);
 }
+
+fn void margins_on_one_axis_may_be_negative() {
+	flex::Style s = (qbui::Style) { .mx = -8, .my = -4 }.layout();
+	test::eq(s.margin.left, -8f);
+	test::eq(s.margin.top, -4f);
+}

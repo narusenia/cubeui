@@ -123,6 +123,12 @@ fn void measure(Node[] nodes, uint i, float available, Rect[] out) @private {
 	}
 	bool wrapped = s.wrap && s.direction == ROW;
 	if (s.direction == ROW && !s.scroll && !wrapped) shrink_row(nodes, children, inner - gaps(nodes, s, children), out);
+	if (s.direction == ROW && !s.scroll && !wrapped) grow_row_heights(
+		nodes,
+		children,
+		inner - gaps(nodes, s, children),
+		out
+	);
 	if (wrapped) {
 		Size lines = wrapped_size(nodes, s, children, inner, out);
 		main_sum = math::max(main_sum, lines.w);
@@ -160,6 +166,27 @@ fn void start_from_basis(Node[] nodes, Direction d, uint c, Rect[] out) @private
 	out[c].w = w;
 }
 
+// Children of a row that grow from a basis take their height at the width they will grow to, so the row is as high
+// as they will be, not as at their basis; their widths stay at the basis until the row is placed.
+fn void grow_row_heights(Node[] nodes, uint[] children, float room, Rect[] out) @private {
+	bool grows;
+	float used = 0;
+	foreach (c : children) {
+		Style* cs = &nodes[c].style;
+		if (cs.overlay) continue;
+		used += out[c].w + cs.margin.left + cs.margin.right;
+		grows = grows || (cs.grow > 0 && is_set(cs.basis));
+	}
+	float free = room - used;
+	if (!grows || free <= 0.01 || math::is_inf(free)) return;
+	@pool() {
+		float[] widths = mem::temp_array(float, children.len);
+		foreach (k, c : children) widths[k] = out[c].w;
+		grow(nodes, ROW, children, free, out); // measures those children again at their grown width
+		foreach (k, c : children) out[c].w = widths[k];
+	};
+}
+
 // Shrink the children of a row that do not fit in `room` (their margins included), in proportion to their
 // widths, down to their min_width. Children with a set width keep it. Shrunk children are measured again at
 // their new width.
@@ -170,7 +197,8 @@ fn void shrink_row(Node[] nodes, uint[] children, float room, Rect[] out) @priva
 	float excess = used - room;
 
 	// a child that reaches its min_width stops; the rest is shared again among the others
-	for (int round = 0; excess > 0.01 && round < 4; round++) {
+	for (sz round = 0; excess > 0.01 && round <= children.len; round++) {
+		// each round pins one child or ends
 		float shrinkable = 0;
 		foreach (c : children) if (can_shrink(&nodes[c].style, out[c].w)) shrinkable += out[c].w;
 		if (shrinkable <= 0) return;
@@ -352,7 +380,8 @@ fn float cross_margin(
 // Share `free` among the growing children in out[c], by their grow; what a child at its max cannot take goes
 // to the others.
 fn void grow(Node[] nodes, Direction d, uint[] children, float free, Rect[] out) @private {
-	for (int round = 0; free > 0.01 && round < 4; round++) {
+	for (sz round = 0; free > 0.01 && round <= children.len; round++) {
+		// each round pins one child or ends
 		float grow_sum = 0;
 		foreach (c : children) if (can_grow(d, &nodes[c].style, out[c])) grow_sum += nodes[c].style.grow;
 		if (grow_sum <= 0) break;

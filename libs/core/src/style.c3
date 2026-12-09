@@ -239,8 +239,8 @@ fn float[4] Style.border_room(&self) {
 fn flex::Style Style.layout(&self) {
 	float x = self.px > 0 ? self.px : self.p;
 	float y = self.py > 0 ? self.py : self.p;
-	float mx = self.mx > 0 ? self.mx : self.m;
-	float my = self.my > 0 ? self.my : self.m;
+	float mx = self.mx ?: self.m; // margins may be negative
+	float my = self.my ?: self.m;
 	// the part of the border inside the box: the children start inside it
 	float[4] b = self.border_room();
 	flex::Edges padding = {
