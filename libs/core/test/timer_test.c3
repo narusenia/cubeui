@@ -1,5 +1,5 @@
 module qbui::timer_test @test;
-import qbui, qbui::entity, std::time;
+import qbui, std::time;
 
 enum Tick {
 	A,
@@ -17,7 +17,7 @@ fn void Clockwork.update(&self, Cx* cx, Tick msg) {
 	self.last = msg;
 }
 
-alias ClockworkHandle = entity::Handle{Clockwork};
+alias ClockworkHandle = Handle{Clockwork};
 
 macro void at(App* app, long ms) {
 	app.set_time((Duration)ms * time::MS);
@@ -29,7 +29,7 @@ fn void a_delayed_message_arrives_once_at_its_time() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	ClockworkHandle h = entity::create(&app, (Clockwork) { });
+	ClockworkHandle h = qbui::create(&app, (Clockwork) { });
 
 	h.send_after(&app, 100 * time::MS, Tick.A);
 	at(&app, 99);
@@ -47,7 +47,7 @@ fn void a_repeating_timer_skips_missed_intervals() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	ClockworkHandle h = entity::create(&app, (Clockwork) { });
+	ClockworkHandle h = qbui::create(&app, (Clockwork) { });
 
 	h.send_every(&app, 50 * time::MS, Tick.A);
 	at(&app, 50);
@@ -63,7 +63,7 @@ fn void cancelled_timers_send_nothing() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	ClockworkHandle h = entity::create(&app, (Clockwork) { });
+	ClockworkHandle h = qbui::create(&app, (Clockwork) { });
 
 	TimerId id = h.send_every(&app, 10 * time::MS, Tick.A);
 	at(&app, 10);
@@ -77,7 +77,7 @@ fn void due_timers_arrive_earliest_first() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	ClockworkHandle h = entity::create(&app, (Clockwork) { });
+	ClockworkHandle h = qbui::create(&app, (Clockwork) { });
 
 	h.send_after(&app, 20 * time::MS, Tick.B);
 	h.send_after(&app, 10 * time::MS, Tick.A);
@@ -92,7 +92,7 @@ fn void timers_of_released_entities_end() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	ClockworkHandle h = entity::create(&app, (Clockwork) { });
+	ClockworkHandle h = qbui::create(&app, (Clockwork) { });
 
 	h.send_every(&app, 10 * time::MS, Tick.A);
 	h.release(&app)!!;
@@ -105,7 +105,7 @@ fn void cx_timers_send_to_the_entity_of_the_context() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	ClockworkHandle h = entity::create(&app, (Clockwork) { });
+	ClockworkHandle h = qbui::create(&app, (Clockwork) { });
 	Cx cx = { .app = &app, .entity = h.index }; // as update gets it
 
 	cx.send_after(100 * time::MS, Tick.B);

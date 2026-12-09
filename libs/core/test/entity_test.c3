@@ -1,17 +1,17 @@
 module qbui::entity_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 struct Counter {
 	int count;
 }
-alias CounterHandle = entity::Handle{Counter};
+alias CounterHandle = Handle{Counter};
 
 fn void create_get_and_update() {
 	App app;
 	app.init(mem);
 	defer app.free();
 
-	CounterHandle h = entity::create(&app, { 3 });
+	CounterHandle h = qbui::create(&app, { 3 });
 	h.get(&app).count++;
 
 	test::eq(h.get(&app).count, 4);
@@ -22,11 +22,11 @@ fn void released_handle_is_stale() {
 	app.init(mem);
 	defer app.free();
 
-	CounterHandle h = entity::create(&app, { 1 });
+	CounterHandle h = qbui::create(&app, { 1 });
 	h.release(&app)!!;
 
-	test::eq(@catch(h.try_get(&app)), entity::STALE_HANDLE);
-	test::eq(@catch(h.release(&app)), entity::STALE_HANDLE);
+	test::eq(@catch(h.try_get(&app)), qbui::STALE_HANDLE);
+	test::eq(@catch(h.release(&app)), qbui::STALE_HANDLE);
 }
 
 fn void reused_slot_keeps_old_handle_stale() {
@@ -34,12 +34,12 @@ fn void reused_slot_keeps_old_handle_stale() {
 	app.init(mem);
 	defer app.free();
 
-	CounterHandle old = entity::create(&app, { 1 });
+	CounterHandle old = qbui::create(&app, { 1 });
 	old.release(&app)!!;
-	CounterHandle fresh = entity::create(&app, { 2 });
+	CounterHandle fresh = qbui::create(&app, { 2 });
 
 	test::eq(fresh.index, old.index);
-	test::eq(@catch(old.try_get(&app)), entity::STALE_HANDLE);
+	test::eq(@catch(old.try_get(&app)), qbui::STALE_HANDLE);
 	test::eq(fresh.get(&app).count, 2);
 }
 
@@ -48,10 +48,10 @@ fn void zero_handle_is_stale() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Counter}(&app, { 1 });
+	qbui::create{Counter}(&app, { 1 });
 	CounterHandle zero;
 
-	test::eq(@catch(zero.try_get(&app)), entity::STALE_HANDLE);
+	test::eq(@catch(zero.try_get(&app)), qbui::STALE_HANDLE);
 }
 
 fn void pointer_survives_later_creates() {
@@ -59,9 +59,9 @@ fn void pointer_survives_later_creates() {
 	app.init(mem);
 	defer app.free();
 
-	CounterHandle h = entity::create(&app, { 7 });
+	CounterHandle h = qbui::create(&app, { 7 });
 	Counter* p = h.get(&app);
-	for (int i = 0; i < 100; i++) entity::create{Counter}(&app, { i });
+	for (int i = 0; i < 100; i++) qbui::create{Counter}(&app, { i });
 
 	test::eq(p.count, 7);
 	test::eq((sz)p, (sz)h.get(&app));
@@ -73,7 +73,7 @@ struct Echo {
 
 fn void Echo.update(&self, Cx* cx, int msg) {
 	self.received++;
-	entity::current{Echo}(cx).send(cx, msg); // answers every message with another, forever
+	qbui::current{Echo}(cx).send(cx, msg); // answers every message with another, forever
 }
 
 fn void a_message_loop_stops_at_the_frame_limit() {
@@ -81,7 +81,7 @@ fn void a_message_loop_stops_at_the_frame_limit() {
 	app.init(mem);
 	defer app.free();
 
-	entity::Handle{Echo} h = entity::create(&app, { });
+	Handle{Echo} h = qbui::create(&app, { });
 	h.send(&app, 1);
 	app.frame();
 
@@ -94,7 +94,7 @@ fn void a_change_through_a_handle_renders_the_entity_again() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Tally2} h = entity::create(&app, (Tally2) { });
+	Handle{Tally2} h = qbui::create(&app, (Tally2) { });
 	app.frame();
 	Tally2* t = h.edit(&app);
 	t.total = 3;

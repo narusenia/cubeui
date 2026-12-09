@@ -1,11 +1,9 @@
 // Windows of the platform's default backend, so applications depend on qbui alone.
 module qbui;
-import qbui::entity;
 
-// The start of the qualified name of every `entity::Handle{T}`, which `open_window` takes as an existing view; taken
+// The start of the qualified name of every `Handle{T}`, which `open_window` takes as an existing view; taken
 // from a real handle type so that it follows renames.
-const String HANDLE_PREFIX @private = entity::Handle{Probe}::qname[:entity::Handle{Probe}::qname.len - Probe::name.len
-	- 1];
+const String HANDLE_PREFIX @private = Handle{Probe}::qname[:Handle{Probe}::qname.len - Probe::name.len - 1];
 
 struct Probe @private {
 	int unused;
@@ -30,7 +28,7 @@ macro void? App.open_window(&self, WindowOptions options, view) {
 			$endif
 			return err~;
 		}
-		entity::Handle{$Typeof(view)} handle = entity::create(self, value);
+		Handle{$Typeof(view)} handle = qbui::create(self, value);
 		Window* w = self.add_window(surface, handle.index, handle.generation);
 		w.owns_root = true;
 	$endif

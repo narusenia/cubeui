@@ -1,7 +1,7 @@
 // A region that shows content at a scale and an offset on each axis, which the wheel zooms and a drag pans, such as a
 // graph, a curve editor or a timeline.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 <*
  One axis of a pan and zoom view: how many view pixels a content unit takes, and which content value is at the view's
@@ -143,7 +143,7 @@ fn void PanZoom.use_key(&self, Cx* cx, KeyEvent event) {
  get left presses, and pass on the others with `cx.propagate()` so that a middle drag pans; while Space is held a
  layer over the content takes every press.
 *>
-macro void @pan_zoom(Cx* cx, entity::Handle{PanZoom} handle, Style style = { }; @body(PanZoom* view)) {
+macro void @pan_zoom(Cx* cx, Handle{PanZoom} handle, Style style = { }; @body(PanZoom* view)) {
 	PanZoom* view = handle.get(cx);
 	style.clip = true;
 	style.measure = &view.size;

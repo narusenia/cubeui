@@ -1,6 +1,6 @@
 // Signals: one value that views read like an entity, rendering again when it is set.
 module qbui::signals <Type>;
-import qbui, qbui::entity, std::core::mem;
+import qbui, std::core::mem;
 
 <*
  One value, held by a small entity of its own, that views read with `get` and render again when it is set to a
@@ -18,14 +18,14 @@ struct SignalCell {
 
 <* Make a signal holding `value`, released with the entity of `ctx` when it is a Cx, else with the App. *>
 macro Signal make(ctx, Type value) {
-	entity::Handle{SignalCell} h = entity::create{SignalCell}(ctx, { value });
+	Handle{SignalCell} h = qbui::create{SignalCell}(ctx, { value });
 	$if $defined(ctx.entity):
 		qbui::app_of(ctx).entities.own(h.index, ctx.entity);
 	$endif
 	return { h.index, h.generation };
 }
 
-fn entity::Handle{SignalCell} Signal.cell(self) @inline => { self.index, self.generation };
+fn Handle{SignalCell} Signal.cell(self) @inline => { self.index, self.generation };
 
 <*
  The value. Read in a render, the view renders again when the signal is set to a different value. Reading a signal

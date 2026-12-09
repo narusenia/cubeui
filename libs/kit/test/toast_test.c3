@@ -1,9 +1,9 @@
 module qbui::kit::toast_test;
-import qbui, qbui::kit, qbui::kit::headless, qbui::entity, flex, std::time;
+import qbui, qbui::kit, qbui::kit::headless, flex, std::time;
 
 // A window that lays out the toasts of its toaster, each a 40 high box, and notes which it drew.
 struct Host {
-	entity::Handle{headless::Toaster} toaster;
+	Handle{headless::Toaster} toaster;
 	headless::ToastStack stack;
 	ulong[8] drawn; // ids, in the order the body got them
 	int count;
@@ -23,7 +23,7 @@ fn void Host.render(&self, Cx* cx) {
 
 // A window that lays out the toasts of its toaster in the kit's look with less padding in the cards.
 struct TightCards {
-	entity::Handle{headless::Toaster} toaster;
+	Handle{headless::Toaster} toaster;
 }
 
 fn void TightCards.render(&self, Cx* cx) {
@@ -42,8 +42,8 @@ fn kit::ToastLook tight_cards(Theme* t) {
 // A window, 400 x 300, with a toaster whose toasts stay `duration`.
 struct Setup {
 	App app;
-	entity::Handle{headless::Toaster} toaster;
-	entity::Handle{Host} host;
+	Handle{headless::Toaster} toaster;
+	Handle{Host} host;
 }
 
 fn void Setup.init(
@@ -53,8 +53,8 @@ fn void Setup.init(
 ) {
 	self.app.init(mem);
 	self.app.set_time((Duration)0);
-	self.toaster = entity::create(&self.app, headless::toaster(duration));
-	self.host = entity::create(&self.app, (Host) { .toaster = self.toaster, .stack = stack });
+	self.toaster = qbui::create(&self.app, headless::toaster(duration));
+	self.host = qbui::create(&self.app, (Host) { .toaster = self.toaster, .stack = stack });
 	self.app.set_root(self.host);
 	self.step();
 }
@@ -102,7 +102,7 @@ fn void Setup.pointer(&self, float x, float y) {
 }
 
 module qbui::kit::toast_test @test;
-import qbui, qbui::kit, qbui::kit::headless, qbui::entity, flex, std::time;
+import qbui, qbui::kit, qbui::kit::headless, flex, std::time;
 
 fn void a_toast_goes_after_its_duration_and_its_strings_are_freed() {
 	Setup s;
@@ -269,7 +269,7 @@ fn void the_action_button_sends_its_message_and_dismisses_the_toast() {
 	Setup s;
 	s.init();
 	defer s.free();
-	entity::Handle{Undo} undo = entity::create(&s.app, (Undo) { });
+	Handle{Undo} undo = qbui::create(&s.app, (Undo) { });
 	ulong id;
 	@pool() {
 		Cx cx = { .app = &s.app, .entity = s.host.index, .elements = tmem };
@@ -288,8 +288,8 @@ fn void an_app_changes_the_padding_of_the_toast_cards_in_their_look() {
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	app.set_time((Duration)0);
-	entity::Handle{headless::Toaster} toaster = entity::create(&app, headless::toaster());
-	entity::Handle{TightCards} host = entity::create(&app, (TightCards) { toaster });
+	Handle{headless::Toaster} toaster = qbui::create(&app, headless::toaster());
+	Handle{TightCards} host = qbui::create(&app, (TightCards) { toaster });
 	app.set_root(host);
 	Cx cx = { .app = &app, .entity = host.index };
 	toaster.show(&cx, { .title = "Saved" });

@@ -1,7 +1,7 @@
 // File watching: each watch runs a Watcher on a thread of its own, which waits for the system to report changes;
 // the App hands what it reports to a method of the watching entity, one message per change, at the next frame.
 module qbui;
-import qbui::entity, qbui::fswatch, qbui::logging, std::thread, std::time, std::collections::list, std::core::mem::allocators;
+import qbui::fswatch, qbui::logging, std::thread, std::time, std::collections::list, std::core::mem::allocators;
 
 <* How a watched file or folder changed: CREATED, MODIFIED, REMOVED or RENAMED. *>
 alias FileChangeKind = fswatch::ChangeKind;
@@ -94,13 +94,13 @@ fn void App.unwatch_path(&self, WatchId id) {
 }
 
 <*
- Watch `path` for the entity of this context, as `entity::current{T}(cx).watch_path(cx, ...)` does:
+ Watch `path` for the entity of this context, as `qbui::current{T}(cx).watch_path(cx, ...)` does:
  `self.settings_watch = cx.watch_path(dir, &Workspace.settings_changed)!`. Returns the watch, for `unwatch_path`.
  @require self.app.entities.slots[self.entity].value.type == $Typefrom($Typeof(method)::params[0].type.inner)::typeid : "the method is not of this context's entity"
  @require (long)debounce >= 0
 *>
 macro WatchId? Cx.watch_path(&self, String path, method, bool recursive = false, Duration debounce = WATCH_DEBOUNCE) {
-	entity::Handle{$Typefrom($Typeof(method)::params[0].type.inner)} me = entity::current(self);
+	Handle{$Typefrom($Typeof(method)::params[0].type.inner)} me = qbui::current(self);
 	return me.watch_path(self, path, method, recursive, debounce);
 }
 

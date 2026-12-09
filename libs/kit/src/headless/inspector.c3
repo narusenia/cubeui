@@ -1,6 +1,6 @@
 // The state of a property inspector: the width of the label column, which a drag changes, and which groups are closed.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math, std::collections::list;
+import qbui, std::math, std::collections::list;
 
 <*
  The state of a property inspector: the width of the label column, which every row shares and a drag on the line
@@ -24,7 +24,7 @@ fn PropertyInspector property_inspector(float label_width = 120, float min_label
 }
 
 <* Send the message of `on` when the user drags the label column wider or narrower. *>
-fn void entity::Handle{PropertyInspector}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{PropertyInspector}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* Free the message it sends and the closed groups. *>
 fn void PropertyInspector.free(&self) {
@@ -80,7 +80,7 @@ enum KeyState {
  The line after a row's label, with `style`, holding the body: a drag on it with the left button changes the label
  column's width of `handle`, as `use_divider` does.
 *>
-macro void @label_divider(Cx* cx, entity::Handle{PropertyInspector} handle, Style style; @body()) {
+macro void @label_divider(Cx* cx, Handle{PropertyInspector} handle, Style style; @body()) {
 	cx.@div(
 		style,
 		cx.on_pointer_down(handle, &PropertyInspector.use_divider),

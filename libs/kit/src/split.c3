@@ -1,6 +1,6 @@
 // Split panes in the kit's look, and docked panels with tabs that collapse and open again.
 module qbui::kit;
-import qbui, qbui::entity, qbui::kit::headless;
+import qbui, qbui::kit::headless;
 
 <* Two panes and the splitter between them; see `kit::headless::Split`. *>
 alias Split = headless::Split;
@@ -46,7 +46,7 @@ fn void split_skin(Split* self, Cx* cx) {
  Lay out the split `handle` with the style (it grows by default): the body renders pane 0 (left or top), then pane 1,
  as `kit::headless::@split` does.
 *>
-macro void @split(Cx* cx, entity::Handle{Split} handle, Style style = { .grow = 1 }; @body(int pane)) {
+macro void @split(Cx* cx, Handle{Split} handle, Style style = { .grow = 1 }; @body(int pane)) {
 	headless::@split(cx, handle, style ; int pane) {
 		@body(pane);
 	};
@@ -57,14 +57,7 @@ macro void @split(Cx* cx, entity::Handle{Split} handle, Style style = { .grow = 
  pane of, over the body, which shows the selected tab's page. Choosing a tab runs the method the arguments after
  `selected` name, as in `@tabs`, with its index.
 *>
-macro void @panel(
-	Cx* cx,
-	entity::Handle{Split} split,
-	String[] tabs,
-	usz selected,
-	...,
-	String hide = "Hide"; @body()
-) {
+macro void @panel(Cx* cx, Handle{Split} split, String[] tabs, usz selected, ..., String hide = "Hide"; @body()) {
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .grow = 1, .bg = t.surface }) {
 		cx.@div({ .flex = ROW, .align = CENTER, .px = t.space, .gap = t.space }) {

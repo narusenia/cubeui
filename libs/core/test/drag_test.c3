@@ -1,5 +1,5 @@
 module qbui::drag_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 struct CardId {
 	int id;
@@ -45,7 +45,7 @@ fn void Board.render(&self, Cx* cx) {
 
 macro Board* @open(App* app) {
 	app.init(mem);
-	entity::Handle{Board} h = entity::create(app, { });
+	Handle{Board} h = qbui::create(app, { });
 	@step(app);
 	return h.get(app);
 }
@@ -163,7 +163,7 @@ fn void a_drag_resting_near_the_edge_of_a_scroll_region_scrolls_it() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Shelf} h = entity::create(&app, { });
+	Handle{Shelf} h = qbui::create(&app, { });
 	@step(&app);
 	Shelf* s = h.get(&app);
 
@@ -206,7 +206,7 @@ fn void targets_can_show_only_while_a_value_of_their_type_is_dragged() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::Handle{Lane} h = entity::create(&app, (Lane) { });
+	Handle{Lane} h = qbui::create(&app, (Lane) { });
 	@step(&app);
 	Lane* lane = h.get(&app);
 	test::@check(!lane.showed_target);
@@ -226,7 +226,7 @@ fn void targets_can_show_only_while_a_value_of_their_type_is_dragged() {
 }
 
 struct Tray {
-	entity::Handle{Lane} lane;
+	Handle{Lane} lane;
 }
 
 fn void Lane.press(&self, Cx* cx, int times, PointerEvent event) {
@@ -249,8 +249,8 @@ fn void handlers_rendered_by_one_entity_can_run_methods_of_another() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::Handle{Lane} lane = entity::create(&app, (Lane) { });
-	entity::Handle{Tray} tray = entity::create(&app, (Tray) { .lane = lane });
+	Handle{Lane} lane = qbui::create(&app, (Lane) { });
+	Handle{Tray} tray = qbui::create(&app, (Tray) { .lane = lane });
 	app.set_root(tray);
 	@step(&app);
 

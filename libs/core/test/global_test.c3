@@ -1,5 +1,5 @@
 module qbui::global_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 struct Settings {
 	bool dark;
@@ -24,7 +24,7 @@ fn void Leaf.render(&self, Cx* cx) {
 }
 
 struct Middle {
-	entity::Handle{Leaf} leaf;
+	Handle{Leaf} leaf;
 }
 
 fn void Middle.render(&self, Cx* cx) {
@@ -34,7 +34,7 @@ fn void Middle.render(&self, Cx* cx) {
 }
 
 struct Top {
-	entity::Handle{Middle} middle;
+	Handle{Middle} middle;
 }
 
 fn void Top.render(&self, Cx* cx) {
@@ -48,9 +48,9 @@ fn void a_deep_view_reads_a_global_and_follows_its_changes() {
 	app.init(mem);
 	defer app.free();
 	qbui::set_global(&app, (Settings) { });
-	entity::Handle{Leaf} leaf = entity::create(&app, (Leaf) { });
-	entity::Handle{Middle} middle = entity::create(&app, (Middle) { leaf });
-	entity::create{Top}(&app, { middle });
+	Handle{Leaf} leaf = qbui::create(&app, (Leaf) { });
+	Handle{Middle} middle = qbui::create(&app, (Middle) { leaf });
+	qbui::create{Top}(&app, { middle });
 	app.frame();
 	test::@check(!leaf.get(&app).dark);
 

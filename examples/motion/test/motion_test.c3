@@ -28,7 +28,7 @@ fn int balls(Element* stage) {
 }
 
 module motion::motion_test @test;
-import motion, qbui, qbui::kit, qbui::entity, std::time, std::math;
+import motion, qbui, qbui::kit, std::time, std::math;
 
 macro void @run_to(App* app, Duration from, Duration until) {
 	for (Duration at = from; at <= until; at += 16 * time::MS) {
@@ -43,7 +43,7 @@ fn void each_layer_bounces_along_the_curves_from_the_start_of_its_clip() {
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	app.set_time((Duration)0);
-	entity::Handle{Motion} h = entity::create(&app, motion::new_motion(&app));
+	Handle{Motion} h = qbui::create(&app, motion::new_motion(&app));
 	app.set_root(h);
 	app.step(1360, 720);
 	Motion* m = h.get(&app);
@@ -87,7 +87,7 @@ fn void the_inspector_keys_recolors_and_paints_the_backdrop_and_the_meter_hears_
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	app.set_time((Duration)0);
-	entity::Handle{Motion} h = entity::create(&app, motion::new_motion(&app));
+	Handle{Motion} h = qbui::create(&app, motion::new_motion(&app));
 	app.set_root(h);
 	app.step(1360, 720);
 	Motion* m = h.get(&app);

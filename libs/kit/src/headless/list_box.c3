@@ -1,7 +1,7 @@
 // A list box: an entity holding lines with one selected, which scrolls and renders only the rows in view; its look is
 // its skin's.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 <*
  Lines with one selected, chosen by a click or with Up, Down, Home and End while it has the focus; the selection
@@ -26,7 +26,7 @@ struct ListBox {
  that places the
  component: `self.list_box.on_change(cx, cx.handler(&Main.list_box_changed));`. Values set from code send nothing.
 *>
-fn void entity::Handle{ListBox}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{ListBox}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  How the styled kit's skin draws a list box: styles of its parts and the height of its rows. Make one with

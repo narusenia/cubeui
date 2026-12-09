@@ -1,9 +1,9 @@
 module qbui::kit::timeline_view_test;
-import qbui, qbui::entity, qbui::kit;
+import qbui, qbui::kit;
 
 // A timeline that counts its messages.
 struct Host {
-	entity::Handle{kit::TimelineView} timeline;
+	Handle{kit::TimelineView} timeline;
 	int changes, commits, seeks;
 }
 
@@ -23,7 +23,7 @@ fn void Host.render(&self, Cx* cx) {
 }
 
 module qbui::kit::timeline_view_test @test;
-import qbui, qbui::entity, qbui::kit;
+import qbui, qbui::kit;
 
 const float LEFT = 1 + kit::TRACK_HEADER_W + 1; // the border, the headers and the line after them
 const float TOP = 1 + kit::RULER; // the border and the ruler
@@ -35,15 +35,15 @@ fn void clips_move_trim_and_select_by_the_pointer_and_only_those_in_view_are_lai
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	kit::TimelineView tl = kit::timeline_view(
-		entity::create(&app, kit::pan_zoom(SCALE, zoom_y: false)),
+		qbui::create(&app, kit::pan_zoom(SCALE, zoom_y: false)),
 		frame: 0.1,
 		style: { .w = LEFT + 400 + 1, .h = TOP + 2 * kit::TRACK_H + 1 }
 	);
 	tl.edit.add("a", { .start = 0, .end = 2, .name = "intro" }, { .start = 3, .end = 5, .name = "title" });
 	tl.edit.add("many");
 	for (int i = 0; i < 5000; i++) tl.edit.tracks[1].clips.push({ .start = i * 1.5, .end = i * 1.5 + 1 });
-	Host host = { .timeline = entity::create(&app, tl) };
-	entity::Handle{Host} h = entity::create(&app, host);
+	Host host = { .timeline = qbui::create(&app, tl) };
+	Handle{Host} h = qbui::create(&app, host);
 	app.set_root(h);
 	app.step(800, 400);
 	kit::TimelineView* t = host.timeline.get(&app);

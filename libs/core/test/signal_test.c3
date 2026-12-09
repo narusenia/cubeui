@@ -1,5 +1,5 @@
 module qbui::signal_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 struct Counter {
 	Signal{int} count;
@@ -7,7 +7,7 @@ struct Counter {
 }
 
 struct Reader {
-	entity::Handle{Counter} counter;
+	Handle{Counter} counter;
 	bool peeks;
 	int seen;
 }
@@ -22,12 +22,12 @@ fn void a_view_renders_again_when_a_signal_it_read_is_set_to_another_value() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Counter} counter = entity::create(
+	Handle{Counter} counter = qbui::create(
 		&app,
 		(Counter) { .count = qbui::signal(&app, 1), .name = qbui::signal(&app, "a") }
 	);
-	entity::Handle{Reader} reader = entity::create(&app, (Reader) { .counter = counter });
-	entity::Handle{Reader} peeker = entity::create(&app, (Reader) { .counter = counter, .peeks = true });
+	Handle{Reader} reader = qbui::create(&app, (Reader) { .counter = counter });
+	Handle{Reader} peeker = qbui::create(&app, (Reader) { .counter = counter, .peeks = true });
 	app.frame();
 	uint renders = app.entities.slots[reader.index].renders;
 	uint peeks = app.entities.slots[peeker.index].renders;
@@ -62,7 +62,7 @@ fn void a_signal_made_by_an_entity_goes_with_it() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Maker} maker = entity::create(&app, (Maker) { });
+	Handle{Maker} maker = qbui::create(&app, (Maker) { });
 	app.frame();
 	Signal{int} made = maker.get(&app).made;
 	test::eq(made.get(&app), 7);

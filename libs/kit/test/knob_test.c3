@@ -1,10 +1,10 @@
 module qbui::kit::knob_test;
-import qbui, qbui::entity, qbui::kit;
+import qbui, qbui::kit;
 
 // A range slider 200 pixels wide over a knob 40 pixels wide.
 struct Host {
-	entity::Handle{kit::RangeSlider} range;
-	entity::Handle{kit::Knob} knob;
+	Handle{kit::RangeSlider} range;
+	Handle{kit::Knob} knob;
 	int changes;
 }
 
@@ -23,7 +23,7 @@ fn void Host.render(&self, Cx* cx) {
 fn float range_x(float value) => 8 + value * 184;
 
 module qbui::kit::knob_test @test;
-import qbui, qbui::entity, qbui::kit, std::math;
+import qbui, qbui::kit, std::math;
 
 fn void the_range_keeps_its_order_and_bounds() {
 	kit::RangeSlider s = kit::range_slider(0.9, 0.1, step: 0.05);
@@ -43,10 +43,10 @@ fn void a_press_takes_the_nearer_thumb_which_the_pointer_and_keys_then_move() {
 	app.init(mem);
 	defer app.free();
 	Host host = {
-		.range = entity::create(&app, kit::range_slider(0.2, 0.8)),
-		.knob = entity::create(&app, kit::knob(0.5)),
+		.range = qbui::create(&app, kit::range_slider(0.2, 0.8)),
+		.knob = qbui::create(&app, kit::knob(0.5)),
 	};
-	entity::Handle{Host} h = entity::create(&app, host);
+	Handle{Host} h = qbui::create(&app, host);
 	app.set_root(h);
 	app.step();
 	kit::RangeSlider* s = host.range.get(&app);
@@ -78,10 +78,10 @@ fn void a_knob_turns_by_a_drag_and_keys_and_a_double_click_resets_it() {
 	app.init(mem);
 	defer app.free();
 	Host host = {
-		.range = entity::create(&app, kit::range_slider()),
-		.knob = entity::create(&app, kit::knob(0.5)),
+		.range = qbui::create(&app, kit::range_slider()),
+		.knob = qbui::create(&app, kit::knob(0.5)),
 	};
-	entity::Handle{Host} h = entity::create(&app, host);
+	Handle{Host} h = qbui::create(&app, host);
 	app.set_root(h);
 	app.step();
 	kit::Knob* k = host.knob.get(&app);

@@ -1,5 +1,5 @@
 module qbui::scroll_test @test;
-import qbui, qbui::entity, text, std::time, std::collections::list;
+import qbui, text, std::time, std::collections::list;
 
 struct Feed {
 	Scroll scroll;
@@ -20,7 +20,7 @@ fn void Feed.render(&self, Cx* cx) {
 
 macro Feed* @open(App* app, float scroll_y) {
 	app.init(mem);
-	entity::Handle{Feed} h = entity::create(app, { .scroll = { .y = scroll_y } });
+	Handle{Feed} h = qbui::create(app, { .scroll = { .y = scroll_y } });
 	app.frame();
 	return h.get(app);
 }
@@ -284,7 +284,7 @@ fn void a_key_scrolls_the_region_around_one_that_cannot_move_that_way() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Strip} h = entity::create(&app, (Strip) { });
+	Handle{Strip} h = qbui::create(&app, (Strip) { });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 400);
@@ -320,7 +320,7 @@ fn void the_scroll_bar_takes_its_width_and_color_from_the_style() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::create{Styled}(&app, { });
+	qbui::create{Styled}(&app, { });
 	app.frame();
 
 	@pool() {
@@ -360,7 +360,7 @@ fn void children_take_the_rounded_corners_their_clip_shares_with_the_region() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::create{Nested}(&app, { });
+	qbui::create{Nested}(&app, { });
 	app.frame();
 
 	@pool() {
@@ -411,7 +411,7 @@ fn void a_uniform_list_renders_only_the_rows_in_view() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{LongList} h = entity::create(&app, { .scroll = { .y = 50_010 } });
+	Handle{LongList} h = qbui::create(&app, { .scroll = { .y = 50_010 } });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 400);
@@ -488,7 +488,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{TextList} h = entity::create(&app, { .changed = -1 });
+	Handle{TextList} h = qbui::create(&app, { .changed = -1 });
 	text::Font* font = app.fonts.get(0);
 
 	for (int frame = 0; frame < 3; frame++) {
@@ -545,7 +545,7 @@ fn void a_list_that_shrinks_under_its_scroll_position_shows_its_last_rows() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{ShrinkingList} h = entity::create(&app, { .scroll = { .y = 19_900 }, .count = 1000 });
+	Handle{ShrinkingList} h = qbui::create(&app, { .scroll = { .y = 19_900 }, .count = 1000 });
 	for (int i = 0; i < 2; i++) {
 		app.frame();
 		@pool() {
@@ -608,7 +608,7 @@ fn void hidden_scroll_bars_draw_nothing_and_have_no_track() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::Handle{Hiding} h = entity::create(&app, (Hiding) { .mode = HIDDEN });
+	Handle{Hiding} h = qbui::create(&app, (Hiding) { .mode = HIDDEN });
 	app.window.pointer_x = 1000;
 
 	@pool() {
@@ -624,7 +624,7 @@ fn void auto_hiding_scroll_bars_show_while_scrolling_and_fade_out_at_rest() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::Handle{Hiding} h = entity::create(&app, (Hiding) { .mode = AUTO_HIDE });
+	Handle{Hiding} h = qbui::create(&app, (Hiding) { .mode = AUTO_HIDE });
 	app.window.pointer_x = 1000; // away from the region
 
 	@pool() {
@@ -647,7 +647,7 @@ fn void auto_hiding_scroll_bars_show_while_the_pointer_is_over_the_region() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::create{Hiding}(&app, { .mode = AUTO_HIDE });
+	qbui::create{Hiding}(&app, { .mode = AUTO_HIDE });
 	app.window.pointer_x = 1000;
 
 	@pool() {

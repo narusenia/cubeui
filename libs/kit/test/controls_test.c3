@@ -36,7 +36,7 @@ fn kit::SelectLook tall_options(Theme* t) {
 }
 
 module qbui::kit::controls_test @test;
-import qbui, qbui::kit, qbui::entity, std::time, std::collections::list;
+import qbui, qbui::kit, std::time, std::collections::list;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -93,11 +93,11 @@ macro void press(App* app, Key key) {
 	@step(app);
 }
 
-macro entity::Handle{Form} @form(App* app) {
+macro Handle{Form} @form(App* app) {
 	app.init(mem);
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{Form} h = entity::create(app, (Form) { });
+	Handle{Form} h = qbui::create(app, (Form) { });
 	app.set_root(h);
 	@step(app);
 	return h;
@@ -105,7 +105,7 @@ macro entity::Handle{Form} @form(App* app) {
 
 fn void each_control_answers_its_keys_once_tab_reaches_it() {
 	App app;
-	entity::Handle{Form} h = @form(&app);
+	Handle{Form} h = @form(&app);
 	defer app.free();
 	Form* f = h.get(&app);
 
@@ -138,7 +138,7 @@ fn void each_control_answers_its_keys_once_tab_reaches_it() {
 
 fn void escape_closes_a_dialog_and_its_scrim_takes_presses() {
 	App app;
-	entity::Handle{Form} h = @form(&app);
+	Handle{Form} h = @form(&app);
 	defer app.free();
 	Form* f = h.get(&app);
 	f.confirming = true;
@@ -157,7 +157,7 @@ fn void escape_closes_a_dialog_and_its_scrim_takes_presses() {
 
 fn void tab_keeps_the_focus_inside_an_open_dialog() {
 	App app;
-	entity::Handle{Form} h = @form(&app);
+	Handle{Form} h = @form(&app);
 	defer app.free();
 	Form* f = h.get(&app);
 	f.confirming = true;
@@ -177,7 +177,7 @@ fn void tab_keeps_the_focus_inside_an_open_dialog() {
 
 fn void keys_do_not_reach_the_focused_control_behind_an_open_dialog() {
 	App app;
-	entity::Handle{Form} h = @form(&app);
+	Handle{Form} h = @form(&app);
 	defer app.free();
 	Form* f = h.get(&app);
 	press(&app, TAB); // the button
@@ -192,7 +192,7 @@ fn void keys_do_not_reach_the_focused_control_behind_an_open_dialog() {
 
 fn void a_tooltip_shows_once_the_pointer_rests_and_hides_when_it_leaves() {
 	App app;
-	entity::Handle{Form} h = @form(&app);
+	Handle{Form} h = @form(&app);
 	defer app.free();
 	@step(&app); // the tooltip's global renders the view again
 
@@ -233,7 +233,7 @@ fn void a_tooltip_shows_while_the_focus_is_inside_it() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	entity::Handle{TipBar} h = entity::create(&app, (TipBar) { });
+	Handle{TipBar} h = qbui::create(&app, (TipBar) { });
 	app.set_focus(h.index, h.generation);
 	@step(&app);
 	@step(&app);
@@ -268,7 +268,7 @@ fn void tooltips_made_in_a_loop_show_one_at_a_time() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	entity::Handle{TipRows} h = entity::create(&app, (TipRows) { });
+	Handle{TipRows} h = qbui::create(&app, (TipRows) { });
 	app.set_root(h);
 	@step(&app);
 	press(&app, TAB); // to the first row
@@ -283,7 +283,7 @@ fn void a_slider_moves_by_steps_and_to_its_ends_and_follows_the_pointer() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	entity::Handle{kit::Slider} h = entity::create(&app, kit::slider(0.5, 0, 10, 1, width: 116));
+	Handle{kit::Slider} h = qbui::create(&app, kit::slider(0.5, 0, 10, 1, width: 116));
 	app.set_root(h);
 	@step(&app);
 	kit::Slider* s = h.get(&app);
@@ -316,7 +316,7 @@ fn void a_select_steps_while_closed_and_chooses_from_its_open_list() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{kit::Select} h = entity::create(&app, kit::select({ "red", "green", "blue" }));
+	Handle{kit::Select} h = qbui::create(&app, kit::select({ "red", "green", "blue" }));
 	app.set_root(h);
 	@step(&app);
 	kit::Select* s = h.get(&app);
@@ -343,7 +343,7 @@ fn void a_long_select_list_scrolls_to_the_highlighted_option() {
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
 	String[] options = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
-	entity::Handle{kit::Select} h = entity::create(&app, kit::select(options));
+	Handle{kit::Select} h = qbui::create(&app, kit::select(options));
 	app.set_root(h);
 	@step(&app);
 	kit::Select* s = h.get(&app);
@@ -364,7 +364,7 @@ fn void a_select_list_opens_at_its_choice_the_first_time() {
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
 	String[] options = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
-	entity::Handle{kit::Select} h = entity::create(&app, kit::select(options, selected: 15));
+	Handle{kit::Select} h = qbui::create(&app, kit::select(options, selected: 15));
 	app.set_root(h);
 	@step(&app);
 	kit::Select* s = h.get(&app);
@@ -379,7 +379,7 @@ fn void a_select_list_is_as_wide_as_its_widest_option() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	String[] options = { "a", "a much longer option than the select" };
-	entity::Handle{kit::Select} h = entity::create(&app, kit::select(options));
+	Handle{kit::Select} h = qbui::create(&app, kit::select(options));
 	app.set_root(h);
 	@step(&app);
 	kit::Select* s = h.get(&app);
@@ -394,7 +394,7 @@ fn void a_select_list_is_as_wide_as_its_widest_option() {
 
 // Places a list box at its own size; the root element takes the window's.
 struct Holder {
-	entity::Handle{kit::ListBox} list;
+	Handle{kit::ListBox} list;
 }
 
 fn void Holder.render(&self, Cx* cx) {
@@ -410,8 +410,8 @@ fn void a_list_box_keeps_its_selection_in_view() {
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
 	String[] items = { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j" };
-	entity::Handle{kit::ListBox} h = entity::create(&app, kit::list_box(items, width: 100, height: 60));
-	entity::Handle{Holder} holder = entity::create(&app, (Holder) { h });
+	Handle{kit::ListBox} h = qbui::create(&app, kit::list_box(items, width: 100, height: 60));
+	Handle{Holder} holder = qbui::create(&app, (Holder) { h });
 	app.set_root(holder);
 	@step(&app);
 	kit::ListBox* list = h.get(&app);
@@ -429,10 +429,10 @@ fn void a_list_box_keeps_its_selection_in_view() {
 
 // A parent that counts the changes its slider and select send.
 struct Settings {
-	entity::Handle{kit::Slider} volume;
-	entity::Handle{kit::Select} color;
-	entity::Handle{kit::TextField} name;
-	entity::Handle{kit::Editor} notes;
+	Handle{kit::Slider} volume;
+	Handle{kit::Select} color;
+	Handle{kit::TextField} name;
+	Handle{kit::Editor} notes;
 	int volume_changes;
 	int color_changes;
 	int text_changes;
@@ -466,12 +466,12 @@ fn void components_send_on_change_only_when_the_user_changes_them() {
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
 	Settings settings = {
-		.volume = entity::create(&app, kit::slider(5, 0, 10, 1)),
-		.color = entity::create(&app, kit::select({ "red", "green" })),
-		.name = entity::create(&app, kit::text_field()),
-		.notes = entity::create(&app, kit::editor()),
+		.volume = qbui::create(&app, kit::slider(5, 0, 10, 1)),
+		.color = qbui::create(&app, kit::select({ "red", "green" })),
+		.name = qbui::create(&app, kit::text_field()),
+		.notes = qbui::create(&app, kit::editor()),
 	};
-	entity::Handle{Settings} h = entity::create(&app, settings);
+	Handle{Settings} h = qbui::create(&app, settings);
 	app.set_root(h);
 	@step(&app);
 	Settings* s = h.get(&app);
@@ -536,7 +536,7 @@ fn void a_text_field_draws_in_the_colors_of_its_look() {
 	app.load_font(NOTO)!!;
 	kit::TextField f = kit::text_field("ab", width: 100);
 	f.look = { .own_box = true, .box = { .h = 30, .bg = qbui::rgb(0x0000ff) }, .text = qbui::rgb(0xff0000) };
-	entity::Handle{kit::TextField} h = entity::create(&app, f);
+	Handle{kit::TextField} h = qbui::create(&app, f);
 	app.set_root(h);
 	@step(&app);
 	@pool() {
@@ -567,7 +567,7 @@ fn void an_icon_button_is_a_square_around_its_icon_and_a_button_shows_its_icon_b
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Toolbar} bar = entity::create(&app, (Toolbar) { });
+	Handle{Toolbar} bar = qbui::create(&app, (Toolbar) { });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 300, 100, &app.fonts);
@@ -592,8 +592,8 @@ fn void an_app_changes_the_row_height_of_a_list_box_in_its_look() {
 	app.load_font(NOTO)!!;
 	kit::ListBox value = kit::list_box({ "a", "b" }, width: 100, height: 120);
 	value.look_of = &tall_rows;
-	entity::Handle{kit::ListBox} h = entity::create(&app, value);
-	entity::Handle{Holder} holder = entity::create(&app, (Holder) { h });
+	Handle{kit::ListBox} h = qbui::create(&app, value);
+	Handle{Holder} holder = qbui::create(&app, (Holder) { h });
 	app.set_root(holder);
 	@step(&app);
 	Element* a = find_text(app.root_tree(), "a").parent;
@@ -608,7 +608,7 @@ fn void an_app_changes_the_rail_of_a_slider_in_its_look() {
 	defer app.free();
 	kit::Slider value = kit::slider(0.5);
 	value.look_of = &thick_rail;
-	entity::Handle{kit::Slider} h = entity::create(&app, value);
+	Handle{kit::Slider} h = qbui::create(&app, value);
 	app.set_root(h);
 	@step(&app);
 	@step(&app);
@@ -624,7 +624,7 @@ fn void an_app_changes_the_option_height_of_a_select_in_its_look() {
 	app.load_font(NOTO)!!;
 	kit::Select value = kit::select({ "one", "two" });
 	value.look_of = &tall_options;
-	entity::Handle{kit::Select} h = entity::create(&app, value);
+	Handle{kit::Select} h = qbui::create(&app, value);
 	app.set_root(h);
 	@step(&app);
 	app.set_focus(h.index, h.generation);

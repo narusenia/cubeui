@@ -22,7 +22,7 @@ fn void Reply.render(&self, Cx* cx) {
 fn void Reply.free(&self) => self.doc.free();
 
 module qbui::kit::markdown_view_test @test;
-import qbui, qbui::entity, markdown, std::collections::list;
+import qbui, markdown, std::collections::list;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -49,7 +49,7 @@ fn void each_kind_of_block_is_drawn_and_a_streamed_fence_shows_as_code() {
 			"# Plan\n\n- [x] parse\n- draw\n\n> later\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```c3\nfn void main()"
 		)
 	};
-	entity::Handle{Reply} h = entity::create(&app, reply);
+	Handle{Reply} h = qbui::create(&app, reply);
 	app.set_root(h);
 	app.step();
 	foreach (String text : { "Plan", "parse", "draw", "later", "a", "2", "c3", "fn void main()" }) {
@@ -74,7 +74,7 @@ fn void the_cells_of_a_column_line_up_from_row_to_row() {
 	Reply reply = {
 		.doc = markdown::parse("| Part | Where |\n|---|--:|\n| Parser | libs/markdown |\n| View | kit |\n")
 	};
-	entity::Handle{Reply} h = entity::create(&app, reply);
+	Handle{Reply} h = qbui::create(&app, reply);
 	app.set_root(h);
 	app.step();
 	Element* header = qbui::find_text(app.root_tree(), "Where").parent;

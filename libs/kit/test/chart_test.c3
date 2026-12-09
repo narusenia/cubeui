@@ -1,5 +1,5 @@
 module qbui::kit::chart_test @test;
-import qbui, qbui::entity, qbui::kit::headless;
+import qbui, qbui::kit::headless;
 
 fn void ticks_fall_on_round_values() {
 	headless::ChartTicks t = headless::chart_ticks(0, 97);
@@ -24,7 +24,7 @@ fn void the_value_under_the_pointer_is_the_nearest_point_or_band_or_slice() {
 }
 
 struct Board {
-	entity::Handle{kit::Chart} chart;
+	Handle{kit::Chart} chart;
 }
 
 fn void Board.render(&self, Cx* cx) {
@@ -42,8 +42,8 @@ fn void the_pointer_over_a_chart_shows_the_values_there_and_a_signal_redraws_it(
 	kit::Chart c = kit::chart(LINE, labels: { "Q1", "Q2", "Q3", "Q4" }, height: 200);
 	kit::ChartSeries[1] data = { { .name = "Visits", .values = &visits } };
 	c.source = qbui::signal(&app, (kit::ChartSeries[])&data);
-	entity::Handle{kit::Chart} h = entity::create(&app, c);
-	app.set_root(entity::create{Board}(&app, { h }));
+	Handle{kit::Chart} h = qbui::create(&app, c);
+	app.set_root(qbui::create{Board}(&app, { h }));
 	app.step(400, 300);
 	kit::Chart* chart = h.get(&app);
 	float[4] plot = chart.plot();

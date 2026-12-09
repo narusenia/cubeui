@@ -1,5 +1,5 @@
 module qbui::draw_test @test;
-import qbui, qbui::entity, std::collections::list;
+import qbui, std::collections::list;
 
 fn void shadows_come_before_their_element() {
 	Element child = {
@@ -189,7 +189,7 @@ fn void the_overlay_outlines_every_element_and_skips_hidden_ones() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::create{Outlined}(&app, { });
+	qbui::create{Outlined}(&app, { });
 	app.frame();
 
 	@pool() {

@@ -1,9 +1,9 @@
 module qbui::kit::transcript_test;
-import qbui, qbui::entity;
+import qbui;
 
 // A chat whose messages are lines of text, `lines[i]` lines each.
 struct Chat {
-	entity::Handle{kit::Transcript} transcript;
+	Handle{kit::Transcript} transcript;
 	int[] lines;
 	sz count;
 	int rendered; // messages rendered in the last render
@@ -23,16 +23,16 @@ fn void Chat.render(&self, Cx* cx) {
 }
 
 module qbui::kit::transcript_test @test;
-import qbui, qbui::entity, std::time;
+import qbui, std::time;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
-macro entity::Handle{Chat} @open(App* app, int[] lines, sz count) {
+macro Handle{Chat} @open(App* app, int[] lines, sz count) {
 	app.init(mem);
 	app.load_font(NOTO)!!;
-	entity::Handle{Chat} h = entity::create(
+	Handle{Chat} h = qbui::create(
 		app,
-		(Chat) { .transcript = entity::create(app, kit::transcript(40)), .lines = lines, .count = count }
+		(Chat) { .transcript = qbui::create(app, kit::transcript(40)), .lines = lines, .count = count }
 	);
 	app.set_root(h);
 	app.step();
@@ -40,14 +40,14 @@ macro entity::Handle{Chat} @open(App* app, int[] lines, sz count) {
 	return h;
 }
 
-macro kit::Transcript* @state(App* app, entity::Handle{Chat} h) => h.get(app).transcript.get(app);
+macro kit::Transcript* @state(App* app, Handle{Chat} h) => h.get(app).transcript.get(app);
 
 fn void added_content_keeps_the_view_at_the_end_until_the_user_scrolls_up() {
 	App app;
 	defer app.free();
 	int[64] lines;
 	foreach (&n : lines) *n = 3; // 60 pixels a message
-	entity::Handle{Chat} h = @open(&app, lines[..], 5);
+	Handle{Chat} h = @open(&app, lines[..], 5);
 	kit::Transcript* t = @state(&app, h);
 	test::@check(t.following);
 	test::eq(t.scroll.y, t.scroll.max_y);
@@ -83,7 +83,7 @@ fn void a_thousand_messages_render_only_those_in_view() {
 	defer app.free();
 	int[1000] lines;
 	foreach (&n : lines) *n = 2;
-	entity::Handle{Chat} h = @open(&app, lines[..], 1000);
+	Handle{Chat} h = @open(&app, lines[..], 1000);
 	test::@check(h.get(&app).rendered < 20, "%d rendered", h.get(&app).rendered);
 	kit::Transcript* t = @state(&app, h);
 	test::eq(t.scroll.max_y, 1000f * 40 - 200);
@@ -94,7 +94,7 @@ fn void a_view_following_the_end_does_not_render_while_nothing_changes() {
 	defer app.free();
 	int[8] lines;
 	foreach (&n : lines) *n = 3;
-	entity::Handle{Chat} h = @open(&app, lines[..], 5);
+	Handle{Chat} h = @open(&app, lines[..], 5);
 	test::@check(@state(&app, h).following);
 	uint before = app.entities.slots[h.index].renders;
 	app.step();

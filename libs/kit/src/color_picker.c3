@@ -1,7 +1,7 @@
 // A color picker, with a saturation and value square, hue and alpha strips, a hex field and channel scrubbers, and a
 // gradient editor whose stops are added, moved and removed on a strip of the gradient.
 module qbui::kit;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 alias Hsva = headless::Hsva;
 
@@ -24,8 +24,8 @@ enum ColorPart {
 struct ColorPicker {
 	Hsva hsva;
 	float size; // the square's side and the strips' width
-	entity::Handle{TextField} hex;
-	entity::Handle{Scrubber} channels;
+	Handle{TextField} hex;
+	Handle{Scrubber} channels;
 	ColorPart held;
 	Kept changed; // see `on_change`
 }
@@ -33,19 +33,19 @@ struct ColorPicker {
 <* A picker of `color` whose square is `size` pixels; `ctx` is the App or a Cx, to create its field and scrubbers. *>
 macro ColorPicker color_picker(ctx, Color color, float size = 180) {
 	ColorPicker p = { .hsva = headless::hsva_of(color), .size = size };
-	p.hex = entity::create(ctx, text_field(headless::hex_of(color), width: 96));
+	p.hex = qbui::create(ctx, text_field(headless::hex_of(color), width: 96));
 	ScrubAxis[4] axes = {
 		{ .value = color.r, .label = "R" },
 		{ .value = color.g, .label = "G" },
 		{ .value = color.b, .label = "B" },
 		{ .value = color.a, .label = "A" },
 	};
-	p.channels = entity::create(ctx, scrubbers(axes[..], 1, 0, "", 0, 255));
+	p.channels = qbui::create(ctx, scrubbers(axes[..], 1, 0, "", 0, 255));
 	return p;
 }
 
 <* Send the message of `on` when the user changes the color. *>
-fn void entity::Handle{ColorPicker}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{ColorPicker}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* The color being edited. *>
 fn Color ColorPicker.color(&self) => self.hsva.color();
@@ -255,7 +255,7 @@ struct GradientEditor {
 fn GradientEditor gradient_editor(Gradient gradient, float width = 240) => { .gradient = gradient, .width = width };
 
 <* Send the message of `on` when the user adds, moves, removes or selects a stop. *>
-fn void entity::Handle{GradientEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{GradientEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* Free the message it sends. *>
 fn void GradientEditor.free(&self) => self.changed.free();

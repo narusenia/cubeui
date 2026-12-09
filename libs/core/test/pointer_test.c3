@@ -1,5 +1,5 @@
 module qbui::pointer_test @test;
-import qbui, qbui::entity, qbui::stub, text;
+import qbui, qbui::stub, text;
 
 enum Act {
 	CLICK,
@@ -20,7 +20,7 @@ fn void Pad.update(&self, Cx* cx, Act act) => self.count[act.ordinal]++;
 
 // the outer box covers 0..50 and the inner one 10..40; 60.. is outside both
 fn void Pad.render(&self, Cx* cx) {
-	entity::Handle{Pad} me = entity::current(cx);
+	Handle{Pad} me = qbui::current(cx);
 	cx.@div({ .align = START }) {
 		cx.@div(
 			{ .w = 50, .h = 50, .p = 10 },
@@ -39,7 +39,7 @@ fn void Pad.render(&self, Cx* cx) {
 
 macro Pad* @open(App* app) {
 	app.init(mem);
-	entity::Handle{Pad} h = entity::create(app, { });
+	Handle{Pad} h = qbui::create(app, { });
 	app.frame();
 	@lay_out(app);
 	return h.get(app);
@@ -140,7 +140,7 @@ fn void the_cursor_follows_the_hovered_element_and_its_ancestors() {
 	defer app.free();
 	Stub backend;
 	app.add_window(&backend, 0, 0);
-	entity::create{Links}(&app, { });
+	qbui::create{Links}(&app, { });
 	@step(&app);
 
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
@@ -151,7 +151,6 @@ fn void the_cursor_follows_the_hovered_element_and_its_ancestors() {
 	test::eq(backend.cursors, 3);
 	test::@check(backend.shown[0] == POINTER && backend.shown[1] == TEXT && backend.shown[2] == DEFAULT);
 }
-
 
 struct Pressable {
 	int clicks;
@@ -173,7 +172,7 @@ fn void a_held_press_shows_pressed_colors_while_over_the_element() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Pressable}(&app, { });
+	qbui::create{Pressable}(&app, { });
 	@step(&app);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
@@ -206,7 +205,7 @@ fn void a_child_outside_its_parent_is_hit_unless_the_parent_clips() {
 		App app;
 		app.init(mem);
 		defer app.free();
-		entity::create{Spill}(&app, { .clip = clip });
+		qbui::create{Spill}(&app, { .clip = clip });
 		@step(&app);
 		Element* hit = qbui::hit_test(app.root_tree(), 40, 5);
 		Element* spill = app.root_tree().first_child.first_child;
@@ -229,7 +228,7 @@ fn void pressed_colors_need_no_handler_and_survive_other_buttons() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Plain}(&app, { });
+	qbui::create{Plain}(&app, { });
 	@step(&app);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
@@ -250,7 +249,7 @@ struct Vanishing {
 fn void Vanishing.update(&self, Cx* cx, Act act) => self.left++;
 
 fn void Vanishing.render(&self, Cx* cx) {
-	entity::Handle{Vanishing} me = entity::current(cx);
+	Handle{Vanishing} me = qbui::current(cx);
 	cx.@div({ .align = START }) {
 		if (!self.gone) cx.box({ .w = 30, .h = 30 }, cx.on_leave(me, Act.LEAVE_INNER));
 	};
@@ -260,7 +259,7 @@ fn void an_element_that_leaves_the_tree_under_the_pointer_sends_its_leave() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Vanishing} h = entity::create(&app, { });
+	Handle{Vanishing} h = qbui::create(&app, { });
 	@step(&app);
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
 	@step(&app);

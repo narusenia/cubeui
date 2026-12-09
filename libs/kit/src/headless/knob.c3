@@ -1,7 +1,7 @@
 // A knob: an entity holding a number between two bounds, turned by dragging up and down or around it, or with the
 // arrow keys; its look is its skin's.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 <* How far a knob turns each way from straight up, in radians: three quarters of a circle in all. *>
 const float KNOB_SWEEP = (float)(math::PI * 0.75);
@@ -33,7 +33,7 @@ struct Knob {
 alias KnobSkin = fn void(Knob* self, Cx* cx);
 
 <* Send the message of `on` when the user moves the value. *>
-fn void entity::Handle{Knob}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{Knob}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* A knob at `value` from `min` to `max` that a double click sets back to `value`, without a skin. *>
 fn Knob knob(float value = 0, float min = 0, float max = 1, float step = 0, float size = 40, bool around = false) {

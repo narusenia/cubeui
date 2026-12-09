@@ -1,12 +1,12 @@
 module qbui::kit::text_field_test @test;
-import qbui, qbui::kit, qbui::entity, std::time, std::math, std::collections::list;
+import qbui, qbui::kit, std::time, std::math, std::collections::list;
 
-alias FieldHandle = entity::Handle{kit::TextField};
+alias FieldHandle = Handle{kit::TextField};
 
 macro FieldHandle @open(App* app, String text = "") {
 	app.init(mem);
 	app.set_time((Duration)0);
-	FieldHandle h = entity::create(app, kit::text_field(text));
+	FieldHandle h = qbui::create(app, kit::text_field(text));
 	app.set_focus(h.index, h.generation);
 	app.frame();
 	return h;
@@ -310,7 +310,7 @@ fn void a_press_in_a_placed_field_counts_from_the_field() {
 	App app;
 	defer app.free();
 	FieldHandle h = @open_laid_out(&app, "日本語です");
-	entity::Handle{Holder} holder = entity::create(&app, (Holder) { .field = h });
+	Handle{Holder} holder = qbui::create(&app, (Holder) { .field = h });
 	app.set_root(holder);
 	app.frame();
 	@pool() {

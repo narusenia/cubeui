@@ -27,13 +27,13 @@ fn void Dragger.render(&self, Cx* cx) {
 }
 
 module qbui::relative_pointer_test @test;
-import qbui, qbui::entity, qbui::stub;
+import qbui, qbui::stub;
 
 fn void a_captured_drag_gets_deltas_past_the_edge_and_the_pointer_shows_again_when_it_ends() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Dragger} h = entity::create(&app, (Dragger) { });
+	Handle{Dragger} h = qbui::create(&app, (Dragger) { });
 	stub::Stub s = { };
 	app.set_platform(&s);
 	app.add_window(&s, h.index, h.generation);

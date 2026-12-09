@@ -1,7 +1,7 @@
 // An entity that runs a language server and keeps the events of its client; a module of its own, since every function
 // of a @test module is a test.
 module qbui::kit::lsp_test_support;
-import qbui, qbui::entity, qbui::kit::lsp, std::collections::list, std::thread;
+import qbui, qbui::kit::lsp, std::collections::list, std::thread;
 
 struct Server {
 	lsp::LspClient* client;
@@ -18,13 +18,13 @@ fn void Server.free(&self) {
 	self.events.free();
 }
 
-alias ServerHandle = entity::Handle{Server};
+alias ServerHandle = Handle{Server};
 
 // A Server running `command`, or null when it cannot start.
 fn ServerHandle? run(App* app, String[] command, String root) {
 	Server server;
 	server.events.init(mem);
-	ServerHandle h = entity::create(app, server);
+	ServerHandle h = qbui::create(app, server);
 	h.@update(app ; Cx* cx, Server* s) {
 		s.client = lsp::run(cx, command, root, &Server.output) ?? null;
 	};

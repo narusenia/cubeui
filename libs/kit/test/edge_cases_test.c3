@@ -1,8 +1,8 @@
 module qbui::kit::edge_cases;
-import qbui, qbui::entity;
+import qbui;
 
 struct MenuWin {
-	entity::Handle{kit::MenuBar} bar;
+	Handle{kit::MenuBar} bar;
 }
 
 fn void MenuWin.render(&self, Cx* cx) {
@@ -16,7 +16,7 @@ fn void MenuWin.render(&self, Cx* cx) {
 }
 
 module qbui::kit::edge_cases_test @test;
-import qbui, qbui::entity, qbui::kit::edge_cases, std::io, std::time;
+import qbui, qbui::kit::edge_cases, std::io, std::time;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -25,8 +25,8 @@ fn void menu_enter_after_hovering_a_shorter_submenu() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
-	entity::Handle{edge_cases::MenuWin} h = entity::create(&app, (edge_cases::MenuWin) { .bar = bar });
+	Handle{kit::MenuBar} bar = qbui::create(&app, kit::menu_bar());
+	Handle{edge_cases::MenuWin} h = qbui::create(&app, (edge_cases::MenuWin) { .bar = bar });
 	app.set_root(h);
 	app.step();
 	app.step();
@@ -54,11 +54,11 @@ fn void node_editor_delete_during_wire_drag() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::Handle{kit::PanZoom} view = entity::create(&app, kit::pan_zoom());
+	Handle{kit::PanZoom} view = qbui::create(&app, kit::pan_zoom());
 	kit::NodeEditor editor = kit::node_editor(view);
 	editor.graph.add("Source", 20, 20, outputs: { "color" });
 	editor.graph.add("Blur", 300, 20, { "image" }, { "image" });
-	entity::Handle{kit::NodeEditor} h = entity::create(&app, editor);
+	Handle{kit::NodeEditor} h = qbui::create(&app, editor);
 	app.set_root(h);
 	app.step(800, 500);
 	kit::NodeGraph* g = &h.get(&app).graph;
@@ -81,7 +81,7 @@ fn void curve_editor_delete_during_key_drag() {
 	view.x.offset = -0.5;
 	view.y.offset = 2.5;
 	kit::CurveEditor ed = kit::curve_editor(
-		entity::create(&app, view),
+		qbui::create(&app, view),
 		frame: 0.1,
 		value_step: 0.1,
 		style: { .w = 400 + kit::RULER + 2, .h = 300 + kit::RULER + 2 }
@@ -93,7 +93,7 @@ fn void curve_editor_delete_during_key_drag() {
 		kit::headless::keyframe(1, 1, interp: LINEAR),
 		kit::headless::keyframe(2, 0, interp: LINEAR)
 	);
-	entity::Handle{kit::CurveEditor} h = entity::create(&app, ed);
+	Handle{kit::CurveEditor} h = qbui::create(&app, ed);
 	app.set_root(h);
 	app.step();
 	float edge = kit::RULER + 1;
@@ -106,7 +106,7 @@ fn void curve_editor_delete_during_key_drag() {
 }
 
 struct Holder {
-	entity::Handle{kit::Scrubber} scrubber;
+	Handle{kit::Scrubber} scrubber;
 }
 
 fn void Holder.render(&self, Cx* cx) {
@@ -119,11 +119,11 @@ macro kit::Scrubber* @xyz(App* app) {
 	app.init(mem);
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{kit::Scrubber} s = entity::create(
+	Handle{kit::Scrubber} s = qbui::create(
 		app,
 		kit::scrubbers({ { .value = 1, .label = "X" }, { .value = 2, .label = "Y" }, { .value = 3, .label = "Z" } })
 	);
-	entity::Handle{Holder} h = entity::create(app, (Holder) { .scrubber = s });
+	Handle{Holder} h = qbui::create(app, (Holder) { .scrubber = s });
 	app.set_root(h);
 	app.step();
 	return s.get(app);
@@ -156,7 +156,7 @@ fn void scrubber_editing_axis_keeps_its_width() {
 }
 
 struct Chat {
-	entity::Handle{kit::PromptInput} prompt;
+	Handle{kit::PromptInput} prompt;
 }
 
 fn void Chat.render(&self, Cx* cx) {
@@ -172,8 +172,8 @@ fn void prompt_remove_clicked_twice_in_one_batch() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::Handle{kit::PromptInput} prompt = entity::create(&app, kit::prompt_input(&app, "Ask", max_lines: 4));
-	entity::Handle{Chat} h = entity::create(&app, (Chat) { .prompt = prompt });
+	Handle{kit::PromptInput} prompt = qbui::create(&app, kit::prompt_input(&app, "Ask", max_lines: 4));
+	Handle{Chat} h = qbui::create(&app, (Chat) { .prompt = prompt });
 	app.set_root(h);
 	app.step();
 	prompt.get(&app).attach("/tmp/a.txt");

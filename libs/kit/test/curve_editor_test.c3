@@ -1,9 +1,9 @@
 module qbui::kit::curve_editor_test;
-import qbui, qbui::entity, qbui::kit;
+import qbui, qbui::kit;
 
 // A curve editor that counts its messages.
 struct Host {
-	entity::Handle{kit::CurveEditor} editor;
+	Handle{kit::CurveEditor} editor;
 	int changes, commits;
 }
 
@@ -20,7 +20,7 @@ fn void Host.render(&self, Cx* cx) {
 }
 
 module qbui::kit::curve_editor_test @test;
-import qbui, qbui::entity, qbui::kit, std::math;
+import qbui, qbui::kit, std::math;
 
 const float EDGE = kit::RULER + 1; // the view starts after the ruler and the border
 
@@ -32,7 +32,7 @@ fn void keys_are_dragged_added_selected_in_a_box_and_deleted_by_the_pointer_and_
 	view.x.offset = -0.5; // time 0 at 50 pixels
 	view.y.offset = 2.5; // value 0 at 250 pixels
 	kit::CurveEditor ed = kit::curve_editor(
-		entity::create(&app, view),
+		qbui::create(&app, view),
 		frame: 0.1,
 		value_step: 0.1,
 		style: { .w = 400 + kit::RULER + 2, .h = 300 + kit::RULER + 2 } // the border on both sides
@@ -44,8 +44,8 @@ fn void keys_are_dragged_added_selected_in_a_box_and_deleted_by_the_pointer_and_
 		kit::headless::keyframe(1, 1, interp: LINEAR),
 		kit::headless::keyframe(2, 0, interp: LINEAR)
 	);
-	Host host = { .editor = entity::create(&app, ed) };
-	entity::Handle{Host} h = entity::create(&app, host);
+	Host host = { .editor = qbui::create(&app, ed) };
+	Handle{Host} h = qbui::create(&app, host);
 	app.set_root(h);
 	app.step();
 	kit::CurveEdit* edit = &host.editor.get(&app).edit;

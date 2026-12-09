@@ -1,5 +1,5 @@
 module qbui::input_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 enum Target {
 	OUTER,
@@ -11,7 +11,7 @@ struct Clicks {
 }
 fn void Clicks.update(&self, Cx* cx, Target t) => self.count[t.ordinal]++;
 fn void Clicks.render(&self, Cx* cx) {
-	entity::Handle{Clicks} me = entity::current(cx);
+	Handle{Clicks} me = qbui::current(cx);
 
 	cx.@div({ .gap = 10, .align = START }) {
 		// 0..50; the inner box covers 10..40
@@ -30,9 +30,9 @@ macro void click(App* app, float x, float y) {
 	app.pointer({ .kind = POINTER_UP, .x = x, .y = y, .button = 1 });
 }
 
-macro void setup(App* app, entity::Handle{Clicks}* h) {
+macro void setup(App* app, Handle{Clicks}* h) {
 	app.init(mem);
-	*h = entity::create(app, { });
+	*h = qbui::create(app, { });
 	app.frame();
 
 	@pool() {
@@ -42,7 +42,7 @@ macro void setup(App* app, entity::Handle{Clicks}* h) {
 
 fn void only_the_topmost_element_gets_the_click() {
 	App app;
-	entity::Handle{Clicks} h;
+	Handle{Clicks} h;
 	setup(&app, &h);
 	defer app.free();
 
@@ -59,7 +59,7 @@ fn void only_the_topmost_element_gets_the_click() {
 
 fn void release_on_another_element_is_not_a_click() {
 	App app;
-	entity::Handle{Clicks} h;
+	Handle{Clicks} h;
 	setup(&app, &h);
 	defer app.free();
 
@@ -73,7 +73,7 @@ fn void release_on_another_element_is_not_a_click() {
 
 fn void hover_changes_only_when_the_topmost_element_changes() {
 	App app;
-	entity::Handle{Clicks} h;
+	Handle{Clicks} h;
 	setup(&app, &h);
 	defer app.free();
 
@@ -94,7 +94,7 @@ fn void Bar.render(&self, Cx* cx) {
 		cx.@div({ .h = 30, .drag = true }) {
 			cx.@div({ .w = 20, .h = 20 }) {
 			};
-			cx.@div({ .w = 20, .h = 20 }, cx.on_click(entity::current{Bar}(cx), 1)) {
+			cx.@div({ .w = 20, .h = 20 }, cx.on_click(qbui::current{Bar}(cx), 1)) {
 				cx.@div({ .w = 10, .h = 10 }) {
 				};
 			};
@@ -108,7 +108,7 @@ fn void drag_areas_cover_their_children_except_buttons() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Bar}(&app, { });
+	qbui::create{Bar}(&app, { });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 100, 80);
@@ -139,7 +139,7 @@ fn void key_presses_reach_the_root_element_as_messages() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Editor} h = entity::create(&app, { });
+	Handle{Editor} h = qbui::create(&app, { });
 	app.frame();
 
 	test::@check(app.key({ .kind = KEY_DOWN, .key = (Key)'a' }));
@@ -160,7 +160,7 @@ fn void key_presses_without_handlers_are_dropped() {
 	defer app.free();
 	test::@check(!app.key({ .kind = KEY_DOWN, .key = (Key)'a' })); // no root view yet
 
-	entity::create{Plain}(&app, { });
+	qbui::create{Plain}(&app, { });
 	app.frame();
 	test::@check(!app.key({ .kind = KEY_DOWN, .key = (Key)'a' }));
 	test::@check(!app.needs_frame());

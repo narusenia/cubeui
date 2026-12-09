@@ -1,9 +1,9 @@
 module qbui::kit::pan_zoom_test;
-import qbui, qbui::entity, qbui::kit::headless;
+import qbui, qbui::kit::headless;
 
 // A 400 by 300 view of points, which counts the left presses that reach it.
 struct Graph {
-	entity::Handle{headless::PanZoom} view;
+	Handle{headless::PanZoom} view;
 	int presses;
 }
 
@@ -21,7 +21,7 @@ fn void Graph.render(&self, Cx* cx) {
 }
 
 module qbui::kit::pan_zoom_test @test;
-import qbui, qbui::entity, qbui::kit::headless, std::math;
+import qbui, qbui::kit::headless, std::math;
 
 fn void zooming_keeps_the_point_under_the_pointer_and_stays_within_the_limits() {
 	headless::PanZoom v = headless::pan_zoom(2, min_scale: 0.5, max_scale: 8, flip_y: true);
@@ -88,8 +88,8 @@ fn void the_wheel_zooms_around_the_pointer_and_a_middle_or_space_drag_pans() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	Graph graph = { .view = entity::create(&app, headless::pan_zoom(1, zoom_y: false)) };
-	entity::Handle{Graph} h = entity::create(&app, graph);
+	Graph graph = { .view = qbui::create(&app, headless::pan_zoom(1, zoom_y: false)) };
+	Handle{Graph} h = qbui::create(&app, graph);
 	app.set_root(h);
 	app.step();
 	headless::PanZoom* v = graph.view.get(&app);

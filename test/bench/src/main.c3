@@ -1,7 +1,7 @@
 // Frame time of a long list of text, rendered headless, each step of a frame timed on its own: 1000 rows all rendered,
 // then 100 000 rows in a uniform list scrolled on every frame.
 module bench;
-import qbui, qbui::entity, qbui_macos, std::io, std::time, std::collections::list;
+import qbui, qbui_macos, std::io, std::time, std::collections::list;
 
 const int ROWS = 1000;
 const int LIST_ROWS = 100_000;
@@ -43,7 +43,7 @@ fn void Rows.render(&self, Cx* cx) {
 }
 
 // Renders FRAMES frames of `rows` and prints the mean time of each step; false when the CPU time misses its target.
-fn bool measure(App* app, Headless* target, entity::Handle{Rows} rows, String name) {
+fn bool measure(App* app, Headless* target, Handle{Rows} rows, String name) {
 	NanoDuration[4] total;
 	sz quads;
 	for (int frame = 0; frame < FRAMES; frame++) {
@@ -103,8 +103,8 @@ fn int main() {
 		return 1;
 	}
 
-	bool met = measure(&app, &target, entity::create(&app, (Rows) { }), string::tformat("%d rows of text", ROWS));
-	entity::Handle{Rows} list = entity::create(&app, (Rows) { .uniform = true });
+	bool met = measure(&app, &target, qbui::create(&app, (Rows) { }), string::tformat("%d rows of text", ROWS));
+	Handle{Rows} list = qbui::create(&app, (Rows) { .uniform = true });
 	app.set_root(list);
 	met = measure(&app, &target, list, string::tformat("%d rows in a scrolled uniform list", LIST_ROWS)) && met;
 	return met ? 0 : 1;

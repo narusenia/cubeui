@@ -1,6 +1,6 @@
 // A scrubber: numbers changed by dragging sideways, one value or the axes of a vector; its look is its skin's.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math, std::collections::list;
+import qbui, std::math, std::collections::list;
 
 <* How far the pointer moves before a press on a scrubber becomes a drag, in logical pixels. *>
 const float SCRUB_THRESHOLD = 3;
@@ -51,7 +51,7 @@ struct Scrubber {
 	float pressed_x; // where it went down, from the left of the scrubber, in logical pixels
 	double dragged; // the value the drag has reached, before rounding, so slow drags add up
 	int editing; // the axis typed in, or -1
-	entity::Handle{TextField} input; // while `editing`
+	Handle{TextField} input; // while `editing`
 	int changed_axis; // the axis of the last `changed` or `committed`
 	Kept changed; // sent while the user changes a value; see `on_change`
 	Kept committed; // sent when a drag ends or a typed value is taken; see `on_commit`
@@ -62,13 +62,13 @@ struct Scrubber {
  read `changed_axis` and `value` in the handler. Call it in the render that places the component:
  `self.position.on_change(cx, cx.handler(&Main.moved));`. Values set from code send nothing.
 *>
-fn void entity::Handle{Scrubber}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{Scrubber}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  Send the message of `on` once a change is done: when a drag ends, or a typed value or an arrow key's step is taken,
  such as to record one undo step for a whole drag. Read `changed_axis` and `value` in the handler.
 *>
-fn void entity::Handle{Scrubber}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
+fn void Handle{Scrubber}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
 
 <* How a scrubber renders: an `@scrub_axis` for each axis. *>
 alias ScrubberSkin = fn void(Scrubber* self, Cx* cx);
@@ -235,7 +235,7 @@ fn void Scrubber.start_typing(&self, Cx* cx, int axis) {
 	if (self.editing >= 0) close_input(self, cx, true);
 	TextField field = text_field(string::tformat("%.*f", self.decimals, self.axes[axis].value));
 	field.anchor = 0; // all selected, so typing replaces it
-	self.input = entity::create(cx, field);
+	self.input = qbui::create(cx, field);
 	self.editing = axis;
 	cx.focus(self.input);
 }

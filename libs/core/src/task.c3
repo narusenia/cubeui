@@ -185,7 +185,7 @@ macro void? App.spawn_work(&self, Envelope envelope, work, input) {
 
 <*
  Run `work(input)` on a worker thread and send its result to the update of the entity of this context, as
- `entity::current{T}(cx).spawn(cx, ...)` does. Fails, after logging why, when no thread can be started.
+ `qbui::current{T}(cx).spawn(cx, ...)` does. Fails, after logging why, when no thread can be started.
  @require self.app.entities.slots[self.entity].message == $Typeof(work(input))::typeid : "the entity's update takes another type"
 *>
 macro void? Cx.spawn(&self, work, input) {

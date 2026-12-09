@@ -10,7 +10,7 @@ fn void layout_matches_the_snapshot() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::create{Gallery}(&app, { });
+	qbui::create{Gallery}(&app, { });
 	app.frame();
 
 	@pool() {

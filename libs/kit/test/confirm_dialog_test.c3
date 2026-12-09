@@ -1,5 +1,5 @@
 module qbui::kit::confirm_dialog_test;
-import qbui, qbui::kit, qbui::entity;
+import qbui, qbui::kit;
 
 struct Host {
 	bool open;
@@ -48,21 +48,21 @@ fn void Host.render(&self, Cx* cx) {
 	};
 }
 
-fn void reopen(App* app, entity::Handle{Host} host) {
+fn void reopen(App* app, Handle{Host} host) {
 	host.get(app).open = true;
 	host.notify(app);
 	app.step();
 }
 
 module qbui::kit::confirm_dialog_test @test;
-import qbui, qbui::kit, qbui::entity;
+import qbui, qbui::kit;
 
 fn void a_confirm_dialog_sends_each_buttons_message_and_cancels_on_escape() {
 	App app;
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{Host} host = entity::create(&app, (Host) { .open = true });
+	Handle{Host} host = qbui::create(&app, (Host) { .open = true });
 	app.set_root(host);
 	app.step(600, 400);
 
@@ -83,7 +83,7 @@ fn void an_app_draws_a_dialog_in_a_look_of_its_own_and_enter_confirms_it() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{Host} host = entity::create(&app, (Host) { .open = true, .own_look = true });
+	Handle{Host} host = qbui::create(&app, (Host) { .open = true, .own_look = true });
 	app.set_root(host);
 	app.step(600, 400);
 	Element* title = qbui::find_text(app.root_tree(), "Save changes?");

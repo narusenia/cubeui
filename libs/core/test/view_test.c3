@@ -1,5 +1,5 @@
 module qbui::view_test @test;
-import qbui, qbui::entity, qbui::view_parts, std::collections::list;
+import qbui, qbui::view_parts, std::collections::list;
 
 struct Badge {
 	int clicks;
@@ -12,12 +12,12 @@ fn void Badge.update(&self, Cx* cx, int msg) {
 
 fn void Badge.render(&self, Cx* cx) {
 	self.renders++;
-	cx.@div({ .h = 20, .grow = 1, .bg = qbui::rgb(0x336699) }, cx.on_click(entity::current{Badge}(cx), 1)) {
+	cx.@div({ .h = 20, .grow = 1, .bg = qbui::rgb(0x336699) }, cx.on_click(qbui::current{Badge}(cx), 1)) {
 	};
 }
 
 struct Page {
-	entity::Handle{Badge} badge;
+	Handle{Badge} badge;
 	int mounts; // how many times render places the badge
 	int renders;
 }
@@ -39,8 +39,8 @@ fn void Page.render(&self, Cx* cx) {
 // The badge is created first, so the page is the root only because nothing places it.
 macro Page* @open(App* app, int mounts = 1) {
 	app.init(mem);
-	entity::Handle{Badge} badge = entity::create(app, { });
-	entity::Handle{Page} page = entity::create(app, { .badge = badge, .mounts = mounts });
+	Handle{Badge} badge = qbui::create(app, { });
+	Handle{Page} page = qbui::create(app, { .badge = badge, .mounts = mounts });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 100);
@@ -78,7 +78,7 @@ fn void parent_and_child_render_independently() {
 	test::eq(page.renders, 1);
 
 	Cx cx = { .app = &app, .entity = (uint)app.root_entity() };
-	entity::current{Page}(&cx).notify(&app);
+	qbui::current{Page}(&cx).notify(&app);
 	app.frame();
 	test::eq(badge.renders, 2);
 	test::eq(page.renders, 2);
@@ -109,7 +109,7 @@ fn void a_child_placed_twice_shows_once() {
 }
 
 struct Holder {
-	entity::Handle{Page} page;
+	Handle{Page} page;
 }
 
 fn void Holder.render(&self, Cx* cx) {
@@ -122,9 +122,9 @@ fn void a_view_shown_on_its_own_again_takes_back_its_children() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Badge} badge = entity::create(&app, { });
-	entity::Handle{Page} page = entity::create(&app, { .badge = badge, .mounts = 1 });
-	entity::create{Holder}(&app, { .page = page });
+	Handle{Badge} badge = qbui::create(&app, { });
+	Handle{Page} page = qbui::create(&app, { .badge = badge, .mounts = 1 });
+	qbui::create{Holder}(&app, { .page = page });
 	app.frame();
 
 	app.set_root(page); // the holder's mount still adopted the page's children
@@ -142,7 +142,7 @@ fn void Spark.draw(&self, Canvas* c) => self.draws++;
 fn void Spark.render(&self, Cx* cx) => cx.canvas({ .w = 20, .h = 10 }, &Spark.draw);
 
 struct Frame {
-	entity::Handle{Spark} spark;
+	Handle{Spark} spark;
 }
 
 fn void Frame.render(&self, Cx* cx) {
@@ -155,8 +155,8 @@ fn void a_child_view_whose_root_is_a_canvas_keeps_it_in_the_mount() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Spark} spark = entity::create(&app, (Spark) { });
-	entity::Handle{Frame} frame = entity::create(&app, (Frame) { .spark = spark });
+	Handle{Spark} spark = qbui::create(&app, (Spark) { });
+	Handle{Frame} frame = qbui::create(&app, (Frame) { .spark = spark });
 	app.frame();
 
 	Element* mount = app.root_tree().first_child;
@@ -173,7 +173,7 @@ fn void a_canvas_draws_with_a_function_of_no_entity_and_its_argument() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Plain}(&app, (Plain) { });
+	qbui::create{Plain}(&app, (Plain) { });
 	app.frame();
 	Element* root = app.root_tree();
 	qbui::layout(root, 100, 100, &app.fonts);
@@ -195,7 +195,7 @@ fn void Colored.render(&self, Cx* cx) {
 }
 
 struct ColoredFrame {
-	entity::Handle{Colored} colored;
+	Handle{Colored} colored;
 }
 
 fn void ColoredFrame.render(&self, Cx* cx) {
@@ -208,8 +208,8 @@ fn void a_child_view_whose_root_is_styled_text_keeps_its_runs_in_the_mount() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Colored} colored = entity::create(&app, (Colored) { });
-	entity::Handle{ColoredFrame} frame = entity::create(&app, (ColoredFrame) { colored });
+	Handle{Colored} colored = qbui::create(&app, (Colored) { });
+	Handle{ColoredFrame} frame = qbui::create(&app, (ColoredFrame) { colored });
 	app.set_root(frame);
 	app.frame();
 

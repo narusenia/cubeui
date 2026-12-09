@@ -14,7 +14,7 @@ fn void the_chart_matches_the_reference_image() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::create{chart::Chart}(
+	qbui::create{chart::Chart}(
 		&app,
 		{ .title = "Visitors per month", .values = { 42, 48, 61, 58, 72, 90, 104, 98, 83, 70, 55, 63 } }
 	);

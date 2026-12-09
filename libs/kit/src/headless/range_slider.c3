@@ -1,7 +1,7 @@
 // A range slider: an entity holding two numbers between two bounds, such as in and out points, set by dragging its
 // two thumbs, which cannot cross, or with the arrow keys; its look is its skin's.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 <*
  A range from `low` to `high` within `min` to `max`, dragged by two thumbs along a track `width` logical pixels wide
@@ -26,7 +26,7 @@ struct RangeSlider {
 alias RangeSliderSkin = fn void(RangeSlider* self, Cx* cx);
 
 <* Send the message of `on` when the user moves either end of the range. *>
-fn void entity::Handle{RangeSlider}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{RangeSlider}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* A range slider from `low` to `high` within `min` to `max`, without a skin. *>
 fn RangeSlider range_slider(

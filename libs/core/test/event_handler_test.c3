@@ -1,5 +1,5 @@
 module qbui::event_handler_test @test;
-import qbui, qbui::entity, text;
+import qbui, text;
 
 struct Board {
 	PointerEvent[8] got; // pointer events in arrival order
@@ -54,7 +54,7 @@ fn void Board.render(&self, Cx* cx) {
 
 macro Board* @open(App* app) {
 	app.init(mem);
-	entity::Handle{Board} h = entity::create(app, { });
+	Handle{Board} h = qbui::create(app, { });
 	app.frame();
 	@lay_out(app);
 	return h.get(app);
@@ -158,7 +158,7 @@ fn void a_wheel_handler_keeps_the_scroll_region_around_it_still() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::Handle{Feed} h = entity::create(&app, { });
+	Handle{Feed} h = qbui::create(&app, { });
 	@step(&app);
 
 	test::eq(app.scroll({ .kind = SCROLL, .x = 10, .y = 10, .dy = 30 }), true);

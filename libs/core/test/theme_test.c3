@@ -1,5 +1,5 @@
 module qbui::theme_test @test;
-import qbui, qbui::entity, qbui::stub, std::time;
+import qbui, qbui::stub, std::time;
 
 struct Card {
 	int unused;
@@ -18,7 +18,7 @@ fn void replacing_the_theme_changes_the_colors_of_the_same_tree() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	entity::create{Card}(&app, { });
+	qbui::create{Card}(&app, { });
 	app.frame();
 	test::@check(app.root_tree().style.bg == qbui::LIGHT.background);
 
@@ -40,7 +40,7 @@ fn void theme_colors_move_to_the_new_theme() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	entity::create{Card}(&app, { });
+	qbui::create{Card}(&app, { });
 	app.frame();
 
 	app.set_theme(qbui::DARK);
@@ -74,7 +74,7 @@ fn void a_new_app_follows_the_system_appearance_until_set_theme_and_fills_the_wi
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Bare} root = entity::create(&app, (Bare) { });
+	Handle{Bare} root = qbui::create(&app, (Bare) { });
 	Stub s = { .is_dark = true, .events = { { .kind = POINTER_MOVE, .x = 1, .y = 1 } } };
 	app.set_platform(&s);
 	app.add_window(&s, root.index, root.generation);
@@ -100,7 +100,7 @@ fn void a_root_with_an_invisible_bg_fills_the_window_with_the_theme_background()
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Clear} root = entity::create(&app, (Clear) { });
+	Handle{Clear} root = qbui::create(&app, (Clear) { });
 	Stub s = { .events = { { .kind = POINTER_MOVE, .x = 1, .y = 1 } } };
 	app.set_platform(&s);
 	app.add_window(&s, root.index, root.generation);

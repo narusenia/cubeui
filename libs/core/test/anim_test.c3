@@ -1,5 +1,5 @@
 module qbui::anim_test_support;
-import qbui, qbui::entity, std::time;
+import qbui, std::time;
 
 // Fades in over 100 ms when it gets `true`.
 struct Fader {
@@ -45,7 +45,7 @@ fn void Pair.render(&self, Cx* cx) {
 }
 
 module qbui::anim_test @test;
-import qbui, qbui::entity, qbui::anim_test_support, std::time, std::math;
+import qbui, qbui::anim_test_support, std::time, std::math;
 
 macro void @near(float got, float want, float within = 1e-4) {
 	test::@check(math::abs(got - want) < within, "got %f, want %f", got, want);
@@ -107,7 +107,7 @@ fn void frames_are_wanted_only_while_an_animation_runs() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	entity::Handle{Fader} h = entity::create(&app, (Fader) { });
+	Handle{Fader} h = qbui::create(&app, (Fader) { });
 	app.frame();
 	test::@check(!app.needs_frame());
 
@@ -197,7 +197,7 @@ fn void tween_and_spring_calls_move_toward_a_changed_target() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	entity::Handle{Mover} h = entity::create(&app, (Mover) { });
+	Handle{Mover} h = qbui::create(&app, (Mover) { });
 	app.frame();
 	@near(h.get(&app).x, 0); // first seen: at the target, at rest
 	test::@check(!app.needs_frame());
@@ -229,7 +229,7 @@ fn void tweens_sharing_a_line_move_apart_and_settle() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	entity::Handle{Pair} h = entity::create(&app, (Pair) { });
+	Handle{Pair} h = qbui::create(&app, (Pair) { });
 	app.frame();
 	h.send(&app, true);
 	app.frame();

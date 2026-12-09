@@ -1,6 +1,6 @@
 // Two texts shown as a diff, in one column or side by side, with a choice to accept or reject each hunk.
 module qbui::kit;
-import qbui, qbui::entity, std::math, std::collections::list;
+import qbui, std::math, std::collections::list;
 
 alias TextDiff = headless::TextDiff;
 alias DiffLine = headless::DiffLine;
@@ -35,7 +35,7 @@ fn DiffView diff_view(String old, String new, bool side_by_side = false, int con
 }
 
 <* Send the message of `on` when a hunk is accepted or rejected; read `decided` and its state in the handler. *>
-fn void entity::Handle{DiffView}.on_decide(self, Cx* cx, On on) => cx.keep(&self.peek(cx).on_decided, on);
+fn void Handle{DiffView}.on_decide(self, Cx* cx, On on) => cx.keep(&self.peek(cx).on_decided, on);
 
 <* Free the diff. *>
 fn void DiffView.free(&self) {

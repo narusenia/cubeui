@@ -1,5 +1,5 @@
 module qbui_vulkan @test @feat(LINUX, WIN32);
-import qbui, qbui::entity, qbui_vulkan::reference, shader::shaders, std::collections::list, std::time, std::math;
+import qbui, qbui_vulkan::reference, shader::shaders, std::collections::list, std::time, std::math;
 
 struct Boxes {
 	int unused;
@@ -41,7 +41,7 @@ fn void rounded_bordered_and_shadowed_boxes_match_reference() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Boxes}(&app, { });
+	qbui::create{Boxes}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -90,7 +90,7 @@ fn void linear_and_radial_gradients_match_reference() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Gradients}(&app, { });
+	qbui::create{Gradients}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -128,7 +128,7 @@ fn void ligatures_on_and_off_match_reference() {
 	FontId plain = app.add_font("../../../test/fonts/NotoSansJP.ttf")!!;
 	app.set_font_features(plain, { qbui::font_feature("liga", 0) });
 
-	entity::create{Ligatures}(&app, { plain });
+	qbui::create{Ligatures}(&app, { plain });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -173,7 +173,7 @@ fn void an_animation_halfway_matches_reference() {
 	sliding.tint.set(qbui::rgb(0x89b4fa));
 	sliding.slide.to(&app, 40f, 200 * time::MS, ease::LINEAR);
 	sliding.tint.to(&app, qbui::rgb(0xf38ba8), 200 * time::MS, ease::LINEAR);
-	entity::create{Sliding}(&app, sliding);
+	qbui::create{Sliding}(&app, sliding);
 	app.set_time(100 * time::MS);
 	app.frame();
 	Element* root = app.root_tree();
@@ -212,7 +212,7 @@ fn void text_matches_reference_at_two_widths() {
 		app.fonts.size = 16; // the reference images show 16 px text
 		app.fonts.color = qbui::DEFAULT_TEXT_COLOR;
 
-		entity::create{Paragraphs}(&app, { });
+		qbui::create{Paragraphs}(&app, { });
 		app.frame();
 		Element* root = app.root_tree();
 
@@ -254,7 +254,7 @@ fn void styled_text_runs_match_reference() {
 	app.load_font("../../../test/fonts/NotoSansJP.ttf")!!;
 	app.fonts.color = qbui::DEFAULT_TEXT_COLOR;
 
-	entity::create{Highlighted}(&app, { });
+	qbui::create{Highlighted}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -278,7 +278,7 @@ fn void the_layout_overlay_matches_reference() {
 	app.load_font("../../../test/fonts/NotoSansJP.ttf")!!;
 	app.stats = { .frames = 12, .renders = 3, .quads = 40 };
 
-	entity::create{Boxes}(&app, { });
+	qbui::create{Boxes}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -313,7 +313,7 @@ fn void images_match_reference() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Pictures}(&app, { app.load_image("../../core/test/assets/pixels.png")!! });
+	qbui::create{Pictures}(&app, { app.load_image("../../core/test/assets/pixels.png")!! });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -418,7 +418,7 @@ fn void filled_and_stroked_paths_through_triangles_match_reference() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Shapes}(&app, { });
+	qbui::create{Shapes}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -462,7 +462,7 @@ fn void icons_through_the_atlas_match_reference() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Icons}(&app, { .ring = app.icon(RING)!! });
+	qbui::create{Icons}(&app, { .ring = app.icon(RING)!! });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -501,7 +501,7 @@ fn void a_custom_shader_matches_reference() {
 	defer app.free();
 	app.set_time(1500 * time::MS);
 
-	entity::create{Gradient}(&app, { app.shader(shaders::GRADIENT) });
+	qbui::create{Gradient}(&app, { app.shader(shaders::GRADIENT) });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -548,7 +548,7 @@ fn void an_effect_over_children_matches_reference_and_keeps_its_texture() {
 	app.init(mem);
 	defer app.free();
 
-	entity::Handle{Frosted} h = entity::create(&app, (Frosted) { app.shader(shaders::FROST), false });
+	Handle{Frosted} h = qbui::create(&app, (Frosted) { app.shader(shaders::FROST), false });
 	for (int frame = 0; frame < 3; frame++) {
 		if (frame == 2) {
 			h.get(&app).wide = true;
@@ -596,7 +596,7 @@ fn void the_content_of_effects_past_the_last_texture_shows_without_them() {
 	app.init(mem);
 	defer app.free();
 
-	entity::Handle{ManyEffects} h = entity::create(&app, (ManyEffects) { app.shader(shaders::FROST) });
+	Handle{ManyEffects} h = qbui::create(&app, (ManyEffects) { app.shader(shaders::FROST) });
 	app.set_root(h);
 	app.frame();
 	Element* root = app.root_tree();
@@ -646,7 +646,7 @@ fn void each_side_of_a_box_draws_its_own_border_width() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Sides}(&app, { });
+	qbui::create{Sides}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -687,7 +687,7 @@ fn void a_gradient_reaches_its_eighth_stop() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Bands}(&app, { });
+	qbui::create{Bands}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -733,7 +733,7 @@ fn void a_dashed_border_leaves_gaps_and_an_outline_sits_outside_the_box() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Dashes}(&app, { });
+	qbui::create{Dashes}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 
@@ -771,7 +771,7 @@ fn void a_turned_element_draws_where_it_turned_to() {
 	app.init(mem);
 	defer app.free();
 
-	entity::create{Turned}(&app, { });
+	qbui::create{Turned}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 

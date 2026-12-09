@@ -9,15 +9,15 @@ struct Tracker {
 	String name;
 	int count;
 	Spot at; // a struct field: its fields one level down
-	entity::Handle{Tracker} next; // a handle shows the slot
+	Handle{Tracker} next; // a handle shows the slot
 }
 
 fn void an_entity_tells_its_type_and_fields() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Tracker} first = entity::create(&app, (Tracker) { .name = "first" });
-	entity::create{Tracker}(&app, { .name = "second", .count = 3, .at = { 1, 2 }, .next = first });
+	Handle{Tracker} first = qbui::create(&app, (Tracker) { .name = "first" });
+	qbui::create{Tracker}(&app, { .name = "second", .count = 3, .at = { 1, 2 }, .next = first });
 
 	entity::Slot* slot = &app.entities.slots[1];
 	test::eq(slot.name, "Tracker");
@@ -64,7 +64,7 @@ fn void the_log_keeps_delivered_messages_and_handlers_newest_first() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	Handle{Clicker} h = qbui::create(&app, (Clicker) { });
 	app.log_messages(true);
 
 	h.send(&app, Tick.TWICE);
@@ -86,7 +86,7 @@ fn void the_log_drops_the_oldest_beyond_its_size() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	Handle{Clicker} h = qbui::create(&app, (Clicker) { });
 	app.log_messages(true);
 
 	for (int i = 0; i < qbui::MESSAGE_LOG_SIZE + 1; i++) h.send(&app, i == 0 ? Tick.TWICE : Tick.ONCE);
@@ -100,7 +100,7 @@ fn void picking_notes_the_element_instead_of_clicking() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	Handle{Clicker} h = qbui::create(&app, (Clicker) { });
 	app.start_picking();
 
 	click_at(&app, 5);
@@ -121,7 +121,7 @@ fn void picking_outlines_the_element_under_the_pointer() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	Handle{Clicker} h = qbui::create(&app, (Clicker) { });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 100, 100);
@@ -144,7 +144,7 @@ fn void the_inspector_opens_in_a_window_of_its_own_and_lists_the_entities() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	Handle{Clicker} h = qbui::create(&app, (Clicker) { });
 	Stub two = { .number = 2 };
 	Stub one = { .number = 1, .opens = &two };
 	app.set_platform(&one);
@@ -173,7 +173,7 @@ fn void closing_the_last_other_window_closes_the_inspector() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Clicker} h = entity::create(&app, (Clicker) { });
+	Handle{Clicker} h = qbui::create(&app, (Clicker) { });
 	Stub two = { .number = 2 };
 	Stub one = { .number = 1, .opens = &two };
 	app.set_platform(&one);

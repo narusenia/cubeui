@@ -1,7 +1,7 @@
 // Split panes: two panes side by side or one above the other, with a splitter the pointer drags between them; the
 // splitter's look is the split's skin's.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 <* Thickness of a splitter, in logical pixels. *>
 const float SPLITTER = 5;
@@ -118,7 +118,7 @@ macro void @splitter(Cx* cx, Split* split, Style style; @body(bool active)) {
  each in its own box, with the splitter between them.
  `headless::@split(cx, self.sidebar; int pane) { if (pane == 0) cx.view(self.files); else cx.view(self.editor); };`
 *>
-macro void @split(Cx* cx, entity::Handle{Split} handle, Style style = { .grow = 1 }; @body(int pane)) {
+macro void @split(Cx* cx, Handle{Split} handle, Style style = { .grow = 1 }; @body(int pane)) {
 	Split* s = handle.get(cx); // read, so that a drag lays the panes out again
 	style.flex = s.vertical ? COLUMN : ROW;
 	style.measure = &s.area;

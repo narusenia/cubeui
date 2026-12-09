@@ -53,7 +53,7 @@ fn void SquareParity.render(&self, Cx* cx) {
 }
 
 module qbui::resource_test @test;
-import qbui, qbui::entity, qbui::resource_helpers, std::thread, std::time;
+import qbui, qbui::resource_helpers, std::thread, std::time;
 
 macro void settle(App* app) {
 	for (int i = 0; i < 200 && app.needs_frame() || i < 3; i++) {
@@ -66,7 +66,7 @@ fn void a_resource_loads_then_loads_again_when_its_input_changes() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Squared} h = entity::create(&app, (Squared) { .n = qbui::signal(&app, 3) });
+	Handle{Squared} h = qbui::create(&app, (Squared) { .n = qbui::signal(&app, 3) });
 	app.frame();
 	Squared* d = h.get(&app);
 	test::@check(d.loading);
@@ -91,7 +91,7 @@ fn void a_load_that_ends_in_the_frame_its_input_changes_loads_again() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Squared} h = entity::create(&app, (Squared) { .n = qbui::signal(&app, 3) });
+	Handle{Squared} h = qbui::create(&app, (Squared) { .n = qbui::signal(&app, 3) });
 	app.frame();
 	Squared* d = h.get(&app);
 	thread::sleep(50 * time::MS); // the load of 3 ends; its result waits for the next frame
@@ -104,7 +104,7 @@ fn void two_resources_of_one_input_method_are_two() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{SquareParity} h = entity::create(&app, (SquareParity) { .n = qbui::signal(&app, 3) });
+	Handle{SquareParity} h = qbui::create(&app, (SquareParity) { .n = qbui::signal(&app, 3) });
 	settle(&app);
 	SquareParity* p = h.get(&app);
 	test::eq(p.square, 9);

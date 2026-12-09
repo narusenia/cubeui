@@ -1,5 +1,5 @@
 module qbui::image_test @test;
-import qbui, qbui::entity, std::collections::list;
+import qbui, std::collections::list;
 
 // 4 x 2: red, green, blue, transparent; then four half-transparent whites
 const String PIXELS = "test/assets/pixels.png";
@@ -47,7 +47,7 @@ fn void images_take_their_size_and_keep_the_aspect_ratio() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Gallery}(&app, { app.load_image(PIXELS)!! });
+	qbui::create{Gallery}(&app, { app.load_image(PIXELS)!! });
 	app.frame();
 
 	@pool() {
@@ -73,7 +73,7 @@ fn void an_image_at_2x_takes_half_its_pixels_in_logical_pixels() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Gallery}(&app, { app.load_image(PIXELS, scale: 2)!! });
+	qbui::create{Gallery}(&app, { app.load_image(PIXELS, scale: 2)!! });
 	app.frame();
 
 	@pool() {

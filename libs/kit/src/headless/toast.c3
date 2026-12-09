@@ -1,6 +1,6 @@
 // Toasts: short notifications stacked in a corner of the window that go by themselves; what each shows is the app's.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math, std::time, std::collections::list;
+import qbui, std::math, std::time, std::collections::list;
 
 <* How long a toast shows before it goes, unless the toast or the toaster says otherwise. *>
 const Duration TOAST_DURATION = qbui::ms(4000);
@@ -128,7 +128,7 @@ fn Toast*? Toaster.find(&self, ulong id) {
  gives it another kind. The toaster copies its strings and keeps the message of its action:
  `self.toaster.show(cx, { .title = "Saved", .description = path, .kind = SUCCESS });`
 *>
-fn ulong entity::Handle{Toaster}.show(handle, Cx* cx, Toast toast) {
+fn ulong Handle{Toaster}.show(handle, Cx* cx, Toast toast) {
 	ulong id;
 	Toaster* self = handle.edit(cx);
 	Toast* t = alloc::new(self.allocator, Toast);
@@ -145,7 +145,7 @@ fn ulong entity::Handle{Toaster}.show(handle, Cx* cx, Toast toast) {
  Give the toast `id` the content of `toast` (kind, texts, icon, action, duration and `custom`), keeping its place, and
  start its duration again: a LOADING toast becomes SUCCESS or ERROR when its work ends. One that went is ignored.
 *>
-fn void entity::Handle{Toaster}.update(handle, Cx* cx, ulong id, Toast toast) {
+fn void Handle{Toaster}.update(handle, Cx* cx, ulong id, Toast toast) {
 	Toaster* self = handle.edit(cx);
 	Toast* t = self.find(id) ?? null;
 	if (t && !t.dismissed) {
@@ -158,20 +158,20 @@ fn void entity::Handle{Toaster}.update(handle, Cx* cx, ulong id, Toast toast) {
 }
 
 <* Send the toast `id` away. One that went is ignored. *>
-fn void entity::Handle{Toaster}.dismiss(handle, Cx* cx, ulong id) {
+fn void Handle{Toaster}.dismiss(handle, Cx* cx, ulong id) {
 	Toaster* self = handle.edit(cx);
 	dismiss(self, cx, handle, id);
 }
 
 <* Send every toast away. *>
-fn void entity::Handle{Toaster}.dismiss_all(handle, Cx* cx) {
+fn void Handle{Toaster}.dismiss_all(handle, Cx* cx) {
 	Toaster* self = handle.edit(cx);
 	foreach (t : self.toasts) dismiss(self, cx, handle, t.id);
 }
 
 <* Answer the toaster's timers and the elements `@toaster` makes. *>
 fn void Toaster.update(&self, Cx* cx, ToastMsg msg) {
-	entity::Handle{Toaster} handle = entity::current(cx);
+	Handle{Toaster} handle = qbui::current(cx);
 	switch (msg.event) {
 		case EXPIRE:
 			if (try t = self.find(msg.id)) t.timer = (TimerId)0;
@@ -207,7 +207,7 @@ fn void Toaster.update(&self, Cx* cx, ToastMsg msg) {
  with a slide and a fade; Escape on a focused toast dismisses it. Make it in the view that covers the window.
  `headless::@toaster(cx, self.toaster ; headless::Toast* t) { cx.text(t.title); };`
 *>
-macro void @toaster(Cx* cx, entity::Handle{Toaster} handle, ToastStack stack = TOAST_STACK; @body(Toast* toast)) {
+macro void @toaster(Cx* cx, Handle{Toaster} handle, ToastStack stack = TOAST_STACK; @body(Toast* toast)) {
 	Toaster* self = handle.get(cx);
 	if (!self.toasts.len()) return;
 	bool expanded = stack.expand || self.hovered;
@@ -267,7 +267,7 @@ fn float[<2>] toast_align(ToastPosition position) @private {
 	}
 }
 
-fn void dismiss(Toaster* self, Cx* cx, entity::Handle{Toaster} handle, ulong id) @private {
+fn void dismiss(Toaster* self, Cx* cx, Handle{Toaster} handle, ulong id) @private {
 	Toast*? t = self.find(id);
 	if (catch t) return;
 	if (t.dismissed) return;
@@ -279,7 +279,7 @@ fn void dismiss(Toaster* self, Cx* cx, entity::Handle{Toaster} handle, ulong id)
 
 // Start the timer of `t` with what is left of its duration, unless it waits: the pointer is over the stack, it is
 // LOADING, kept until dismissed, or going.
-fn void start_timer(Toaster* self, Cx* cx, entity::Handle{Toaster} handle, Toast* t) @private {
+fn void start_timer(Toaster* self, Cx* cx, Handle{Toaster} handle, Toast* t) @private {
 	if ((ulong)t.timer || t.dismissed || t.kind == LOADING) return;
 	Duration duration = t.duration ?: self.duration;
 	if (duration == TOAST_FOREVER) return;

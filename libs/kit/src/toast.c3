@@ -1,6 +1,6 @@
 // Toasts in the kit's look: a raised card per toast with an icon for its kind, a title, a description and buttons.
 module qbui::kit;
-import qbui, qbui::entity, qbui::kit::headless, std::time;
+import qbui, qbui::kit::headless, std::time;
 
 <* How long a toast shows before it goes, unless the toast or the toaster says otherwise. *>
 const Duration TOAST_DURATION = headless::TOAST_DURATION;
@@ -111,7 +111,7 @@ fn ToastLook toast_look(Theme* t) {
  Draw `toast` of the toaster `handle` in `look`: the default content, for the body of `@toasts` to draw the toasts it
  does not draw itself.
 *>
-fn void toast_card(Cx* cx, entity::Handle{Toaster} handle, Toast* toast, ToastLook look) {
+fn void toast_card(Cx* cx, Handle{Toaster} handle, Toast* toast, ToastLook look) {
 	Style card = look.card;
 	card.grow = 1;
 	cx.@div(card) {
@@ -142,7 +142,7 @@ fn void toast_card(Cx* cx, entity::Handle{Toaster} handle, Toast* toast, ToastLo
  Lay out the toasts of `handle` as `stack` says, each drawn by `toast_card` in `look_of`, or in `toast_look` of the
  theme. Make it in the view that covers the window: `kit::toasts(cx, self.toaster);`.
 *>
-fn void toasts(Cx* cx, entity::Handle{Toaster} handle, ToastStack stack = TOAST_STACK, ToastLookOf look_of = null) {
+fn void toasts(Cx* cx, Handle{Toaster} handle, ToastStack stack = TOAST_STACK, ToastLookOf look_of = null) {
 	ToastLook look = look_of ? look_of(cx.theme()) : toast_look(cx.theme());
 	headless::@toaster(cx, handle, stack ; Toast* t) {
 		toast_card(cx, handle, t, look);
@@ -154,7 +154,7 @@ fn void toasts(Cx* cx, entity::Handle{Toaster} handle, ToastStack stack = TOAST_
  the app's own or not, or anything for a toast whose `custom` the app set.
  `kit::@toasts(cx, self.toaster ; kit::Toast* t) { if (t.custom) draw_upload(cx, t); else kit::toast_card(...); };`
 *>
-macro void @toasts(Cx* cx, entity::Handle{Toaster} handle, ToastStack stack = TOAST_STACK; @body(Toast* toast)) {
+macro void @toasts(Cx* cx, Handle{Toaster} handle, ToastStack stack = TOAST_STACK; @body(Toast* toast)) {
 	headless::@toaster(cx, handle, stack ; Toast* t) {
 		@body(t);
 	};

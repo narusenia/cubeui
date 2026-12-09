@@ -1,5 +1,5 @@
 module qbui::kit::dock_test @test;
-import qbui, qbui::kit, qbui::kit::headless, qbui::entity, std::encoding::json;
+import qbui, qbui::kit, qbui::kit::headless, std::encoding::json;
 
 // files | (editor, terminal below it), with outline as a second tab beside files
 macro kit::Dock three_groups() {
@@ -65,7 +65,7 @@ fn void a_layout_that_is_not_one_leaves_the_dock_as_it_was() {
 }
 
 struct Window {
-	entity::Handle{kit::Dock} dock;
+	Handle{kit::Dock} dock;
 }
 
 fn void Window.render(&self, Cx* cx) {
@@ -91,8 +91,8 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	kit::Dock value = kit::dock();
 	value.add("files", "Files");
 	value.add("editor", "Editor", qbui::icon(Lucide.FILE_CODE));
-	entity::Handle{kit::Dock} dock = entity::create(&app, value);
-	entity::Handle{Window} window = entity::create(&app, (Window) { dock });
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Window} window = qbui::create(&app, (Window) { dock });
 	app.set_root(window);
 	@step(&app);
 	@step(&app); // the group renders again at its laid out size
@@ -180,7 +180,7 @@ fn void a_tab_dropped_in_the_middle_of_the_center_panel_stays_where_it_was() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
+	Handle{kit::Dock} dock = qbui::create(&app, @ide());
 	kit::Dock* d = dock.get(&app);
 	Cx cx = { .app = &app, .entity = dock.index };
 	int output = d.find("output");
@@ -196,7 +196,7 @@ fn void a_tab_dropped_in_the_middle_of_the_center_panel_stays_where_it_was() {
 }
 
 struct Ide {
-	entity::Handle{kit::Dock} dock;
+	Handle{kit::Dock} dock;
 }
 
 fn void Ide.render(&self, Cx* cx) {
@@ -209,8 +209,8 @@ fn void a_stripe_button_hides_its_panel_and_the_center_panel_shows_no_tab() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
-	entity::Handle{Ide} ide = entity::create(&app, (Ide) { dock });
+	Handle{kit::Dock} dock = qbui::create(&app, @ide());
+	Handle{Ide} ide = qbui::create(&app, (Ide) { dock });
 	app.set_root(ide);
 	@step(&app);
 	dock.notify(&app);
@@ -236,7 +236,7 @@ fn void a_stripe_button_hides_its_panel_and_the_center_panel_shows_no_tab() {
 }
 
 struct Sheets {
-	entity::Handle{kit::Dock} dock;
+	Handle{kit::Dock} dock;
 }
 
 fn void Sheets.render(&self, Cx* cx) {
@@ -253,8 +253,8 @@ fn void a_sheet_floats_over_the_panes_until_it_is_pinned_where_it_floats() {
 	int editor = value.add_center("editor");
 	int output = value.add("output", "Output", qbui::icon(Lucide.TERMINAL), RIGHT, sheet: true);
 	value.move(output, value.panels[editor].group, RIGHT);
-	entity::Handle{kit::Dock} dock = entity::create(&app, value);
-	entity::Handle{Sheets} window = entity::create(&app, (Sheets) { dock });
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Sheets} window = qbui::create(&app, (Sheets) { dock });
 	app.set_root(window);
 	@step(&app);
 	kit::Dock* d = dock.get(&app);
@@ -331,8 +331,8 @@ fn void sheets_on_the_top_and_bottom_float_across_the_panes_and_pin_into_rows() 
 	value.add_center("editor");
 	int search = value.add("search", "Search", qbui::icon(Lucide.SEARCH), TOP, sheet: true);
 	int output = value.add("output", "Output", qbui::icon(Lucide.TERMINAL), BOTTOM, sheet: true);
-	entity::Handle{kit::Dock} dock = entity::create(&app, value);
-	entity::Handle{Sheets} window = entity::create(&app, (Sheets) { dock });
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Sheets} window = qbui::create(&app, (Sheets) { dock });
 	app.set_root(window);
 	@step_tall(&app);
 	kit::Dock* d = dock.get(&app);
@@ -454,7 +454,7 @@ fn void a_document_dragged_to_a_side_splits_the_editor_area_and_dragged_back_joi
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
+	Handle{kit::Dock} dock = qbui::create(&app, @ide());
 	kit::Dock* d = dock.get(&app);
 	Cx cx = { .app = &app, .entity = dock.index };
 	int editor = d.find("editor");
@@ -493,7 +493,7 @@ fn void a_saved_layout_keeps_the_split_editor_area_of_the_documents_open_before_
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
+	Handle{kit::Dock} dock = qbui::create(&app, @ide());
 	kit::Dock* d = dock.get(&app);
 	Cx cx = { .app = &app, .entity = dock.index };
 	d.open("a", "a.c3");
@@ -545,7 +545,7 @@ fn void loading_a_layout_keeps_the_active_document_unless_the_layout_shows_anoth
 }
 
 struct Editors {
-	entity::Handle{kit::Dock} dock;
+	Handle{kit::Dock} dock;
 	int closed;
 	int asked;
 }
@@ -575,8 +575,8 @@ fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
 	int a = value.open("a", "a.c3", qbui::icon(Lucide.FILE_CODE), "src");
 	int b = value.open("b", "b.c3");
 	value.panels[b].modified = true;
-	entity::Handle{kit::Dock} dock = entity::create(&app, value);
-	entity::Handle{Editors} window = entity::create(&app, (Editors) { .dock = dock, .closed = -1 });
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Editors} window = qbui::create(&app, (Editors) { .dock = dock, .closed = -1 });
 	app.set_root(window);
 	@step(&app);
 	dock.notify(&app);
@@ -606,7 +606,7 @@ fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
 }
 
 struct TabMenus {
-	entity::Handle{kit::Dock} dock;
+	Handle{kit::Dock} dock;
 	int asked;
 	int panel;
 }
@@ -632,8 +632,8 @@ fn void a_right_click_on_a_documents_tab_asks_the_app_for_its_menu() {
 	value.add_center("editor");
 	value.open("a", "a.c3");
 	int b = value.open("b", "b.c3");
-	entity::Handle{kit::Dock} dock = entity::create(&app, value);
-	entity::Handle{TabMenus} window = entity::create(&app, (TabMenus) { .dock = dock, .panel = -1 });
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{TabMenus} window = qbui::create(&app, (TabMenus) { .dock = dock, .panel = -1 });
 	app.set_root(window);
 	@step(&app);
 	dock.notify(&app);
@@ -650,7 +650,7 @@ fn void a_right_click_on_a_documents_tab_asks_the_app_for_its_menu() {
 }
 
 struct Switcher {
-	entity::Handle{kit::Dock} dock;
+	Handle{kit::Dock} dock;
 	int changes;
 	int seen; // dock.active when the last change came
 }
@@ -676,8 +676,8 @@ fn void clicking_another_documents_tab_sends_on_change_and_opening_from_code_doe
 	value.add_center("editor");
 	int a = value.open("a", "a.c3");
 	value.open("b", "b.c3");
-	entity::Handle{kit::Dock} dock = entity::create(&app, value);
-	entity::Handle{Switcher} window = entity::create(&app, (Switcher) { .dock = dock, .seen = -1 });
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Switcher} window = qbui::create(&app, (Switcher) { .dock = dock, .seen = -1 });
 	app.set_root(window);
 	@step(&app);
 	dock.notify(&app);
@@ -703,8 +703,8 @@ fn void dragging_a_documents_tab_to_the_right_edge_puts_it_beside_the_others() {
 	value.add_center("editor");
 	value.open("a", "a.c3");
 	int b = value.open("b", "b.c3");
-	entity::Handle{kit::Dock} dock = entity::create(&app, value);
-	entity::Handle{Window} window = entity::create(&app, (Window) { dock });
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Window} window = qbui::create(&app, (Window) { dock });
 	app.set_root(window);
 	@step(&app);
 	dock.notify(&app);
@@ -738,8 +738,8 @@ fn void an_editor_group_with_many_documents_scrolls_its_tabs_sideways() {
 			value.open(string::tformat("%d", i), "document.c3");
 		};
 	}
-	entity::Handle{kit::Dock} dock = entity::create(&app, value);
-	entity::Handle{Window} window = entity::create(&app, (Window) { dock });
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Window} window = qbui::create(&app, (Window) { dock });
 	app.set_root(window);
 	@step(&app);
 	dock.notify(&app);
@@ -752,8 +752,8 @@ fn void an_editor_group_with_many_documents_scrolls_its_tabs_sideways() {
 }
 
 struct FieldIde {
-	entity::Handle{kit::Dock} dock;
-	entity::Handle{kit::TextField} field;
+	Handle{kit::Dock} dock;
+	Handle{kit::TextField} field;
 }
 
 fn void FieldIde.render(&self, Cx* cx) {
@@ -770,9 +770,9 @@ fn void a_focused_field_keeps_the_focus_when_a_sibling_panel_hides_and_the_split
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
-	entity::Handle{kit::TextField} field = entity::create(&app, kit::text_field("a"));
-	entity::Handle{FieldIde} ide = entity::create(&app, (FieldIde) { dock, field });
+	Handle{kit::Dock} dock = qbui::create(&app, @ide());
+	Handle{kit::TextField} field = qbui::create(&app, kit::text_field("a"));
+	Handle{FieldIde} ide = qbui::create(&app, (FieldIde) { dock, field });
 	app.set_root(ide);
 	@step(&app);
 	field.focus(&app);
@@ -796,7 +796,7 @@ fn void a_focused_field_keeps_the_focus_when_a_sibling_panel_hides_and_the_split
 }
 
 struct ShortTabs {
-	entity::Handle{kit::Dock} dock;
+	Handle{kit::Dock} dock;
 }
 
 fn void ShortTabs.render(&self, Cx* cx) {
@@ -810,8 +810,8 @@ fn void an_app_changes_the_height_and_titles_of_the_tabs_in_the_dock_look() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{kit::Dock} dock = entity::create(&app, three_groups());
-	entity::Handle{ShortTabs} window = entity::create(&app, (ShortTabs) { dock });
+	Handle{kit::Dock} dock = qbui::create(&app, three_groups());
+	Handle{ShortTabs} window = qbui::create(&app, (ShortTabs) { dock });
 	app.set_root(window);
 	@step(&app);
 

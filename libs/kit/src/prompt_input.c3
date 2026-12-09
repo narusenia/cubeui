@@ -1,7 +1,7 @@
 // A prompt input, as an agent's chat has under its transcript: a field that grows with its lines, a send button that
 // turns into a stop button while a reply runs, and files dropped on it shown as chips.
 module qbui::kit;
-import qbui, qbui::entity, qbui::keymap, std::math, std::collections::list;
+import qbui, qbui::keymap, std::math, std::collections::list;
 
 <*
  A field to write a prompt in, built on the editor (its input method, editing keys and undo): Enter sends and
@@ -12,7 +12,7 @@ import qbui, qbui::entity, qbui::keymap, std::math, std::collections::list;
  `skin` draws, `prompt_input_skin` unless the app sets another, in `look_of` or `prompt_input_look`.
 *>
 struct PromptInput {
-	entity::Handle{Editor} editor;
+	Handle{Editor} editor;
 	String placeholder; // shown while the field is empty; owned
 	int max_lines;
 	bool running; // set by the app while a reply runs: the button stops it, and Enter does not send
@@ -67,10 +67,10 @@ fn PromptInputLook prompt_input_look(Theme* t) {
 }
 
 <* Send the message of `on` when the user sends a prompt; read `sent` and `sent_attachments` in the handler. *>
-fn void entity::Handle{PromptInput}.on_submit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).submitted, on);
+fn void Handle{PromptInput}.on_submit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).submitted, on);
 
 <* Send the message of `on` when the user presses the stop button while the app runs a reply. *>
-fn void entity::Handle{PromptInput}.on_stop(self, Cx* cx, On on) => cx.keep(&self.peek(cx).stopped, on);
+fn void Handle{PromptInput}.on_stop(self, Cx* cx, On on) => cx.keep(&self.peek(cx).stopped, on);
 
 <* A prompt input with its editor created in `app`, showing `placeholder` while empty, `max_lines` tall at most. *>
 fn PromptInput prompt_input(App* app, String placeholder = "", int max_lines = 8) {
@@ -80,7 +80,7 @@ fn PromptInput prompt_input(App* app, String placeholder = "", int max_lines = 8
 	e.keymap.unbind(qbui::chord("enter")!!); // sends, from the prompt's own key handler
 	e.keymap.bind("shift+enter", NEWLINE)!!;
 	PromptInput p = {
-		.editor = entity::create(app, e),
+		.editor = qbui::create(app, e),
 		.placeholder = placeholder.copy(mem),
 		.max_lines = max_lines,
 		.skin = &prompt_input_skin,

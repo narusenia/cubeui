@@ -23,7 +23,7 @@ fn void Waiting.render(&self, Cx* cx) {
 }
 
 module qbui::kit::loading_test @test;
-import qbui, qbui::entity, std::time, std::collections::list;
+import qbui, std::time, std::collections::list;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -33,7 +33,7 @@ fn void a_shimmer_moves_its_band_and_renders_frames_only_while_shown() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{Waiting} h = entity::create(&app, (Waiting) { .loading = true });
+	Handle{Waiting} h = qbui::create(&app, (Waiting) { .loading = true });
 	app.set_root(h);
 	app.step();
 	Element* text = qbui::find_text(app.root_tree(), "Thinking…");
@@ -57,7 +57,7 @@ fn void a_progress_bar_fills_its_share_of_the_width_clamped() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::Handle{Waiting} h = entity::create(&app, (Waiting) { .progress = 0.25 });
+	Handle{Waiting} h = qbui::create(&app, (Waiting) { .progress = 0.25 });
 	app.set_root(h);
 	app.step();
 	Element* track = qbui::find_text(app.root_tree(), "Done").next;
@@ -76,7 +76,7 @@ fn void a_progress_ring_draws_its_track_and_more_of_the_arc_as_it_fills() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::Handle{Waiting} h = entity::create(&app, (Waiting) { });
+	Handle{Waiting} h = qbui::create(&app, (Waiting) { });
 	app.set_root(h);
 	sz[2] quads;
 	foreach (i, float progress : { 0, 0.5 }) {

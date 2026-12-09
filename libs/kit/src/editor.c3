@@ -1,6 +1,6 @@
 // A multi-line text editor for code: a rope buffer, several carets and selections, undo, line numbers.
 module qbui::kit;
-import qbui, qbui::entity, qbui::keymap, rope, std::math, std::time, std::collections::list, std::sort;
+import qbui, qbui::keymap, rope, std::math, std::time, std::collections::list, std::sort;
 
 <*
  Colors line `row` (from 0) of an editor's text: append to `runs` the runs of `line` (offsets in the line, sorted and
@@ -118,7 +118,7 @@ struct Editor {
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user changes the text. Call it in the render
  that places the editor: `self.editor.on_change(cx, cx.handler(&Main.edited));`. Text set from code sends nothing.
 *>
-fn void entity::Handle{Editor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{Editor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
 fn Editor editor(String text = "", FontId font = 0, float font_size = 0, Allocator allocator = mem) {
@@ -887,7 +887,7 @@ fn void Editor.show_hover(&self, String text, TextRun[] runs = { }) {
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when the pointer rests on the text for HOVER_DELAY;
  `hover_at` is the byte under it, and the app answers with `show_hover`. Call it in the render that places the editor.
 *>
-fn void entity::Handle{Editor}.on_hover_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx).hover_asked, on);
+fn void Handle{Editor}.on_hover_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx).hover_asked, on);
 
 // The editor's `on_hover`: the pointer leaving the text forgets where it rested.
 fn void Editor.pointer_over(&self, Cx* cx, bool over) {

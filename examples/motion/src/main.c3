@@ -1,7 +1,7 @@
 // Balls bouncing across a stage: each is a layer, a clip on a timeline, and all bounce along the curves of a curve
 // editor, from the start of their clip.
 module motion;
-import qbui, qbui::kit, qbui::entity, std::math, std::time;
+import qbui, qbui::kit, std::math, std::time;
 
 const double LENGTH = 8; // seconds the motion loops over
 const double BOUNCE = 4; // seconds the curves run
@@ -18,11 +18,11 @@ enum MotionMsg {
 }
 
 struct Motion {
-	entity::Handle{kit::CurveEditor} editor;
-	entity::Handle{kit::TimelineView} timeline;
-	entity::Handle{kit::PropertyInspector} props;
-	entity::Handle{kit::ColorPicker} picker;
-	entity::Handle{kit::GradientEditor} backdrop;
+	Handle{kit::CurveEditor} editor;
+	Handle{kit::TimelineView} timeline;
+	Handle{kit::PropertyInspector} props;
+	Handle{kit::ColorPicker} picker;
+	Handle{kit::GradientEditor} backdrop;
 	float[] thuds; // the audio clip's samples: a thud each time the red ball lands
 	kit::LevelMeter meter;
 	bool playing;
@@ -42,13 +42,13 @@ fn kit::Keyframe touch_down(double time, double steep) {
 	return k;
 }
 
-fn entity::Handle{kit::CurveEditor} new_curves(App* app) {
+fn Handle{kit::CurveEditor} new_curves(App* app) {
 	kit::PanZoom view = kit::pan_zoom(70, min_scale: 10, max_scale: 4000, flip_y: true);
 	view.x.offset = -0.3;
 	view.y.scale = 0.36; // the heights and the x of the stage, 0 to 480, with room below the floor
 	view.y.min_scale = 0.01;
 	view.y.offset = 530;
-	kit::CurveEditor editor = kit::curve_editor(entity::create(app, view), frame: 1.0 / FPS, value_step: 1);
+	kit::CurveEditor editor = kit::curve_editor(qbui::create(app, view), frame: 1.0 / FPS, value_step: 1);
 	editor.edit.add(
 		"x",
 		qbui::rgb(0xe5484d),
@@ -68,17 +68,17 @@ fn entity::Handle{kit::CurveEditor} new_curves(App* app) {
 		touch_down(3.6, 30),
 		kit::headless::keyframe(BOUNCE, 0)
 	);
-	return entity::create(app, editor);
+	return qbui::create(app, editor);
 }
 
-fn entity::Handle{kit::TimelineView} new_timeline(App* app) {
+fn Handle{kit::TimelineView} new_timeline(App* app) {
 	kit::PanZoom view = kit::pan_zoom(60, min_scale: 5, max_scale: 2000, zoom_y: false);
 	view.x.offset = -0.2;
-	kit::TimelineView tl = kit::timeline_view(entity::create(app, view), frame: 1.0 / FPS);
+	kit::TimelineView tl = kit::timeline_view(qbui::create(app, view), frame: 1.0 / FPS);
 	tl.edit.add("Red ball", { .start = 0, .end = BOUNCE, .name = "red", .color = qbui::rgb(0xe5484d) });
 	tl.edit.add("Blue ball", { .start = 1.5, .end = 1.5 + BOUNCE, .name = "blue", .color = qbui::rgb(0x3e93de) });
 	tl.edit.add("Green ball", { .start = 3.5, .end = 3.5 + BOUNCE, .name = "green", .color = qbui::rgb(0x30a46c) });
-	return entity::create(app, tl);
+	return qbui::create(app, tl);
 }
 
 // A decaying low tone at each time the ball lands in `landings`, BOUNCE seconds long.
@@ -108,10 +108,10 @@ fn Motion new_motion(App* app) {
 			.sample_rate = RATE
 		}
 	);
-	m.props = entity::create(app, kit::property_inspector(90));
-	m.picker = entity::create(app, kit::color_picker(app, tl.edit.tracks[0].clips[0].color, size: 130));
+	m.props = qbui::create(app, kit::property_inspector(90));
+	m.picker = qbui::create(app, kit::color_picker(app, tl.edit.tracks[0].clips[0].color, size: 130));
 	Gradient sky = qbui::linear_gradient(0, { { qbui::rgb(0x1c2333), 0 }, { qbui::rgb(0x3a4a6b), 1 } });
-	m.backdrop = entity::create(app, kit::gradient_editor(sky, width: 150));
+	m.backdrop = qbui::create(app, kit::gradient_editor(sky, width: 150));
 	m.meter = kit::headless::level_meter();
 	return m;
 }
@@ -194,7 +194,7 @@ fn void Motion.play(&self, Cx* cx) {
 		return;
 	}
 	self.started = cx.now() - (Duration)(long)(self.time * (double)time::SEC);
-	self.timer = entity::current{Motion}(cx).send_every(cx, TICK, MotionMsg.TICK);
+	self.timer = qbui::current{Motion}(cx).send_every(cx, TICK, MotionMsg.TICK);
 }
 
 fn void Motion.rewind(&self, Cx* cx) => self.go_to(cx, 0);

@@ -33,7 +33,7 @@ macro Value get(Cx* cx, MemoFn method) {
 	} else {
 		uint generation = app.entities.slots[cx.entity].generation;
 		MemoCell cell = { .method = method, .owner = cx.entity, .owner_generation = generation };
-		entity::Handle{MemoCell} h = entity::create{MemoCell}(app, cell);
+		Handle{MemoCell} h = qbui::create{MemoCell}(app, cell);
 		index = h.index;
 		app.entities.own(index, cx.entity);
 		app.entities.slots[index].compute = &compute;
@@ -73,7 +73,7 @@ macro void add(Cx* cx, EffectFn method) {
 	if (try found = qbui::find_computed(app, cx.entity, method)) return;
 	uint generation = app.entities.slots[cx.entity].generation;
 	EffectCell cell = { .method = method, .owner = cx.entity, .owner_generation = generation };
-	entity::Handle{EffectCell} h = entity::create{EffectCell}(app, cell);
+	Handle{EffectCell} h = qbui::create{EffectCell}(app, cell);
 	app.entities.own(h.index, cx.entity);
 	entity::Slot* slot = &app.entities.slots[h.index];
 	slot.compute = &run;

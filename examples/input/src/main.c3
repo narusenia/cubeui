@@ -1,7 +1,7 @@
 module input;
 import qbui, qbui::kit;
 
-alias FieldHandle = entity::Handle{kit::TextField};
+alias FieldHandle = Handle{kit::TextField};
 
 struct Form {
 	FieldHandle name, note;
@@ -24,8 +24,8 @@ fn int main() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	FieldHandle name = entity::create(&app, kit::text_field("", "Your name"));
-	FieldHandle note = entity::create(&app, kit::text_field("こんにちは"));
+	FieldHandle name = qbui::create(&app, kit::text_field("", "Your name"));
+	FieldHandle note = qbui::create(&app, kit::text_field("こんにちは"));
 	if (catch app.open_window(
 		{ .title = "input", .width = 480, .height = 240 },
 		(Form) { .name = name, .note = note }

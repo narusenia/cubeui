@@ -1,7 +1,7 @@
 // A property inspector in the kit's look: rows of a label and an editor, the labels in one column whose width is
 // dragged, in groups that collapse, with a keyframe button on the rows of animated properties.
 module qbui::kit;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 <* The state of a property inspector; see `kit::headless::PropertyInspector`. *>
 alias PropertyInspector = headless::PropertyInspector;
@@ -14,7 +14,7 @@ fn PropertyInspector property_inspector(float label_width = 120, float min_label
 }
 
 <* Lay out an inspector of `handle` in `style`, a column of the groups and rows of the body. *>
-macro void @property_inspector(Cx* cx, entity::Handle{PropertyInspector} handle, Style style = { }; @body()) {
+macro void @property_inspector(Cx* cx, Handle{PropertyInspector} handle, Style style = { }; @body()) {
 	style.flex = COLUMN;
 	cx.@div(style) {
 		@body();
@@ -22,7 +22,7 @@ macro void @property_inspector(Cx* cx, entity::Handle{PropertyInspector} handle,
 }
 
 <* A group of rows titled `title`, the `index`th of the inspector, which its header opens and closes. *>
-macro void @property_group(Cx* cx, entity::Handle{PropertyInspector} handle, int index, String title; @body()) {
+macro void @property_group(Cx* cx, Handle{PropertyInspector} handle, int index, String title; @body()) {
 	PropertyInspector* ins = handle.get(cx);
 	@collapsible(cx, title, ins.is_open(index), cx.on_click(handle, &PropertyInspector.toggle, index)) {
 		cx.@div({ .flex = COLUMN, .gap = cx.theme().space }) {
@@ -54,7 +54,7 @@ fn void draw_key_mark(Canvas* c, bool on) {
 *>
 macro void @property_row(
 	Cx* cx,
-	entity::Handle{PropertyInspector} handle,
+	Handle{PropertyInspector} handle,
 	String label,
 	KeyState key = NONE,
 	On on_key = { }; @body()

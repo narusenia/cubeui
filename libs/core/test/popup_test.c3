@@ -1,5 +1,5 @@
 module qbui::popup_test @test;
-import qbui, qbui::entity, flex, std::math, std::collections::list;
+import qbui, flex, std::math, std::collections::list;
 
 enum PopupMsg {
 	CLOSE,
@@ -28,7 +28,7 @@ fn void Menu.update(&self, Cx* cx, PopupMsg msg) {
 }
 
 fn void Menu.render(&self, Cx* cx) {
-	entity::Handle{Menu} me = entity::current(cx);
+	Handle{Menu} me = qbui::current(cx);
 	cx.@div({ .flex = COLUMN, .align = START }) {
 		cx.@div({ .w = 40, .h = 20, .y = self.anchor_y, .overlay = true }) {
 			if (self.open) {
@@ -53,7 +53,7 @@ macro Element* @popup_of(App* app) => app.root_tree().first_child.first_child;
 
 macro Menu* @open(App* app, float anchor_y, PopupSide side = BELOW) {
 	app.init(mem);
-	entity::Handle{Menu} h = entity::create(app, { .anchor_y = anchor_y, .side = side, .open = true });
+	Handle{Menu} h = qbui::create(app, { .anchor_y = anchor_y, .side = side, .open = true });
 	@step(app);
 	return h.get(app);
 }
@@ -184,7 +184,7 @@ fn void a_scroll_region_in_a_popup_keeps_its_position() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Scrolled} h = entity::create(&app, { });
+	Handle{Scrolled} h = qbui::create(&app, { });
 	@step(&app);
 	Scrolled* s = h.get(&app);
 	s.list.y = 20;
@@ -218,7 +218,7 @@ fn void a_popup_goes_under_an_anchor_box_inside_its_element() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Pointed} h = entity::create(&app, (Pointed) { });
+	Handle{Pointed} h = qbui::create(&app, (Pointed) { });
 	app.set_root(h);
 	@step(&app);
 	Element* popup = app.root_tree().first_child;
@@ -248,7 +248,7 @@ fn void a_popup_inside_the_window_goes_to_a_corner_or_the_middle_of_an_edge() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Cornered} h = entity::create(&app, (Cornered) { });
+	Handle{Cornered} h = qbui::create(&app, (Cornered) { });
 	app.set_root(h);
 	@step(&app); // a 200 x 100 window
 	Element* corner = app.root_tree().first_child;
@@ -280,7 +280,7 @@ fn void the_wheel_over_a_popup_leaves_the_region_behind_it() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Behind} h = entity::create(&app, (Behind) { });
+	Handle{Behind} h = qbui::create(&app, (Behind) { });
 	@step(&app);
 	@step(&app);
 	app.scroll({ .kind = SCROLL, .x = 20, .y = 20, .dy = 40 });
@@ -314,7 +314,7 @@ fn void a_press_that_closes_a_popup_leaves_the_focus() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Field} h = entity::create(&app, (Field) { .open = true });
+	Handle{Field} h = qbui::create(&app, (Field) { .open = true });
 	@step(&app);
 	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });

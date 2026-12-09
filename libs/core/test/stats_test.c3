@@ -1,5 +1,5 @@
 module qbui::stats_test @test;
-import qbui, qbui::entity, qbui::stub;
+import qbui, qbui::stub;
 
 // A 100 px wide box on the left that changes color under the pointer.
 struct Page {
@@ -17,7 +17,7 @@ macro Stats run(Event[] events) {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Page} page = entity::create{Page}(&app, { });
+	Handle{Page} page = qbui::create{Page}(&app, { });
 
 	Stub stub = { .events = events };
 	app.set_platform(&stub);

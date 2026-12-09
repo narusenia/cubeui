@@ -8,7 +8,7 @@ fn void selection_box_width(Element* e, float* widest) {
 }
 
 module qbui::kit::node_editor_test @test;
-import qbui, qbui::entity, qbui::kit::node_editor_helpers;
+import qbui, qbui::kit::node_editor_helpers;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -17,11 +17,11 @@ fn void nodes_drag_by_their_title_wires_link_ports_and_delete_removes_the_select
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::Handle{kit::PanZoom} view = entity::create(&app, kit::pan_zoom());
+	Handle{kit::PanZoom} view = qbui::create(&app, kit::pan_zoom());
 	kit::NodeEditor editor = kit::node_editor(view);
 	int a = editor.graph.add("Source", 20, 20, outputs: { "color" });
 	int b = editor.graph.add("Blur", 300, 20, { "image" }, { "image" });
-	entity::Handle{kit::NodeEditor} h = entity::create(&app, editor);
+	Handle{kit::NodeEditor} h = qbui::create(&app, editor);
 	app.set_root(h);
 	app.step(800, 500);
 	kit::NodeGraph* g = &h.get(&app).graph;
@@ -72,10 +72,10 @@ fn void selecting_keeps_a_nodes_content_in_place_and_a_box_starts_empty() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::Handle{kit::PanZoom} view = entity::create(&app, kit::pan_zoom());
+	Handle{kit::PanZoom} view = qbui::create(&app, kit::pan_zoom());
 	kit::NodeEditor editor = kit::node_editor(view);
 	editor.graph.add("Source", 20, 20, outputs: { "color" });
-	entity::Handle{kit::NodeEditor} h = entity::create(&app, editor);
+	Handle{kit::NodeEditor} h = qbui::create(&app, editor);
 	app.set_root(h);
 	app.step(800, 500);
 	kit::NodeGraph* g = &h.get(&app).graph;

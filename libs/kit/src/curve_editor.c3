@@ -1,6 +1,6 @@
 // Keyframes of curves over time in a pan and zoom view, with keys and handles to drag.
 module qbui::kit;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 alias Interp = headless::Interp;
 alias Keyframe = headless::Keyframe;
@@ -17,7 +17,7 @@ alias CurveEdit = headless::CurveEdit;
 *>
 struct CurveEditor {
 	CurveEdit edit;
-	entity::Handle{PanZoom} view;
+	Handle{PanZoom} view;
 	Style style; // the editor's, such as its size
 	bool has_playhead; // draw a line at `playhead`
 	double playhead; // the time being shown, as a player sets it
@@ -33,7 +33,7 @@ struct CurveEditor {
  `frame` and values to multiples of `value_step` (0 = no snapping). Add curves with `edit.add`.
 *>
 fn CurveEditor curve_editor(
-	entity::Handle{PanZoom} view,
+	Handle{PanZoom} view,
 	double frame = 0,
 	double value_step = 0,
 	Style style = { .grow = 1 }
@@ -42,13 +42,13 @@ fn CurveEditor curve_editor(
 }
 
 <* Send the message of `on` whenever a key or handle changes, on every step of a drag. *>
-fn void entity::Handle{CurveEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{CurveEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  Send the message of `on` once a change is done: at the end of a drag that changed something, and after a key is
  added or deleted. A good moment to keep a step of the undo history.
 *>
-fn void entity::Handle{CurveEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
+fn void Handle{CurveEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
 
 <* Free the curves. *>
 fn void CurveEditor.free(&self) {

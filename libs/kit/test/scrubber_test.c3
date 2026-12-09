@@ -3,7 +3,7 @@ import qbui;
 
 // An app that counts what its scrubber sends.
 struct Holder {
-	entity::Handle{kit::Scrubber} scrubber;
+	Handle{kit::Scrubber} scrubber;
 	int changes;
 	int commits;
 	int last_axis;
@@ -25,15 +25,15 @@ fn void Holder.render(&self, Cx* cx) {
 }
 
 module qbui::kit::scrubber_test @test;
-import qbui, qbui::entity, flex, std::time;
+import qbui, flex, std::time;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
-macro entity::Handle{Holder} @open(App* app, kit::Scrubber scrubber) {
+macro Handle{Holder} @open(App* app, kit::Scrubber scrubber) {
 	app.init(mem);
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{Holder} h = entity::create(app, (Holder) { .scrubber = entity::create(app, scrubber) });
+	Handle{Holder} h = qbui::create(app, (Holder) { .scrubber = qbui::create(app, scrubber) });
 	app.set_root(h);
 	app.step();
 	return h;
@@ -47,7 +47,7 @@ macro void drag(App* app, float x, float to, Modifiers mods = { }) {
 fn void a_drag_moves_the_value_by_its_step_per_pixel_finer_with_shift_and_coarser_with_alt() {
 	App app;
 	defer app.free();
-	entity::Handle{Holder} h = @open(&app, kit::scrubber(10, step: 0.5, decimals: 1, max: 100));
+	Handle{Holder} h = @open(&app, kit::scrubber(10, step: 0.5, decimals: 1, max: 100));
 	kit::Scrubber* s = h.get(&app).scrubber.get(&app);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 50, .y = 10, .button = qbui::LEFT_BUTTON });
@@ -74,7 +74,7 @@ fn void a_drag_moves_the_value_by_its_step_per_pixel_finer_with_shift_and_coarse
 fn void a_click_opens_typing_where_enter_takes_a_number_and_escape_keeps_the_old_value() {
 	App app;
 	defer app.free();
-	entity::Handle{Holder} h = @open(&app, kit::scrubber(10, unit: "px"));
+	Handle{Holder} h = @open(&app, kit::scrubber(10, unit: "px"));
 	kit::Scrubber* s = h.get(&app).scrubber.get(&app);
 	test::@check(qbui::find_text(app.root_tree(), "10px") != null);
 
@@ -109,7 +109,7 @@ fn void a_click_opens_typing_where_enter_takes_a_number_and_escape_keeps_the_old
 fn void each_axis_of_a_vector_scrubs_and_types_alone_and_tab_moves_between_them() {
 	App app;
 	defer app.free();
-	entity::Handle{Holder} h = @open(
+	Handle{Holder} h = @open(
 		&app,
 		kit::scrubbers({ { .value = 1, .label = "X" }, { .value = 2, .label = "Y" }, { .value = 3, .label = "Z" } })
 	);
@@ -147,7 +147,7 @@ fn void each_axis_of_a_vector_scrubs_and_types_alone_and_tab_moves_between_them(
 fn void arrow_keys_step_the_focused_axis_and_enter_opens_typing() {
 	App app;
 	defer app.free();
-	entity::Handle{Holder} h = @open(&app, kit::scrubber(0, step: 2, decimals: 1, min: -5, max: 5));
+	Handle{Holder} h = @open(&app, kit::scrubber(0, step: 2, decimals: 1, min: -5, max: 5));
 	kit::Scrubber* s = h.get(&app).scrubber.get(&app);
 	app.focus(h.get(&app).scrubber);
 	app.step();
@@ -168,7 +168,7 @@ fn void arrow_keys_step_the_focused_axis_and_enter_opens_typing() {
 fn void the_axes_share_the_row_equally_whatever_their_numbers() {
 	App app;
 	defer app.free();
-	entity::Handle{Holder} h = @open(
+	Handle{Holder} h = @open(
 		&app,
 		kit::scrubbers(
 			{ { .value = 1, .label = "X" }, { .value = 1234567, .label = "Y" }, { .value = 3, .label = "Z" } }

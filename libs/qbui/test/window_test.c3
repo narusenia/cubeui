@@ -1,5 +1,5 @@
 module qbui::window_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 struct Empty {
 	int unused;
@@ -10,7 +10,7 @@ fn void an_app_without_windows_returns_from_run_at_once() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Empty}(&app, { });
+	qbui::create{Empty}(&app, { });
 
 	app.run();
 	test::@check(!app.has_windows());
@@ -29,7 +29,7 @@ fn void the_root_view_renders_offscreen() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Swatch}(&app, { });
+	qbui::create{Swatch}(&app, { });
 	@pool() {
 		char[] rgba = app.render_offscreen(4, 2, 2, tmem)!!;
 		test::eq(rgba.len, 8 * 4 * 4);
@@ -51,7 +51,7 @@ fn void without_a_loaded_font_text_is_set_in_the_system_interface_font() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Label}(&app, { });
+	qbui::create{Label}(&app, { });
 	@pool() {
 		char[] rgba = app.render_offscreen(120, 24, 2, tmem)!!;
 		int inked;

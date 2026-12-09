@@ -1,6 +1,6 @@
 // Tooltips: when the pointer rests on an element, or the focus is in it, a moment; what shows is the app's.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::time;
+import qbui, std::time;
 
 <* How long the pointer rests on an element before its tooltip shows. *>
 const Duration TOOLTIP_DELAY = qbui::ms(500);
@@ -53,7 +53,7 @@ fn void Tips.update(&self, Cx* cx, TipMsg msg) {
  tree.
 *>
 macro void @tooltip_area(Cx* cx, String text, Style style = { }; @body(bool shown)) {
-	entity::Handle{Tips} tips = tips_handle(cx);
+	Handle{Tips} tips = tips_handle(cx);
 	ulong key = tip_key(cx, text, $$LINE);
 	bool shown = cx.global(Tips)!!.shown == key; // read, so that the view renders again when it shows
 	cx.@div(
@@ -68,7 +68,7 @@ macro void @tooltip_area(Cx* cx, String text, Style style = { }; @body(bool show
 }
 
 // The App's Tips, made on first use.
-fn entity::Handle{Tips} tips_handle(Cx* cx) @private {
+fn Handle{Tips} tips_handle(Cx* cx) @private {
 	if (try h = qbui::global_handle(cx, Tips)) return h;
 	return qbui::set_global(cx, (Tips) { });
 }

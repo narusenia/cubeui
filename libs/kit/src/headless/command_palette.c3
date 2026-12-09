@@ -1,7 +1,7 @@
 // A command palette: a search field over a list of items that narrows as the user types, as for commands or files;
 // its look is its skin's.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::collections::list, std::math;
+import qbui, std::collections::list, std::math;
 
 <* Default width of the command palette panel, in logical pixels. *>
 const float PALETTE_WIDTH = 540;
@@ -71,7 +71,7 @@ struct PaletteItem {
  `@palette_list` and `@palette_row`.
 *>
 struct CommandPalette {
-	entity::Handle{TextField} input;
+	Handle{TextField} input;
 	bool open;
 	String empty_message; // heap string shown when no items match
 	List{PaletteItem} items; // owned deep copies of the active item list
@@ -94,7 +94,7 @@ struct CommandPalette {
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when the palette is dismissed without choosing an item:
  Escape or a click on the backdrop. Call it in the render that places the palette, beside `on_change`.
 *>
-fn void entity::Handle{CommandPalette}.on_dismiss(self, Cx* cx, On on) => cx.keep(&self.peek(cx).dismissed, on);
+fn void Handle{CommandPalette}.on_dismiss(self, Cx* cx, On on) => cx.keep(&self.peek(cx).dismissed, on);
 
 <*
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when an item is confirmed; read `chosen` in the handler.
@@ -102,7 +102,7 @@ fn void entity::Handle{CommandPalette}.on_dismiss(self, Cx* cx, On on) => cx.kee
  component: `self.command_palette.on_change(cx, cx.handler(&Main.command_palette_changed));`. Values set from code send
  nothing.
 *>
-fn void entity::Handle{CommandPalette}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{CommandPalette}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* How a command palette renders while it is open: `kit::headless::@palette` holding its search field and list. *>
 alias CommandPaletteSkin = fn void(CommandPalette* self, Cx* cx);
@@ -113,7 +113,7 @@ alias CommandPaletteSkin = fn void(CommandPalette* self, Cx* cx);
 *>
 fn CommandPalette command_palette(App* app, CommandPaletteLook look = { }) {
 	CommandPalette pal = {
-		.input = entity::create(app, text_field("", "")),
+		.input = qbui::create(app, text_field("", "")),
 		.highlighted = -1,
 		.chosen = -1,
 		.look = look,

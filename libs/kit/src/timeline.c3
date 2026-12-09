@@ -1,6 +1,6 @@
 // Tracks of clips over time in a pan and zoom view, with a ruler of time codes, a playhead and track headers.
 module qbui::kit;
-import qbui, qbui::entity, qbui::lucide, std::math;
+import qbui, qbui::lucide, std::math;
 
 alias TimelineClip = headless::TimelineClip;
 alias Track = headless::Track;
@@ -21,7 +21,7 @@ const float SNAP_PIXELS = 8; // how near an edge, on screen, a moved edge snaps 
 *>
 struct TimelineView {
 	TimelineEdit edit;
-	entity::Handle{PanZoom} view;
+	Handle{PanZoom} view;
 	Style style; // the timeline's, such as its size
 	float press_x, press_y; // the pointer at the press of the drag, in the tracks' pixels
 	float box_x, box_y; // the pointer during a box selection
@@ -36,18 +36,18 @@ struct TimelineView {
  A timeline in `view`, made with `pan_zoom(zoom_y: false)`, whose times snap to multiples of `frame` (0 = none), with
  time codes counting frames when `frame` is set. Add tracks with `edit.add`.
 *>
-fn TimelineView timeline_view(entity::Handle{PanZoom} view, double frame = 0, Style style = { .grow = 1 }) {
+fn TimelineView timeline_view(Handle{PanZoom} view, double frame = 0, Style style = { .grow = 1 }) {
 	return { .edit = { .frame = frame }, .view = view, .style = style };
 }
 
 <* Send the message of `on` whenever a clip or a track's switch changes, on every step of a drag. *>
-fn void entity::Handle{TimelineView}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{TimelineView}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* Send the message of `on` once a change is done: at the end of a drag that changed a clip, and after a switch. *>
-fn void entity::Handle{TimelineView}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
+fn void Handle{TimelineView}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
 
 <* Send the message of `on` when the user moves the playhead; read `edit.playhead`. *>
-fn void entity::Handle{TimelineView}.on_seek(self, Cx* cx, On on) => cx.keep(&self.peek(cx).seeked, on);
+fn void Handle{TimelineView}.on_seek(self, Cx* cx, On on) => cx.keep(&self.peek(cx).seeked, on);
 
 <* Free the tracks. *>
 fn void TimelineView.free(&self) {

@@ -67,7 +67,7 @@ fn int main() {
 What happens here:
 
 1. `App` holds everything: entities, the message queue, fonts, the theme and the windows. `init` takes the allocator it uses; `free` releases it all.
-2. `app.open_window` stores the `Counter` in the App as an entity and opens a window with the default backend (Cocoa and Metal on macOS) that shows it. Because `Counter` has a `render` method, it is a view. `entity::create` stores an entity without a window, for views that others place.
+2. `app.open_window` stores the `Counter` in the App as an entity and opens a window with the default backend (Cocoa and Metal on macOS) that shows it. Because `Counter` has a `render` method, it is a view. `qbui::create` stores an entity without a window, for views that others place.
 3. The theme follows the system's light or dark appearance, and the window is filled with its background. Text is set in the system's interface font until the app loads one (see [Fonts](app.md#fonts)).
 4. `app.run` runs the windows until the last one is closed. It draws only when something changed.
 

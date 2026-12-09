@@ -1,6 +1,6 @@
 // A pan and zoom view in the kit's look, with rulers along its top and left edges.
 module qbui::kit;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 alias PanZoom = headless::PanZoom;
 alias ViewAxis = headless::ViewAxis;
@@ -61,12 +61,7 @@ fn void ruler(Cx* cx, ViewAxis* axis, float size, bool across) @private {
  Lay out the view of `handle`, made with `pan_zoom`, in `style`, with rulers of its axes along the top and the left
  edge when `rulers` is true. The body draws the content as in `headless::@pan_zoom`.
 *>
-macro void @pan_zoom(
-	Cx* cx,
-	entity::Handle{PanZoom} handle,
-	Style style = { },
-	bool rulers = true; @body(PanZoom* view)
-) {
+macro void @pan_zoom(Cx* cx, Handle{PanZoom} handle, Style style = { }, bool rulers = true; @body(PanZoom* view)) {
 	Theme* t = cx.theme();
 	PanZoom* view = handle.get(cx);
 	style.flex = COLUMN;

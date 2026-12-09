@@ -1,5 +1,5 @@
 module qbui::kit::tab_strip_test;
-import qbui, qbui::kit, qbui::entity, std::collections::list;
+import qbui, qbui::kit, std::collections::list;
 
 struct TabHost {
 	List{kit::TabItem} items;
@@ -83,7 +83,7 @@ fn void click_strip_el(App* app, Element* el, uint button = qbui::LEFT_BUTTON) {
 }
 
 module qbui::kit::tab_strip_test @test;
-import qbui, qbui::kit, qbui::entity;
+import qbui, qbui::kit;
 
 fn void a_tab_strip_selects_closes_on_a_middle_click_and_adds_tabs() {
 	App app;
@@ -96,7 +96,7 @@ fn void a_tab_strip_selects_closes_on_a_middle_click_and_adds_tabs() {
 	init_host.items.push({ .id = 1, .label = "one.c3", .detail = "src", .modified = true });
 	init_host.items.push({ .id = 2, .label = "two.c3", .icon = kit::file_icon("two.c3") });
 	init_host.items.push({ .id = 3, .label = "three.c3" });
-	entity::Handle{TabHost} host = entity::create(&app, init_host);
+	Handle{TabHost} host = qbui::create(&app, init_host);
 	app.set_root(host);
 	tab_step(&app);
 
@@ -146,7 +146,7 @@ fn void a_tab_strip_scrolls_sideways_when_its_tabs_overflow() {
 	for (int i = 0; i < 12; i++) {
 		init_host.items.push({ .id = (ulong)i + 1, .label = "document.c3" });
 	}
-	entity::Handle{TabHost} host = entity::create(&app, init_host);
+	Handle{TabHost} host = qbui::create(&app, init_host);
 	app.set_root(host);
 	tab_step(&app, width: 320);
 
@@ -160,7 +160,7 @@ fn void an_app_changes_the_padding_of_the_tabs_in_their_look() {
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	TabHost value = { .active = 0, .look_of = &roomy_tabs };
 	value.items.push({ .id = 1, .label = "a.txt" });
-	entity::Handle{TabHost} host = entity::create(&app, value);
+	Handle{TabHost} host = qbui::create(&app, value);
 	app.set_root(host);
 	tab_step(&app);
 

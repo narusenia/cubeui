@@ -1,9 +1,9 @@
 module qbui::kit::diff_view_test;
-import qbui, qbui::entity;
+import qbui;
 
 // Holds a diff view and counts the decisions it sends.
 struct Review {
-	entity::Handle{kit::DiffView} view;
+	Handle{kit::DiffView} view;
 	int decisions;
 }
 
@@ -27,7 +27,7 @@ macro String @kinds(kit::TextDiff* d) {
 }
 
 module qbui::kit::diff_view_test @test;
-import qbui, qbui::entity, qbui::kit::headless;
+import qbui, qbui::kit::headless;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 const String OLD = "a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\n";
@@ -77,8 +77,8 @@ fn void accepting_and_rejecting_send_the_message_and_folds_open() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	Review review = { .view = entity::create(&app, kit::diff_view(OLD, NEW, context: 2)) };
-	entity::Handle{Review} h = entity::create(&app, review);
+	Review review = { .view = qbui::create(&app, kit::diff_view(OLD, NEW, context: 2)) };
+	Handle{Review} h = qbui::create(&app, review);
 	app.set_root(h);
 	app.step();
 	test::@check(qbui::find_text(app.root_tree(), "5 unchanged lines") != null);
@@ -107,8 +107,8 @@ fn void side_by_side_pairs_the_removed_and_added_lines() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	Review review = { .view = entity::create(&app, kit::diff_view("one\ntwo\n", "one\ndeux\n", side_by_side: true)) };
-	entity::Handle{Review} h = entity::create(&app, review);
+	Review review = { .view = qbui::create(&app, kit::diff_view("one\ntwo\n", "one\ndeux\n", side_by_side: true)) };
+	Handle{Review} h = qbui::create(&app, review);
 	app.set_root(h);
 	app.step();
 	Element* two = qbui::find_text(app.root_tree(), "two");

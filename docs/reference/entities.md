@@ -4,23 +4,23 @@ State in qbui lives in **entities**: structs that the App owns and that code rea
 
 ## Entities and handles
 
-Any struct can be an entity. `entity::create` copies the value into the App and returns a handle:
+Any struct can be an entity. `qbui::create` copies the value into the App and returns a handle:
 
 ```c3
 struct Counter {
 	int count;
 }
 
-entity::Handle{Counter} h = entity::create(&app, (Counter) { .count = 5 });
+Handle{Counter} h = qbui::create(&app, (Counter) { .count = 5 });
 // or, when the type is not inferred from the variable:
-entity::create{Counter}(&app, { });
+qbui::create{Counter}(&app, { });
 ```
 
-A handle is a small value (a slot index and a generation). It never dangles: once the entity is released, the handle is **stale**, and a call through it stops the app (or, with `try_get`, gives `entity::STALE_HANDLE`) instead of reaching freed memory.
+A handle is a small value (a slot index and a generation). It never dangles: once the entity is released, the handle is **stale**, and a call through it stops the app (or, with `try_get`, gives `qbui::STALE_HANDLE`) instead of reaching freed memory.
 
 | Call | What it does |
 |---|---|
-| `entity::create(ctx, value)` | Stores a copy of `value` as a new entity. A type with `render` renders on the next frame |
+| `qbui::create(ctx, value)` | Stores a copy of `value` as a new entity. A type with `render` renders on the next frame |
 | `h.get(ctx)` | The entity as `Type*`; a stale handle stops the app. The pointer stays valid until the entity is released. Read in `render`, it also makes the reader render again whenever this entity changes |
 | `h.try_get(ctx)` | As `get`, but `Type*?`: `STALE_HANDLE` when the entity may be gone, as in `if (try pane = h.try_get(cx))` |
 | `h.edit(ctx)` | The entity to change, as `Type*`: it and the views that read it render again on the next frame, so no `notify` is needed: `self.editor.edit(cx).wrap = true;`. For handlers and setup, not `render`. A stale handle stops the app |
@@ -29,7 +29,7 @@ A handle is a small value (a slot index and a generation). It never dangles: onc
 | `h.notify(ctx)` | Renders the entity again on the next frame; a stale handle does nothing |
 | `h.@update(ctx; Cx* cx, T* value) { ... };` | Runs the body on the entity with a `Cx` for it, as a handler gets it, for methods that take one, then renders it again; `cx.skip_render()` in the body skips the render |
 | `h.send(ctx, msg)` | Queues `msg` for the entity's `update` (see [Messages](#messages)) |
-| `entity::current{Type}(cx)` | The handle of the entity being rendered or updated |
+| `qbui::current{Type}(cx)` | The handle of the entity being rendered or updated |
 
 `ctx` is either the `App*` or a `Cx*`, so the same calls work in `main`, in `render` and in handlers.
 
@@ -165,7 +165,7 @@ fn PrimesMsg count_primes(int limit) {
 }
 
 fn void Primes.count(&self, Cx* cx) {
-	entity::Handle{Primes} me = entity::current(cx);
+	Handle{Primes} me = qbui::current(cx);
 	if (catch me.spawn(cx, &count_primes, 3_000_000)) return; // logged already
 	self.running++;
 }
@@ -280,7 +280,7 @@ struct Counter {
 }
 
 // made with the App, it lives as long as the App; made in a Cx, as long as that entity
-entity::Handle{Counter} h = entity::create(&app, (Counter) { .count = qbui::signal(&app, 0) });
+Handle{Counter} h = qbui::create(&app, (Counter) { .count = qbui::signal(&app, 0) });
 
 fn void Counter.render(&self, Cx* cx) {
 	cx.textf("%d", self.count.get(cx)); // renders again when count is set to another value
@@ -381,7 +381,7 @@ A view can place another view in its tree with `cx.view(handle)`. The placed vie
 
 ```c3
 struct Board {
-	entity::Handle{Counter}[3] counters;
+	Handle{Counter}[3] counters;
 }
 
 fn void Board.render(&self, Cx* cx) {

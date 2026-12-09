@@ -1,6 +1,6 @@
 // A select: an entity holding one choice among options, picked from a list that opens under it; its look is its skin's.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 <*
  One of `options`, shown in a button that opens the list of them. Click or Enter or Space opens it, Up and Down move
@@ -30,7 +30,7 @@ struct Select {
  render that places the
  component: `self.select.on_change(cx, cx.handler(&Main.select_changed));`. Values set from code send nothing.
 *>
-fn void entity::Handle{Select}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{Select}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  How the styled kit's skin draws a select: styles of its button and its list, and its icons. The skin makes the button

@@ -69,7 +69,7 @@ fn void Counter.render(&self, Cx* cx) {
 }
 
 struct Board {
-	entity::Handle{Counter}[3] counters;
+	Handle{Counter}[3] counters;
 	int renders;
 }
 
@@ -105,7 +105,7 @@ fn void Board.render(&self, Cx* cx) {
 // The sum of the counters, in a window of its own. Reading the counters in render renders it again when one changes,
 // whichever window shows that counter.
 struct Tally {
-	entity::Handle{Counter}[3] counters;
+	Handle{Counter}[3] counters;
 }
 
 fn void Tally.render(&self, Cx* cx) {
@@ -125,7 +125,7 @@ fn int main() {
 	qbui::set_global(&app, (Step) { 1 });
 	Board board;
 	foreach (i, name : (String[]) { "apples", "pears", "plums picked before the rain on Sunday" }) {
-		board.counters[i] = entity::create(&app, { .name = name });
+		board.counters[i] = qbui::create(&app, { .name = name });
 	}
 	if (catch app.open_window({ .title = "views", .width = 640, .height = 320 }, board)) return 1;
 	if (catch app.open_window({ .title = "total", .width = 240, .height = 160 }, (Tally) { board.counters })) return 1;

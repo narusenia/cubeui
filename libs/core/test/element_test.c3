@@ -1,5 +1,5 @@
 module qbui::element_test @test;
-import qbui, qbui::entity, flex, std::io;
+import qbui, flex, std::io;
 
 struct Panel {
 	int unused;
@@ -36,7 +36,7 @@ fn void a_return_inside_a_div_closes_it_so_later_elements_stay_its_siblings() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{EarlyPanel} h = entity::create(&app, { });
+	Handle{EarlyPanel} h = qbui::create(&app, { });
 	app.frame();
 
 	Element* row = app.entities.slots[h.index].tree;
@@ -50,7 +50,7 @@ fn void macros_build_a_tree_that_lays_out() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Panel} h = entity::create(&app, { });
+	Handle{Panel} h = qbui::create(&app, { });
 	app.frame();
 
 	Element* root = app.entities.slots[h.index].tree;
@@ -73,7 +73,7 @@ fn void dump_matches_snapshot() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Panel} h = entity::create(&app, { });
+	Handle{Panel} h = qbui::create(&app, { });
 	app.frame();
 
 	Element* root = app.entities.slots[h.index].tree;
@@ -103,7 +103,7 @@ fn void box_and_textf_make_leaves_where_they_are_called() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Leaves} h = entity::create(&app, { .left = 3 });
+	Handle{Leaves} h = qbui::create(&app, { .left = 3 });
 	app.frame();
 
 	Element* root = app.entities.slots[h.index].tree;
@@ -130,7 +130,7 @@ fn void an_offset_moves_the_element_and_its_children_only() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Nudged}(&app, { });
+	qbui::create{Nudged}(&app, { });
 	app.frame();
 
 	Element* root = app.root_tree();
@@ -168,7 +168,7 @@ fn void a_measure_holds_where_the_element_was_laid_out_after_moves_and_scrolling
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Placed} h = entity::create(&app, { });
+	Handle{Placed} h = qbui::create(&app, { });
 	app.step(200, 100);
 	Placed* p = h.get(&app);
 	test::eq(p.port.x, 15f);

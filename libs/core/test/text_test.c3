@@ -1,5 +1,5 @@
 module qbui::text_test @test;
-import qbui, qbui::entity, std::io, std::collections::list;
+import qbui, std::io, std::collections::list;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -19,7 +19,7 @@ macro String @dump_at(float width) {
 	app.load_font(NOTO)!!;
 	app.fonts.size = 16; // the sizes below are for 16 px text
 
-	entity::create{Note}(&app, { });
+	qbui::create{Note}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 	qbui::layout(root, width, 200, &app.fonts);
@@ -50,7 +50,7 @@ fn void each_inked_glyph_becomes_one_atlas_quad() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::create{Note}(&app, { });
+	qbui::create{Note}(&app, { });
 	app.frame();
 
 	Element* root = app.root_tree();
@@ -74,7 +74,7 @@ fn void without_a_font_text_takes_no_room() {
 		App app;
 		app.init(mem);
 		defer app.free();
-		entity::create{Note}(&app, { });
+		qbui::create{Note}(&app, { });
 		app.frame();
 
 		Element* root = app.root_tree();
@@ -102,7 +102,7 @@ fn void text_takes_unset_values_from_its_ancestors() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::create{Styled}(&app, { });
+	qbui::create{Styled}(&app, { });
 	app.frame();
 
 	@pool() {
@@ -144,7 +144,7 @@ fn void text_that_does_not_fit_ends_with_an_ellipsis() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.fonts.size = 16; // the sizes below are for 16 px text
-	entity::create{Cut}(&app, { });
+	qbui::create{Cut}(&app, { });
 	app.frame();
 
 	Element* root = app.root_tree();
@@ -187,7 +187,7 @@ fn void wrapped_text_stops_at_max_lines_with_an_ellipsis() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.fonts.size = 16;
-	entity::create{Clamped}(&app, { });
+	qbui::create{Clamped}(&app, { });
 	app.frame();
 
 	Element* root = app.root_tree();
@@ -225,7 +225,7 @@ fn void an_added_font_sets_text_apart_and_keeps_its_own_glyphs() {
 	app.load_font(NOTO)!!;
 	FontId bold = app.add_font(NOTO, 700)!!;
 	test::eq(bold, (FontId)1);
-	entity::create{TwoFonts}(&app, { .bold = bold });
+	qbui::create{TwoFonts}(&app, { .bold = bold });
 	app.frame();
 
 	@pool() {
@@ -259,7 +259,7 @@ fn void a_run_with_a_font_of_its_own_is_measured_and_drawn_in_it() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	FontId bold = app.add_font(NOTO, 700)!!;
-	entity::create{RunFonts}(&app, { .bold = bold });
+	qbui::create{RunFonts}(&app, { .bold = bold });
 	app.frame();
 
 	@pool() {
@@ -292,7 +292,7 @@ fn void text_draws_inside_its_padding() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::create{Padded}(&app, { });
+	qbui::create{Padded}(&app, { });
 	app.frame();
 
 	Element* root = app.root_tree();
@@ -325,7 +325,7 @@ fn void a_wavy_underline_is_a_chain_of_segments_in_the_underline_color() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::create{Squiggly}(&app, { });
+	qbui::create{Squiggly}(&app, { });
 	app.frame();
 
 	Element* root = app.root_tree();

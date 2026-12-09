@@ -1,5 +1,5 @@
 module qbui::window_test @test;
-import qbui, qbui::entity, qbui::stub;
+import qbui, qbui::stub;
 
 struct Pane {
 	int clicks;
@@ -17,8 +17,8 @@ fn void events_reach_the_window_they_name_and_run_ends_with_the_last_window() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Pane} first = entity::create(&app, (Pane) { });
-	entity::Handle{Pane} second = entity::create(&app, (Pane) { });
+	Handle{Pane} first = qbui::create(&app, (Pane) { });
+	Handle{Pane} second = qbui::create(&app, (Pane) { });
 
 	Stub one = {
 		.number = 1,
@@ -47,8 +47,8 @@ fn void only_the_window_whose_view_rendered_draws_again() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Pane} first = entity::create(&app, (Pane) { });
-	entity::Handle{Pane} second = entity::create(&app, (Pane) { });
+	Handle{Pane} first = qbui::create(&app, (Pane) { });
+	Handle{Pane} second = qbui::create(&app, (Pane) { });
 	Stub one = { .number = 1 };
 	Stub two = { .number = 2 };
 	app.set_platform(&one);
@@ -75,7 +75,7 @@ fn void Leaf.render(&self, Cx* cx) {
 }
 
 struct Holder {
-	entity::Handle{Leaf} leaf;
+	Handle{Leaf} leaf;
 }
 
 fn void Holder.render(&self, Cx* cx) {
@@ -88,9 +88,9 @@ fn void a_view_placed_in_another_window_is_linked_again_after_it_renders() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Pane} first = entity::create(&app, (Pane) { });
-	entity::Handle{Leaf} leaf = entity::create(&app, (Leaf) { });
-	entity::Handle{Holder} holder = entity::create(&app, (Holder) { .leaf = leaf });
+	Handle{Pane} first = qbui::create(&app, (Pane) { });
+	Handle{Leaf} leaf = qbui::create(&app, (Leaf) { });
+	Handle{Holder} holder = qbui::create(&app, (Holder) { .leaf = leaf });
 	Stub one = { .number = 1 };
 	Stub two = { .number = 2 };
 	app.add_window(&one, first.index, first.generation);
@@ -109,15 +109,15 @@ fn void closing_a_window_releases_the_view_made_for_it_and_a_reopened_first_wind
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Pane} pane = entity::create(&app, (Pane) { });
+	Handle{Pane} pane = qbui::create(&app, (Pane) { });
 	Stub one = { .number = 1 };
 	Window* w = app.add_window(&one, pane.index, pane.generation);
 	w.owns_root = true;
 	w.text_input = true;
 	app.close_window(w);
-	test::@check(@catch(pane.try_get(&app)) == entity::STALE_HANDLE);
+	test::@check(@catch(pane.try_get(&app)) == qbui::STALE_HANDLE);
 
-	entity::Handle{Pane} next = entity::create(&app, (Pane) { });
+	Handle{Pane} next = qbui::create(&app, (Pane) { });
 	Stub two = { .number = 2 };
 	Window* again = app.add_window(&two, next.index, next.generation);
 	test::@check(again == w && !again.text_input && !again.owns_root);
@@ -146,7 +146,7 @@ fn void a_guarded_window_asks_its_view_before_closing() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Doc} doc = entity::create(&app, (Doc) { .dirty = true });
+	Handle{Doc} doc = qbui::create(&app, (Doc) { .dirty = true });
 	Stub stub = {
 		.events = {
 			{ .kind = CLOSE, .window = 1 }, // refused: the view only counts it
@@ -170,7 +170,7 @@ fn void a_close_request_without_a_platform_goes_to_the_guard() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Doc} doc = entity::create(&app, (Doc) { .dirty = true });
+	Handle{Doc} doc = qbui::create(&app, (Doc) { .dirty = true });
 	app.set_root(doc);
 	app.frame(); // the view sets its guard as it renders
 
@@ -197,7 +197,7 @@ fn void a_close_request_from_a_handler_goes_to_the_guard_or_closes_the_window() 
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Closer} closer = entity::create(&app, (Closer) { .guarded = true });
+	Handle{Closer} closer = qbui::create(&app, (Closer) { .guarded = true });
 	Stub stub = { .number = 1 };
 	app.set_platform(&stub);
 	app.add_window(&stub, closer.index, closer.generation);
@@ -219,9 +219,9 @@ fn void releasing_a_child_view_draws_the_window_that_showed_it() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Pane} first = entity::create(&app, (Pane) { });
-	entity::Handle{Leaf} leaf = entity::create(&app, (Leaf) { });
-	entity::Handle{Holder} second = entity::create(&app, (Holder) { leaf });
+	Handle{Pane} first = qbui::create(&app, (Pane) { });
+	Handle{Leaf} leaf = qbui::create(&app, (Leaf) { });
+	Handle{Holder} second = qbui::create(&app, (Holder) { leaf });
 	Stub one = { .number = 1 };
 	Stub two = { .number = 2 };
 	app.set_platform(&one);
@@ -239,7 +239,7 @@ fn void a_window_whose_guard_was_released_closes() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Doc} doc = entity::create(&app, (Doc) { .dirty = true });
+	Handle{Doc} doc = qbui::create(&app, (Doc) { .dirty = true });
 	Stub stub = { .events = { { .kind = CLOSE, .window = 1 } } };
 	app.set_platform(&stub);
 	app.add_window(&stub, doc.index, doc.generation);
@@ -263,7 +263,7 @@ fn void a_title_bar_of_the_apps_own_minimizes_and_maximizes_its_window() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{TitleBar} bar = entity::create(&app, (TitleBar) { });
+	Handle{TitleBar} bar = qbui::create(&app, (TitleBar) { });
 	Stub stub;
 	app.set_platform(&stub);
 	app.add_window(&stub, bar.index, bar.generation);

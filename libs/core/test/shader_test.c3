@@ -1,5 +1,5 @@
 module qbui::shader_test @test;
-import qbui, qbui::entity, std::collections::list, std::time;
+import qbui, std::collections::list, std::time;
 
 const ShaderSource FLAT = { .vertex = "vertex", .fragment = "fragment" };
 
@@ -23,7 +23,7 @@ fn void shader_elements_become_custom_quads_with_time_and_parameters() {
 	Shader moving = app.shader(FLAT);
 	test::eq(moving.id, (uint)2);
 	app.set_time(1500 * time::MS);
-	entity::create{Panel}(&app, { flat, moving });
+	qbui::create{Panel}(&app, { flat, moving });
 	app.frame();
 
 	@pool() {
@@ -44,7 +44,7 @@ fn void an_animated_shader_keeps_frames_coming() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Panel}(&app, { app.shader(FLAT), app.shader(FLAT) });
+	qbui::create{Panel}(&app, { app.shader(FLAT), app.shader(FLAT) });
 	app.frame();
 	test::@check(app.needs_frame());
 }
@@ -75,7 +75,7 @@ fn void fading_dims_a_shader_but_keeps_its_parameters_and_unmade_shaders_draw_no
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Faded}(&app, { app.shader(FLAT) });
+	qbui::create{Faded}(&app, { app.shader(FLAT) });
 	app.frame();
 
 	@pool() {
@@ -110,7 +110,7 @@ fn void an_effect_wraps_its_content_between_a_marker_and_its_quad() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Effected}(&app, { app.shader(FLAT) });
+	qbui::create{Effected}(&app, { app.shader(FLAT) });
 	app.frame();
 
 	@pool() {

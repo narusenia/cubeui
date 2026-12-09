@@ -1,5 +1,5 @@
 module qbui::render_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 struct View {
 	int renders;
@@ -13,8 +13,8 @@ fn void only_notified_views_render() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{View} a = entity::create(&app, { });
-	entity::Handle{View} b = entity::create(&app, { });
+	Handle{View} a = qbui::create(&app, { });
+	Handle{View} b = qbui::create(&app, { });
 
 	app.frame();
 	test::eq(a.get(&app).renders, 1);
@@ -37,7 +37,7 @@ fn void entities_without_render_are_skipped() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Plain}(&app, { 1 });
+	qbui::create{Plain}(&app, { 1 });
 	app.frame();
 }
 
@@ -45,8 +45,8 @@ fn void app_frees_entities_and_element_arenas() {
 	@assert_leak() {
 		App app;
 		app.init(mem);
-		entity::Handle{View} a = entity::create(&app, { });
-		entity::create{View}(&app, { });
+		Handle{View} a = qbui::create(&app, { });
+		qbui::create{View}(&app, { });
 		app.frame();
 		a.release(&app)!!;
 
@@ -67,8 +67,8 @@ fn void the_root_view_is_the_first_tree_unless_one_is_set() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Screen} first = entity::create(&app, { });
-	entity::Handle{Screen} second = entity::create(&app, { });
+	Handle{Screen} first = qbui::create(&app, { });
+	Handle{Screen} second = qbui::create(&app, { });
 	app.frame();
 	test::eq(app.root_entity(), (int)first.index);
 

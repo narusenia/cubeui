@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker`, `GradientEditor`, `NodeEditor`, `FileTree`, `CommandPalette`, `Chart`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker`, `GradientEditor`, `NodeEditor`, `FileTree`, `CommandPalette`, `Chart`) are entities: make one, create it with `qbui::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -73,7 +73,7 @@ Document tabs, as in an editor, are `kit::@tab_strip(cx, tabs, self.active, &sel
 ## Sliders
 
 ```c3
-entity::Handle{kit::Slider} volume = entity::create(&app, kit::slider(40, 0, 100, step: 1, width: 200)); // width 0: grows
+Handle{kit::Slider} volume = qbui::create(&app, kit::slider(40, 0, 100, step: 1, width: 200)); // width 0: grows
 // in render
 cx.view(self.volume);
 cx.textf("volume %.0f", self.volume.get(cx).value);
@@ -86,9 +86,9 @@ cx.textf("volume %.0f", self.volume.get(cx).value);
 ## Range sliders and knobs
 
 ```c3
-entity::Handle{kit::RangeSlider} trim = entity::create(&app, kit::range_slider(20, 80, 0, 100, step: 1, width: 240));
-entity::Handle{kit::Knob} gain = entity::create(&app, kit::knob(0, -24, 24, step: 0.1));        // a double click sets 0 again
-entity::Handle{kit::Knob} pan = entity::create(&app, kit::knob(0, -1, 1, step: 0.01, around: true));
+Handle{kit::RangeSlider} trim = qbui::create(&app, kit::range_slider(20, 80, 0, 100, step: 1, width: 240));
+Handle{kit::Knob} gain = qbui::create(&app, kit::knob(0, -24, 24, step: 0.1));        // a double click sets 0 again
+Handle{kit::Knob} pan = qbui::create(&app, kit::knob(0, -1, 1, step: 0.01, around: true));
 // in render
 cx.view(self.trim);
 kit::RangeSlider* r = self.trim.get(cx);   // r.low, r.high
@@ -102,8 +102,8 @@ kit::RangeSlider* r = self.trim.get(cx);   // r.low, r.high
 
 ```c3
 // in main: the picker makes its hex field and scrubbers in the App
-entity::Handle{kit::ColorPicker} picker = entity::create(&app, kit::color_picker(&app, qbui::rgb(0x3e93de), size: 180));
-entity::Handle{kit::GradientEditor} gradient = entity::create(&app, kit::gradient_editor(g, width: 240));
+Handle{kit::ColorPicker} picker = qbui::create(&app, kit::color_picker(&app, qbui::rgb(0x3e93de), size: 180));
+Handle{kit::GradientEditor} gradient = qbui::create(&app, kit::gradient_editor(g, width: 240));
 
 // in render
 self.picker.on_change(cx, cx.handler(&App.picked));   // self.picker.get(cx).color()
@@ -119,8 +119,8 @@ cx.view(self.picker);
 Numbers changed by dragging sideways, as media apps edit properties: one value, or a row of them for the axes of a vector.
 
 ```c3
-entity::Handle{kit::Scrubber} opacity = entity::create(&app, kit::scrubber(80, unit: "%", min: 0, max: 100));
-entity::Handle{kit::Scrubber} position = entity::create(&app, kit::scrubbers({
+Handle{kit::Scrubber} opacity = qbui::create(&app, kit::scrubber(80, unit: "%", min: 0, max: 100));
+Handle{kit::Scrubber} position = qbui::create(&app, kit::scrubbers({
 	{ .value = 120, .label = "X", .color = RED },
 	{ .value = -40, .label = "Y", .color = GREEN },
 	{ .value = 0, .label = "Z", .color = BLUE },
@@ -140,7 +140,7 @@ double x = self.position.get(cx).value(0);
 ## Selects
 
 ```c3
-entity::Handle{kit::Select} color = entity::create(&app, kit::select({ "Red", "Green", "Blue" }));
+Handle{kit::Select} color = qbui::create(&app, kit::select({ "Red", "Green", "Blue" }));
 ```
 
 - A click, Enter or Space opens the list under it; Up and Down move through it, Enter or a click chooses, Escape or a press outside closes it. While it is closed, Up and Down change the choice at once.
@@ -152,7 +152,7 @@ entity::Handle{kit::Select} color = entity::create(&app, kit::select({ "Red", "G
 ## List boxes
 
 ```c3
-entity::Handle{kit::ListBox} files = entity::create(&app, kit::list_box(names, width: 200, height: 240));
+Handle{kit::ListBox} files = qbui::create(&app, kit::list_box(names, width: 200, height: 240));
 ```
 
 - A click, or Up, Down, Home and End while it has the focus, selects an item and scrolls it into view. Only the rows in view render, so long lists stay fast.
@@ -190,7 +190,7 @@ A dialog shows its title and body in a panel in the middle of the window. The re
 Short notifications stacked in a corner of the window, in the spirit of Sonner: each goes after its duration, and the app sends them from any handler.
 
 ```c3
-// in main: .toaster = entity::create(&app, kit::toaster()),
+// in main: .toaster = qbui::create(&app, kit::toaster()),
 // in render, in the view that covers the window
 kit::toasts(cx, self.toaster);
 // in a handler
@@ -256,7 +256,7 @@ kit::@collapsible(cx, "Thought for 4 seconds", self.reasoning_open, cx.on_click(
 ## Chat transcripts
 
 ```c3
-entity::Handle{kit::Transcript} transcript = entity::create(&app, kit::transcript(60)); // estimated message height
+Handle{kit::Transcript} transcript = qbui::create(&app, kit::transcript(60)); // estimated message height
 // in render
 kit::@transcript(cx, self.transcript, self.messages.len(), { .px = 24 }; sz row) {
 	self.message(cx, row);
@@ -270,7 +270,7 @@ kit::@transcript(cx, self.transcript, self.messages.len(), { .px = 24 }; sz row)
 ## Prompt input
 
 ```c3
-entity::Handle{kit::PromptInput} prompt = entity::create(&app, kit::prompt_input(&app, "Ask anything", max_lines: 8));
+Handle{kit::PromptInput} prompt = qbui::create(&app, kit::prompt_input(&app, "Ask anything", max_lines: 8));
 // in render
 self.prompt.on_submit(cx, cx.handler(&Chat.sent));   // read prompt.sent and prompt.sent_attachments
 self.prompt.on_stop(cx, cx.handler(&Chat.stop));
@@ -314,7 +314,7 @@ kit::@markdown(cx, &self.doc, { .mono = self.mono, .bold = self.bold }; sz block
 ## Diffs
 
 ```c3
-entity::Handle{kit::DiffView} edit = entity::create(cx, kit::diff_view(old, new, side_by_side: false, context: 3, font: self.mono));
+Handle{kit::DiffView} edit = qbui::create(cx, kit::diff_view(old, new, side_by_side: false, context: 3, font: self.mono));
 // in render
 edit.on_decide(cx, cx.handler(&Chat.decided));      // read `decided` and `diff.hunks[decided].state`
 cx.view(edit);
@@ -329,7 +329,7 @@ String text = edit.get(cx).diff.merged(mem);     // accepted hunks' new lines, t
 ## Pan and zoom views
 
 ```c3
-// fields: entity::Handle{kit::PanZoom} graph = entity::create(&app, kit::pan_zoom(60, flip_y: true, zoom_y: false));
+// fields: Handle{kit::PanZoom} graph = qbui::create(&app, kit::pan_zoom(60, flip_y: true, zoom_y: false));
 kit::@pan_zoom(cx, self.graph, { .w = 560, .h = 300 }; kit::PanZoom* v) {
 	cx.canvas({ .grow = 1 }, &draw_graph, (Graph) { v.x, v.y });   // draw with v.x.to_view, v.y.to_view
 };
@@ -344,9 +344,9 @@ self.graph.get(cx).fit(0, -1, 10, 1, margin: 16);                 // show a cont
 
 ```c3
 // in main: the view, then the editor with its curves, times snapping to frames at 30 a second and values to whole numbers
-kit::CurveEditor ed = kit::curve_editor(entity::create(&app, kit::pan_zoom(120, flip_y: true)), frame: 1.0 / 30, value_step: 1);
+kit::CurveEditor ed = kit::curve_editor(qbui::create(&app, kit::pan_zoom(120, flip_y: true)), frame: 1.0 / 30, value_step: 1);
 ed.edit.add("x", qbui::rgb(0xe5484d), kit::headless::keyframe(0, 0, ease: 1), kit::headless::keyframe(4, 560, ease: 1));
-entity::Handle{kit::CurveEditor} curves = entity::create(&app, ed);
+Handle{kit::CurveEditor} curves = qbui::create(&app, ed);
 
 // in render
 self.curves.on_commit(cx, cx.handler(&App.keep_undo_step));
@@ -363,9 +363,9 @@ double x = self.curves.get(cx).edit.curves[0].value_at(self.time);
 
 ```c3
 // in main: a view that zooms only in time, then the timeline with its tracks, snapping to frames at 30 a second
-kit::TimelineView tl = kit::timeline_view(entity::create(&app, kit::pan_zoom(60, zoom_y: false)), frame: 1.0 / 30);
+kit::TimelineView tl = kit::timeline_view(qbui::create(&app, kit::pan_zoom(60, zoom_y: false)), frame: 1.0 / 30);
 tl.edit.add("Title", { .start = 0, .end = 4, .name = "intro", .color = qbui::rgb(0xe5484d) });
-entity::Handle{kit::TimelineView} timeline = entity::create(&app, tl);
+Handle{kit::TimelineView} timeline = qbui::create(&app, tl);
 
 // in render
 self.timeline.on_seek(cx, cx.handler(&App.seek));                // read edit.playhead
@@ -380,7 +380,7 @@ cx.view(self.timeline);
 ## Property inspectors
 
 ```c3
-// field: entity::Handle{kit::PropertyInspector} props = entity::create(&app, kit::property_inspector(120));
+// field: Handle{kit::PropertyInspector} props = qbui::create(&app, kit::property_inspector(120));
 kit::@property_inspector(cx, self.props, { .w = 320 }) {
 	kit::@property_group(cx, self.props, 0, "Transform") {
 		kit::@property_row(cx, self.props, "X", self.keyed(X) ? ON : OFF, cx.on_click(&App.toggle_key, X)) {
@@ -400,7 +400,7 @@ kit::@property_inspector(cx, self.props, { .w = 320 }) {
 double[12] visits = { 42, 48, 61, 58, 72, 90, 104, 98, 83, 70, 55, 63 };
 String[12] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 kit::ChartSeries[1] series = { { .name = "Visits", .values = &visits } };
-self.chart = entity::create(app, kit::chart(AREA, series[..], months[..]));
+self.chart = qbui::create(app, kit::chart(AREA, series[..], months[..]));
 // render: cx.view(self.chart);   in a table cell: kit::sparkline(cx, visits[..]);
 ```
 
@@ -427,11 +427,11 @@ kit::waveform(cx, self.samples[..], per_pixel: 48000 / pixels_a_second, style: {
 ## Node editors
 
 ```c3
-kit::NodeEditor nodes = kit::node_editor(entity::create(app, kit::pan_zoom(min_scale: 0.5, max_scale: 2)));
+kit::NodeEditor nodes = kit::node_editor(qbui::create(app, kit::pan_zoom(min_scale: 0.5, max_scale: 2)));
 int noise = nodes.graph.add("Noise", 20, 30, outputs: { "value" });
 int mix = nodes.graph.add("Mix", 240, 70, { "a", "b", "amount" }, { "color" });
 nodes.graph.connect(noise, 0, mix, 2);
-self.nodes = entity::create(app, nodes);
+self.nodes = qbui::create(app, nodes);
 // render: cx.view(self.nodes); self.nodes.on_commit(cx, cx.handler(&App.graph_changed));
 ```
 
@@ -445,8 +445,8 @@ self.nodes = entity::create(app, nodes);
 ```c3
 // in main
 Main main = {
-	.sidebar = entity::create(&app, kit::split(200, min: 120, min_other: 240)),
-	.panel = entity::create(&app, kit::split(140, sized: SECOND, vertical: true)),
+	.sidebar = qbui::create(&app, kit::split(200, min: 120, min_other: 240)),
+	.panel = qbui::create(&app, kit::split(140, sized: SECOND, vertical: true)),
 };
 // in render
 kit::@split(cx, self.sidebar; int side) {
@@ -473,7 +473,7 @@ kit::Dock dock = kit::dock();
 dock.add_center("editor"); // the main area: no tab when alone, never dragged or hidden
 dock.add("files", "Files", qbui::icon(Lucide.FOLDER), LEFT); // a stable id and the tab's title, copied as `open` copies them
 if (catch dock.load(saved)) dock.load(DEFAULT_LAYOUT)!!;
-.dock = entity::create(&app, dock),
+.dock = qbui::create(&app, dock),
 
 kit::@dock(cx, self.dock ; String id) {
 	switch (id) {
@@ -506,7 +506,7 @@ kit::@dock(cx, self.dock ; String id) {
 ## File tree
 
 ```c3
-// in main: .files = entity::create(&app, kit::file_tree(folder)),
+// in main: .files = qbui::create(&app, kit::file_tree(folder)),
 self.files.on_change(cx, cx.handler(&Main.open_chosen)); // reads self.files.get(cx).selected_path
 self.files.on_menu(cx, cx.handler(&Main.file_menu)); // reads menu_path and calls cx.show_menu
 cx.view(self.files);
@@ -529,7 +529,7 @@ A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data,
 ## Command palette
 
 ```c3
-// in main: .palette = entity::create(&app, kit::command_palette(&app)),
+// in main: .palette = qbui::create(&app, kit::command_palette(&app)),
 self.palette.on_change(cx, cx.handler(&Main.run_chosen)); // reads self.palette.get(cx).chosen
 self.palette.get(cx).open_items(cx, items); // kit::PaletteItem: label, detail, shortcut, search_text, disabled, icon
 cx.view(self.palette);

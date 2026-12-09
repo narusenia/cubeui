@@ -1,8 +1,8 @@
 module qbui::kit::command_palette_test;
-import qbui, qbui::kit, qbui::entity, std::os::env;
+import qbui, qbui::kit, std::os::env;
 
 struct PaletteHost {
-	entity::Handle{kit::CommandPalette} palette;
+	Handle{kit::CommandPalette} palette;
 	sz confirmed_index;
 	int confirms;
 	int dismissals;
@@ -77,7 +77,7 @@ fn void Highlighted.render(&self, Cx* cx) {
 fn String parts_of(App* app, String text, sz[] positions) {
 	Highlighted h = { .label = text, .count = positions.len };
 	h.positions[:positions.len] = positions[..];
-	entity::Handle{Highlighted} handle = entity::create(app, h);
+	Handle{Highlighted} handle = qbui::create(app, h);
 	app.set_root(handle);
 	app.frame();
 	DString out;
@@ -90,7 +90,7 @@ fn String parts_of(App* app, String text, sz[] positions) {
 }
 
 module qbui::kit::command_palette_test @test;
-import qbui, qbui::kit, qbui::entity, std::os::env;
+import qbui, qbui::kit, std::os::env;
 
 fn void format_chord_uses_platform_modifiers_and_uppercase_keys() {
 	@pool() {
@@ -114,8 +114,8 @@ fn void command_palette_filters_navigates_skips_disabled_and_confirms() {
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 
-	entity::Handle{kit::CommandPalette} pal = entity::create(&app, kit::command_palette(&app));
-	entity::Handle{PaletteHost} host = entity::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
+	Handle{kit::CommandPalette} pal = qbui::create(&app, kit::command_palette(&app));
+	Handle{PaletteHost} host = qbui::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
 	app.set_root(host);
 	palette_step(&app);
 
@@ -160,8 +160,8 @@ fn void command_palette_dismisses_on_escape_and_backdrop_click_and_confirms_on_r
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 
-	entity::Handle{kit::CommandPalette} pal = entity::create(&app, kit::command_palette(&app));
-	entity::Handle{PaletteHost} host = entity::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
+	Handle{kit::CommandPalette} pal = qbui::create(&app, kit::command_palette(&app));
+	Handle{PaletteHost} host = qbui::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
 	app.set_root(host);
 	palette_step(&app);
 
@@ -211,8 +211,8 @@ fn void command_palette_shows_empty_message_when_nothing_matches() {
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 
-	entity::Handle{kit::CommandPalette} pal = entity::create(&app, kit::command_palette(&app));
-	entity::Handle{PaletteHost} host = entity::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
+	Handle{kit::CommandPalette} pal = qbui::create(&app, kit::command_palette(&app));
+	Handle{PaletteHost} host = qbui::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
 	app.set_root(host);
 	palette_step(&app);
 
@@ -243,8 +243,8 @@ fn void command_palette_scrolls_long_lists_to_keep_highlighted_row_visible() {
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 
-	entity::Handle{kit::CommandPalette} pal = entity::create(&app, kit::command_palette(&app));
-	entity::Handle{PaletteHost} host = entity::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
+	Handle{kit::CommandPalette} pal = qbui::create(&app, kit::command_palette(&app));
+	Handle{PaletteHost} host = qbui::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
 	app.set_root(host);
 	palette_step(&app);
 
@@ -295,8 +295,8 @@ fn void an_app_changes_the_row_height_and_offset_of_the_palette_in_its_look() {
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	kit::CommandPalette value = kit::command_palette(&app);
 	value.look_of = &compact_palette;
-	entity::Handle{kit::CommandPalette} pal = entity::create(&app, value);
-	entity::Handle{PaletteHost} host = entity::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
+	Handle{kit::CommandPalette} pal = qbui::create(&app, value);
+	Handle{PaletteHost} host = qbui::create(&app, (PaletteHost) { .palette = pal, .confirmed_index = -1 });
 	app.set_root(host);
 	palette_step(&app);
 

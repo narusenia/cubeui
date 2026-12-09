@@ -1,5 +1,5 @@
 module qbui::kit::title_bar_test;
-import qbui, qbui::kit, qbui::entity;
+import qbui, qbui::kit;
 
 struct Host {
 	Titlebar frame;
@@ -60,14 +60,14 @@ fn void click(App* app, float x, float y) {
 }
 
 module qbui::kit::title_bar_test @test;
-import qbui, qbui::kit, qbui::entity;
+import qbui, qbui::kit;
 
 fn void a_title_bar_under_transparent_macos_buttons_leaves_them_room_and_drags() {
 	App app;
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{Host} host = entity::create(&app, (Host) { .frame = TRANSPARENT });
+	Handle{Host} host = qbui::create(&app, (Host) { .frame = TRANSPARENT });
 	app.set_root(host);
 	@step(&app);
 
@@ -82,7 +82,7 @@ fn void a_frameless_title_bar_has_window_buttons_that_do_not_drag() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{Host} host = entity::create(&app, (Host) { .frame = NONE });
+	Handle{Host} host = qbui::create(&app, (Host) { .frame = NONE });
 	app.set_root(host);
 	@step(&app);
 
@@ -101,7 +101,7 @@ fn void an_app_changes_the_height_of_the_title_bar_in_its_look() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{Host} host = entity::create(&app, (Host) { .frame = NONE, .look_of = &tall_bar });
+	Handle{Host} host = qbui::create(&app, (Host) { .frame = NONE, .look_of = &tall_bar });
 	app.set_root(host);
 	@step(&app);
 

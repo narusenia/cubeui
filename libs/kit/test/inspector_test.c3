@@ -1,9 +1,9 @@
 module qbui::kit::inspector_test;
-import qbui, qbui::entity, qbui::kit;
+import qbui, qbui::kit;
 
 // Two groups of rows: one with a keyframe button that counts its presses.
 struct Host {
-	entity::Handle{kit::PropertyInspector} props;
+	Handle{kit::PropertyInspector} props;
 	int keys;
 	int widths;
 }
@@ -35,15 +35,15 @@ fn void Host.render(&self, Cx* cx) {
 fn float label_width(App* app, String text) => qbui::find_text(app.root_tree(), text).parent.rect.w;
 
 module qbui::kit::inspector_test @test;
-import qbui, qbui::entity, qbui::kit;
+import qbui, qbui::kit;
 
 fn void every_row_shares_the_label_width_that_a_drag_changes_and_groups_close() {
 	App app;
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	Host host = { .props = entity::create(&app, kit::property_inspector(120)) };
-	entity::Handle{Host} h = entity::create(&app, host);
+	Host host = { .props = qbui::create(&app, kit::property_inspector(120)) };
+	Handle{Host} h = qbui::create(&app, host);
 	app.set_root(h);
 	app.step(600, 400);
 	test::eq(label_width(&app, "Position"), 120f);

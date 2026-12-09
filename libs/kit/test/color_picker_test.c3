@@ -1,10 +1,10 @@
 module qbui::kit::color_picker_test;
-import qbui, qbui::entity, qbui::kit;
+import qbui, qbui::kit;
 
 // A color picker 100 pixels square over a gradient editor 200 pixels wide.
 struct Host {
-	entity::Handle{kit::ColorPicker} picker;
-	entity::Handle{kit::GradientEditor} gradient;
+	Handle{kit::ColorPicker} picker;
+	Handle{kit::GradientEditor} gradient;
 	int changes;
 }
 
@@ -30,7 +30,7 @@ fn Element* find_size(Element* e, float w, float h) {
 }
 
 module qbui::kit::color_picker_test @test;
-import qbui, qbui::entity, qbui::kit, qbui::kit::headless;
+import qbui, qbui::kit, qbui::kit::headless;
 
 macro void @drag(App* app, float x0, float y0, float x1, float y1) {
 	app.pointer({ .kind = POINTER_DOWN, .x = x0, .y = y0, .button = qbui::LEFT_BUTTON });
@@ -46,10 +46,10 @@ fn void drags_on_the_square_and_strips_set_the_color_that_the_hex_field_and_scru
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	Gradient g = qbui::linear_gradient(90, { { { 0, 0, 0, 255 }, 0 }, { { 255, 255, 255, 255 }, 1 } });
 	Host host = {
-		.picker = entity::create(&app, kit::color_picker(&app, { 255, 0, 0, 255 }, size: 100)),
-		.gradient = entity::create(&app, kit::gradient_editor(g, width: 200)),
+		.picker = qbui::create(&app, kit::color_picker(&app, { 255, 0, 0, 255 }, size: 100)),
+		.gradient = qbui::create(&app, kit::gradient_editor(g, width: 200)),
 	};
-	entity::Handle{Host} h = entity::create(&app, host);
+	Handle{Host} h = qbui::create(&app, host);
 	app.set_root(h);
 	app.step(600, 600);
 	kit::ColorPicker* p = host.picker.get(&app);
@@ -79,10 +79,10 @@ fn void stops_are_added_by_a_click_moved_by_a_drag_and_removed_off_the_strip_or_
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	Gradient g = qbui::linear_gradient(90, { { { 0, 0, 0, 255 }, 0 }, { { 255, 255, 255, 255 }, 1 } });
 	Host host = {
-		.picker = entity::create(&app, kit::color_picker(&app, { 255, 0, 0, 255 }, size: 100)),
-		.gradient = entity::create(&app, kit::gradient_editor(g, width: 200)),
+		.picker = qbui::create(&app, kit::color_picker(&app, { 255, 0, 0, 255 }, size: 100)),
+		.gradient = qbui::create(&app, kit::gradient_editor(g, width: 200)),
 	};
-	entity::Handle{Host} h = entity::create(&app, host);
+	Handle{Host} h = qbui::create(&app, host);
 	app.set_root(h);
 	app.step(600, 600);
 	kit::GradientEditor* ge = host.gradient.get(&app);

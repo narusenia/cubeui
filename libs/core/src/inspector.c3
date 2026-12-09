@@ -144,7 +144,7 @@ fn void App.toggle_inspector(&self) {
 	}
 
 	Window* current = self.window;
-	entity::Handle{Inspector} h = entity::create(self, (Inspector) { });
+	Handle{Inspector} h = qbui::create(self, (Inspector) { });
 	Surface? surface = self.platform.open_window(
 		{ .title = "inspector", .width = INSPECTOR_WIDTH, .height = INSPECTOR_HEIGHT, .always_on_top = true }
 	);
@@ -171,7 +171,7 @@ fn Window* inspector_window(App* self) @private {
 fn void close_inspector_with(App* self, Window* w) @private {
 	if (!self.inspector_generation) return;
 	if (w.root_index == self.inspector_index && w.root_generation == self.inspector_generation) {
-		entity::Handle{Inspector} h = { self.inspector_index, self.inspector_generation };
+		Handle{Inspector} h = { self.inspector_index, self.inspector_generation };
 		self.inspector_generation = 0;
 		(void)h.release(self);
 		self.picking = false;

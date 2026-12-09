@@ -15,7 +15,7 @@ fn void the_gradient_at_a_fixed_time_matches_the_reference_image() {
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	app.set_time(1500 * time::MS);
-	entity::create{Waves}(&app, { app.shader(shaders::GRADIENT), app.shader(shaders::FROST), 0 });
+	qbui::create{Waves}(&app, { app.shader(shaders::GRADIENT), app.shader(shaders::FROST), 0 });
 
 	@pool() {
 		char[] rgba = app.render_offscreen(240, 220, 2, tmem)!!;

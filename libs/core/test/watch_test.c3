@@ -1,7 +1,7 @@
 // A folder for each test and an entity that logs the changes it gets; a module of its own, since every function of a
 // @test module is a test.
 module qbui::watch_test_support;
-import qbui, qbui::entity, std::io, std::io::path, std::thread, std::time, libc;
+import qbui, std::io, std::io::path, std::thread, std::time, libc;
 
 struct Seen {
 	DString log; // a line per change: "CREATED a.txt", "RENAMED b.txt from a.txt"
@@ -31,7 +31,7 @@ fn Seen new_seen() {
 	return s;
 }
 
-alias SeenHandle = entity::Handle{Seen};
+alias SeenHandle = Handle{Seen};
 
 // A new empty folder under the system's temporary one, in the heap; `remove` deletes it.
 fn String new_folder(String name) {
@@ -89,7 +89,7 @@ fn void run_for(App* app, int ms) {
 }
 
 module qbui::watch_test @test;
-import qbui, qbui::entity, qbui::watch_test_support, std::time, std::io, std::io::path;
+import qbui, qbui::watch_test_support, std::time, std::io, std::io::path;
 
 const Duration DEBOUNCE = 20 * time::MS;
 
@@ -99,7 +99,7 @@ fn void a_file_created_changed_and_removed_in_a_watched_folder_is_reported() {
 	defer app.free();
 	String dir = watch_test_support::new_folder("watch_folder");
 	defer watch_test_support::remove(dir);
-	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
+	SeenHandle h = qbui::create(&app, watch_test_support::new_seen());
 	h.watch_path(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
 
 	watch_test_support::write(dir, "a.txt", "one");
@@ -117,7 +117,7 @@ fn void a_renamed_file_is_reported_with_its_old_path() {
 	String dir = watch_test_support::new_folder("watch_rename");
 	defer watch_test_support::remove(dir);
 	watch_test_support::write(dir, "a.txt", "one");
-	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
+	SeenHandle h = qbui::create(&app, watch_test_support::new_seen());
 	h.watch_path(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
 
 	watch_test_support::rename(dir, "a.txt", "b.txt");
@@ -135,7 +135,7 @@ fn void a_watched_file_replaced_as_editors_save_it_is_modified() {
 	String dir = watch_test_support::new_folder("watch_file");
 	defer watch_test_support::remove(dir);
 	watch_test_support::write(dir, "settings.json", "{}");
-	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
+	SeenHandle h = qbui::create(&app, watch_test_support::new_seen());
 	@pool() {
 		h.watch_path(&app, dir.tconcat("/settings.json"), &Seen.changed, debounce: DEBOUNCE)!!;
 	};
@@ -158,7 +158,7 @@ fn void a_recursive_watch_reports_changes_in_folders_below() {
 	defer app.free();
 	String dir = watch_test_support::new_folder("watch_tree");
 	defer watch_test_support::remove(dir);
-	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
+	SeenHandle h = qbui::create(&app, watch_test_support::new_seen());
 	h.watch_path(&app, dir, &Seen.changed, recursive: true, debounce: DEBOUNCE)!!;
 
 	@pool() {
@@ -177,7 +177,7 @@ fn void a_handler_watches_for_its_own_entity() {
 	defer watch_test_support::remove(dir);
 	Seen seen = watch_test_support::new_seen();
 	seen.dir = dir;
-	SeenHandle h = entity::create(&app, seen);
+	SeenHandle h = qbui::create(&app, seen);
 	app.set_root(h);
 	app.step();
 
@@ -193,7 +193,7 @@ fn void unwatch_stops_the_changes() {
 	defer app.free();
 	String dir = watch_test_support::new_folder("watch_stop");
 	defer watch_test_support::remove(dir);
-	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
+	SeenHandle h = qbui::create(&app, watch_test_support::new_seen());
 	WatchId id = h.watch_path(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
 
 	app.unwatch_path(id);
@@ -209,7 +209,7 @@ fn void the_watch_of_a_released_entity_stops() {
 	defer app.free();
 	String dir = watch_test_support::new_folder("watch_released");
 	defer watch_test_support::remove(dir);
-	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
+	SeenHandle h = qbui::create(&app, watch_test_support::new_seen());
 	h.watch_path(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
 
 	h.release(&app)!!;
@@ -221,7 +221,7 @@ fn void watching_a_missing_folder_fails() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
+	SeenHandle h = qbui::create(&app, watch_test_support::new_seen());
 	test::@check(!@ok(h.watch_path(&app, "/no/such/folder/settings.json", &Seen.changed)));
 	test::eq(app.watches.len(), 0);
 }

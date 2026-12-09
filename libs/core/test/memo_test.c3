@@ -1,5 +1,5 @@
 module qbui::memo_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 struct Cart {
 	Signal{int} price;
@@ -37,7 +37,7 @@ fn void a_memo_computes_once_and_again_only_after_what_it_read_changed() {
 		.count = qbui::signal(&app, 2),
 		.use_count = qbui::signal(&app, true)
 	};
-	entity::Handle{Cart} h = entity::create(&app, cart);
+	Handle{Cart} h = qbui::create(&app, cart);
 	app.frame();
 	Cart* c = h.get(&app);
 	test::eq(c.total_seen, 6);
@@ -73,7 +73,7 @@ fn void an_effect_runs_after_the_first_render_and_after_each_change_it_read() {
 		.count = qbui::signal(&app, 2),
 		.use_count = qbui::signal(&app, true)
 	};
-	entity::Handle{Cart} h = entity::create(&app, cart);
+	Handle{Cart} h = qbui::create(&app, cart);
 	app.frame();
 	Cart* c = h.get(&app);
 	test::eq(c.saves, 0); // registered in the render; it runs in the next frame
@@ -106,7 +106,7 @@ fn void memos_that_read_each_other_stop_instead_of_looping() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Loop}(&app, { .seed = qbui::signal(&app, 1) });
+	qbui::create{Loop}(&app, { .seed = qbui::signal(&app, 1) });
 	app.frame();
 	app.frame(); // returns: the cycle is cut
 }
@@ -130,7 +130,7 @@ fn void a_memo_reading_another_follows_it_in_a_handler_and_while_the_theme_chang
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Diamond} h = entity::create(&app, (Diamond) { .s = qbui::signal(&app, 1) });
+	Handle{Diamond} h = qbui::create(&app, (Diamond) { .s = qbui::signal(&app, 1) });
 	app.frame();
 	Diamond* d = h.get(&app);
 	test::eq(d.shown, 3);

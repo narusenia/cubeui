@@ -1,12 +1,12 @@
 module qbui::observe_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 // A model without render, shared by views.
 struct Score {
 	int points;
 }
 
-alias ScoreHandle = entity::Handle{Score};
+alias ScoreHandle = Handle{Score};
 
 struct Board {
 	ScoreHandle score;
@@ -22,7 +22,7 @@ fn void Board.render(&self, Cx* cx) {
 	};
 }
 
-alias BoardHandle = entity::Handle{Board};
+alias BoardHandle = Handle{Board};
 
 struct Page {
 	BoardHandle reader, bystander;
@@ -37,10 +37,10 @@ fn void Page.render(&self, Cx* cx) {
 
 macro void @open(App* app, ScoreHandle* score, BoardHandle* reader, BoardHandle* bystander) {
 	app.init(mem);
-	*score = entity::create(app, (Score) { 1 });
-	*reader = entity::create(app, (Board) { .score = *score, .reads = true });
-	*bystander = entity::create(app, (Board) { .score = *score });
-	entity::create{Page}(app, { *reader, *bystander });
+	*score = qbui::create(app, (Score) { 1 });
+	*reader = qbui::create(app, (Board) { .score = *score, .reads = true });
+	*bystander = qbui::create(app, (Board) { .score = *score });
+	qbui::create{Page}(app, { *reader, *bystander });
 	app.frame();
 }
 
@@ -121,7 +121,7 @@ fn void Lamp.render(&self, Cx* cx) {
 }
 
 struct Room {
-	entity::Handle{Lamp} lamp;
+	Handle{Lamp} lamp;
 	int renders;
 }
 
@@ -137,8 +137,8 @@ fn void a_repaint_renders_the_entity_but_not_its_readers() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Lamp} lamp = entity::create(&app, (Lamp) { });
-	entity::Handle{Room} room = entity::create(&app, (Room) { .lamp = lamp });
+	Handle{Lamp} lamp = qbui::create(&app, (Lamp) { });
+	Handle{Room} room = qbui::create(&app, (Room) { .lamp = lamp });
 	app.set_root(room);
 	app.frame();
 

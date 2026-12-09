@@ -1,5 +1,5 @@
 module components;
-import qbui, qbui::kit, qbui::kit::headless, qbui::entity, std::math;
+import qbui, qbui::kit, qbui::kit::headless, std::math;
 
 const String[*] SIZES = { "Small", "Medium", "Large" };
 const String[*] FRUITS = { "Apple", "Banana", "Cherry", "Grape", "Lemon", "Mango", "Orange", "Peach", "Pear", "Plum" };
@@ -21,39 +21,39 @@ struct Gallery {
 	bool confirming;
 	Page page; // shown beside the sidebar
 	Scroll scroll; // of the page
-	entity::Handle{kit::Slider} volume;
-	entity::Handle{kit::RangeSlider} trim;
-	entity::Handle{kit::Knob} gain;
-	entity::Handle{kit::Knob} pan;
-	entity::Handle{kit::ColorPicker} picker;
-	entity::Handle{kit::GradientEditor} gradient;
-	entity::Handle{kit::Select} color;
-	entity::Handle{kit::ListBox} fruit;
-	entity::Handle{kit::TextField} name;
-	entity::Handle{kit::MenuBar} bar;
-	entity::Handle{kit::Split} split;
-	entity::Handle{kit::Editor} code;
+	Handle{kit::Slider} volume;
+	Handle{kit::RangeSlider} trim;
+	Handle{kit::Knob} gain;
+	Handle{kit::Knob} pan;
+	Handle{kit::ColorPicker} picker;
+	Handle{kit::GradientEditor} gradient;
+	Handle{kit::Select} color;
+	Handle{kit::ListBox} fruit;
+	Handle{kit::TextField} name;
+	Handle{kit::MenuBar} bar;
+	Handle{kit::Split} split;
+	Handle{kit::Editor} code;
 	usz panel_tab;
 	String last_command; // the menu item chosen last
-	entity::Handle{headless::Slider} level; // a slider in a look of the gallery's own
+	Handle{headless::Slider} level; // a slider in a look of the gallery's own
 	bool pill;
 	int presses;
-	entity::Handle{kit::Toaster} toaster;
+	Handle{kit::Toaster} toaster;
 	ulong building; // the loading toast, until its work is done
 	int undone;
-	entity::Handle{kit::Scrubber} opacity;
-	entity::Handle{kit::Scrubber} rotation;
-	entity::Handle{kit::Scrubber} time;
-	entity::Handle{kit::Scrubber} position;
-	entity::Handle{kit::Scrubber} frame;
-	entity::Handle{kit::PanZoom} graph;
-	entity::Handle{kit::NodeEditor} nodes;
-	entity::Handle{kit::Chart} visits;
-	entity::Handle{kit::Chart} sales;
-	entity::Handle{kit::Chart} share;
-	entity::Handle{kit::Chart} live;
+	Handle{kit::Scrubber} opacity;
+	Handle{kit::Scrubber} rotation;
+	Handle{kit::Scrubber} time;
+	Handle{kit::Scrubber} position;
+	Handle{kit::Scrubber} frame;
+	Handle{kit::PanZoom} graph;
+	Handle{kit::NodeEditor} nodes;
+	Handle{kit::Chart} visits;
+	Handle{kit::Chart} sales;
+	Handle{kit::Chart} share;
+	Handle{kit::Chart} live;
 	Signal{kit::ChartSeries[]} live_data;
-	entity::Handle{kit::Scrubber} progress;
+	Handle{kit::Scrubber} progress;
 	bool reasoning_open;
 	Measure reasoning;
 	bool details_open;
@@ -98,7 +98,7 @@ fn void Gallery.undo(&self, Cx* cx) => self.undone++;
 
 fn void Gallery.toast_loading(&self, Cx* cx) {
 	self.building = self.toaster.show(cx, { .title = "Building…", .kind = LOADING });
-	entity::current{Gallery}(cx).send_after(cx, qbui::ms(2000), GalleryMsg.BUILT);
+	qbui::current{Gallery}(cx).send_after(cx, qbui::ms(2000), GalleryMsg.BUILT);
 }
 
 fn void Gallery.toast_kept(&self, Cx* cx) {
@@ -731,7 +731,7 @@ fn Gallery new_gallery(App* app) {
 	graph.x.offset = -4.5; // 0, 0 near the middle of the view
 	graph.y.offset = 2.3;
 	kit::Scrubber frame = kit::scrubbers(sides[..], unit: "px", min: 1);
-	kit::NodeEditor nodes = kit::node_editor(entity::create(app, kit::pan_zoom(min_scale: 0.5, max_scale: 2)));
+	kit::NodeEditor nodes = kit::node_editor(qbui::create(app, kit::pan_zoom(min_scale: 0.5, max_scale: 2)));
 	int noise = nodes.graph.add("Noise", 20, 30, outputs: { "value" });
 	int color = nodes.graph.add("Color", 20, 160, outputs: { "color" });
 	int mix = nodes.graph.add("Mix", 240, 70, { "a", "b", "amount" }, { "color" });
@@ -742,36 +742,36 @@ fn Gallery new_gallery(App* app) {
 	kit::Chart live = kit::chart(BAR, labels: months[..], height: 160);
 	live.source = qbui::signal(app, (kit::ChartSeries[])live_series[..]);
 	return {
-		.volume = entity::create(app, kit::slider(40, 0, 100, 1)),
-		.trim = entity::create(app, kit::range_slider(20, 80, 0, 100, 1, width: 240)),
-		.gain = entity::create(app, kit::knob(0, -24, 24, 0.1)),
-		.pan = entity::create(app, kit::knob(0, -1, 1, 0.01, around: true)),
-		.picker = entity::create(app, kit::color_picker(app, qbui::rgb(0x3e93de))),
-		.gradient = entity::create(
+		.volume = qbui::create(app, kit::slider(40, 0, 100, 1)),
+		.trim = qbui::create(app, kit::range_slider(20, 80, 0, 100, 1, width: 240)),
+		.gain = qbui::create(app, kit::knob(0, -24, 24, 0.1)),
+		.pan = qbui::create(app, kit::knob(0, -1, 1, 0.01, around: true)),
+		.picker = qbui::create(app, kit::color_picker(app, qbui::rgb(0x3e93de))),
+		.gradient = qbui::create(
 			app,
 			kit::gradient_editor(qbui::linear_gradient(135, { { qbui::rgb(0x3e93de), 0 }, { qbui::rgb(0xe5484d), 1 } }))
 		),
-		.color = entity::create(app, kit::select({ "Red", "Green", "Blue" })),
-		.fruit = entity::create(app, kit::list_box(FRUITS[..], width: 180, height: 180)),
-		.name = entity::create(app, kit::text_field(placeholder: "Your name", width: 200)),
-		.bar = entity::create(app, kit::menu_bar()),
-		.split = entity::create(app, kit::split(80, min: 40, min_other: 40, sized: SECOND, vertical: true)),
-		.code = entity::create(app, code),
-		.level = entity::create(app, level),
-		.toaster = entity::create(app, kit::toaster()),
-		.opacity = entity::create(app, kit::scrubber(80, unit: "%", min: 0, max: 100)),
-		.rotation = entity::create(app, kit::scrubber(45, step: 0.5, decimals: 1, unit: "°")),
-		.time = entity::create(app, time),
-		.position = entity::create(app, kit::scrubbers(axes[..], step: 0.5, decimals: 1, unit: "px")),
-		.frame = entity::create(app, frame),
-		.graph = entity::create(app, graph),
-		.nodes = entity::create(app, nodes),
-		.visits = entity::create(app, kit::chart(AREA, visits_series[..], months[..])),
-		.sales = entity::create(app, kit::chart(BAR, sales_series[..], quarters[..])),
-		.share = entity::create(app, kit::chart(PIE, share_series[..], regions[..])),
-		.live = entity::create(app, live),
+		.color = qbui::create(app, kit::select({ "Red", "Green", "Blue" })),
+		.fruit = qbui::create(app, kit::list_box(FRUITS[..], width: 180, height: 180)),
+		.name = qbui::create(app, kit::text_field(placeholder: "Your name", width: 200)),
+		.bar = qbui::create(app, kit::menu_bar()),
+		.split = qbui::create(app, kit::split(80, min: 40, min_other: 40, sized: SECOND, vertical: true)),
+		.code = qbui::create(app, code),
+		.level = qbui::create(app, level),
+		.toaster = qbui::create(app, kit::toaster()),
+		.opacity = qbui::create(app, kit::scrubber(80, unit: "%", min: 0, max: 100)),
+		.rotation = qbui::create(app, kit::scrubber(45, step: 0.5, decimals: 1, unit: "°")),
+		.time = qbui::create(app, time),
+		.position = qbui::create(app, kit::scrubbers(axes[..], step: 0.5, decimals: 1, unit: "px")),
+		.frame = qbui::create(app, frame),
+		.graph = qbui::create(app, graph),
+		.nodes = qbui::create(app, nodes),
+		.visits = qbui::create(app, kit::chart(AREA, visits_series[..], months[..])),
+		.sales = qbui::create(app, kit::chart(BAR, sales_series[..], quarters[..])),
+		.share = qbui::create(app, kit::chart(PIE, share_series[..], regions[..])),
+		.live = qbui::create(app, live),
 		.live_data = live.source,
-		.progress = entity::create(app, kit::scrubber(60, unit: "%", min: 0, max: 100)),
+		.progress = qbui::create(app, kit::scrubber(60, unit: "%", min: 0, max: 100)),
 	};
 }
 

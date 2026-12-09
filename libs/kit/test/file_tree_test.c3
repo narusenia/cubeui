@@ -1,8 +1,8 @@
 module qbui::kit::file_tree_test;
-import qbui, qbui::kit, qbui::entity, std::io::file, std::io::path;
+import qbui, qbui::kit, std::io::file, std::io::path;
 
 struct TreeHost {
-	entity::Handle{kit::FileTree} tree;
+	Handle{kit::FileTree} tree;
 	String opened;
 	int opens;
 	String menu; // the path whose row was right-clicked last
@@ -78,7 +78,7 @@ fn kit::FileTreeLook short_rows(Theme* t) {
 }
 
 module qbui::kit::file_tree_test @test;
-import qbui, qbui::kit, qbui::entity, std::io::file, std::io::path;
+import qbui, qbui::kit, std::io::file, std::io::path;
 
 fn void a_file_tree_puts_folders_before_files_and_skips_git() {
 	@pool() {
@@ -165,8 +165,8 @@ fn void a_click_opens_a_folder_or_sends_the_file_it_chose() {
 		app.init(mem);
 		defer app.free();
 		app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-		entity::Handle{kit::FileTree} tree = entity::create(&app, kit::file_tree(root));
-		entity::Handle{TreeHost} host = entity::create(&app, (TreeHost) { .tree = tree });
+		Handle{kit::FileTree} tree = qbui::create(&app, kit::file_tree(root));
+		Handle{TreeHost} host = qbui::create(&app, (TreeHost) { .tree = tree });
 		app.set_root(host);
 		tree_step(&app);
 
@@ -209,8 +209,8 @@ fn void an_app_changes_the_row_height_in_the_look_without_a_skin() {
 		app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 		kit::FileTree ft = kit::file_tree(root);
 		ft.look_of = &short_rows;
-		entity::Handle{kit::FileTree} tree = entity::create(&app, ft);
-		entity::Handle{TreeHost} host = entity::create(&app, (TreeHost) { .tree = tree });
+		Handle{kit::FileTree} tree = qbui::create(&app, ft);
+		Handle{TreeHost} host = qbui::create(&app, (TreeHost) { .tree = tree });
 		app.set_root(host);
 		tree_step(&app);
 
@@ -286,8 +286,8 @@ fn void a_right_click_on_a_row_asks_the_app_for_its_menu() {
 		app.init(mem);
 		defer app.free();
 		app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-		entity::Handle{kit::FileTree} tree = entity::create(&app, kit::file_tree(root));
-		entity::Handle{TreeHost} host = entity::create(&app, (TreeHost) { .tree = tree });
+		Handle{kit::FileTree} tree = qbui::create(&app, kit::file_tree(root));
+		Handle{TreeHost} host = qbui::create(&app, (TreeHost) { .tree = tree });
 		app.set_root(host);
 		tree_step(&app);
 
@@ -314,8 +314,8 @@ fn void the_app_marks_rows_with_a_color_and_a_badge() {
 		kit::FileTree ft = kit::file_tree(root);
 		ft.decor_of = &mark_modified;
 		ft.hook_data = &modified;
-		entity::Handle{kit::FileTree} tree = entity::create(&app, ft);
-		entity::Handle{TreeHost} host = entity::create(&app, (TreeHost) { .tree = tree });
+		Handle{kit::FileTree} tree = qbui::create(&app, ft);
+		Handle{TreeHost} host = qbui::create(&app, (TreeHost) { .tree = tree });
 		app.set_root(host);
 		tree_step(&app);
 

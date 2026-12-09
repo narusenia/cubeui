@@ -1,5 +1,5 @@
 module qbui::message_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 enum CounterMsg {
 	INC,
@@ -21,7 +21,7 @@ fn void messages_update_and_rerender() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Counter} h = entity::create(&app, { });
+	Handle{Counter} h = qbui::create(&app, { });
 	app.frame();
 
 	h.send(&app, CounterMsg.INC);
@@ -42,7 +42,7 @@ fn void Recorder.update(&self, Cx* cx, int msg) {
 	self.log[self.n++] = msg;
 	if (msg != 1) return;
 
-	entity::Handle{Recorder} me = entity::current(cx);
+	Handle{Recorder} me = qbui::current(cx);
 	me.send(cx, 2); // sent to itself while updating: queued, not re-entered
 	me.send(cx, 3);
 }
@@ -51,7 +51,7 @@ fn void reentrant_sends_are_queued_in_order() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Recorder} h = entity::create(&app, { });
+	Handle{Recorder} h = qbui::create(&app, { });
 
 	h.send(&app, 1);
 	h.send(&app, 4);
@@ -66,7 +66,7 @@ fn void messages_to_released_entities_are_dropped() {
 	@assert_leak() {
 		App app;
 		app.init(mem);
-		entity::Handle{Counter} h = entity::create(&app, { });
+		Handle{Counter} h = qbui::create(&app, { });
 		h.send(&app, CounterMsg.INC);
 		h.release(&app)!!;
 		app.frame();
@@ -101,7 +101,7 @@ fn void a_handler_without_a_handle_goes_to_the_entity_rendering() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Clicker} h = entity::create(&app, { });
+	Handle{Clicker} h = qbui::create(&app, { });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 100, 100);
@@ -145,7 +145,7 @@ fn void methods_are_handlers_with_or_without_an_argument() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Toggle} h = entity::create(&app, { });
+	Handle{Toggle} h = qbui::create(&app, { });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 100, 100);
@@ -176,7 +176,7 @@ fn void Tally.add(&self, Cx* cx, int n) => self.total += n;
 
 // Two boxes whose clicks run methods of another entity, its Tally.
 struct Pad {
-	entity::Handle{Tally} tally;
+	Handle{Tally} tally;
 }
 
 fn void Pad.render(&self, Cx* cx) {
@@ -190,8 +190,8 @@ fn void a_handler_runs_a_method_of_another_entity() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Tally} tally = entity::create(&app, (Tally) { });
-	entity::Handle{Pad} pad = entity::create(&app, (Pad) { tally });
+	Handle{Tally} tally = qbui::create(&app, (Tally) { });
+	Handle{Pad} pad = qbui::create(&app, (Pad) { tally });
 	app.set_root(pad);
 	foreach (x : (float[]) { 5, 15 }) {
 		app.frame();
@@ -209,7 +209,7 @@ fn void a_method_handler_with_an_empty_handle_renders_and_sends_nothing() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Pad} pad = entity::create(&app, (Pad) { }); // its tally handle is zero, pointing at the pad's slot
+	Handle{Pad} pad = qbui::create(&app, (Pad) { }); // its tally handle is zero, pointing at the pad's slot
 	app.set_root(pad);
 	app.frame();
 	@pool() {

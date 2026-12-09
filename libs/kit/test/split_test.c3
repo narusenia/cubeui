@@ -1,8 +1,8 @@
 module qbui::kit::split_test @test;
-import qbui, qbui::kit, qbui::entity, std::time;
+import qbui, qbui::kit, std::time;
 
 struct Panes {
-	entity::Handle{kit::Split} split;
+	Handle{kit::Split} split;
 }
 
 fn void Panes.render(&self, Cx* cx) {
@@ -28,8 +28,8 @@ fn void dragging_a_splitter_keeps_both_panes_at_their_minimum_sizes() {
 	app.init(mem);
 	defer app.free();
 	app.set_time((Duration)0);
-	entity::Handle{kit::Split} split = entity::create(&app, kit::split(150, min: 100, min_other: 120));
-	entity::Handle{Panes} panes = entity::create(&app, (Panes) { split });
+	Handle{kit::Split} split = qbui::create(&app, kit::split(150, min: 100, min_other: 120));
+	Handle{Panes} panes = qbui::create(&app, (Panes) { split });
 	app.set_root(panes);
 	@step(&app);
 	@step(&app); // the split renders again at the size layout gave it
@@ -59,8 +59,8 @@ fn void a_collapsed_split_shows_only_the_other_pane() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{kit::Split} split = entity::create(&app, kit::split(100, sized: SECOND, vertical: true));
-	entity::Handle{Panes} panes = entity::create(&app, (Panes) { split });
+	Handle{kit::Split} split = qbui::create(&app, kit::split(100, sized: SECOND, vertical: true));
+	Handle{Panes} panes = qbui::create(&app, (Panes) { split });
 	app.set_root(panes);
 	@step(&app);
 	test::eq(app.root_tree().first_child.next.next.rect.h, 100f); // the bottom pane
@@ -74,7 +74,7 @@ fn void a_collapsed_split_shows_only_the_other_pane() {
 }
 
 struct PaddedPanes {
-	entity::Handle{kit::Split} split;
+	Handle{kit::Split} split;
 }
 
 fn void PaddedPanes.render(&self, Cx* cx) {
@@ -87,8 +87,8 @@ fn void a_padded_split_keeps_its_panes_inside_the_padding() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{kit::Split} split = entity::create(&app, kit::split(1000, min: 50, min_other: 100));
-	entity::Handle{PaddedPanes} panes = entity::create(&app, (PaddedPanes) { split });
+	Handle{kit::Split} split = qbui::create(&app, kit::split(1000, min: 50, min_other: 100));
+	Handle{PaddedPanes} panes = qbui::create(&app, (PaddedPanes) { split });
 	app.set_root(panes);
 	@step(&app);
 	@step(&app);
@@ -99,8 +99,8 @@ fn void collapsing_a_split_while_its_splitter_is_dragged_ends_the_drag() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{kit::Split} split = entity::create(&app, kit::split(150));
-	entity::Handle{Panes} panes = entity::create(&app, (Panes) { split });
+	Handle{kit::Split} split = qbui::create(&app, kit::split(150));
+	Handle{Panes} panes = qbui::create(&app, (Panes) { split });
 	app.set_root(panes);
 	@step(&app);
 	@step(&app);
@@ -123,8 +123,8 @@ fn void a_splitter_skin_draws_a_thin_line_that_lights_up_under_the_pointer() {
 	defer app.free();
 	kit::Split s = kit::split(150);
 	s.skin = &kit::Split.line_skin;
-	entity::Handle{kit::Split} split = entity::create(&app, s);
-	entity::Handle{Panes} panes = entity::create(&app, (Panes) { split });
+	Handle{kit::Split} split = qbui::create(&app, s);
+	Handle{Panes} panes = qbui::create(&app, (Panes) { split });
 	app.set_root(panes);
 	@step(&app);
 	@step(&app);
@@ -143,8 +143,8 @@ fn void an_app_changes_the_splitter_color_in_its_look() {
 	defer app.free();
 	kit::Split s = kit::split(150);
 	s.look_of = &red_splitter;
-	entity::Handle{kit::Split} split = entity::create(&app, s);
-	entity::Handle{Panes} panes = entity::create(&app, (Panes) { split });
+	Handle{kit::Split} split = qbui::create(&app, s);
+	Handle{Panes} panes = qbui::create(&app, (Panes) { split });
 	app.set_root(panes);
 	@step(&app);
 	Element* bar = app.root_tree().first_child.next;

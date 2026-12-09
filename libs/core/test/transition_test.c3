@@ -1,5 +1,5 @@
 module qbui::transition_test_support;
-import qbui, qbui::entity, std::time;
+import qbui, std::time;
 
 const Transition LINEAR_100 = { .duration = 100 * time::MS, .ease = ease::LINEAR, .layout = true };
 
@@ -112,7 +112,7 @@ fn void Turning.render(&self, Cx* cx) {
 }
 
 module qbui::transition_test @test;
-import qbui, qbui::entity, qbui::transition_test_support, qbui::stub, std::time;
+import qbui, qbui::transition_test_support, qbui::stub, std::time;
 
 // Render, lay out at 300 x 200 and run transitions at `ms`, as a window's draw does; the root element.
 macro Element* @show(App* app, int ms) {
@@ -129,7 +129,7 @@ fn void size_and_color_move_over_the_transition() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Box} h = entity::create(&app, (Box) { });
+	Handle{Box} h = qbui::create(&app, (Box) { });
 
 	@pool() {
 		Element* box = @show(&app, 0).first_child.next;
@@ -155,7 +155,7 @@ fn void position_moves_with_the_children_but_scrolling_does_not() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Box} h = entity::create(&app, (Box) { });
+	Handle{Box} h = qbui::create(&app, (Box) { });
 
 	@pool() {
 		@show(&app, 0);
@@ -177,7 +177,7 @@ fn void hover_colors_move_too() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Box}(&app, { });
+	qbui::create{Box}(&app, { });
 
 	@pool() {
 		@show(&app, 0);
@@ -194,7 +194,7 @@ fn void keyed_rows_slide_to_their_new_places() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Rows} h = entity::create(&app, (Rows) { });
+	Handle{Rows} h = qbui::create(&app, (Rows) { });
 
 	@pool() {
 		@show(&app, 0);
@@ -215,7 +215,7 @@ fn void without_layout_only_colors_move() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Tinted} h = entity::create(&app, (Tinted) { });
+	Handle{Tinted} h = qbui::create(&app, (Tinted) { });
 
 	@pool() {
 		@show(&app, 0);
@@ -232,7 +232,7 @@ fn void a_nested_layout_transition_moves_with_its_parent_once() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Nest} h = entity::create(&app, (Nest) { });
+	Handle{Nest} h = qbui::create(&app, (Nest) { });
 
 	@pool() {
 		@show(&app, 0);
@@ -249,7 +249,7 @@ fn void elements_sharing_a_key_do_not_keep_frames_coming() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Nest}(&app, { .twins = true });
+	qbui::create{Nest}(&app, { .twins = true });
 
 	@pool() {
 		@show(&app, 0);
@@ -262,7 +262,7 @@ fn void an_element_seen_once_asks_for_no_more_frames() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Nest}(&app, { });
+	qbui::create{Nest}(&app, { });
 
 	@pool() {
 		@show(&app, 0);
@@ -284,7 +284,7 @@ fn void a_second_window_leaves_the_transitions_of_the_first_running() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Rows} h = entity::create(&app, (Rows) { });
+	Handle{Rows} h = qbui::create(&app, (Rows) { });
 	Stub one = { .number = 1 };
 	Stub two = { .number = 2 };
 	Window* first = app.add_window(&one, h.index, h.generation);
@@ -308,7 +308,7 @@ fn void gradient_angles_and_stops_move_over_the_transition() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Turning} h = entity::create(&app, (Turning) { });
+	Handle{Turning} h = qbui::create(&app, (Turning) { });
 
 	@pool() {
 		@show(&app, 0);

@@ -1,6 +1,6 @@
 // Nodes linked by wires in a pan and zoom view, in the kit's look.
 module qbui::kit;
-import qbui, qbui::entity, std::math;
+import qbui, std::math;
 
 alias NodeGraph = headless::NodeGraph;
 alias GraphNode = headless::GraphNode;
@@ -16,7 +16,7 @@ alias GraphLink = headless::GraphLink;
 *>
 struct NodeEditor {
 	NodeGraph graph;
-	entity::Handle{PanZoom} view;
+	Handle{PanZoom} view;
 	Style style; // the editor's, such as its size
 	float press_x, press_y; // where a box selection began, in window pixels
 	float box_x, box_y; // the pointer during it
@@ -28,18 +28,18 @@ struct NodeEditor {
 <*
  An editor in `view`, made with `pan_zoom` as the app likes; add nodes with `graph.add` and links with `graph.connect`.
 *>
-fn NodeEditor node_editor(entity::Handle{PanZoom} view, Style style = { .grow = 1 }) {
+fn NodeEditor node_editor(Handle{PanZoom} view, Style style = { .grow = 1 }) {
 	return { .view = view, .style = style };
 }
 
 <* Send the message of `on` whenever the graph changes, on every step of a drag. *>
-fn void entity::Handle{NodeEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{NodeEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  Send the message of `on` once a change is done: at the end of a drag that moved nodes or changed a link, and after
  nodes are deleted. A good moment to keep a step of the undo history.
 *>
-fn void entity::Handle{NodeEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
+fn void Handle{NodeEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
 
 <* Free the graph. *>
 fn void NodeEditor.free(&self) {

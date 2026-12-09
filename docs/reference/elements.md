@@ -75,12 +75,12 @@ A text field is an entity of its own from the kit (`import qbui::kit;`), made wi
 
 ```c3
 struct Form {
-	entity::Handle{kit::TextField} name;
+	Handle{kit::TextField} name;
 }
 
 // in main
-Form form = { .name = entity::create(&app, kit::text_field("", "Your name")) };
-entity::create{Form}(&app, form);
+Form form = { .name = qbui::create(&app, kit::text_field("", "Your name")) };
+qbui::create{Form}(&app, form);
 
 // in Form.render
 cx.view(self.name);

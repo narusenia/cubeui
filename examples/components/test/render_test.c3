@@ -7,7 +7,7 @@ fn void every_page_renders_in_both_themes() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{Gallery} h = entity::create{Gallery}(&app, components::new_gallery(&app));
+	Handle{Gallery} h = qbui::create{Gallery}(&app, components::new_gallery(&app));
 	foreach (Theme theme : { qbui::LIGHT, qbui::DARK }) {
 		app.set_theme(theme);
 		foreach (page : Page::values) {
@@ -26,7 +26,7 @@ fn void the_sidebar_opens_a_page() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{Gallery} h = entity::create{Gallery}(&app, components::new_gallery(&app));
+	Handle{Gallery} h = qbui::create{Gallery}(&app, components::new_gallery(&app));
 	app.set_root(h);
 	app.step(980, 720);
 	app.click_element(qbui::find_text(app.root_tree(), "Numbers"));
@@ -40,7 +40,7 @@ fn void the_gallery_draws_its_toasts() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{Gallery} h = entity::create{Gallery}(&app, components::new_gallery(&app));
+	Handle{Gallery} h = qbui::create{Gallery}(&app, components::new_gallery(&app));
 	Cx cx = { .app = &app, .entity = h.index };
 	Gallery* g = h.get(&app);
 	foreach (kind : kit::ToastKind::values) {
@@ -58,7 +58,7 @@ fn void a_typed_lambda_is_a_handler() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{Gallery} h = entity::create{Gallery}(&app, components::new_gallery(&app));
+	Handle{Gallery} h = qbui::create{Gallery}(&app, components::new_gallery(&app));
 	h.get(&app).page = CHOICES;
 	app.set_root(h);
 	app.step(980, 720);

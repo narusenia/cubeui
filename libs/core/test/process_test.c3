@@ -1,6 +1,6 @@
 // An entity that logs what its programs write; a module of its own, since every function of a @test module is a test.
 module qbui::process_test_support;
-import qbui, qbui::entity, std::io, std::thread;
+import qbui, std::io, std::thread;
 
 struct Runner {
 	DString log; // a line per output: "STDOUT hello", "STDERR oops", "EXITED 3"
@@ -23,7 +23,7 @@ fn Runner new_runner() {
 	return r;
 }
 
-alias RunnerHandle = entity::Handle{Runner};
+alias RunnerHandle = Handle{Runner};
 
 fn bool logged(App* app, RunnerHandle h, String line) => h.get(app).log.str_view().contains(line);
 
@@ -37,13 +37,13 @@ fn bool wait_for(App* app, RunnerHandle h, String line) {
 }
 
 module qbui::process_test @test;
-import qbui, qbui::entity, qbui::process_test_support, std::time, std::io, std::io::path, std::thread;
+import qbui, qbui::process_test_support, std::time, std::io, std::io::path, std::thread;
 
 fn void lines_of_both_streams_come_before_the_exit_code() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	RunnerHandle h = entity::create(&app, process_test_support::new_runner());
+	RunnerHandle h = qbui::create(&app, process_test_support::new_runner());
 	@pool() {
 		String[] args = env::WIN32 ? (String[]) { "cmd", "/c", "echo one& echo two& echo oops 1>&2& exit /b 3" }
 			: (String[]) { "sh", "-c", "echo one; echo two; echo oops >&2; exit 3" };
@@ -62,7 +62,7 @@ fn void a_program_runs_in_its_folder_with_added_variables() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	RunnerHandle h = entity::create(&app, process_test_support::new_runner());
+	RunnerHandle h = qbui::create(&app, process_test_support::new_runner());
 	@pool() {
 		path::Path tmp = path::temp_directory(tmem)!!;
 		String[] args = env::WIN32 ? (String[]) { "cmd", "/c", "cd& echo %QBUI_TEST%" }
@@ -80,7 +80,7 @@ fn void standard_input_reaches_the_program() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	RunnerHandle h = entity::create(&app, process_test_support::new_runner());
+	RunnerHandle h = qbui::create(&app, process_test_support::new_runner());
 	ProcessId id;
 	@pool() {
 		String[] args = env::WIN32 ? (String[]) { "cmd", "/c", "more" } : (String[]) { "cat" };
@@ -96,7 +96,7 @@ fn void releasing_the_entity_kills_its_program() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	RunnerHandle h = entity::create(&app, process_test_support::new_runner());
+	RunnerHandle h = qbui::create(&app, process_test_support::new_runner());
 	@pool() {
 		String[] args = env::WIN32 ? (String[]) { "cmd", "/c", "echo started& ping -n 30 127.0.0.1 > nul" }
 			: (String[]) { "sh", "-c", "echo started; sleep 30" };
@@ -118,7 +118,7 @@ fn void ending_a_program_delivers_nothing_more_and_does_not_wait() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	RunnerHandle h = entity::create(&app, process_test_support::new_runner());
+	RunnerHandle h = qbui::create(&app, process_test_support::new_runner());
 	ProcessId id;
 	@pool() {
 		String[] args = env::WIN32 ? (String[]) { "cmd", "/c", "ping -n 30 127.0.0.1 > nul" }
@@ -142,7 +142,7 @@ fn void a_program_that_cannot_start_fails() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	RunnerHandle h = entity::create(&app, process_test_support::new_runner());
+	RunnerHandle h = qbui::create(&app, process_test_support::new_runner());
 	@pool() {
 		test::@check(!@ok(h.run_process(&app, { .args = { "qbui-no-such-program" } }, &Runner.output)));
 	};

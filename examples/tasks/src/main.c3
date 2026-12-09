@@ -43,7 +43,7 @@ struct Primes {
 
 // Start a task, and the timer that moves the bar while tasks run.
 fn void Primes.count(&self, Cx* cx) {
-	entity::Handle{Primes} me = entity::current(cx);
+	Handle{Primes} me = qbui::current(cx);
 	if (catch me.spawn(cx, &count_primes, LIMIT)) return;
 	if (!self.running++) self.ticker = me.send_every(cx, qbui::ms(30), (PrimesMsg) { .kind = TICK });
 }

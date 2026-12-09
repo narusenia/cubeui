@@ -23,7 +23,7 @@ fn void Calls.render(&self, Cx* cx) {
 }
 
 module qbui::kit::tool_call_test @test;
-import qbui, qbui::entity, std::time;
+import qbui, std::time;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -33,7 +33,7 @@ fn void each_state_shows_its_mark_and_only_a_running_call_animates() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{Calls} h = entity::create(&app, (Calls) { .state = RUNNING });
+	Handle{Calls} h = qbui::create(&app, (Calls) { .state = RUNNING });
 	app.set_root(h);
 	app.step();
 	test::@check(app.entities.slots[h.index].dirty, "a running call animates");
@@ -53,7 +53,7 @@ fn void its_header_opens_the_details() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::Handle{Calls} h = entity::create(&app, (Calls) { .state = DONE });
+	Handle{Calls} h = qbui::create(&app, (Calls) { .state = DONE });
 	app.set_root(h);
 	app.step();
 	test::@check(qbui::find_text(app.root_tree(), "370 lines") == null);

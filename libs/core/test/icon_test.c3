@@ -102,7 +102,7 @@ fn void icon_elements_take_their_size_from_the_style_or_the_text() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::create{Row}(&app, { });
+	qbui::create{Row}(&app, { });
 	app.frame();
 	Element* root = app.root_tree();
 	@pool() {

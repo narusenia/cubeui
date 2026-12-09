@@ -1,5 +1,5 @@
 module qbui::testing_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -30,7 +30,7 @@ fn void step_lays_text_out_with_the_apps_fonts_and_input_helpers_run_handlers() 
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	entity::Handle{Tally} h = entity::create(&app, (Tally) { });
+	Handle{Tally} h = qbui::create(&app, (Tally) { });
 	app.set_root(h);
 	app.step(300, 200);
 

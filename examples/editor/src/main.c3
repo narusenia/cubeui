@@ -1,5 +1,5 @@
 module editor;
-import qbui, qbui::kit, qbui::entity, rope, std::io, std::io::file, std::io::path, std::math, std::collections::list;
+import qbui, qbui::kit, rope, std::io, std::io::file, std::io::path, std::math, std::collections::list;
 import std::os::env;
 
 const String SAMPLE = `// Click to place the caret; Alt-click adds one.
@@ -12,7 +12,6 @@ fn int main() {
 
 // Monospace fonts tried in order: macOS, Linux, Windows.
 const String[*] MONOSPACE = { "Menlo", "DejaVu Sans Mono", "Consolas" };
-
 
 // The id of the file's tab in the dock, a document the app opens and closes.
 const String DOCUMENT = "file";
@@ -156,9 +155,9 @@ fn void highlight(void* data, kit::Editor* editor, Theme* theme, sz row, String 
 // The window: the menus, drawn by the kit where the OS has no menu bar, over a dock of the explorer, the file's tab,
 // the output and the problems, whose tabs can be dragged; closing the file's tab leaves the editor area empty.
 struct Main {
-	entity::Handle{kit::Editor} editor;
-	entity::Handle{kit::MenuBar} bar;
-	entity::Handle{kit::Dock} dock;
+	Handle{kit::Editor} editor;
+	Handle{kit::MenuBar} bar;
+	Handle{kit::Dock} dock;
 	DString output; // what the app did, shown in the Output tab
 	String path; // the file being edited, in mem; empty = not saved yet
 	bool asking; // the window or the file's tab was asked to close with unsaved changes
@@ -406,12 +405,12 @@ fn int main(String[] args) {
 	sz last = code.buffer.text.line_count() - 1;
 	track_comments(null, &code.buffer, { .new_end = code.buffer.text.len(), .new_end_line = last }); // every line
 	code.complete_words = true;
-	entity::Handle{kit::Editor} editor = entity::create(&app, code);
+	Handle{kit::Editor} editor = qbui::create(&app, code);
 	if (args.len > 1) free(text);
 	Main main = {
 		.editor = editor,
-		.bar = entity::create(&app, kit::menu_bar()),
-		.dock = entity::create(&app, read_layout()),
+		.bar = qbui::create(&app, kit::menu_bar()),
+		.dock = qbui::create(&app, read_layout()),
 	};
 	main.output.init(mem);
 	if (args.len > 1) main.set_path(args[1]);

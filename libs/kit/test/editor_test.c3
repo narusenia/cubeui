@@ -1,7 +1,7 @@
 module qbui::kit::editor_test;
-import qbui, qbui::kit, qbui::entity, flex, rope, std::time, std::os::env, std::math, std::collections::list;
+import qbui, qbui::kit, flex, rope, std::time, std::os::env, std::math, std::collections::list;
 
-alias EditorHandle = entity::Handle{kit::Editor};
+alias EditorHandle = Handle{kit::Editor};
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -9,7 +9,7 @@ macro EditorHandle @open(App* app, String text) {
 	app.init(mem);
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	EditorHandle h = entity::create(app, kit::editor(text));
+	EditorHandle h = qbui::create(app, kit::editor(text));
 	app.set_focus(h.index, h.generation);
 	@step(app);
 	return h;
@@ -107,7 +107,6 @@ fn bool shows_text(Element* e, String text) {
 	return false;
 }
 
-
 // What a highlighter was asked: the rows, and the line it got for row 0.
 struct Asked {
 	kit::Editor* editor; // the editor the highlighter was given
@@ -136,7 +135,6 @@ fn void color_all(void* data, kit::Editor* editor, Theme* theme, sz row, String 
 	runs.push({ .start = 0, .end = line.len, .color = theme.primary });
 }
 
-
 // An app that answers an editor's completion requests.
 struct Asker {
 	EditorHandle editor;
@@ -149,7 +147,6 @@ fn void Asker.render(&self, Cx* cx) {
 	self.editor.on_completion_asked(cx, cx.handler(&Asker.ask));
 	cx.view(self.editor);
 }
-
 
 // An app that answers where the pointer rests in an editor with the byte it is at.
 struct Hoverer {
@@ -190,7 +187,7 @@ fn void Escaper.render(&self, Cx* cx) {
 fn void count_changes(void* data, rope::Buffer* buffer, rope::Change change) => (*(int*)data)++;
 
 module qbui::kit::editor_test @test;
-import qbui, qbui::kit, qbui::entity, qbui::keymap, flex, rope, std::time, std::os::env;
+import qbui, qbui::kit, qbui::keymap, flex, rope, std::time, std::os::env;
 
 fn void a_keymap_gets_the_editors_default_keys() {
 	kit::Editor e = kit::editor();
@@ -710,7 +707,7 @@ fn void an_editor_without_a_font_shows_an_empty_box() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	EditorHandle h = entity::create(&app, kit::editor("text"));
+	EditorHandle h = qbui::create(&app, kit::editor("text"));
 	app.set_root(h);
 	app.frame();
 	test::@check(app.root_tree() != null);
@@ -901,8 +898,8 @@ fn void an_app_answers_completion_requests_with_items_that_replace_the_typed_wor
 	kit::Editor code = kit::editor("");
 	code.app_completes = true;
 	code.complete_after = ".";
-	EditorHandle h = entity::create(&app, code);
-	entity::Handle{Asker} asker = entity::create(&app, (Asker) { .editor = h });
+	EditorHandle h = qbui::create(&app, code);
+	Handle{Asker} asker = qbui::create(&app, (Asker) { .editor = h });
 	app.set_root(asker);
 	app.set_focus(h.index, h.generation);
 	@step(&app);
@@ -937,8 +934,8 @@ fn void resting_the_pointer_on_a_word_asks_the_app_and_shows_its_answer_until_th
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	EditorHandle h = entity::create(&app, kit::editor("hello world\nnext"));
-	entity::Handle{Hoverer} hoverer = entity::create(&app, (Hoverer) { .editor = h });
+	EditorHandle h = qbui::create(&app, kit::editor("hello world\nnext"));
+	Handle{Hoverer} hoverer = qbui::create(&app, (Hoverer) { .editor = h });
 	app.set_root(hoverer);
 	@step(&app);
 	@step(&app);
@@ -971,8 +968,8 @@ fn void escape_collapses_a_selection_and_otherwise_goes_up_to_the_app() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	EditorHandle h = entity::create(&app, kit::editor("hello"));
-	entity::Handle{Escaper} escaper = entity::create(&app, (Escaper) { .editor = h });
+	EditorHandle h = qbui::create(&app, kit::editor("hello"));
+	Handle{Escaper} escaper = qbui::create(&app, (Escaper) { .editor = h });
 	app.set_root(escaper);
 	app.set_focus(h.index, h.generation);
 	@step(&app);
@@ -995,7 +992,7 @@ fn void select_moves_the_caret_and_reveals_it_once_the_editor_is_laid_out() {
 	lines.init(mem);
 	defer lines.free();
 	for (int i = 0; i < 100; i++) lines.appendf("line %d\n", i);
-	EditorHandle h = entity::create(&app, kit::editor(lines.str_view()));
+	EditorHandle h = qbui::create(&app, kit::editor(lines.str_view()));
 	kit::Editor* e = h.get(&app);
 	sz at = lines.str_view().index_of("line 80")!!;
 	e.select(at, at + 4); // before the first render and layout

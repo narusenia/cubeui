@@ -1,7 +1,7 @@
 // A chat with a scripted agent: it thinks, reads a file with a tool and streams its reply, to show the kit's
 // components for agents. Nothing leaves the app; the agent's words are fixed.
 module agent_chat;
-import qbui, qbui::kit, qbui::entity, markdown, std::time, std::collections::list;
+import qbui, qbui::kit, markdown, std::time, std::collections::list;
 
 const String REASONING = "The user asked a question. Reading the project's README first will ground the answer.";
 const String REPLY = "qbui draws its interface on the **GPU** and lays it out with *flexbox*. Views are entities that render an "
@@ -81,7 +81,7 @@ struct Message {
 	Measure tool;
 	Duration tool_took;
 	bool proposed; // the agent proposed `edit`
-	entity::Handle{kit::DiffView} edit;
+	Handle{kit::DiffView} edit;
 	bool edit_open;
 	Measure edit_size;
 }
@@ -96,8 +96,8 @@ enum AgentMsg {
 <* The chat: its messages, the transcript and prompt components, and the agent's progress through its reply. *>
 struct Chat {
 	List{Message} messages;
-	entity::Handle{kit::Transcript} transcript;
-	entity::Handle{kit::PromptInput} prompt;
+	Handle{kit::Transcript} transcript;
+	Handle{kit::PromptInput} prompt;
 	sz streamed; // bytes of REPLY shown so far
 	TimerId timer; // the agent's next step, 0 when it rests
 	sz used; // characters in the conversation, for the context meter
@@ -106,8 +106,8 @@ struct Chat {
 
 fn Chat new_chat(App* app) {
 	Chat c = {
-		.transcript = entity::create(app, kit::transcript(60)),
-		.prompt = entity::create(app, kit::prompt_input(app, "Ask the agent about qbui")),
+		.transcript = qbui::create(app, kit::transcript(60)),
+		.prompt = qbui::create(app, kit::prompt_input(app, "Ask the agent about qbui")),
 	};
 	c.messages.init(mem);
 	foreach (name : MONOSPACE) {
@@ -150,7 +150,7 @@ fn void Chat.sent(&self, Cx* cx) {
 	self.messages.push(reply);
 	self.streamed = 0;
 	self.set_running(cx, true);
-	self.timer = entity::current{Chat}(cx).send_after(cx, THINK_TIME, AgentMsg.THOUGHT);
+	self.timer = qbui::current{Chat}(cx).send_after(cx, THINK_TIME, AgentMsg.THOUGHT);
 }
 
 // The user pressed stop: end the reply where it is.
@@ -168,11 +168,11 @@ fn void Chat.update(&self, Cx* cx, AgentMsg msg) {
 	switch (msg) {
 		case THOUGHT:
 			reply.stage = READING;
-			self.timer = entity::current{Chat}(cx).send_after(cx, TOOL_TIME, AgentMsg.READ);
+			self.timer = qbui::current{Chat}(cx).send_after(cx, TOOL_TIME, AgentMsg.READ);
 		case READ:
 			reply.stage = WRITING;
 			reply.tool_took = TOOL_TIME;
-			self.timer = entity::current{Chat}(cx).send_every(cx, STREAM_STEP, AgentMsg.STREAM);
+			self.timer = qbui::current{Chat}(cx).send_every(cx, STREAM_STEP, AgentMsg.STREAM);
 		case STREAM:
 			sz end = self.streamed;
 			for (int i = 0; i < STREAM_CHARS && end < REPLY.len; i++) {
@@ -187,7 +187,7 @@ fn void Chat.update(&self, Cx* cx, AgentMsg msg) {
 			self.timer = (TimerId)0;
 			reply.stage = FINISHED;
 			reply.proposed = true;
-			reply.edit = entity::create(cx, kit::diff_view(EDIT_BEFORE, EDIT_AFTER, context: 2, font: self.mono));
+			reply.edit = qbui::create(cx, kit::diff_view(EDIT_BEFORE, EDIT_AFTER, context: 2, font: self.mono));
 			reply.edit_open = true;
 			self.set_running(cx, false);
 	}

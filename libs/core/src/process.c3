@@ -2,7 +2,7 @@
 // the App hands each line, and the exit, to a method of the entity that started it, one message each, at the next
 // frame.
 module qbui;
-import qbui::entity, qbui::childproc, qbui::logging, std::thread, std::time, std::collections::list, std::core::mem::allocators;
+import qbui::childproc, qbui::logging, std::thread, std::time, std::collections::list, std::core::mem::allocators;
 
 <* What a program did: wrote a line to STDOUT or STDERR, or EXITED. *>
 alias ProcessOutputKind = childproc::OutputKind;
@@ -131,12 +131,12 @@ fn void App.end_process(&self, ProcessId id, Duration grace = (Duration)0) {
 }
 
 <*
- Run `command` for the entity of this context, as `entity::current{T}(cx).run_process(cx, ...)` does:
+ Run `command` for the entity of this context, as `qbui::current{T}(cx).run_process(cx, ...)` does:
  `self.build = cx.run_process({ .args = { "c3ro", "build" }, .cwd = root }, &Workspace.build_output)!`.
  @require self.app.entities.slots[self.entity].value.type == $Typefrom($Typeof(method)::params[0].type.inner)::typeid : "the method is not of this context's entity"
 *>
 macro ProcessId? Cx.run_process(&self, Command command, method) {
-	entity::Handle{$Typefrom($Typeof(method)::params[0].type.inner)} me = entity::current(self);
+	Handle{$Typefrom($Typeof(method)::params[0].type.inner)} me = qbui::current(self);
 	return me.run_process(self, command, method);
 }
 

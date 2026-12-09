@@ -33,7 +33,7 @@ fn Global? find_global(App* self, typeid type) @private {
 macro set_global(ctx, value) {
 	App* app = qbui::app_of(ctx);
 	if (try g = find_global(app, $Typeof(value)::typeid)) {
-		entity::Handle{$Typeof(value)} h = { g.index, g.generation };
+		Handle{$Typeof(value)} h = { g.index, g.generation };
 		$Typeof(value)* old = h.get(app);
 		$if $defined($Typeof(value).free):
 			old.free();
@@ -42,14 +42,14 @@ macro set_global(ctx, value) {
 		app.entities.slots[g.index].dirty = true;
 		return h;
 	}
-	entity::Handle{$Typeof(value)} h = entity::create(app, value);
+	Handle{$Typeof(value)} h = qbui::create(app, value);
 	app.globals.push({ $Typeof(value)::typeid, h.index, h.generation });
 	return h;
 }
 
 <* The handle of the global of type `$Type`, to send it messages, or NO_GLOBAL. `ctx` is the App or a Cx. *>
 macro global_handle(ctx, $Type) {
-	entity::Handle{$Type}? h = NO_GLOBAL~;
+	Handle{$Type}? h = NO_GLOBAL~;
 	if (try g = find_global(qbui::app_of(ctx), $Type::typeid)) h = { g.index, g.generation };
 	return h;
 }

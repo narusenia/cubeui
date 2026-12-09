@@ -97,7 +97,7 @@ fn void swatches(headless::CommandPalette* self, Cx* cx) {
 }
 
 module qbui::kit::headless_parts_test @test;
-import qbui, qbui::kit::headless, qbui::entity, std::io::file, std::io::path;
+import qbui, qbui::kit::headless, std::io::file, std::io::path;
 
 fn void a_file_tree_with_a_skin_of_its_own_opens_folders_and_chooses_files() {
 	@pool() {
@@ -112,7 +112,7 @@ fn void a_file_tree_with_a_skin_of_its_own_opens_folders_and_chooses_files() {
 		defer app.free();
 		headless::FileTree tree = headless::file_tree(root);
 		tree.skin = &bars;
-		entity::Handle{headless::FileTree} h = entity::create(&app, tree);
+		Handle{headless::FileTree} h = qbui::create(&app, tree);
 		app.set_root(h);
 		app.frame();
 		@pool() {
@@ -133,7 +133,7 @@ fn void a_title_bar_of_the_apps_own_look_drags_around_its_content_and_keeps_its_
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Bar} h = entity::create(&app, (Bar) { });
+	Handle{Bar} h = qbui::create(&app, (Bar) { });
 	app.set_root(h);
 	app.frame();
 	@pool() {
@@ -151,10 +151,7 @@ fn void a_tab_strip_of_the_apps_own_look_draws_its_tabs_with_a_body_and_keeps_it
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Strip} h = entity::create(
-		&app,
-		(Strip) { .items = { { .id = 1 }, { .id = 2 }, { .id = 3 } }, .count = 3 }
-	);
+	Handle{Strip} h = qbui::create(&app, (Strip) { .items = { { .id = 1 }, { .id = 2 }, { .id = 3 } }, .count = 3 });
 	app.set_root(h);
 	app.frame();
 	@pool() {
@@ -176,7 +173,7 @@ fn void a_palette_with_a_skin_of_its_own_draws_custom_rows_and_keeps_its_keys() 
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	headless::CommandPalette palette = headless::command_palette(&app);
 	palette.skin = &swatches;
-	entity::Handle{headless::CommandPalette} h = entity::create(&app, palette);
+	Handle{headless::CommandPalette} h = qbui::create(&app, palette);
 	app.set_root(h);
 	Cx cx = { .app = &app, .entity = h.index };
 	headless::CommandPalette* p = h.edit(&cx);

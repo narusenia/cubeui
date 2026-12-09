@@ -1,7 +1,7 @@
 // Docked panels: groups of tabs in nested splits, which the user rearranges by dragging tabs onto drop zones; the
 // layout is saved to and read from JSON.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::collections::list, std::collections::object, std::encoding::json, std::math;
+import qbui, std::collections::list, std::collections::object, std::encoding::json, std::math;
 
 // c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
 <* The text `Dock.load` got is JSON, but not a layout `Dock.save` writes. *>
@@ -120,20 +120,20 @@ struct Dock {
  tab asks to close it; `dock.closing` is the document. Call it in the render that lays out the dock:
  `self.dock.on_close(cx, cx.handler(&Main.close_document));`
 *>
-fn void entity::Handle{Dock}.on_close(self, Cx* cx, On on) => cx.keep(&self.peek(cx).close_asked, on);
+fn void Handle{Dock}.on_close(self, Cx* cx, On on) => cx.keep(&self.peek(cx).close_asked, on);
 
 <*
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user makes another document `active`: by
  clicking or dropping its tab, or closing the active one without a close handler. Changes from code send nothing.
 *>
-fn void entity::Handle{Dock}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+fn void Handle{Dock}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when a document's tab is right-clicked, to open a
  context menu for it with `cx.show_menu`; `dock.menu_panel` is the document. Call it in the render that lays out the
  dock: `self.dock.on_menu(cx, cx.handler(&Main.tab_menu));`. Without it, a right click on a tab does nothing.
 *>
-fn void entity::Handle{Dock}.on_menu(self, Cx* cx, On on) => cx.keep(&self.peek(cx).menu_asked, on);
+fn void Handle{Dock}.on_menu(self, Cx* cx, On on) => cx.keep(&self.peek(cx).menu_asked, on);
 
 <*
  How `@dock` draws a dock: styles of its parts. Its tabs take the styles of a tab strip's, which the dock look holds
@@ -583,7 +583,7 @@ fn void? Dock.load(&self, String text) {
  `look.preview` over the part of the group a drop on the zone under the pointer gives the tab.
  `headless::@dock(cx, self.dock, look ; String id) { if (id == "files") cx.view(self.files); ... };`
 *>
-macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style = { .grow = 1 }; @body(String id)) {
+macro void @dock(Cx* cx, Handle{Dock} handle, DockLook look, Style style = { .grow = 1 }; @body(String id)) {
 	Dock* d = handle.get(cx); // read, so that changes lay the dock out again
 	bool dragging = cx.dragging(DockTab);
 	bool dragging_document = cx.dragging(DockDocument);
@@ -700,13 +700,7 @@ macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style
 }
 
 // The sheet pinned and showing on `side`, if there is one.
-macro void @pinned(
-	Cx* cx,
-	entity::Handle{Dock} handle,
-	Dock* d,
-	DockLook* look,
-	DockStripe side; @body(String id)
-) @private {
+macro void @pinned(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side; @body(String id)) @private {
 	int panel = d.pinned_shown[side.ordinal];
 	if (panel >= 0) {
 		@sheet(cx, handle, d, look, panel ; String id) {
@@ -732,7 +726,7 @@ fn float pinned_clamp(Dock* d, DockStripe side, float size) @private {
 
 // The grip over the line of the pinned sheet on `side`, if one shows, last in the panes (in the column between the
 // side sheets for the top and bottom) so that nothing is drawn over it.
-fn void pinned_grip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side) @private {
+fn void pinned_grip(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side) @private {
 	if (d.pinned_shown[side.ordinal] < 0) return;
 	bool row = is_row(side);
 	float room = row ? d.panes.h : d.panes.w;
@@ -760,7 +754,7 @@ fn void pinned_grip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look
 
 // The sheet `panel`: floating over the panes from its side, or pinned there as a column (a row on the top or bottom)
 // apart from them by a line; its header has its icon, title and pin button over the page the body renders.
-macro void @sheet(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, int panel; @body(String id)) @private {
+macro void @sheet(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, int panel; @body(String id)) @private {
 	DockPanel* p = &d.panels[panel];
 	bool row = is_row(p.stripe);
 	Style column = p.pinned ? look.pinned : look.sheet;
@@ -815,13 +809,7 @@ macro void @sheet(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, 
 }
 
 // What a sheet holds: its header with the icon, title and pin button, then its page.
-macro void @sheet_page(
-	Cx* cx,
-	entity::Handle{Dock} handle,
-	Dock* d,
-	DockLook* look,
-	int panel; @body(String id)
-) @private {
+macro void @sheet_page(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, int panel; @body(String id)) @private {
 	DockPanel* p = &d.panels[panel];
 	cx.@div(look.sheet_header) {
 		if (!p.icon.is_empty()) cx.icon(p.icon, look.icon);
@@ -847,7 +835,7 @@ struct DockStep @private {
 }
 
 // The grip of `split`, last in it, so that no pane is drawn over it or takes its presses.
-fn void grip(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int split, DockNode* n) @private {
+fn void grip(Cx* cx, Handle{Dock} handle, DockLook* look, int split, DockNode* n) @private {
 	Style grip = look.grip;
 	grip.overlay = true; // it takes no room: it starts at the split's end, and moves back over the line
 	float back = (n.vertical ? n.area.h : n.area.w) - n.laid + (SPLITTER - DOCK_LINE) / 2;
@@ -869,7 +857,7 @@ fn void grip(Cx* cx, entity::Handle{Dock} handle, DockLook* look, int split, Doc
 }
 
 // The toggle buttons of the panels whose stripe is `side`, in the order they were added; nothing when there are none.
-fn void stripe(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side) @private {
+fn void stripe(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side) @private {
 	if (!has_stripe(d, side)) return;
 
 	bool row = is_row(side);
@@ -1046,7 +1034,7 @@ fn int[] strip_tabs(Dock* d, int group, Allocator allocator) @private {
 
 // The strip of the editor group `group`, with the documents' tabs `tabs`, which scrolls sideways: each tab with its
 // icon, modified dot, title, detail and close button, and closed by a middle click as well.
-fn void document_strip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* look, int group, int[] tabs) @private {
+fn void document_strip(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, int group, int[] tabs) @private {
 	DockNode* n = &d.nodes[group];
 	Style strip = look.document_strip;
 	strip.flex = ROW;
@@ -1095,7 +1083,7 @@ fn void document_strip(Cx* cx, entity::Handle{Dock} handle, Dock* d, DockLook* l
 // them the preview of the zone under the pointer; with `document`, for a dragged document's tab.
 fn void zones(
 	Cx* cx,
-	entity::Handle{Dock} handle,
+	Handle{Dock} handle,
 	DockLook* look,
 	int group,
 	Measure area,

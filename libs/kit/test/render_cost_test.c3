@@ -1,9 +1,9 @@
 module qbui::kit::render_cost_test @test;
-import qbui, qbui::kit, qbui::entity, std::time;
+import qbui, qbui::kit, std::time;
 
 struct Form {
-	entity::Handle{kit::TextField} name;
-	entity::Handle{kit::Editor} notes;
+	Handle{kit::TextField} name;
+	Handle{kit::Editor} notes;
 	int renders;
 	int changes;
 }
@@ -20,12 +20,12 @@ fn void Form.render(&self, Cx* cx) {
 	};
 }
 
-macro entity::Handle{Form} @open(App* app) {
+macro Handle{Form} @open(App* app) {
 	app.init(mem);
 	app.set_time((Duration)0);
-	entity::Handle{kit::TextField} name = entity::create(app, kit::text_field("ann"));
-	entity::Handle{kit::Editor} notes = entity::create(app, kit::editor("one"));
-	entity::Handle{Form} form = entity::create(app, (Form) { .name = name, .notes = notes });
+	Handle{kit::TextField} name = qbui::create(app, kit::text_field("ann"));
+	Handle{kit::Editor} notes = qbui::create(app, kit::editor("one"));
+	Handle{Form} form = qbui::create(app, (Form) { .name = name, .notes = notes });
 	app.set_root(form);
 	app.frame();
 	return form;
@@ -34,7 +34,7 @@ macro entity::Handle{Form} @open(App* app) {
 fn void a_caret_blink_renders_the_field_alone() {
 	App app;
 	defer app.free();
-	entity::Handle{Form} form = @open(&app);
+	Handle{Form} form = @open(&app);
 	Form* f = form.get(&app);
 	app.focus(f.name);
 	app.frame();
@@ -51,7 +51,7 @@ fn void a_caret_blink_renders_the_field_alone() {
 fn void an_editor_caret_blink_renders_the_editor_alone() {
 	App app;
 	defer app.free();
-	entity::Handle{Form} form = @open(&app);
+	Handle{Form} form = @open(&app);
 	Form* f = form.get(&app);
 	app.focus(f.notes);
 	app.frame();
@@ -68,7 +68,7 @@ fn void an_editor_caret_blink_renders_the_editor_alone() {
 fn void typing_sends_the_change_without_rendering_the_form() {
 	App app;
 	defer app.free();
-	entity::Handle{Form} form = @open(&app);
+	Handle{Form} form = @open(&app);
 	Form* f = form.get(&app);
 	app.focus(f.name);
 	app.frame();

@@ -391,7 +391,7 @@ macro Envelope* new_envelope(Cx* cx, ...) @private {
 			$if $Typeof($vaarg[1])::kind == FUNC:
 				// a stale handle is fine: the message is dropped on delivery
 				$assert $Typeof($vaarg[0])
-					== entity::Handle{$Typefrom($Typeof($vaarg[1])::params[0].type.inner)} : "the handle is not of the method's type";
+					== Handle{$Typefrom($Typeof($vaarg[1])::params[0].type.inner)} : "the handle is not of the method's type";
 				Envelope* e = method_envelope(cx, $vaarg[0].index, $vaarg[0].generation, ...$vaarg[1..]);
 				e.label = $stringify($vaarg[1]);
 				return e;
@@ -437,7 +437,7 @@ macro EventHandler* event_handler(Cx* cx, $Event, ...) @private {
 		$assert $vaarg.len >= 2 && $Typeof($vaarg[1])::kind == FUNC : "a handle takes a method";
 		// a stale handle is fine: the event is dropped on delivery
 		$assert $Typeof($vaarg[0])
-			== entity::Handle{$Typefrom($Typeof($vaarg[1])::params[0].type.inner)} : "the handle is not of the method's type";
+			== Handle{$Typefrom($Typeof($vaarg[1])::params[0].type.inner)} : "the handle is not of the method's type";
 		return method_event_handler(cx, $Event, $vaarg[0].index, $vaarg[0].generation, ...$vaarg[1..]);
 	$endif
 }

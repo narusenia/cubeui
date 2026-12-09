@@ -1,5 +1,5 @@
 module qbui::focus_test @test;
-import qbui, qbui::entity, qbui::stub;
+import qbui, qbui::stub;
 
 struct Field {
 	int keys;
@@ -18,7 +18,7 @@ fn void Field.pressed(&self, Cx* cx, KeyEvent event) {
 	if (self.passes) cx.propagate();
 }
 
-alias FieldHandle = entity::Handle{Field};
+alias FieldHandle = Handle{Field};
 
 struct Form {
 	FieldHandle a, b;
@@ -39,14 +39,14 @@ fn void Form.render(&self, Cx* cx) {
 	};
 }
 
-alias FormHandle = entity::Handle{Form};
+alias FormHandle = Handle{Form};
 
 // The fields are created first, so the form is the root only because nothing places it.
 macro FormHandle @open(App* app) {
 	app.init(mem);
-	FieldHandle a = entity::create(app, (Field) { });
-	FieldHandle b = entity::create(app, (Field) { });
-	FormHandle form = entity::create(app, { .a = a, .b = b });
+	FieldHandle a = qbui::create(app, (Field) { });
+	FieldHandle b = qbui::create(app, (Field) { });
+	FormHandle form = qbui::create(app, { .a = a, .b = b });
 	@settle(app);
 	return form;
 }
@@ -193,7 +193,7 @@ fn void tab_moves_between_two_elements_of_one_entity_with_focus_and_blur() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::Handle{Twin} h = entity::create(&app, { });
+	Handle{Twin} h = qbui::create(&app, { });
 	@settle(&app);
 	Twin* p = h.get(&app);
 
@@ -214,7 +214,7 @@ fn void key_releases_and_text_reach_the_focused_element_of_an_entity() {
 	App app;
 	defer app.free();
 	app.init(mem);
-	entity::Handle{Twin} h = entity::create(&app, { });
+	Handle{Twin} h = qbui::create(&app, { });
 	@settle(&app);
 	Twin* p = h.get(&app);
 	defer for (int i = 0; i < 2; i++) p.typed[i].free(mem);
@@ -240,7 +240,7 @@ fn void a_stale_handle_leaves_the_focus_where_it_is() {
 
 	press(&app, 60); // field b
 	f.a.release(&app)!!;
-	f.a = entity::create(&app, (Field) { }); // takes the slot of the old field a
+	f.a = qbui::create(&app, (Field) { }); // takes the slot of the old field a
 	@settle(&app);
 	app.set_focus(old_a.index, old_a.generation);
 	@settle(&app);
@@ -258,7 +258,7 @@ fn void an_entity_keeps_the_focus_while_another_window_is_current() {
 	Stub one = { .number = 1 };
 	Stub two = { .number = 2 };
 	app.add_window(&one, form.index, form.generation); // the window the form was already shown in
-	FieldHandle lone = entity::create(&app, (Field) { });
+	FieldHandle lone = qbui::create(&app, (Field) { });
 	app.window = app.add_window(&two, lone.index, lone.generation);
 	f.a.notify(&app);
 	app.frame();
@@ -278,7 +278,7 @@ fn void a_key_bound_to_no_message_does_nothing() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Silent} h = entity::create(&app, { });
+	Handle{Silent} h = qbui::create(&app, { });
 	@settle(&app);
 	app.set_focus(h.index, h.generation);
 	app.key({ .kind = KEY_DOWN, .key = ENTER });

@@ -2,11 +2,6 @@
 module qbui::entity;
 import std::collections::list, std::core::mem::allocators, qbui, qbui::message;
 
-// c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
-<* The handle's entity was released, or the handle never pointed at a live entity of its type. *>
-excuse STALE_HANDLE;
-// c3fmt on
-
 <* Renders the entity at `entity` into `cx`. *>
 alias RenderFn = fn void(void* entity, Cx* cx);
 
@@ -90,9 +85,9 @@ fn uint Store.insert(&self, any value, RenderFn render) {
 
 <* The live slot at `index` when its generation and type match; STALE_HANDLE otherwise. *>
 fn Slot*? Store.slot(&self, uint index, uint generation, typeid type) {
-	if (index >= self.slots.len()) return STALE_HANDLE~;
+	if (index >= self.slots.len()) return qbui::STALE_HANDLE~;
 	Slot* slot = &self.slots[index];
-	if (!slot.live || slot.generation != generation || slot.value.type != type) return STALE_HANDLE~;
+	if (!slot.live || slot.generation != generation || slot.value.type != type) return qbui::STALE_HANDLE~;
 	return slot;
 }
 
@@ -141,8 +136,15 @@ fn void Store.drop(&self, Slot* slot) {
 	}
 }
 
-module qbui::entity <Type>;
-import qbui, qbui::message, qbui::event_handler, std::time, std::thread, std::io;
+module qbui;
+
+// c3fmt off: c3fmt 0.3.4 does not know `excuse` and indents it
+<* The handle's entity was released, or the handle never pointed at a live entity of its type. *>
+excuse STALE_HANDLE;
+// c3fmt on
+
+module qbui <Type>;
+import qbui::message, qbui::event_handler, std::time, std::thread, std::io;
 
 <* A generational reference to an entity of type `Type`; it goes stale when the entity is released. *>
 struct Handle {
@@ -172,7 +174,7 @@ macro Type* Handle.get(self, ctx) => self.try_get(ctx)!!;
 *>
 macro Type*? Handle.try_get(self, ctx) {
 	$if $defined(ctx.rendering):
-		if (ctx.rendering) note_read(&ctx.app.entities, ctx.reader(), self.index, self.generation);
+		if (ctx.rendering) entity::note_read(&ctx.app.entities, ctx.reader(), self.index, self.generation);
 	$endif
 	return get_in(self, &qbui::app_of(ctx).entities);
 }

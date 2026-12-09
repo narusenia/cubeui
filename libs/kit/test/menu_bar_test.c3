@@ -1,8 +1,8 @@
 module qbui::kit::menu_bar_test @test;
-import qbui, qbui::kit, qbui::entity, std::time;
+import qbui, qbui::kit, std::time;
 
 struct Window {
-	entity::Handle{kit::MenuBar} bar;
+	Handle{kit::MenuBar} bar;
 	int saved;
 	int opened;
 }
@@ -43,8 +43,8 @@ fn void the_kit_draws_the_menu_bar_where_the_os_has_none() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
-	entity::Handle{Window} h = entity::create(&app, (Window) { .bar = bar });
+	Handle{kit::MenuBar} bar = qbui::create(&app, kit::menu_bar());
+	Handle{Window} h = qbui::create(&app, (Window) { .bar = bar });
 	app.set_root(h);
 	@step(&app);
 	@step(&app); // the bar renders again once the menus are set
@@ -67,8 +67,8 @@ fn void a_submenu_opens_beside_its_item_and_its_items_send_their_messages() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
-	entity::Handle{Window} h = entity::create(&app, (Window) { .bar = bar });
+	Handle{kit::MenuBar} bar = qbui::create(&app, kit::menu_bar());
+	Handle{Window} h = qbui::create(&app, (Window) { .bar = bar });
 	app.set_root(h);
 	@step(&app);
 	@step(&app);
@@ -96,8 +96,8 @@ fn void the_arrow_keys_move_through_the_menu_into_a_submenu_and_enter_chooses() 
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
-	entity::Handle{Window} h = entity::create(&app, (Window) { .bar = bar });
+	Handle{kit::MenuBar} bar = qbui::create(&app, kit::menu_bar());
+	Handle{Window} h = qbui::create(&app, (Window) { .bar = bar });
 	app.set_root(h);
 	@step(&app);
 	@step(&app);
@@ -132,8 +132,8 @@ fn void a_press_on_a_disabled_item_leaves_the_menu_open() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
-	entity::Handle{Window} h = entity::create(&app, (Window) { .bar = bar });
+	Handle{kit::MenuBar} bar = qbui::create(&app, kit::menu_bar());
+	Handle{Window} h = qbui::create(&app, (Window) { .bar = bar });
 	app.set_root(h);
 	@step(&app);
 	@step(&app);
@@ -149,10 +149,10 @@ fn void a_press_on_a_disabled_item_leaves_the_menu_open() {
 }
 
 module qbui::kit::menu_bar_test;
-import qbui, qbui::kit, qbui::entity;
+import qbui, qbui::kit;
 
 struct Page {
-	entity::Handle{kit::MenuBar} bar;
+	Handle{kit::MenuBar} bar;
 	float inset; // the bar is this far from the window's top-left corner, as under a title bar of the app's own
 }
 
@@ -183,15 +183,15 @@ fn Element* find_popup(Element* e) {
 }
 
 module qbui::kit::menu_bar_test @test;
-import qbui, qbui::kit, qbui::entity;
+import qbui, qbui::kit;
 
 fn void a_context_menu_drawn_by_the_kit_opens_at_the_pointer() {
 	App app;
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
-	entity::Handle{Page} h = entity::create(&app, (Page) { .bar = bar });
+	Handle{kit::MenuBar} bar = qbui::create(&app, kit::menu_bar());
+	Handle{Page} h = qbui::create(&app, (Page) { .bar = bar });
 	app.set_root(h);
 	@step(&app);
 
@@ -211,8 +211,8 @@ fn void a_context_menu_opens_at_the_pointer_wherever_the_bar_sits() {
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
-	entity::Handle{Page} h = entity::create(&app, (Page) { .bar = bar, .inset = 40 });
+	Handle{kit::MenuBar} bar = qbui::create(&app, kit::menu_bar());
+	Handle{Page} h = qbui::create(&app, (Page) { .bar = bar, .inset = 40 });
 	app.set_root(h);
 	@step(&app);
 
@@ -237,8 +237,8 @@ fn void an_app_changes_the_item_padding_and_the_keys_of_the_menus_in_their_look(
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	kit::MenuBar value = kit::menu_bar();
 	value.look_of = &tight_items;
-	entity::Handle{kit::MenuBar} bar = entity::create(&app, value);
-	entity::Handle{Window} h = entity::create(&app, (Window) { .bar = bar });
+	Handle{kit::MenuBar} bar = qbui::create(&app, value);
+	Handle{Window} h = qbui::create(&app, (Window) { .bar = bar });
 	app.set_root(h);
 	@step(&app);
 	@step(&app);

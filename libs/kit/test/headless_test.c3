@@ -9,7 +9,7 @@ fn void dots(headless::Slider* self, Cx* cx) {
 }
 
 module qbui::kit::headless_test @test;
-import qbui, qbui::kit::headless, qbui::entity;
+import qbui, qbui::kit::headless;
 
 // Controls in the app's own look: plain boxes with the kit's behavior.
 struct Plain {
@@ -48,7 +48,7 @@ fn void headless_controls_answer_keys_and_clicks_in_any_look() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Plain} h = entity::create(&app, (Plain) { });
+	Handle{Plain} h = qbui::create(&app, (Plain) { });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 100, 200);
@@ -77,7 +77,7 @@ fn void a_slider_with_a_skin_of_its_own_keeps_its_behavior() {
 	headless::Slider s = headless::slider(0, 0, 10, 1, width: 110);
 	s.skin = &headless_test::dots;
 	s.thumb = 10; // the boxes are 10 wide
-	entity::Handle{headless::Slider} h = entity::create(&app, s);
+	Handle{headless::Slider} h = qbui::create(&app, s);
 	app.frame();
 	app.set_focus(h.index, h.generation);
 	@key(&app, RIGHT);

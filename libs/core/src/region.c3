@@ -36,7 +36,7 @@ fn void Region.render(&self, Cx* cx) {
 macro void place(Cx* cx, RegionFn method, Style style) {
 	App* app = cx.app;
 	uint generation = app.entities.slots[cx.entity].generation;
-	entity::Handle{Region} h;
+	Handle{Region} h;
 	if (try found = qbui::find_computed(app, cx.entity, method)) {
 		h = { found, app.entities.slots[found].generation };
 		Region* r = h.peek(app);
@@ -45,7 +45,7 @@ macro void place(Cx* cx, RegionFn method, Style style) {
 			h.notify(app);
 		}
 	} else {
-		h = entity::create{Region}(
+		h = qbui::create{Region}(
 			app,
 			{ .method = method, .owner = cx.entity, .owner_generation = generation, .style = style }
 		);

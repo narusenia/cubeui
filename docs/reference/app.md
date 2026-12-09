@@ -40,9 +40,9 @@ Handlers and renders reach the App through their `Cx`, not through `cx.app`: the
 ## Windows
 
 ```c3
-entity::Handle{Main} main = entity::create(&app, (Main) { });
+Handle{Main} main = qbui::create(&app, (Main) { });
 if (catch app.open_window({ .title = "app", .width = 800, .height = 600 }, main)) return 1;
-entity::Handle{Tools} tools = entity::create(&app, (Tools) { });
+Handle{Tools} tools = qbui::create(&app, (Tools) { });
 if (catch app.open_window({ .title = "tools", .width = 240, .height = 400 }, tools)) return 1;
 app.run();
 ```
@@ -155,7 +155,7 @@ fn void the_button_adds_one() @test {
 	app.init(mem);
 	defer app.free();
 	app.load_font("test/fonts/NotoSansJP.ttf")!!;      // text has no size without a font
-	entity::Handle{Counter} h = entity::create(&app, (Counter) { });
+	Handle{Counter} h = qbui::create(&app, (Counter) { });
 	app.set_root(h);
 
 	app.step(400, 300);                                 // render and lay out as a 400 × 300 window would

@@ -1,7 +1,7 @@
 // A chat transcript: messages in a scrolling column that follows the newest content as it arrives, rendering only the
 // messages in view.
 module qbui::kit::headless;
-import qbui, qbui::entity, std::math, std::collections::list;
+import qbui, std::math, std::collections::list;
 
 <* How close to the end, in logical pixels, a transcript scrolled by the user still counts as at the end. *>
 const float TRANSCRIPT_END_SLACK = 2;
@@ -76,7 +76,7 @@ fn void notice_scrolling(Transcript* self) @private {
  are rendered, and space stands in for the rest. Call it in the render of the app, which renders again when the
  transcript changes.
 *>
-macro void @transcript(Cx* cx, entity::Handle{Transcript} handle, sz count, Style style = { }; @body(sz row)) {
+macro void @transcript(Cx* cx, Handle{Transcript} handle, sz count, Style style = { }; @body(sz row)) {
 	Transcript* t = handle.get(cx);
 	sync_rows(t, count);
 	take_measures(t);

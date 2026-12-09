@@ -1,6 +1,6 @@
 // Docked panels in the kit's look.
 module qbui::kit;
-import qbui, qbui::entity, qbui::kit::headless;
+import qbui, qbui::kit::headless;
 
 <* Panels in groups of tabs that the user rearranges by dragging; see `kit::headless::Dock`. *>
 alias Dock = headless::Dock;
@@ -112,7 +112,7 @@ fn DockLook dock_look(Theme* t) {
 *>
 macro void @dock(
 	Cx* cx,
-	entity::Handle{Dock} handle,
+	Handle{Dock} handle,
 	Style style = { .grow = 1 },
 	DockLookOf look_of = null; @body(String id)
 ) {

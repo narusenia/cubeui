@@ -24,7 +24,7 @@ fn void Reasoning.render(&self, Cx* cx) {
 }
 
 module qbui::kit::collapsible_test @test;
-import qbui, qbui::entity, std::time, std::math;
+import qbui, std::time, std::math;
 
 const String NOTO = "../../test/fonts/NotoSansJP.ttf";
 
@@ -34,7 +34,7 @@ fn void a_click_and_enter_toggle_it_and_closed_content_is_not_in_the_tree() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{Reasoning} h = entity::create(&app, (Reasoning) { });
+	Handle{Reasoning} h = qbui::create(&app, (Reasoning) { });
 	app.set_root(h);
 	app.step();
 	test::@check(qbui::find_text(app.root_tree(), "the last line") == null);
@@ -56,7 +56,7 @@ fn void its_height_moves_between_closed_and_the_contents() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{Reasoning} h = entity::create(&app, (Reasoning) { .open = true });
+	Handle{Reasoning} h = qbui::create(&app, (Reasoning) { .open = true });
 	app.set_root(h);
 	app.step();
 	float full = h.get(&app).content.h;
@@ -90,7 +90,7 @@ fn void opening_again_starts_from_closed_not_from_the_full_height() {
 	defer app.free();
 	app.load_font(NOTO)!!;
 	app.set_time((Duration)0);
-	entity::Handle{Reasoning} h = entity::create(&app, (Reasoning) { });
+	Handle{Reasoning} h = qbui::create(&app, (Reasoning) { });
 	app.set_root(h);
 	app.step();
 	float closed = qbui::find_text(app.root_tree(), "after").rect.y;

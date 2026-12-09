@@ -1,7 +1,7 @@
 // Word completion in the editor: a list under the primary caret of the words in the text that start as the word
 // before it does.
 module qbui::kit;
-import qbui, qbui::entity, rope, std::math, std::collections::list;
+import qbui, rope, std::math, std::collections::list;
 
 <* Most words the word completion lists; the list scrolls, so this only bounds the search. *>
 const sz COMPLETION_LIMIT = 100;
@@ -90,7 +90,7 @@ fn void Editor.show_completions(&self, Completion[] items, sz from) {
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when the editor asks the app for completions, which it
  answers with `show_completions`. Call it in the render that places the editor.
 *>
-fn void entity::Handle{Editor}.on_completion_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx).completion_asked, on);
+fn void Handle{Editor}.on_completion_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx).completion_asked, on);
 
 <*
  Put in the item at `index` of the completion list, in place of the text from where the list starts up to the caret,

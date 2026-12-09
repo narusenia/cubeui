@@ -61,7 +61,7 @@ fn bool compute(void* cell, Cx* cx) {
 	r.started = true;
 	r.load_id++;
 	r.ready = false;
-	entity::Handle{ResourceCell} me = { cx.computed, cx.app.entities.slots[cx.computed].generation };
+	Handle{ResourceCell} me = { cx.computed, cx.app.entities.slots[cx.computed].generation };
 	if (catch err = me.spawn(cx.app, &run, (Load) { r.work, input, r.load_id })) {
 		r.ready = true;
 		r.err = err;
@@ -79,7 +79,7 @@ macro Value? get(Cx* cx, InputFn input_of, LoadFn work) {
 	} else {
 		uint generation = app.entities.slots[cx.entity].generation;
 		ResourceCell cell = { .input_of = input_of, .work = work, .owner = cx.entity, .owner_generation = generation };
-		entity::Handle{ResourceCell} h = entity::create{ResourceCell}(app, cell);
+		Handle{ResourceCell} h = qbui::create{ResourceCell}(app, cell);
 		index = h.index;
 		app.entities.own(index, cx.entity);
 		app.entities.slots[index].compute = &compute;

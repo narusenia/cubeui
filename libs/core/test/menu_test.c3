@@ -1,5 +1,5 @@
 module qbui::menu_test @test;
-import qbui, qbui::entity;
+import qbui;
 
 struct Doc {
 	int saved;
@@ -41,7 +41,7 @@ fn void a_menu_item_runs_from_its_chord_unless_disabled() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Doc} h = entity::create(&app, { .can_save = false });
+	Handle{Doc} h = qbui::create(&app, { .can_save = false });
 	app.frame();
 	Doc* doc = h.get(&app);
 
@@ -63,7 +63,7 @@ fn void the_same_menus_set_again_keep_their_copy() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Doc} h = entity::create(&app, { .can_save = true });
+	Handle{Doc} h = qbui::create(&app, { .can_save = true });
 	app.frame();
 	MenuItem* before = app.menus.bar.ptr;
 
@@ -81,7 +81,7 @@ fn void a_context_menu_without_native_menus_is_left_to_the_kit() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Doc} h = entity::create(&app, { });
+	Handle{Doc} h = qbui::create(&app, { });
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 100, 100);
@@ -103,7 +103,7 @@ fn void the_kit_can_draw_context_menus_where_the_os_has_them() {
 		App app;
 		app.init(mem);
 		defer app.free();
-		entity::Handle{Doc} h = entity::create(&app, { });
+		Handle{Doc} h = qbui::create(&app, { });
 		stub::Stub stub = { .native_menus = true };
 		app.set_platform(&stub);
 		app.add_window(&stub, h.index, h.generation);
@@ -146,7 +146,7 @@ fn void a_menu_chord_goes_to_the_focused_element_first() {
 	App app;
 	app.init(mem);
 	defer app.free();
-	entity::Handle{Pad} h = entity::create(&app, { .can_save = true });
+	Handle{Pad} h = qbui::create(&app, { .can_save = true });
 	app.frame();
 	app.key({ .kind = KEY_DOWN, .key = TAB });
 	app.frame();
