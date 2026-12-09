@@ -11,7 +11,7 @@ struct Holder {
 
 fn void Holder.changed(&self, Cx* cx) {
 	self.changes++;
-	self.last_axis = self.scrubber.get(cx)!!.changed_axis;
+	self.last_axis = self.scrubber.get(cx).changed_axis;
 }
 
 fn void Holder.committed(&self, Cx* cx) => self.commits++;
@@ -48,7 +48,7 @@ fn void a_drag_moves_the_value_by_its_step_per_pixel_finer_with_shift_and_coarse
 	App app;
 	defer app.free();
 	entity::Handle{Holder} h = @open(&app, kit::scrubber(10, step: 0.5, decimals: 1, max: 100));
-	kit::Scrubber* s = h.get(&app)!!.scrubber.get(&app)!!;
+	kit::Scrubber* s = h.get(&app).scrubber.get(&app);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 50, .y = 10, .button = qbui::LEFT_BUTTON });
 	drag(&app, 50, 52);
@@ -63,11 +63,11 @@ fn void a_drag_moves_the_value_by_its_step_per_pixel_finer_with_shift_and_coarse
 	test::eq(s.value(), 100.0); // clamped to max
 	drag(&app, 400, 399);
 	test::eq(s.value(), 99.5); // back from the bound at once
-	test::eq(h.get(&app)!!.commits, 0);
+	test::eq(h.get(&app).commits, 0);
 	app.pointer({ .kind = POINTER_UP, .x = 399, .y = 10, .button = qbui::LEFT_BUTTON });
 	app.step();
-	test::eq(h.get(&app)!!.commits, 1);
-	test::eq(h.get(&app)!!.changes, 5);
+	test::eq(h.get(&app).commits, 1);
+	test::eq(h.get(&app).changes, 5);
 	test::eq(s.editing, -1); // a drag does not open typing
 }
 
@@ -75,7 +75,7 @@ fn void a_click_opens_typing_where_enter_takes_a_number_and_escape_keeps_the_old
 	App app;
 	defer app.free();
 	entity::Handle{Holder} h = @open(&app, kit::scrubber(10, unit: "px"));
-	kit::Scrubber* s = h.get(&app)!!.scrubber.get(&app)!!;
+	kit::Scrubber* s = h.get(&app).scrubber.get(&app);
 	test::@check(qbui::find_text(app.root_tree(), "10px") != null);
 
 	app.click(50, 10);
@@ -85,8 +85,8 @@ fn void a_click_opens_typing_where_enter_takes_a_number_and_escape_keeps_the_old
 	app.press("enter");
 	test::eq(s.value(), 42.0);
 	test::eq(s.editing, -1);
-	test::@check(app.focused(h.get(&app)!!.scrubber), "the focus goes back");
-	test::eq(h.get(&app)!!.commits, 1);
+	test::@check(app.focused(h.get(&app).scrubber), "the focus goes back");
+	test::eq(h.get(&app).commits, 1);
 
 	app.click(50, 10);
 	app.type_text("abc");
@@ -96,7 +96,7 @@ fn void a_click_opens_typing_where_enter_takes_a_number_and_escape_keeps_the_old
 	app.type_text("7");
 	app.press("escape");
 	test::eq(s.value(), 42.0);
-	test::eq(h.get(&app)!!.commits, 1);
+	test::eq(h.get(&app).commits, 1);
 
 	app.click(50, 10);
 	app.type_text("8");
@@ -113,7 +113,7 @@ fn void each_axis_of_a_vector_scrubs_and_types_alone_and_tab_moves_between_them(
 		&app,
 		kit::scrubbers({ { .value = 1, .label = "X" }, { .value = 2, .label = "Y" }, { .value = 3, .label = "Z" } })
 	);
-	kit::Scrubber* s = h.get(&app)!!.scrubber.get(&app)!!;
+	kit::Scrubber* s = h.get(&app).scrubber.get(&app);
 	flex::Rect y = qbui::find_text(app.root_tree(), "Y").parent.rect;
 	flex::Rect x = qbui::find_text(app.root_tree(), "X").parent.rect;
 	test::@check(y.x > x.x + x.w, "the axes side by side");
@@ -126,7 +126,7 @@ fn void each_axis_of_a_vector_scrubs_and_types_alone_and_tab_moves_between_them(
 	test::eq(s.value(0), 1.0);
 	test::eq(s.value(1), 12.0);
 	test::eq(s.value(2), 3.0);
-	test::eq(h.get(&app)!!.last_axis, 1);
+	test::eq(h.get(&app).last_axis, 1);
 
 	app.click(x.x + x.w / 2, 10);
 	test::eq(s.editing, 0);
@@ -148,8 +148,8 @@ fn void arrow_keys_step_the_focused_axis_and_enter_opens_typing() {
 	App app;
 	defer app.free();
 	entity::Handle{Holder} h = @open(&app, kit::scrubber(0, step: 2, decimals: 1, min: -5, max: 5));
-	kit::Scrubber* s = h.get(&app)!!.scrubber.get(&app)!!;
-	app.focus(h.get(&app)!!.scrubber);
+	kit::Scrubber* s = h.get(&app).scrubber.get(&app);
+	app.focus(h.get(&app).scrubber);
 	app.step();
 
 	app.press("up");
@@ -158,9 +158,9 @@ fn void arrow_keys_step_the_focused_axis_and_enter_opens_typing() {
 	test::eq(s.value(), 2.2);
 	app.press("alt+down");
 	test::eq(s.value(), -5.0); // clamped to min
-	test::eq(h.get(&app)!!.commits, 3);
+	test::eq(h.get(&app).commits, 3);
 	app.press("down");
-	test::eq(h.get(&app)!!.commits, 3); // nothing moved
+	test::eq(h.get(&app).commits, 3); // nothing moved
 	app.press("enter");
 	test::eq(s.editing, 0);
 }
@@ -185,8 +185,8 @@ fn void the_axes_share_the_row_equally_whatever_their_numbers() {
 	float share = (row - 4) / 3; // the row's border and the two lines between axes
 	test::eq_approx(widths[0], share, delta: 0.01f);
 
-	h.get(&app)!!.scrubber.get(&app)!!.set(1, 1); // a short number keeps the same widths
-	h.get(&app)!!.scrubber.notify(&app);
+	h.get(&app).scrubber.get(&app).set(1, 1); // a short number keeps the same widths
+	h.get(&app).scrubber.notify(&app);
 	app.step();
 	test::eq_approx(qbui::find_text(app.root_tree(), "Y").parent.parent.parent.rect.w, widths[1], delta: 0.01f);
 }

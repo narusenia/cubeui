@@ -47,7 +47,7 @@ macro Board* @open(App* app) {
 	app.init(mem);
 	entity::Handle{Board} h = entity::create(app, { });
 	@step(app);
-	return h.get(app)!!;
+	return h.get(app);
 }
 
 macro void @step(App* app) {
@@ -165,7 +165,7 @@ fn void a_drag_resting_near_the_edge_of_a_scroll_region_scrolls_it() {
 	defer app.free();
 	entity::Handle{Shelf} h = entity::create(&app, { });
 	@step(&app);
-	Shelf* s = h.get(&app)!!;
+	Shelf* s = h.get(&app);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = 1 });
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 98 });
@@ -208,7 +208,7 @@ fn void targets_can_show_only_while_a_value_of_their_type_is_dragged() {
 	app.init(mem);
 	entity::Handle{Lane} h = entity::create(&app, (Lane) { });
 	@step(&app);
-	Lane* lane = h.get(&app)!!;
+	Lane* lane = h.get(&app);
 	test::@check(!lane.showed_target);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = 1 });
@@ -261,6 +261,6 @@ fn void handlers_rendered_by_one_entity_can_run_methods_of_another() {
 	app.pointer({ .kind = POINTER_UP, .x = 70, .y = 10, .button = 1 });
 	@step(&app);
 
-	test::eq(lane.get(&app)!!.dropped, 9);
-	test::eq(lane.get(&app)!!.pressed, 2);
+	test::eq(lane.get(&app).dropped, 9);
+	test::eq(lane.get(&app).pressed, 2);
 }

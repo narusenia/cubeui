@@ -24,7 +24,7 @@ fn PropertyInspector property_inspector(float label_width = 120, float min_label
 }
 
 <* Send the message of `on` when the user drags the label column wider or narrower. *>
-fn void entity::Handle{PropertyInspector}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{PropertyInspector}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* Free the message it sends and the closed groups. *>
 fn void PropertyInspector.free(&self) {

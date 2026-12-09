@@ -31,7 +31,7 @@ struct Slider {
  places the
  component: `self.slider.on_change(cx, cx.handler(&Main.slider_changed));`. Values set from code send nothing.
 *>
-fn void entity::Handle{Slider}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{Slider}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  How the styled kit's skin draws a slider: styles of its parts. The skin sizes them from the slider: the track is as

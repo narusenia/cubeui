@@ -73,26 +73,26 @@ fn void a_key_press_reaches_the_focused_element_and_stops_there() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
-	Form* f = form.get(&app)!!;
+	Form* f = form.get(&app);
 
 	press(&app, 60);
 	type(&app);
-	test::eq(f.b.get(&app)!!.keys, 1);
-	test::eq(f.a.get(&app)!!.keys, 0);
+	test::eq(f.b.get(&app).keys, 1);
+	test::eq(f.a.get(&app).keys, 0);
 	test::eq(f.keys, 0);
-	test::@check(f.b.get(&app)!!.focused);
+	test::@check(f.b.get(&app).focused);
 }
 
 fn void a_handler_that_propagates_passes_the_key_up() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
-	Form* f = form.get(&app)!!;
-	f.a.get(&app)!!.passes = true;
+	Form* f = form.get(&app);
+	f.a.get(&app).passes = true;
 
 	press(&app, 10);
 	type(&app);
-	test::eq(f.a.get(&app)!!.keys, 1);
+	test::eq(f.a.get(&app).keys, 1);
 	test::eq(f.keys, 1);
 }
 
@@ -100,8 +100,8 @@ fn void a_chord_handler_up_the_tree_takes_its_chord() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
-	Form* f = form.get(&app)!!;
-	f.a.get(&app)!!.passes = true;
+	Form* f = form.get(&app);
+	f.a.get(&app).passes = true;
 	Modifiers primary = env::DARWIN ? (Modifiers) { .cmd = true } : (Modifiers) { .ctrl = true };
 
 	press(&app, 10);
@@ -114,22 +114,22 @@ fn void pressing_outside_focusable_elements_takes_the_focus_away() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
-	Form* f = form.get(&app)!!;
+	Form* f = form.get(&app);
 
 	press(&app, 10);
 	@settle(&app);
-	test::@check(f.a.get(&app)!!.focused);
+	test::@check(f.a.get(&app).focused);
 	press(&app, 120);
 	type(&app);
 	test::eq(f.keys, 1); // the root element gets keys again
-	test::@check(!f.a.get(&app)!!.focused); // it rendered again when it lost the focus
+	test::@check(!f.a.get(&app).focused); // it rendered again when it lost the focus
 }
 
 fn void a_released_focused_entity_gives_keys_back_to_the_root_element() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
-	Form* f = form.get(&app)!!;
+	Form* f = form.get(&app);
 
 	press(&app, 10);
 	f.a.release(&app)!!;
@@ -142,7 +142,7 @@ fn void tab_moves_the_focus_through_focusable_elements_and_wraps() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
-	Form* f = form.get(&app)!!;
+	Form* f = form.get(&app);
 
 	type(&app, TAB);
 	test::eq(app.focused_entity(), (int)f.a.index);
@@ -152,7 +152,7 @@ fn void tab_moves_the_focus_through_focusable_elements_and_wraps() {
 	test::eq(app.focused_entity(), (int)f.a.index);
 	type(&app, TAB, { .shift = true });
 	test::eq(app.focused_entity(), (int)f.b.index);
-	test::eq(f.keys + f.a.get(&app)!!.keys + f.b.get(&app)!!.keys, 0); // Tab reached no key handler
+	test::eq(f.keys + f.a.get(&app).keys + f.b.get(&app).keys, 0); // Tab reached no key handler
 }
 
 // Two fields in one entity, told apart by the focus.
@@ -195,7 +195,7 @@ fn void tab_moves_between_two_elements_of_one_entity_with_focus_and_blur() {
 	app.init(mem);
 	entity::Handle{Twin} h = entity::create(&app, { });
 	@settle(&app);
-	Twin* p = h.get(&app)!!;
+	Twin* p = h.get(&app);
 
 	type(&app, TAB);
 	type(&app);
@@ -216,7 +216,7 @@ fn void key_releases_and_text_reach_the_focused_element_of_an_entity() {
 	app.init(mem);
 	entity::Handle{Twin} h = entity::create(&app, { });
 	@settle(&app);
-	Twin* p = h.get(&app)!!;
+	Twin* p = h.get(&app);
 	defer for (int i = 0; i < 2; i++) p.typed[i].free(mem);
 
 	type(&app, TAB);
@@ -235,7 +235,7 @@ fn void a_stale_handle_leaves_the_focus_where_it_is() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
-	Form* f = form.get(&app)!!;
+	Form* f = form.get(&app);
 	FieldHandle old_a = f.a;
 
 	press(&app, 60); // field b
@@ -244,15 +244,15 @@ fn void a_stale_handle_leaves_the_focus_where_it_is() {
 	@settle(&app);
 	app.set_focus(old_a.index, old_a.generation);
 	@settle(&app);
-	test::@check(f.b.get(&app)!!.focused);
-	test::@check(!f.a.get(&app)!!.focused);
+	test::@check(f.b.get(&app).focused);
+	test::@check(!f.a.get(&app).focused);
 }
 
 fn void an_entity_keeps_the_focus_while_another_window_is_current() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
-	Form* f = form.get(&app)!!;
+	Form* f = form.get(&app);
 
 	press(&app, 10);
 	Stub one = { .number = 1 };
@@ -262,7 +262,7 @@ fn void an_entity_keeps_the_focus_while_another_window_is_current() {
 	app.window = app.add_window(&two, lone.index, lone.generation);
 	f.a.notify(&app);
 	app.frame();
-	test::@check(f.a.get(&app)!!.focused);
+	test::@check(f.a.get(&app).focused);
 }
 
 struct Silent {
@@ -290,8 +290,8 @@ fn void focus_queries_name_the_entity_of_a_handle() {
 	App app;
 	defer app.free();
 	FormHandle form = @open(&app);
-	FieldHandle a = form.get(&app)!!.a;
-	FieldHandle b = form.get(&app)!!.b;
+	FieldHandle a = form.get(&app).a;
+	FieldHandle b = form.get(&app).b;
 	Cx cx = { .app = &app, .entity = form.index };
 
 	app.focus(b);

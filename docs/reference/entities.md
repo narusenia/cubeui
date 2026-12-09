@@ -16,17 +16,18 @@ entity::Handle{Counter} h = entity::create(&app, (Counter) { .count = 5 });
 entity::create{Counter}(&app, { });
 ```
 
-A handle is a small value (a slot index and a generation). It never dangles: once the entity is released, the handle is **stale**, and every call through it fails with `entity::STALE_HANDLE` instead of reaching freed memory.
+A handle is a small value (a slot index and a generation). It never dangles: once the entity is released, the handle is **stale**, and a call through it stops the app (or, with `try_get`, gives `entity::STALE_HANDLE`) instead of reaching freed memory.
 
 | Call | What it does |
 |---|---|
 | `entity::create(ctx, value)` | Stores a copy of `value` as a new entity. A type with `render` renders on the next frame |
-| `h.get(ctx)` | The entity as `Type*?`: the pointer, or `STALE_HANDLE`. The pointer stays valid until the entity is released. Read in `render`, it also makes the reader render again whenever this entity changes |
+| `h.get(ctx)` | The entity as `Type*`; a stale handle stops the app. The pointer stays valid until the entity is released. Read in `render`, it also makes the reader render again whenever this entity changes |
+| `h.try_get(ctx)` | As `get`, but `Type*?`: `STALE_HANDLE` when the entity may be gone, as in `if (try pane = h.try_get(cx))` |
+| `h.edit(ctx)` | The entity to change, as `Type*`: it and the views that read it render again on the next frame, so no `notify` is needed: `self.editor.edit(cx).wrap = true;`. For handlers and setup, not `render`. A stale handle stops the app |
 | `h.peek(ctx)` | As `get`, but a `render` that peeks does not render again when the entity changes: for reaching a field that does not change what the view shows, such as the `Kept` that a component's `handle.on_change` fills |
 | `h.release(ctx)` | Frees the entity (calling its `free` method first, if it has one). `STALE_HANDLE` when it is already gone |
-| `h.notify(ctx)` | Renders the entity again on the next frame; a stale handle does nothing. Where code gets the entity, changes it and notifies, `@change` does all three |
-| `h.@change(ctx; T* value) { ... };` | Gets the entity, runs the body on it and renders it again; a stale handle stops the app. The parameter's type may be left out: `h.@change(cx; v) { ... };` |
-| `h.@update(ctx; Cx* cx, T* value) { ... };` | As `@change`, with a `Cx` for the entity, as a handler gets it, for methods that take one; `cx.skip_render()` in the body skips the render |
+| `h.notify(ctx)` | Renders the entity again on the next frame; a stale handle does nothing |
+| `h.@update(ctx; Cx* cx, T* value) { ... };` | Runs the body on the entity with a `Cx` for it, as a handler gets it, for methods that take one, then renders it again; `cx.skip_render()` in the body skips the render |
 | `h.send(ctx, msg)` | Queues `msg` for the entity's `update` (see [Messages](#messages)) |
 | `entity::current{Type}(cx)` | The handle of the entity being rendered or updated |
 

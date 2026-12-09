@@ -188,20 +188,16 @@ fn void Main.open(&self, Cx* cx) {
 			self.log("cannot read %s: %s", paths[0], err);
 			return;
 		}
-		self.editor.@change(cx ; e) {
-			e.set_text((String)data);
-		};
+		self.editor.edit(cx).set_text((String)data);
 		self.set_path(paths[0]);
 		self.log("opened %s", paths[0]);
 	};
-	self.dock.@change(cx ; d) {
-		d.open(DOCUMENT, name_of(self.path));
-	};
+	self.dock.edit(cx).open(DOCUMENT, name_of(self.path));
 }
 
 // Write the text to its file, asking for one first when there is none; false when nothing was written.
 fn bool Main.write(&self, Cx* cx, bool ask) {
-	kit::Editor* e = self.editor.get(cx)!!;
+	kit::Editor* e = self.editor.get(cx);
 	@pool() {
 		if (ask || !self.path.len) {
 			String[] paths = cx.choose_files({ .kind = SAVE, .title = "Save", .name = name_of(self.path) }, tmem);
@@ -238,13 +234,10 @@ fn void Main.close_anyway(&self, Cx* cx) {
 	if (!self.closing_document) return cx.close_window();
 	self.asking = false;
 	self.closing_document = false;
-	self.editor.@change(cx ; e) {
-		e.set_text("");
-	};
+	self.editor.edit(cx).set_text("");
 	self.set_path("");
-	self.dock.@change(cx ; d) {
-		d.remove(d.find(DOCUMENT));
-	};
+	kit::Dock* d = self.dock.edit(cx);
+	d.remove(d.find(DOCUMENT));
 }
 
 fn void Main.keep_open(&self, Cx* cx) {
@@ -255,7 +248,7 @@ fn void Main.keep_open(&self, Cx* cx) {
 // The file's close button or a middle click on its tab: ask first when it has unsaved changes.
 fn void Main.close_document(&self, Cx* cx) {
 	self.closing_document = true;
-	if (self.editor.get(cx)!!.modified()) {
+	if (self.editor.get(cx).modified()) {
 		self.asking = true;
 	} else {
 		self.close_anyway(cx);
@@ -272,15 +265,13 @@ fn String name_of(String path) {
 }
 
 fn void Main.edit(&self, Cx* cx, kit::TextAction action) {
-	self.editor.@change(cx ; kit::Editor* e) {
-		e.act(cx, action);
-	};
+	kit::Editor* e = self.editor.edit(cx);
+	e.act(cx, action);
 }
 
 fn void Main.toggle_wrap(&self, Cx* cx) {
-	self.editor.@change(cx ; kit::Editor* e) {
-		e.wrap = !e.wrap;
-	};
+	kit::Editor* e = self.editor.edit(cx);
+	e.wrap = !e.wrap;
 }
 
 fn void Main.context_menu(&self, Cx* cx) {
@@ -294,12 +285,12 @@ fn void Main.context_menu(&self, Cx* cx) {
 }
 
 fn void Main.render(&self, Cx* cx) {
-	kit::Editor* e = self.editor.get(cx)!!; // read, so that edits render the title and the guard again
+	kit::Editor* e = self.editor.get(cx); // read, so that edits render the title and the guard again
 	bool modified = e.modified();
 	cx.set_title(name_of(self.path));
 	cx.set_edited(modified);
 	cx.guard_close(cx.handler(&Main.ask_close), when: modified);
-	kit::Dock* dock = self.dock.get(cx)!!;
+	kit::Dock* dock = self.dock.get(cx);
 	int document = dock.find(DOCUMENT);
 	if (document >= 0) {
 		String name = name_of(self.path);
@@ -327,7 +318,7 @@ fn void Main.render(&self, Cx* cx) {
 		{ .label = "Paste", .keys = "primary+v", .on = cx.handler(&Main.edit, kit::TextAction.PASTE) },
 		{ .label = "Select All", .keys = "primary+a", .on = cx.handler(&Main.edit, kit::TextAction.SELECT_ALL) },
 	};
-	bool wraps = self.editor.get(cx)!!.wrap;
+	bool wraps = self.editor.get(cx).wrap;
 	MenuItem[] view = { { .label = "Wrap Lines", .on = cx.handler(&Main.toggle_wrap), .checked = wraps } };
 	cx.set_menu_bar(
 		{ { .label = "File", .items = file }, { .label = "Edit", .items = edit }, { .label = "View", .items = view } }
@@ -426,7 +417,7 @@ fn int main(String[] args) {
 	if (args.len > 1) main.set_path(args[1]);
 	if (catch app.open_window({ .title = "editor", .width = 720, .height = 480 }, main)) return 1;
 	app.run();
-	save_layout(main.dock.get(&app)!!);
+	save_layout(main.dock.get(&app));
 	return 0;
 }
 

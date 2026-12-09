@@ -23,7 +23,7 @@ macro void @property_inspector(Cx* cx, entity::Handle{PropertyInspector} handle,
 
 <* A group of rows titled `title`, the `index`th of the inspector, which its header opens and closes. *>
 macro void @property_group(Cx* cx, entity::Handle{PropertyInspector} handle, int index, String title; @body()) {
-	PropertyInspector* ins = handle.get(cx)!!;
+	PropertyInspector* ins = handle.get(cx);
 	@collapsible(cx, title, ins.is_open(index), cx.on_click(handle, &PropertyInspector.toggle, index)) {
 		cx.@div({ .flex = COLUMN, .gap = cx.theme().space }) {
 			@body();
@@ -60,7 +60,7 @@ macro void @property_row(
 	On on_key = { }; @body()
 ) {
 	Theme* t = cx.theme();
-	PropertyInspector* ins = handle.get(cx)!!;
+	PropertyInspector* ins = handle.get(cx);
 	float h = t.font_size.md * 2;
 	cx.@div({ .flex = ROW, .align = CENTER, .min_h = h }) {
 		Style cell = { .w = ins.label_width, .flex = ROW, .align = CENTER, .clip = true };

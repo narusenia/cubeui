@@ -34,7 +34,7 @@ macro set_global(ctx, value) {
 	App* app = qbui::app_of(ctx);
 	if (try g = find_global(app, $Typeof(value)::typeid)) {
 		entity::Handle{$Typeof(value)} h = { g.index, g.generation };
-		$Typeof(value)* old = h.get(app)!!;
+		$Typeof(value)* old = h.get(app);
 		$if $defined($Typeof(value).free):
 			old.free();
 		$endif

@@ -45,7 +45,7 @@ fn void the_pointer_over_a_chart_shows_the_values_there_and_a_signal_redraws_it(
 	entity::Handle{kit::Chart} h = entity::create(&app, c);
 	app.set_root(entity::create{Board}(&app, { h }));
 	app.step(400, 300);
-	kit::Chart* chart = h.get(&app)!!;
+	kit::Chart* chart = h.get(&app);
 	float[4] plot = chart.plot();
 	test::@check(plot[2] > 0);
 

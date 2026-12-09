@@ -41,14 +41,14 @@ macro entity::Handle{Chat} @open(App* app) {
 	entity::Handle{Chat} h = entity::create(app, (Chat) { .prompt = prompt });
 	app.set_root(h);
 	app.step();
-	app.focus(prompt.get(app)!!.editor);
+	app.focus(prompt.get(app).editor);
 	app.step();
 	return h;
 }
 
-macro kit::PromptInput* @prompt(App* app, entity::Handle{Chat} h) => h.get(app)!!.prompt.get(app)!!;
+macro kit::PromptInput* @prompt(App* app, entity::Handle{Chat} h) => h.get(app).prompt.get(app);
 
-macro String @text_of(App* app, kit::PromptInput* p) => p.editor.get(app)!!.text(tmem);
+macro String @text_of(App* app, kit::PromptInput* p) => p.editor.get(app).text(tmem);
 
 fn void enter_sends_and_empties_the_field_and_shift_enter_adds_a_line() {
 	App app;
@@ -58,7 +58,7 @@ fn void enter_sends_and_empties_the_field_and_shift_enter_adds_a_line() {
 	test::@check(qbui::find_text(app.root_tree(), "Ask anything") != null);
 
 	app.press("enter");
-	test::eq(h.get(&app)!!.sends, 0); // nothing to send
+	test::eq(h.get(&app).sends, 0); // nothing to send
 	app.type_text("first");
 	app.press("shift+enter");
 	app.type_text("second");
@@ -66,7 +66,7 @@ fn void enter_sends_and_empties_the_field_and_shift_enter_adds_a_line() {
 		test::eq(@text_of(&app, p), "first\nsecond");
 	};
 	app.press("enter");
-	test::eq(h.get(&app)!!.sends, 1);
+	test::eq(h.get(&app).sends, 1);
 	test::eq(p.sent, "first\nsecond");
 	@pool() {
 		test::eq(@text_of(&app, p), "");
@@ -80,7 +80,7 @@ fn void enter_while_an_input_method_composes_does_not_send() {
 	app.text({ .kind = COMPOSE, .text = "にほん", .selection_start = -1 });
 	app.step();
 	app.press("enter");
-	test::eq(h.get(&app)!!.sends, 0);
+	test::eq(h.get(&app).sends, 0);
 }
 
 fn void the_field_grows_with_its_lines_up_to_its_limit() {
@@ -101,7 +101,7 @@ fn void the_field_grows_with_its_lines_up_to_its_limit() {
 	app.step();
 	test::@check(two > one, "grew from %f to %f", one, two);
 	test::eq(app.root_tree().first_child.first_child.rect.h, many); // capped at four lines
-	kit::Editor* e = p.editor.get(&app)!!;
+	kit::Editor* e = p.editor.get(&app);
 	test::@check(many >= e.row_height * 4, "four lines tall: %f", many);
 }
 
@@ -121,7 +121,7 @@ fn void dropped_files_become_chips_that_are_sent_and_removed() {
 	test::eq(p.attachments.len(), 1);
 	app.focus(p.editor);
 	app.press("enter"); // an attachment alone can be sent
-	test::eq(h.get(&app)!!.sends, 1);
+	test::eq(h.get(&app).sends, 1);
 	test::eq(p.sent_attachments.len(), 1);
 	test::eq(p.sent_attachments[0], "/tmp/notes/plan.md");
 	test::eq(p.attachments.len(), 0);
@@ -133,10 +133,10 @@ fn void while_a_reply_runs_the_button_stops_it_and_enter_does_not_send() {
 	entity::Handle{Chat} h = @open(&app);
 	kit::PromptInput* p = @prompt(&app, h);
 	p.running = true;
-	h.get(&app)!!.prompt.notify(&app);
+	h.get(&app).prompt.notify(&app);
 	app.type_text("more");
 	app.press("enter");
-	test::eq(h.get(&app)!!.sends, 0);
+	test::eq(h.get(&app).sends, 0);
 }
 
 fn void an_app_changes_the_prompts_look() {
@@ -144,7 +144,7 @@ fn void an_app_changes_the_prompts_look() {
 	defer app.free();
 	entity::Handle{Chat} h = @open(&app);
 	@prompt(&app, h).look_of = &green_placeholder;
-	h.get(&app)!!.prompt.notify(&app);
+	h.get(&app).prompt.notify(&app);
 	app.step();
 	test::eq(qbui::find_text(app.root_tree(), "Ask anything").style.color, qbui::rgb(0x00ff00));
 }

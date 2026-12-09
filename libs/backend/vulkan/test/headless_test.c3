@@ -551,7 +551,7 @@ fn void an_effect_over_children_matches_reference_and_keeps_its_texture() {
 	entity::Handle{Frosted} h = entity::create(&app, (Frosted) { app.shader(shaders::FROST), false });
 	for (int frame = 0; frame < 3; frame++) {
 		if (frame == 2) {
-			h.get(&app)!!.wide = true;
+			h.get(&app).wide = true;
 			app.entities.slots[h.index].dirty = true;
 		}
 		app.frame();

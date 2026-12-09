@@ -110,7 +110,7 @@ struct Tally {
 
 fn void Tally.render(&self, Cx* cx) {
 	int total;
-	foreach (counter : self.counters) total += counter.get(cx)!!.count;
+	foreach (counter : self.counters) total += counter.get(cx).count;
 	Theme* t = cx.theme();
 	cx.@div({ .flex = COLUMN, .gap = t.space * 2, .p = t.space * 4, .justify = CENTER }) {
 		cx.text("all counters", { .color = t.muted });

@@ -33,13 +33,13 @@ fn NodeEditor node_editor(entity::Handle{PanZoom} view, Style style = { .grow = 
 }
 
 <* Send the message of `on` whenever the graph changes, on every step of a drag. *>
-fn void entity::Handle{NodeEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{NodeEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  Send the message of `on` once a change is done: at the end of a drag that moved nodes or changed a link, and after
  nodes are deleted. A good moment to keep a step of the undo history.
 *>
-fn void entity::Handle{NodeEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.committed, on);
+fn void entity::Handle{NodeEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
 
 <* Free the graph. *>
 fn void NodeEditor.free(&self) {
@@ -63,7 +63,7 @@ fn void node_commit(NodeEditor* self, Cx* cx) @private {
 	self.edited = false;
 }
 
-fn double zoom_of(NodeEditor* self, Cx* cx) @private => self.view.peek(cx)!!.x.scale;
+fn double zoom_of(NodeEditor* self, Cx* cx) @private => self.view.peek(cx).x.scale;
 
 <* Select and drag node `node` by its title. *>
 fn void NodeEditor.use_node(&self, Cx* cx, int node, PointerEvent e) {
@@ -125,7 +125,7 @@ fn void NodeEditor.use_port(&self, Cx* cx, int packed, PointerEvent e) {
 fn void NodeEditor.use_background(&self, Cx* cx, PointerEvent e) {
 	NodeGraph* g = &self.graph;
 	// the area fills the view's content, whose corner is the view's
-	PanZoom* v = self.view.peek(cx)!!;
+	PanZoom* v = self.view.peek(cx);
 	float x = v.size.x + e.x;
 	float y = v.size.y + e.y;
 	switch (e.kind) {

@@ -111,28 +111,28 @@ fn void a_tab_strip_selects_closes_on_a_middle_click_and_adds_tabs() {
 
 	// clicking second tab selects it
 	click_strip_el(&app, find_strip_text(app.root_tree(), "two.c3"));
-	test::eq(host.get(&app)!!.active, 1);
+	test::eq(host.get(&app).active, 1);
 
 	// clicking close button on third tab closes only that tab
 	Element* three = find_strip_text(app.root_tree(), "three.c3");
 	Element* close_btn = null;
 	for (Element* c = three.parent.first_child; c; c = c.next) close_btn = c;
 	click_strip_el(&app, close_btn);
-	test::eq(host.get(&app)!!.items.len(), 2);
-	test::eq(host.get(&app)!!.last_closed, 2);
+	test::eq(host.get(&app).items.len(), 2);
+	test::eq(host.get(&app).last_closed, 2);
 
 	// middle-clicking first tab closes it
 	click_strip_el(&app, find_strip_text(app.root_tree(), "one.c3"), qbui::MIDDLE_BUTTON);
-	test::eq(host.get(&app)!!.items.len(), 1);
-	test::eq(host.get(&app)!!.items[0].label, "two.c3");
+	test::eq(host.get(&app).items.len(), 1);
+	test::eq(host.get(&app).items[0].label, "two.c3");
 
 	// clicking the trailing "+" button runs on_add
 	Element* strip = app.root_tree().first_child;
 	Element* add = null;
 	for (Element* c = strip.first_child; c; c = c.next) add = c;
 	click_strip_el(&app, add);
-	test::eq(host.get(&app)!!.adds, 1);
-	test::eq(host.get(&app)!!.items.len(), 2);
+	test::eq(host.get(&app).adds, 1);
+	test::eq(host.get(&app).items.len(), 2);
 }
 
 fn void a_tab_strip_scrolls_sideways_when_its_tabs_overflow() {
@@ -150,7 +150,7 @@ fn void a_tab_strip_scrolls_sideways_when_its_tabs_overflow() {
 	app.set_root(host);
 	tab_step(&app, width: 320);
 
-	test::@check(host.get(&app)!!.scroll.max_x > 0);
+	test::@check(host.get(&app).scroll.max_x > 0);
 }
 
 fn void an_app_changes_the_padding_of_the_tabs_in_their_look() {

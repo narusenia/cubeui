@@ -106,7 +106,7 @@ struct TextField {
  that places the
  component: `self.text_field.on_change(cx, cx.handler(&Main.text_field_changed));`. Values set from code send nothing.
 *>
-fn void entity::Handle{TextField}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{TextField}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
 fn TextField text_field(String text = "", String placeholder = "", float width = 0, Allocator allocator = mem) {

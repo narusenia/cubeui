@@ -120,20 +120,20 @@ struct Dock {
  tab asks to close it; `dock.closing` is the document. Call it in the render that lays out the dock:
  `self.dock.on_close(cx, cx.handler(&Main.close_document));`
 *>
-fn void entity::Handle{Dock}.on_close(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.close_asked, on);
+fn void entity::Handle{Dock}.on_close(self, Cx* cx, On on) => cx.keep(&self.peek(cx).close_asked, on);
 
 <*
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user makes another document `active`: by
  clicking or dropping its tab, or closing the active one without a close handler. Changes from code send nothing.
 *>
-fn void entity::Handle{Dock}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{Dock}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when a document's tab is right-clicked, to open a
  context menu for it with `cx.show_menu`; `dock.menu_panel` is the document. Call it in the render that lays out the
  dock: `self.dock.on_menu(cx, cx.handler(&Main.tab_menu));`. Without it, a right click on a tab does nothing.
 *>
-fn void entity::Handle{Dock}.on_menu(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.menu_asked, on);
+fn void entity::Handle{Dock}.on_menu(self, Cx* cx, On on) => cx.keep(&self.peek(cx).menu_asked, on);
 
 <*
  How `@dock` draws a dock: styles of its parts. Its tabs take the styles of a tab strip's, which the dock look holds
@@ -584,7 +584,7 @@ fn void? Dock.load(&self, String text) {
  `headless::@dock(cx, self.dock, look ; String id) { if (id == "files") cx.view(self.files); ... };`
 *>
 macro void @dock(Cx* cx, entity::Handle{Dock} handle, DockLook look, Style style = { .grow = 1 }; @body(String id)) {
-	Dock* d = handle.get(cx)!!; // read, so that changes lay the dock out again
+	Dock* d = handle.get(cx); // read, so that changes lay the dock out again
 	bool dragging = cx.dragging(DockTab);
 	bool dragging_document = cx.dragging(DockDocument);
 	List{DockStep} steps;

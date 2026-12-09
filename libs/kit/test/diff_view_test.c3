@@ -86,16 +86,16 @@ fn void accepting_and_rejecting_send_the_message_and_folds_open() {
 
 	app.click_element(qbui::find_text(app.root_tree(), "Accept"));
 	app.step();
-	kit::DiffView* v = review.view.get(&app)!!;
+	kit::DiffView* v = review.view.get(&app);
 	test::eq(v.decided, (sz)0);
 	test::eq(v.diff.hunks[0].state, kit::HunkState.ACCEPTED);
-	test::eq(h.get(&app)!!.decisions, 1);
+	test::eq(h.get(&app).decisions, 1);
 	test::@check(qbui::find_text(app.root_tree(), "Accepted") != null);
 
 	app.click_element(qbui::find_text(app.root_tree(), "Reject"));
 	app.step();
 	test::eq(v.diff.hunks[1].state, kit::HunkState.REJECTED);
-	test::eq(h.get(&app)!!.decisions, 2);
+	test::eq(h.get(&app).decisions, 2);
 
 	app.click_element(qbui::find_text(app.root_tree(), "5 unchanged lines"));
 	app.step();

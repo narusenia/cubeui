@@ -23,6 +23,6 @@ fn void an_entity_can_hold_a_handle_to_its_own_type() {
 	app.init(mem);
 	defer app.free();
 	entity::Handle{Node} h = entity::create(&app, (Node) { });
-	h.get(&app)!!.me = h;
-	test::eq(h.get(&app)!!.me.index, h.index);
+	h.get(&app).me = h;
+	test::eq(h.get(&app).me.index, h.index);
 }

@@ -76,7 +76,7 @@ The root view of a window sets its title and its mark for unsaved changes, and m
 
 ```c3
 fn void Main.render(&self, Cx* cx) {
-	bool modified = self.editor.get(cx)!!.modified();
+	bool modified = self.editor.get(cx).modified();
 	cx.set_title(self.name);
 	cx.set_edited(modified); // a dot in the close button on macOS, `*` before the title elsewhere
 	cx.guard_close(cx.handler(&Main.ask_close), when: modified);
@@ -160,7 +160,7 @@ fn void the_button_adds_one() @test {
 
 	app.step(400, 300);                                 // render and lay out as a 400 × 300 window would
 	app.click_element(qbui::find_text(app.root_tree(), "Add")); // press and release on the button, then step
-	test::eq(h.get(&app)!!.count, 1);
+	test::eq(h.get(&app).count, 1);
 
 	app.press("primary+z");                             // a chord down and up, then step
 	app.type_text("42");                                // typed into the focused element, then step

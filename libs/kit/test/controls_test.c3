@@ -107,7 +107,7 @@ fn void each_control_answers_its_keys_once_tab_reaches_it() {
 	App app;
 	entity::Handle{Form} h = @form(&app);
 	defer app.free();
-	Form* f = h.get(&app)!!;
+	Form* f = h.get(&app);
 
 	press(&app, TAB); // the button
 	press(&app, ENTER);
@@ -140,7 +140,7 @@ fn void escape_closes_a_dialog_and_its_scrim_takes_presses() {
 	App app;
 	entity::Handle{Form} h = @form(&app);
 	defer app.free();
-	Form* f = h.get(&app)!!;
+	Form* f = h.get(&app);
 	f.confirming = true;
 	h.notify(&app);
 	@step(&app);
@@ -159,7 +159,7 @@ fn void tab_keeps_the_focus_inside_an_open_dialog() {
 	App app;
 	entity::Handle{Form} h = @form(&app);
 	defer app.free();
-	Form* f = h.get(&app)!!;
+	Form* f = h.get(&app);
 	f.confirming = true;
 	h.notify(&app);
 	@step(&app);
@@ -179,7 +179,7 @@ fn void keys_do_not_reach_the_focused_control_behind_an_open_dialog() {
 	App app;
 	entity::Handle{Form} h = @form(&app);
 	defer app.free();
-	Form* f = h.get(&app)!!;
+	Form* f = h.get(&app);
 	press(&app, TAB); // the button
 	f.confirming = true;
 	h.notify(&app);
@@ -201,7 +201,7 @@ fn void a_tooltip_shows_once_the_pointer_rests_and_hides_when_it_leaves() {
 	test::@check(tip != null);
 	app.pointer({ .kind = POINTER_MOVE, .x = tip.rect.x + 2, .y = tip.rect.y + 2 });
 	@step(&app);
-	kit::Tips* tips = qbui::global_handle(&app, kit::Tips)!!.get(&app)!!;
+	kit::Tips* tips = qbui::global_handle(&app, kit::Tips)!!.get(&app);
 	test::@check(tips.shown == 0, "not before the delay");
 
 	app.set_time(kit::TOOLTIP_DELAY + qbui::ms(10));
@@ -237,7 +237,7 @@ fn void a_tooltip_shows_while_the_focus_is_inside_it() {
 	app.set_focus(h.index, h.generation);
 	@step(&app);
 	@step(&app);
-	kit::Tips* tips = qbui::global_handle(&app, kit::Tips)!!.get(&app)!!;
+	kit::Tips* tips = qbui::global_handle(&app, kit::Tips)!!.get(&app);
 
 	press(&app, TAB); // to "Save"
 	app.set_time(kit::TOOLTIP_DELAY + qbui::ms(10));
@@ -286,7 +286,7 @@ fn void a_slider_moves_by_steps_and_to_its_ends_and_follows_the_pointer() {
 	entity::Handle{kit::Slider} h = entity::create(&app, kit::slider(0.5, 0, 10, 1, width: 116));
 	app.set_root(h);
 	@step(&app);
-	kit::Slider* s = h.get(&app)!!;
+	kit::Slider* s = h.get(&app);
 	test::@check(s.value == 1f, "set on a step");
 	app.set_focus(h.index, h.generation);
 	press(&app, RIGHT);
@@ -319,7 +319,7 @@ fn void a_select_steps_while_closed_and_chooses_from_its_open_list() {
 	entity::Handle{kit::Select} h = entity::create(&app, kit::select({ "red", "green", "blue" }));
 	app.set_root(h);
 	@step(&app);
-	kit::Select* s = h.get(&app)!!;
+	kit::Select* s = h.get(&app);
 	app.set_focus(h.index, h.generation);
 
 	press(&app, DOWN);
@@ -346,7 +346,7 @@ fn void a_long_select_list_scrolls_to_the_highlighted_option() {
 	entity::Handle{kit::Select} h = entity::create(&app, kit::select(options));
 	app.set_root(h);
 	@step(&app);
-	kit::Select* s = h.get(&app)!!;
+	kit::Select* s = h.get(&app);
 	app.set_focus(h.index, h.generation);
 
 	press(&app, ENTER);
@@ -367,7 +367,7 @@ fn void a_select_list_opens_at_its_choice_the_first_time() {
 	entity::Handle{kit::Select} h = entity::create(&app, kit::select(options, selected: 15));
 	app.set_root(h);
 	@step(&app);
-	kit::Select* s = h.get(&app)!!;
+	kit::Select* s = h.get(&app);
 	app.set_focus(h.index, h.generation);
 	press(&app, ENTER);
 	test::@check(s.list.y > 0, "opened scrolled to the chosen option");
@@ -382,7 +382,7 @@ fn void a_select_list_is_as_wide_as_its_widest_option() {
 	entity::Handle{kit::Select} h = entity::create(&app, kit::select(options));
 	app.set_root(h);
 	@step(&app);
-	kit::Select* s = h.get(&app)!!;
+	kit::Select* s = h.get(&app);
 	app.set_focus(h.index, h.generation);
 
 	press(&app, ENTER);
@@ -414,7 +414,7 @@ fn void a_list_box_keeps_its_selection_in_view() {
 	entity::Handle{Holder} holder = entity::create(&app, (Holder) { h });
 	app.set_root(holder);
 	@step(&app);
-	kit::ListBox* list = h.get(&app)!!;
+	kit::ListBox* list = h.get(&app);
 	app.set_focus(h.index, h.generation);
 
 	press(&app, END);
@@ -474,7 +474,7 @@ fn void components_send_on_change_only_when_the_user_changes_them() {
 	entity::Handle{Settings} h = entity::create(&app, settings);
 	app.set_root(h);
 	@step(&app);
-	Settings* s = h.get(&app)!!;
+	Settings* s = h.get(&app);
 
 	app.set_focus(s.volume.index, s.volume.generation);
 	press(&app, RIGHT);
@@ -484,7 +484,7 @@ fn void components_send_on_change_only_when_the_user_changes_them() {
 	press(&app, END); // already at the end: no change
 	@step(&app);
 	test::eq(s.volume_changes, 2);
-	s.volume.get(&app)!!.set(0); // from code
+	s.volume.get(&app).set(0); // from code
 	@step(&app);
 	test::eq(s.volume_changes, 2);
 
@@ -582,7 +582,7 @@ fn void an_icon_button_is_a_square_around_its_icon_and_a_button_shows_its_icon_b
 	app.pointer({ .kind = POINTER_DOWN, .x = square.rect.x + 4, .y = square.rect.y + 4, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_UP, .x = square.rect.x + 4, .y = square.rect.y + 4, .button = qbui::LEFT_BUTTON });
 	app.frame();
-	test::eq(bar.get(&app)!!.pressed, 1);
+	test::eq(bar.get(&app).pressed, 1);
 }
 
 fn void an_app_changes_the_row_height_of_a_list_box_in_its_look() {

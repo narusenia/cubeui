@@ -15,11 +15,11 @@ fn void TreeHost.free(&self) {
 
 fn void TreeHost.on_tree_menu(&self, Cx* cx) {
 	if (self.menu.ptr) self.menu.free(mem);
-	self.menu = self.tree.get(cx)!!.menu_path.copy(mem);
+	self.menu = self.tree.get(cx).menu_path.copy(mem);
 }
 
 fn void TreeHost.on_tree_open(&self, Cx* cx) {
-	String sel = self.tree.get(cx)!!.selected_path;
+	String sel = self.tree.get(cx).selected_path;
 	if (self.opened.ptr) self.opened.free(mem);
 	self.opened = sel.len ? sel.copy(mem) : (String) { };
 	self.opens++;
@@ -171,16 +171,16 @@ fn void a_click_opens_a_folder_or_sends_the_file_it_chose() {
 		tree_step(&app);
 
 		click_tree_label(&app, "lib");
-		test::eq(tree.get(&app)!!.rows.len(), 2);
-		test::eq(host.get(&app)!!.opens, 0);
+		test::eq(tree.get(&app).rows.len(), 2);
+		test::eq(host.get(&app).opens, 0);
 
 		click_tree_label(&app, "util.c3");
-		test::eq(host.get(&app)!!.opens, 1);
-		test::eq(host.get(&app)!!.opened, (String)file_path);
-		test::eq(tree.get(&app)!!.active_path, (String)file_path);
+		test::eq(host.get(&app).opens, 1);
+		test::eq(host.get(&app).opened, (String)file_path);
+		test::eq(tree.get(&app).active_path, (String)file_path);
 
 		click_tree_label(&app, "lib");
-		test::eq(tree.get(&app)!!.rows.len(), 1);
+		test::eq(tree.get(&app).rows.len(), 1);
 	};
 }
 
@@ -218,7 +218,7 @@ fn void an_app_changes_the_row_height_in_the_look_without_a_skin() {
 		Element* b = find_tree_text(app.root_tree(), "b.c3").parent;
 		test::eq(a.rect.h, 20);
 		test::eq(b.rect.y - a.rect.y, 20);
-		test::eq(tree.get(&app)!!.row_height, 20);
+		test::eq(tree.get(&app).row_height, 20);
 	};
 }
 
@@ -292,8 +292,8 @@ fn void a_right_click_on_a_row_asks_the_app_for_its_menu() {
 		tree_step(&app);
 
 		click_tree_label(&app, "lib", qbui::RIGHT_BUTTON);
-		test::eq(host.get(&app)!!.menu, (String)root.tappend("lib")!!);
-		test::@check(!tree.get(&app)!!.rows[0].expanded, "a right click does not open the folder");
+		test::eq(host.get(&app).menu, (String)root.tappend("lib")!!);
+		test::@check(!tree.get(&app).rows[0].expanded, "a right click does not open the folder");
 	};
 }
 

@@ -76,7 +76,7 @@ Document tabs, as in an editor, are `kit::@tab_strip(cx, tabs, self.active, &sel
 entity::Handle{kit::Slider} volume = entity::create(&app, kit::slider(40, 0, 100, step: 1, width: 200)); // width 0: grows
 // in render
 cx.view(self.volume);
-cx.textf("volume %.0f", self.volume.get(cx)!!.value);
+cx.textf("volume %.0f", self.volume.get(cx).value);
 ```
 
 - Dragging the thumb or pressing the track sets the value; Left and Down, Right and Up move it by `step` (a hundredth of the range when 0), Home and End to its ends.
@@ -91,7 +91,7 @@ entity::Handle{kit::Knob} gain = entity::create(&app, kit::knob(0, -24, 24, step
 entity::Handle{kit::Knob} pan = entity::create(&app, kit::knob(0, -1, 1, step: 0.01, around: true));
 // in render
 cx.view(self.trim);
-kit::RangeSlider* r = self.trim.get(cx)!!;   // r.low, r.high
+kit::RangeSlider* r = self.trim.get(cx);   // r.low, r.high
 ```
 
 - A range slider has two thumbs, `low` and `high`, that keep their order: a press takes the nearer thumb (the high one when both are as near and the press is past them) and drags it up to the other at most. The keys move the thumb pressed last (`high_active`), as on a slider. `set(low, high)`, `set_low` and `set_high` set it from code. It draws in the slider's look, with the fill between the thumbs.
@@ -106,7 +106,7 @@ entity::Handle{kit::ColorPicker} picker = entity::create(&app, kit::color_picker
 entity::Handle{kit::GradientEditor} gradient = entity::create(&app, kit::gradient_editor(g, width: 240));
 
 // in render
-self.picker.on_change(cx, cx.handler(&App.picked));   // self.picker.get(cx)!!.color()
+self.picker.on_change(cx, cx.handler(&App.picked));   // self.picker.get(cx).color()
 cx.view(self.picker);
 ```
 
@@ -127,7 +127,7 @@ entity::Handle{kit::Scrubber} position = entity::create(&app, kit::scrubbers({
 }, step: 0.5, decimals: 1, unit: "px"));
 // in render
 cx.view(self.position);
-double x = self.position.get(cx)!!.value(0);
+double x = self.position.get(cx).value(0);
 ```
 
 - A drag moves the value by `step` per logical pixel, with Shift ten times finer and Alt ten times coarser; a press that moves less than `SCRUB_THRESHOLD` (3) pixels is a click. Up and Down move the focused axis by a step, with the same modifiers.
@@ -319,7 +319,7 @@ entity::Handle{kit::DiffView} edit = entity::create(cx, kit::diff_view(old, new,
 edit.on_decide(cx, cx.handler(&Chat.decided));      // read `decided` and `diff.hunks[decided].state`
 cx.view(edit);
 // once the changes are decided
-String text = edit.get(cx)!!.diff.merged(mem);     // accepted hunks' new lines, the old lines of the rest
+String text = edit.get(cx).diff.merged(mem);     // accepted hunks' new lines, the old lines of the rest
 ```
 
 - `headless::diff_texts(old, new)` compares two texts by lines with Myers's algorithm and gives a `TextDiff`: every line in order (`SAME`, `REMOVED` or `ADDED`, with its numbers in both texts), and the `hunks`, runs of changed lines, removed before added. In a replaced line the part that differs from its pair (between what the two start and end with alike) is `mark_start` to `mark_end`.
@@ -333,7 +333,7 @@ String text = edit.get(cx)!!.diff.merged(mem);     // accepted hunks' new lines,
 kit::@pan_zoom(cx, self.graph, { .w = 560, .h = 300 }; kit::PanZoom* v) {
 	cx.canvas({ .grow = 1 }, &draw_graph, (Graph) { v.x, v.y });   // draw with v.x.to_view, v.y.to_view
 };
-self.graph.get(cx)!!.fit(0, -1, 10, 1, margin: 16);                 // show a content rectangle
+self.graph.get(cx).fit(0, -1, 10, 1, margin: 16);                 // show a content rectangle
 ```
 
 - A `PanZoom` has an axis for x and one for y (`ViewAxis`): its `scale` (view pixels per content unit), its `offset` (the content value at the view's left or top edge), limits, whether the wheel zooms it (`zoom_x`, `zoom_y`) and, for y, whether values grow up (`flip_y`). `to_view` and `to_content` convert, `zoom_at` scales keeping a point in place, `pan` moves, `fit` shows a range and `visible` gives the range in view to draw.
@@ -351,7 +351,7 @@ entity::Handle{kit::CurveEditor} curves = entity::create(&app, ed);
 // in render
 self.curves.on_commit(cx, cx.handler(&App.keep_undo_step));
 cx.view(self.curves);
-double x = self.curves.get(cx)!!.edit.curves[0].value_at(self.time);
+double x = self.curves.get(cx).edit.curves[0].value_at(self.time);
 ```
 
 - A `Curve` has a name, a color and its `Keyframe`s in order of time. A key has a time and a value, handles before and after it as offsets (`in_time`, `in_value`, `out_time`, `out_value`), how the segment to the next key goes (`interp`: `BEZIER`, `LINEAR` or `CONSTANT`), and whether its handles are `broken`. `headless::keyframe(time, value, ease:, interp:)` makes one with flat handles `ease` long. `value_at(time)` gives the curve's value, holding the first and the last key's value outside them; the handles' times are kept between their keys so that a curve has one value at each time.
@@ -494,7 +494,7 @@ kit::@dock(cx, self.dock ; String id) {
   d.panels[doc].modified = editor.modified(); // a dot before the title
   d.rename(doc, "app.c3", "src", id: new_path); // after Save As
   self.dock.on_close(cx, cx.handler(&Main.close_document)); // in render, beside kit::@dock
-  fn void Main.close_document(&self, Cx* cx) { /* ask to save, then */ self.dock.@change(cx ; d) { d.remove(d.closing); }; }
+  fn void Main.close_document(&self, Cx* cx) { /* ask to save, then */ kit::Dock* d = self.dock.edit(cx); d.remove(d.closing); }
   ```
 
   A document's tab has its icon, a modified dot, its title, a muted detail and a close button, as `@tab_strip` draws one, and a strip with more tabs than room scrolls sideways. The close button and a middle click send the handler of `dock.on_close` with `dock.closing` set; without one the document closes at once. A right click on a tab sends the handler of `dock.on_menu` with `dock.menu_panel` set, for the app to open a context menu with `cx.show_menu` (close others, copy path), as the file tree's rows do. `dock.on_change(cx, on)` sends its handler when the user makes another document `active`, by clicking, dropping or closing a tab; `open`, `remove` and other calls from code send nothing. `open` puts it in the group of `dock.active`, the document shown last, else the center panel's, or in the `group` given. Documents are only in editor groups, the center panel's and those that hold documents: their tabs are dropped in the middle or on a side of one, and tool panels split editor groups but do not join them. Closing or dragging away a group's last document closes the group, except the last editor group, which stays and shows the center panel, the app's empty view. Indices stay valid while others close; a closed document's slot is used by the next `open`. `dock.activate(panel)` shows a panel in its group from code and makes a document the active one, without a `Cx` and without sending `on_change`; `cx.on_click(dock, &Dock.show, panel)` does it as the user's choice.
@@ -507,7 +507,7 @@ kit::@dock(cx, self.dock ; String id) {
 
 ```c3
 // in main: .files = entity::create(&app, kit::file_tree(folder)),
-self.files.on_change(cx, cx.handler(&Main.open_chosen)); // reads self.files.get(cx)!!.selected_path
+self.files.on_change(cx, cx.handler(&Main.open_chosen)); // reads self.files.get(cx).selected_path
 self.files.on_menu(cx, cx.handler(&Main.file_menu)); // reads menu_path and calls cx.show_menu
 cx.view(self.files);
 ```
@@ -530,8 +530,8 @@ A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data,
 
 ```c3
 // in main: .palette = entity::create(&app, kit::command_palette(&app)),
-self.palette.on_change(cx, cx.handler(&Main.run_chosen)); // reads self.palette.get(cx)!!.chosen
-self.palette.get(cx)!!.open_items(cx, items); // kit::PaletteItem: label, detail, shortcut, search_text, disabled, icon
+self.palette.on_change(cx, cx.handler(&Main.run_chosen)); // reads self.palette.get(cx).chosen
+self.palette.get(cx).open_items(cx, items); // kit::PaletteItem: label, detail, shortcut, search_text, disabled, icon
 cx.view(self.palette);
 ```
 
@@ -568,7 +568,7 @@ A bar `TITLE_BAR_HEIGHT` tall that drags the window, with a line under it. On ma
 ## Changes
 
 ```c3
-fn void Main.volume_changed(&self, Cx* cx) => save_volume(self.volume.get(cx)!!.value);
+fn void Main.volume_changed(&self, Cx* cx) => save_volume(self.volume.get(cx).value);
 
 // in render, where the slider is placed
 self.volume.on_change(cx, cx.handler(&Main.volume_changed));
@@ -577,7 +577,7 @@ cx.view(self.volume);
 
 A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker` or `GradientEditor`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key or a clip. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `timeline.on_commit`, `timeline.on_seek`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
-To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
+To change a component from a handler and render it again, use `handle.edit(cx)`: `kit::Editor* e = handle.edit(cx); e.wrap = !e.wrap;`.
 
 ## Language servers
 

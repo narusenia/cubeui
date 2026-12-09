@@ -106,7 +106,7 @@ fn void picking_notes_the_element_instead_of_clicking() {
 	click_at(&app, 5);
 	app.frame();
 
-	test::eq(h.get(&app)!!.clicks, 0);
+	test::eq(h.get(&app).clicks, 0);
 	test::@check(!app.picking);
 	Element* button = app.root_tree().first_child;
 	test::eq(app.picked, button.key());
@@ -114,7 +114,7 @@ fn void picking_notes_the_element_instead_of_clicking() {
 
 	click_at(&app, 5); // picked once: the next press clicks
 	app.frame();
-	test::eq(h.get(&app)!!.clicks, 1);
+	test::eq(h.get(&app).clicks, 1);
 }
 
 fn void picking_outlines_the_element_under_the_pointer() {

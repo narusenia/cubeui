@@ -22,7 +22,7 @@ macro Feed* @open(App* app, float scroll_y) {
 	app.init(mem);
 	entity::Handle{Feed} h = entity::create(app, { .scroll = { .y = scroll_y } });
 	app.frame();
-	return h.get(app)!!;
+	return h.get(app);
 }
 
 fn void layout_moves_the_content_by_the_scroll_position() {
@@ -292,8 +292,8 @@ fn void a_key_scrolls_the_region_around_one_that_cannot_move_that_way() {
 	app.pointer({ .kind = POINTER_MOVE, .x = 50, .y = 10 }); // over the strip
 
 	test::@check(app.key({ .kind = KEY_DOWN, .key = DOWN }));
-	test::eq(h.get(&app)!!.outer.y, qbui::SCROLL_LINE);
-	test::eq(h.get(&app)!!.strip.y, 0);
+	test::eq(h.get(&app).outer.y, qbui::SCROLL_LINE);
+	test::eq(h.get(&app).strip.y, 0);
 }
 
 struct Styled {
@@ -422,7 +422,7 @@ fn void a_uniform_list_renders_only_the_rows_in_view() {
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 400);
 		Element* list = app.root_tree().first_child;
-		LongList* l = h.get(&app)!!;
+		LongList* l = h.get(&app);
 		test::eq(l.scroll.max_y, 100_000 * 20f - 100);
 		test::eq(l.scroll.y, 50_010f);
 		// a spacer, rows 2500 to 2505 (the first and last cut), and a spacer
@@ -509,7 +509,7 @@ fn void only_new_and_changed_rows_are_shaped() {
 	};
 	test::eq(font.shapes, before); // nothing changed
 
-	TextList* list = h.get(&app)!!;
+	TextList* list = h.get(&app);
 	// the first frame, before layout gave the list its height, rendered rows 0 to 99; rows 200 to 209 are new
 	list.scroll.y = 4000;
 	h.notify(&app);
@@ -553,14 +553,14 @@ fn void a_list_that_shrinks_under_its_scroll_position_shows_its_last_rows() {
 		};
 	}
 
-	h.get(&app)!!.scroll.resized = false; // the App clears it when it draws
-	h.get(&app)!!.count = 50;
+	h.get(&app).scroll.resized = false; // the App clears it when it draws
+	h.get(&app).count = 50;
 	h.notify(&app);
 	app.frame();
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 400);
 	};
-	ShrinkingList* l = h.get(&app)!!;
+	ShrinkingList* l = h.get(&app);
 	test::eq(l.scroll.y, 900f);
 	test::@check(l.scroll.resized, "the rows were picked for the old position: the list renders again");
 
@@ -616,7 +616,7 @@ fn void hidden_scroll_bars_draw_nothing_and_have_no_track() {
 		Element* region = app.root_tree().first_child;
 		test::eq(qbui::scroll_thumbs(region).vertical.w, 0);
 		test::@check(app.scroll({ .kind = SCROLL, .x = 10, .y = 10, .dy = 40 }), "the wheel still scrolls");
-		test::eq(h.get(&app)!!.scroll.y, 40);
+		test::eq(h.get(&app).scroll.y, 40);
 	};
 }
 
@@ -631,7 +631,7 @@ fn void auto_hiding_scroll_bars_show_while_scrolling_and_fade_out_at_rest() {
 		test::eq(@draw_at(&app, 0).len(), 4); // at rest from the start
 		test::@check(!app.needs_frame());
 
-		h.get(&app)!!.scroll.y = 30;
+		h.get(&app).scroll.y = 30;
 		test::eq(@draw_at(&app, 100).len(), 5);
 		test::eq(@draw_at(&app, 900).len(), 5); // resting
 		test::@check(app.needs_frame(), "frames go on until the thumb is gone");

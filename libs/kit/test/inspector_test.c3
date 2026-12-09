@@ -62,13 +62,13 @@ fn void every_row_shares_the_label_width_that_a_drag_changes_and_groups_close() 
 	test::eq(label_width(&app, "Position"), 150f);
 	test::eq(label_width(&app, "Rotation"), 150f);
 	test::eq(label_width(&app, "Opacity"), 150f);
-	test::eq(h.get(&app)!!.widths, 2);
+	test::eq(h.get(&app).widths, 2);
 
 	// a key button, then the first group closed
 	Element* value = qbui::find_text(app.root_tree(), "12, 34");
 	app.click_element(value.parent.next); // the button after the editor
 	app.step();
-	test::eq(h.get(&app)!!.keys, 1);
+	test::eq(h.get(&app).keys, 1);
 	app.click_element(qbui::find_text(app.root_tree(), "Transform"));
 	app.step();
 	test::eq(qbui::find_text(app.root_tree(), "Position") == null, true);

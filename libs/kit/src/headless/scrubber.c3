@@ -62,13 +62,13 @@ struct Scrubber {
  read `changed_axis` and `value` in the handler. Call it in the render that places the component:
  `self.position.on_change(cx, cx.handler(&Main.moved));`. Values set from code send nothing.
 *>
-fn void entity::Handle{Scrubber}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{Scrubber}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  Send the message of `on` once a change is done: when a drag ends, or a typed value or an arrow key's step is taken,
  such as to record one undo step for a whole drag. Read `changed_axis` and `value` in the handler.
 *>
-fn void entity::Handle{Scrubber}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.committed, on);
+fn void entity::Handle{Scrubber}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
 
 <* How a scrubber renders: an `@scrub_axis` for each axis. *>
 alias ScrubberSkin = fn void(Scrubber* self, Cx* cx);
@@ -268,7 +268,7 @@ fn void Scrubber.type_next(&self, Cx* cx, int by) {
 fn void close_input(Scrubber* self, Cx* cx, bool keep) @private {
 	int axis = self.editing;
 	self.editing = -1;
-	String text = self.input.get(cx)!!.text().trim();
+	String text = self.input.get(cx).text().trim();
 	if (self.unit.len && text.ends_with(self.unit)) text = text[:text.len - self.unit.len].trim();
 	if (keep) {
 		if (try value = text.to_double()) {
@@ -300,7 +300,7 @@ macro void @scrub_axis(Cx* cx, Scrubber* scrubber, int axis, Style style; @body(
 			cx.on_key("shift+tab", &Scrubber.type_next, -1),
 			cx.on_blur(&Scrubber.left_input, axis)
 		) {
-			TextField* field = scrubber.input.get(cx)!!;
+			TextField* field = scrubber.input.get(cx);
 			field.look.own_box = true;
 			field.look.box = style; // so the field takes the axis's place
 			field.look.box.takes_tab = true; // Tab goes on to the next axis

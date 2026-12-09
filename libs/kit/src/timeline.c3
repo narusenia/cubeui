@@ -41,13 +41,13 @@ fn TimelineView timeline_view(entity::Handle{PanZoom} view, double frame = 0, St
 }
 
 <* Send the message of `on` whenever a clip or a track's switch changes, on every step of a drag. *>
-fn void entity::Handle{TimelineView}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{TimelineView}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* Send the message of `on` once a change is done: at the end of a drag that changed a clip, and after a switch. *>
-fn void entity::Handle{TimelineView}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.committed, on);
+fn void entity::Handle{TimelineView}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
 
 <* Send the message of `on` when the user moves the playhead; read `edit.playhead`. *>
-fn void entity::Handle{TimelineView}.on_seek(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.seeked, on);
+fn void entity::Handle{TimelineView}.on_seek(self, Cx* cx, On on) => cx.keep(&self.peek(cx).seeked, on);
 
 <* Free the tracks. *>
 fn void TimelineView.free(&self) {
@@ -85,7 +85,7 @@ fn void timeline_seek(TimelineView* self, Cx* cx, double time) @private {
 
 <* Move the playhead to the pointer while the left button is down on the ruler. *>
 fn void TimelineView.use_ruler(&self, Cx* cx, PointerEvent e) {
-	PanZoom* v = self.view.get(cx)!!;
+	PanZoom* v = self.view.get(cx);
 	switch (e.kind) {
 		case POINTER_DOWN:
 			if (e.button != qbui::LEFT_BUTTON) return cx.propagate();
@@ -137,7 +137,7 @@ fn void timeline_press(TimelineView* self, PanZoom* v, PointerEvent e) @private 
 
 <* Select, move and trim clips with the left button; pass the others on to the view, to pan. *>
 fn void TimelineView.use_pointer(&self, Cx* cx, PointerEvent e) {
-	PanZoom* v = self.view.get(cx)!!;
+	PanZoom* v = self.view.get(cx);
 	switch (e.kind) {
 		case POINTER_DOWN:
 			if (e.button != qbui::LEFT_BUTTON) return cx.propagate();

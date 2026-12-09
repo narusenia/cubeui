@@ -43,7 +43,7 @@ fn void a_menu_item_runs_from_its_chord_unless_disabled() {
 	defer app.free();
 	entity::Handle{Doc} h = entity::create(&app, { .can_save = false });
 	app.frame();
-	Doc* doc = h.get(&app)!!;
+	Doc* doc = h.get(&app);
 
 	test::eq(app.menus.bar.len, 1);
 	test::eq(app.menus.bar[0].items.len, 2);
@@ -74,7 +74,7 @@ fn void the_same_menus_set_again_keep_their_copy() {
 	test::eq(id, (ulong)1);
 	app.choose_menu(id); // as a MENU event does
 	app.frame();
-	test::eq(h.get(&app)!!.saved, 1);
+	test::eq(h.get(&app).saved, 1);
 }
 
 fn void a_context_menu_without_native_menus_is_left_to_the_kit() {
@@ -94,7 +94,7 @@ fn void a_context_menu_without_native_menus_is_left_to_the_kit() {
 	test::@check(app.menus.context_x == 6 && app.menus.context_y == 7, "opens where the pointer is");
 	app.choose_menu(app.menus.id_of(&app.menus.context[0]));
 	app.frame();
-	test::eq(h.get(&app)!!.copied, 1);
+	test::eq(h.get(&app).copied, 1);
 	test::eq(app.menus.context_open, false);
 }
 
@@ -150,7 +150,7 @@ fn void a_menu_chord_goes_to_the_focused_element_first() {
 	app.frame();
 	app.key({ .kind = KEY_DOWN, .key = TAB });
 	app.frame();
-	Pad* pad = h.get(&app)!!;
+	Pad* pad = h.get(&app);
 
 	press_save(&app); // the box takes it
 	test::eq(pad.keys, 1);

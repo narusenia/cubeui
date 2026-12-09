@@ -26,7 +26,7 @@ struct RangeSlider {
 alias RangeSliderSkin = fn void(RangeSlider* self, Cx* cx);
 
 <* Send the message of `on` when the user moves either end of the range. *>
-fn void entity::Handle{RangeSlider}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{RangeSlider}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* A range slider from `low` to `high` within `min` to `max`, without a skin. *>
 fn RangeSlider range_slider(

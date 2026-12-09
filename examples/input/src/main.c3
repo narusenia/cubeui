@@ -13,7 +13,7 @@ fn void Form.render(&self, Cx* cx) {
 		cx.text("Name", { .color = theme.muted });
 		cx.view(self.name);
 		// reading the field here renders the form again whenever the field changes
-		String name = self.name.get(cx)!!.text();
+		String name = self.name.get(cx).text();
 		cx.text(name.len ? string::tformat("Hello, %s!", name) : "Type your name above");
 		cx.text("Note (try a Japanese input method)", { .color = theme.muted });
 		cx.view(self.note);

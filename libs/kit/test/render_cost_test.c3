@@ -35,7 +35,7 @@ fn void a_caret_blink_renders_the_field_alone() {
 	App app;
 	defer app.free();
 	entity::Handle{Form} form = @open(&app);
-	Form* f = form.get(&app)!!;
+	Form* f = form.get(&app);
 	app.focus(f.name);
 	app.frame();
 	int before = f.renders;
@@ -43,7 +43,7 @@ fn void a_caret_blink_renders_the_field_alone() {
 
 	app.set_time(kit::CARET_BLINK);
 	app.frame();
-	test::@check(f.name.get(&app)!!.caret_hidden);
+	test::@check(f.name.get(&app).caret_hidden);
 	test::eq(f.renders, before);
 	test::eq(app.stats.renders - renders, 1ul);
 }
@@ -52,7 +52,7 @@ fn void an_editor_caret_blink_renders_the_editor_alone() {
 	App app;
 	defer app.free();
 	entity::Handle{Form} form = @open(&app);
-	Form* f = form.get(&app)!!;
+	Form* f = form.get(&app);
 	app.focus(f.notes);
 	app.frame();
 	int before = f.renders;
@@ -60,7 +60,7 @@ fn void an_editor_caret_blink_renders_the_editor_alone() {
 
 	app.set_time(kit::CARET_BLINK);
 	app.frame();
-	test::@check(f.notes.get(&app)!!.caret_hidden);
+	test::@check(f.notes.get(&app).caret_hidden);
 	test::eq(f.renders, before);
 	test::eq(app.stats.renders - renders, 1ul);
 }
@@ -69,11 +69,11 @@ fn void typing_sends_the_change_without_rendering_the_form() {
 	App app;
 	defer app.free();
 	entity::Handle{Form} form = @open(&app);
-	Form* f = form.get(&app)!!;
+	Form* f = form.get(&app);
 	app.focus(f.name);
 	app.frame();
 
 	app.type_text("e");
 	test::eq(f.changes, 1);
-	test::eq(f.name.get(&app)!!.text(), "anne");
+	test::eq(f.name.get(&app).text(), "anne");
 }

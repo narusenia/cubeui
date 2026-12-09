@@ -46,16 +46,16 @@ fn void each_layer_bounces_along_the_curves_from_the_start_of_its_clip() {
 	entity::Handle{Motion} h = entity::create(&app, motion::new_motion(&app));
 	app.set_root(h);
 	app.step(1360, 720);
-	Motion* m = h.get(&app)!!;
-	kit::CurveEdit* curves = &m.editor.get(&app)!!.edit;
-	kit::TimelineView* tl = m.timeline.get(&app)!!;
+	Motion* m = h.get(&app);
+	kit::CurveEdit* curves = &m.editor.get(&app).edit;
+	kit::TimelineView* tl = m.timeline.get(&app);
 
 	app.click_element(qbui::find_text(app.root_tree(), "Play"));
 	app.step();
 	@run_to(&app, (Duration)0, 2 * time::SEC);
 	test::@check(math::abs(m.time - 2) < 0.02, "%f seconds in", m.time);
 	test::eq(tl.edit.playhead, m.time);
-	test::eq(m.editor.get(&app)!!.playhead, m.time); // in the time of the red clip, which starts at 0
+	test::eq(m.editor.get(&app).playhead, m.time); // in the time of the red clip, which starts at 0
 
 	// the red ball since 0 and the blue one since 1.5; the green one starts at 3.5
 	Element* stage = find_size(app.root_tree(), motion::STAGE_W, motion::STAGE_H);
@@ -90,9 +90,9 @@ fn void the_inspector_keys_recolors_and_paints_the_backdrop_and_the_meter_hears_
 	entity::Handle{Motion} h = entity::create(&app, motion::new_motion(&app));
 	app.set_root(h);
 	app.step(1360, 720);
-	Motion* m = h.get(&app)!!;
-	kit::CurveEdit* curves = &m.editor.get(&app)!!.edit;
-	kit::TimelineEdit* clips = &m.timeline.get(&app)!!.edit;
+	Motion* m = h.get(&app);
+	kit::CurveEdit* curves = &m.editor.get(&app).edit;
+	kit::TimelineEdit* clips = &m.timeline.get(&app).edit;
 	test::@check(qbui::find_text(app.root_tree(), "Red ball") != null, "the red layer is inspected");
 
 	// at 0 s both curves have a key: the X row's button deletes it
@@ -107,7 +107,7 @@ fn void the_inspector_keys_recolors_and_paints_the_backdrop_and_the_meter_hears_
 	Element* square = find_size(app.root_tree(), 130, 130);
 	app.click(square.rect.x + 120, square.rect.y + 10);
 	app.step();
-	test::eq(clips.tracks[0].clips[0].color, m.picker.get(&app)!!.color());
+	test::eq(clips.tracks[0].clips[0].color, m.picker.get(&app).color());
 
 	// a click on the backdrop's strip adds a stop to the stage's gradient
 	Element* strip = find_size(app.root_tree(), 148, kit::GRADIENT_STRIP_H);

@@ -39,7 +39,7 @@ macro void place(Cx* cx, RegionFn method, Style style) {
 	entity::Handle{Region} h;
 	if (try found = qbui::find_computed(app, cx.entity, method)) {
 		h = { found, app.entities.slots[found].generation };
-		Region* r = h.peek(app)!!;
+		Region* r = h.peek(app);
 		if (!mem::equals((char*)&r.style, (char*)&style, Style::size)) {
 			r.style = style;
 			h.notify(app);

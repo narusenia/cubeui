@@ -47,7 +47,7 @@ fn bool measure(App* app, Headless* target, entity::Handle{Rows} rows, String na
 	NanoDuration[4] total;
 	sz quads;
 	for (int frame = 0; frame < FRAMES; frame++) {
-		Rows* r = rows.get(app)!!;
+		Rows* r = rows.get(app);
 		if (r.uniform) r.scroll.y = frame * 997f; // a new part of the list on every frame
 		rows.notify(app);
 		Clock start = clock::now();

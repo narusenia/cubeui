@@ -49,7 +49,7 @@ fn void a_press_takes_the_nearer_thumb_which_the_pointer_and_keys_then_move() {
 	entity::Handle{Host} h = entity::create(&app, host);
 	app.set_root(h);
 	app.step();
-	kit::RangeSlider* s = host.range.get(&app)!!;
+	kit::RangeSlider* s = host.range.get(&app);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = range_x(0.3), .y = 10, .button = qbui::LEFT_BUTTON });
 	app.step();
@@ -70,7 +70,7 @@ fn void a_press_takes_the_nearer_thumb_which_the_pointer_and_keys_then_move() {
 	app.press("home");
 	app.step();
 	test::eq_approx(s.high, 0.8f, delta: 1e-4); // as far down as the low end
-	test::eq(h.get(&app)!!.changes, 5);
+	test::eq(h.get(&app).changes, 5);
 }
 
 fn void a_knob_turns_by_a_drag_and_keys_and_a_double_click_resets_it() {
@@ -84,7 +84,7 @@ fn void a_knob_turns_by_a_drag_and_keys_and_a_double_click_resets_it() {
 	entity::Handle{Host} h = entity::create(&app, host);
 	app.set_root(h);
 	app.step();
-	kit::Knob* k = host.knob.get(&app)!!;
+	kit::Knob* k = host.knob.get(&app);
 	float top = 20; // below the range slider, 16 + 4 high
 
 	// 20 pixels up of the 200 for the whole range, then 20 more with Shift, ten times finer

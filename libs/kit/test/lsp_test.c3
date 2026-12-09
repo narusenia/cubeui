@@ -28,13 +28,13 @@ fn ServerHandle? run(App* app, String[] command, String root) {
 	h.@update(app ; Cx* cx, Server* s) {
 		s.client = lsp::run(cx, command, root, &Server.output) ?? null;
 	};
-	if (!h.get(app)!!.client) return NOT_FOUND~;
+	if (!h.get(app).client) return NOT_FOUND~;
 	return h;
 }
 
 // The event of `kind` answering `id` (0: any), or null.
 fn lsp::LspEvent* find(App* app, ServerHandle h, lsp::LspEventKind kind, long id = 0) {
-	foreach (&e : h.get(app)!!.events) if (e.kind == kind && (!id || e.request_id == id)) return e;
+	foreach (&e : h.get(app).events) if (e.kind == kind && (!id || e.request_id == id)) return e;
 	return null;
 }
 
@@ -194,7 +194,7 @@ fn void a_server_runs_as_a_child_process_and_its_answers_and_standard_error_arri
 	defer app.free();
 	// an echo "server": each request comes back, the client answers it with null, and that answer comes back too
 	ServerHandle h = lsp_test_support::run(&app, { "sh", "-c", "echo starting >&2; exec cat" }, "")!!;
-	lsp::LspClient* client = h.get(&app)!!.client;
+	lsp::LspClient* client = h.get(&app).client;
 
 	test::@check(lsp_test_support::wait_for(&app, h, STDERR) != null, "no standard error");
 	test::eq(lsp_test_support::find(&app, h, STDERR).line, "starting");
@@ -206,7 +206,7 @@ fn void a_server_runs_as_a_child_process_and_its_answers_and_standard_error_arri
 	test::eq(refs.locations.len(), 0);
 
 	client.stop();
-	h.get(&app)!!.client = null;
+	h.get(&app).client = null;
 	for (int i = 0; i < 20; i++) {
 		thread::sleep_ms(10);
 		if (app.needs_frame()) app.frame();
@@ -223,8 +223,8 @@ fn void stopping_a_client_does_not_wait_for_the_server() {
 	ServerHandle h = lsp_test_support::run(&app, command, "")!!;
 
 	Clock started = clock::now();
-	h.get(&app)!!.client.stop();
-	h.get(&app)!!.client = null;
+	h.get(&app).client.stop();
+	h.get(&app).client = null;
 	test::@check(started.mark().to_duration() < 100 * time::MS, "stop waited for the server");
 	app.free(); // kills it
 	test::@check(started.mark().to_duration() < 2 * time::SEC, "free waited for the grace");
@@ -258,7 +258,7 @@ fn void live_ccu_lsp_reports_diagnostics_completion_hover_and_cross_file_definit
 
 		ServerHandle? h = lsp_test_support::run(&app, { "ccu-lsp" }, root);
 		if (catch h) return; // skip cleanly if ccu-lsp is not on PATH
-		lsp::LspClient* client = h.get(&app)!!.client;
+		lsp::LspClient* client = h.get(&app).client;
 		defer client.stop();
 		test::@check(lsp_test_support::wait_for(&app, h, INITIALIZED) != null, "ccu-lsp failed to initialize");
 

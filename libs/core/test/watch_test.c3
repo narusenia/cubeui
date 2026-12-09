@@ -69,7 +69,7 @@ fn void delete(String dir, String name) {
 	};
 }
 
-fn bool logged(App* app, SeenHandle h, String line) => h.get(app)!!.log.str_view().contains(line);
+fn bool logged(App* app, SeenHandle h, String line) => h.get(app).log.str_view().contains(line);
 
 // Frame until `line` was logged, or about five seconds passed.
 fn bool wait_for(App* app, SeenHandle h, String line) {
@@ -103,11 +103,11 @@ fn void a_file_created_changed_and_removed_in_a_watched_folder_is_reported() {
 	h.watch_path(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
 
 	watch_test_support::write(dir, "a.txt", "one");
-	test::@check(watch_test_support::wait_for(&app, h, "CREATED a.txt"), "%s", h.get(&app)!!.log);
+	test::@check(watch_test_support::wait_for(&app, h, "CREATED a.txt"), "%s", h.get(&app).log);
 	watch_test_support::write(dir, "a.txt", "one and two");
-	test::@check(watch_test_support::wait_for(&app, h, "MODIFIED a.txt"), "%s", h.get(&app)!!.log);
+	test::@check(watch_test_support::wait_for(&app, h, "MODIFIED a.txt"), "%s", h.get(&app).log);
 	watch_test_support::delete(dir, "a.txt");
-	test::@check(watch_test_support::wait_for(&app, h, "REMOVED a.txt"), "%s", h.get(&app)!!.log);
+	test::@check(watch_test_support::wait_for(&app, h, "REMOVED a.txt"), "%s", h.get(&app).log);
 }
 
 fn void a_renamed_file_is_reported_with_its_old_path() {
@@ -123,7 +123,7 @@ fn void a_renamed_file_is_reported_with_its_old_path() {
 	watch_test_support::rename(dir, "a.txt", "b.txt");
 	// Windows gives no inode to pair them: there it is a removal and a creation
 	String expected = env::WIN32 ? "CREATED b.txt" : "RENAMED b.txt from a.txt";
-	test::@check(watch_test_support::wait_for(&app, h, expected), "%s", h.get(&app)!!.log);
+	test::@check(watch_test_support::wait_for(&app, h, expected), "%s", h.get(&app).log);
 }
 
 fn void a_watched_file_replaced_as_editors_save_it_is_modified() {
@@ -144,12 +144,12 @@ fn void a_watched_file_replaced_as_editors_save_it_is_modified() {
 		String line = i ? "MODIFIED settings.json\nMODIFIED settings.json" : "MODIFIED settings.json";
 		watch_test_support::write(dir, "settings.json.tmp", i ? "{ \"b\": 2 }" : "{ \"a\": 1 }");
 		watch_test_support::rename(dir, "settings.json.tmp", "settings.json");
-		test::@check(watch_test_support::wait_for(&app, h, line), "%s", h.get(&app)!!.log);
+		test::@check(watch_test_support::wait_for(&app, h, line), "%s", h.get(&app).log);
 	}
 	watch_test_support::write(dir, "other.txt", "not watched");
 	watch_test_support::run_for(&app, 200);
-	test::@check(!watch_test_support::logged(&app, h, "other.txt"), "%s", h.get(&app)!!.log);
-	test::@check(!watch_test_support::logged(&app, h, "tmp"), "%s", h.get(&app)!!.log);
+	test::@check(!watch_test_support::logged(&app, h, "other.txt"), "%s", h.get(&app).log);
+	test::@check(!watch_test_support::logged(&app, h, "tmp"), "%s", h.get(&app).log);
 }
 
 fn void a_recursive_watch_reports_changes_in_folders_below() {
@@ -164,9 +164,9 @@ fn void a_recursive_watch_reports_changes_in_folders_below() {
 	@pool() {
 		(void)path::mkdir(dir.tconcat("/sub"))!!;
 	};
-	test::@check(watch_test_support::wait_for(&app, h, "CREATED sub"), "%s", h.get(&app)!!.log);
+	test::@check(watch_test_support::wait_for(&app, h, "CREATED sub"), "%s", h.get(&app).log);
 	watch_test_support::write(dir, "sub/b.txt", "below");
-	test::@check(watch_test_support::wait_for(&app, h, "CREATED b.txt"), "%s", h.get(&app)!!.log);
+	test::@check(watch_test_support::wait_for(&app, h, "CREATED b.txt"), "%s", h.get(&app).log);
 }
 
 fn void a_handler_watches_for_its_own_entity() {
@@ -184,7 +184,7 @@ fn void a_handler_watches_for_its_own_entity() {
 	app.click(5, 5);
 	test::eq(app.watches.len(), 1);
 	watch_test_support::write(dir, "a.txt", "one");
-	test::@check(watch_test_support::wait_for(&app, h, "CREATED a.txt"), "%s", h.get(&app)!!.log);
+	test::@check(watch_test_support::wait_for(&app, h, "CREATED a.txt"), "%s", h.get(&app).log);
 }
 
 fn void unwatch_stops_the_changes() {
@@ -199,7 +199,7 @@ fn void unwatch_stops_the_changes() {
 	app.unwatch_path(id);
 	watch_test_support::write(dir, "a.txt", "one");
 	watch_test_support::run_for(&app, 300);
-	test::eq(h.get(&app)!!.log.len(), 0);
+	test::eq(h.get(&app).log.len(), 0);
 	test::eq(app.watches.len(), 0);
 }
 

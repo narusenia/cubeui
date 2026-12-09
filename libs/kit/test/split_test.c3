@@ -65,7 +65,7 @@ fn void a_collapsed_split_shows_only_the_other_pane() {
 	@step(&app);
 	test::eq(app.root_tree().first_child.next.next.rect.h, 100f); // the bottom pane
 
-	split.get(&app)!!.collapsed = true;
+	split.get(&app).collapsed = true;
 	split.notify(&app);
 	@step(&app);
 	Element* only = app.root_tree().first_child;
@@ -92,7 +92,7 @@ fn void a_padded_split_keeps_its_panes_inside_the_padding() {
 	app.set_root(panes);
 	@step(&app);
 	@step(&app);
-	test::eq(split.get(&app)!!.shown_size(), 400 - 40 - kit::SPLITTER - 100f);
+	test::eq(split.get(&app).shown_size(), 400 - 40 - kit::SPLITTER - 100f);
 }
 
 fn void collapsing_a_split_while_its_splitter_is_dragged_ends_the_drag() {
@@ -105,7 +105,7 @@ fn void collapsing_a_split_while_its_splitter_is_dragged_ends_the_drag() {
 	@step(&app);
 	@step(&app);
 	pointer(&app, POINTER_DOWN, app.root_tree().first_child.next.rect.x + 2);
-	kit::Split* s = split.get(&app)!!;
+	kit::Split* s = split.get(&app);
 	test::@check(s.dragging);
 	s.update(null, kit::SplitToggle.TOGGLE);
 	test::@check(!s.dragging);

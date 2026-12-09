@@ -45,7 +45,7 @@ macro ColorPicker color_picker(ctx, Color color, float size = 180) {
 }
 
 <* Send the message of `on` when the user changes the color. *>
-fn void entity::Handle{ColorPicker}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{ColorPicker}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* The color being edited. *>
 fn Color ColorPicker.color(&self) => self.hsva.color();
@@ -57,11 +57,11 @@ fn void ColorPicker.free(&self) => self.changed.free();
 fn void show_color(ColorPicker* self, App* app, bool skip_hex = false, bool skip_channels = false) @private {
 	Color c = self.color();
 	if (!skip_hex) {
-		self.hex.get(app)!!.set_text(headless::hex_of(c));
+		self.hex.get(app).set_text(headless::hex_of(c));
 		self.hex.notify(app);
 	}
 	if (!skip_channels) {
-		Scrubber* s = self.channels.get(app)!!;
+		Scrubber* s = self.channels.get(app);
 		foreach (i, v : (char[4]) { c.r, c.g, c.b, c.a }) s.set(v, i);
 		self.channels.notify(app);
 	}
@@ -75,7 +75,7 @@ fn void ColorPicker.set(&self, App* app, Color c) {
 
 <* Take the color typed in the hex field once it reads as one. *>
 fn void ColorPicker.hex_changed(&self, Cx* cx) {
-	Color? c = headless::parse_hex(self.hex.peek(cx)!!.text());
+	Color? c = headless::parse_hex(self.hex.peek(cx).text());
 	if (catch c) return cx.skip_render();
 	self.hsva.set_color(c);
 	show_color(self, cx.app, skip_hex: true);
@@ -84,7 +84,7 @@ fn void ColorPicker.hex_changed(&self, Cx* cx) {
 
 <* Take the color of the channel scrubbers. *>
 fn void ColorPicker.channels_changed(&self, Cx* cx) {
-	Scrubber* s = self.channels.peek(cx)!!;
+	Scrubber* s = self.channels.peek(cx);
 	char[4] v;
 	for (sz i = 0; i < 4; i++) v[i] = (char)math::clamp((int)math::round(s.value(i)), 0, 255);
 	self.hsva.set_color({ v[0], v[1], v[2], v[3] });
@@ -255,7 +255,7 @@ struct GradientEditor {
 fn GradientEditor gradient_editor(Gradient gradient, float width = 240) => { .gradient = gradient, .width = width };
 
 <* Send the message of `on` when the user adds, moves, removes or selects a stop. *>
-fn void entity::Handle{GradientEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{GradientEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* Free the message it sends. *>
 fn void GradientEditor.free(&self) => self.changed.free();

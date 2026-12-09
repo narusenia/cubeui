@@ -113,15 +113,15 @@ fn void frames_are_wanted_only_while_an_animation_runs() {
 
 	h.send(&app, true);
 	app.frame();
-	@near(h.get(&app)!!.shown, 0);
+	@near(h.get(&app).shown, 0);
 	test::@check(app.needs_frame());
 	app.set_time(50 * time::MS);
 	app.frame();
-	@near(h.get(&app)!!.shown, 0.5);
+	@near(h.get(&app).shown, 0.5);
 	test::@check(app.needs_frame());
 	app.set_time(100 * time::MS);
 	app.frame();
-	@near(h.get(&app)!!.shown, 1);
+	@near(h.get(&app).shown, 1);
 	test::@check(!app.needs_frame(), "the animation ended, so no more frames");
 }
 
@@ -199,23 +199,23 @@ fn void tween_and_spring_calls_move_toward_a_changed_target() {
 	app.set_time((Duration)0);
 	entity::Handle{Mover} h = entity::create(&app, (Mover) { });
 	app.frame();
-	@near(h.get(&app)!!.x, 0); // first seen: at the target, at rest
+	@near(h.get(&app).x, 0); // first seen: at the target, at rest
 	test::@check(!app.needs_frame());
 
 	h.send(&app, true);
 	app.frame();
 	app.set_time(qbui::ms(50));
 	app.frame();
-	@near(h.get(&app)!!.x, 50);
-	float halfway = h.get(&app)!!.s;
+	@near(h.get(&app).x, 50);
+	float halfway = h.get(&app).s;
 	test::@check(halfway > 0 && halfway < 10, "the spring is on its way: %f", halfway);
 	app.set_time(qbui::ms(2000));
 	while (app.needs_frame()) app.frame();
-	@near(h.get(&app)!!.x, 100);
-	@near(h.get(&app)!!.s, 10);
+	@near(h.get(&app).x, 100);
+	@near(h.get(&app).s, 10);
 	test::eq(app.animated.len(), 2);
 
-	h.get(&app)!!.hidden = true;
+	h.get(&app).hidden = true;
 	app.entities.slots[h.index].dirty = true;
 	app.frame();
 	test::eq(app.animated.len(), 1); // a render that did not read the tween dropped it
@@ -235,10 +235,10 @@ fn void tweens_sharing_a_line_move_apart_and_settle() {
 	app.frame();
 	app.set_time(qbui::ms(50));
 	app.frame();
-	@near(h.get(&app)!!.v[0], 5);
-	@near(h.get(&app)!!.v[1], 10);
+	@near(h.get(&app).v[0], 5);
+	@near(h.get(&app).v[1], 10);
 	app.set_time(qbui::ms(100));
 	app.frame();
 	test::@check(!app.needs_frame(), "both settled, so no more frames");
-	@near(h.get(&app)!!.v[1], 20);
+	@near(h.get(&app).v[1], 20);
 }

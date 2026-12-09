@@ -46,8 +46,8 @@ fn void clips_move_trim_and_select_by_the_pointer_and_only_those_in_view_are_lai
 	entity::Handle{Host} h = entity::create(&app, host);
 	app.set_root(h);
 	app.step(800, 400);
-	kit::TimelineView* t = host.timeline.get(&app)!!;
-	Host* got = h.get(&app)!!;
+	kit::TimelineView* t = host.timeline.get(&app);
+	Host* got = h.get(&app);
 	test::eq(t.drawn, (sz)8); // 8 seconds in view: both clips of "a" and 6 of the 5000
 
 	// a press on the ruler moves the playhead, and Right a frame

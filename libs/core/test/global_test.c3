@@ -52,16 +52,16 @@ fn void a_deep_view_reads_a_global_and_follows_its_changes() {
 	entity::Handle{Middle} middle = entity::create(&app, (Middle) { leaf });
 	entity::create{Top}(&app, { middle });
 	app.frame();
-	test::@check(!leaf.get(&app)!!.dark);
+	test::@check(!leaf.get(&app).dark);
 
 	qbui::global_handle(&app, Settings)!!.send(&app, true);
 	app.frame();
-	test::@check(leaf.get(&app)!!.dark);
-	test::eq(leaf.get(&app)!!.renders, 2);
+	test::@check(leaf.get(&app).dark);
+	test::eq(leaf.get(&app).renders, 2);
 
 	qbui::set_global(&app, (Settings) { false });
 	app.frame();
-	test::@check(!leaf.get(&app)!!.dark);
+	test::@check(!leaf.get(&app).dark);
 }
 
 fn void a_global_never_set_is_missing() {

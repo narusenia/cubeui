@@ -226,17 +226,17 @@ fn void Gallery.shuffle(&self, Cx* cx) {
 }
 
 fn void Gallery.picked(&self, Cx* cx) {
-	self.gradient.get(cx)!!.set_color(self.picker.peek(cx)!!.color());
+	self.gradient.get(cx).set_color(self.picker.peek(cx).color());
 	self.gradient.notify(cx);
 }
 
 fn void Gallery.stop_chosen(&self, Cx* cx) {
-	self.picker.peek(cx)!!.set(cx.app, self.gradient.peek(cx)!!.color());
+	self.picker.peek(cx).set(cx.app, self.gradient.peek(cx).color());
 	self.picker.notify(cx);
 }
 
 fn void Gallery.fit_graph(&self, Cx* cx) {
-	self.graph.get(cx)!!.fit(-10, -1, 10, 1, margin: 16);
+	self.graph.get(cx).fit(-10, -1, 10, 1, margin: 16);
 }
 
 fn void Gallery.open_page(&self, Cx* cx, Page page) => self.page = page;
@@ -303,7 +303,7 @@ fn void Gallery.sidebar(&self, Cx* cx) {
 
 fn void Gallery.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	bool panel = !self.split.get(cx)!!.collapsed;
+	bool panel = !self.split.get(cx).collapsed;
 	MenuItem[] file = {
 		{ .label = "New", .keys = "primary+n", .on = cx.handler(&Gallery.command, "New") },
 		{ .label = "Recent", .items = { { .label = "gallery.c3", .on = cx.handler(&Gallery.command, "Recent") } } },
@@ -394,7 +394,7 @@ fn void Gallery.show_page(&self, Cx* cx) {
 		case NUMBERS:
 			@demo(cx, "Slider", "Drag the thumb, or use the arrow keys, Home and End.") {
 				cx.view(self.volume);
-				cx.textf("volume %.0f", self.volume.get(cx)!!.value, style: muted);
+				cx.textf("volume %.0f", self.volume.get(cx).value, style: muted);
 			};
 			@demo(
 				cx,
@@ -402,7 +402,7 @@ fn void Gallery.show_page(&self, Cx* cx) {
 				"Two thumbs that cannot cross; a press takes the nearer one, which the keys then move."
 			) {
 				cx.view(self.trim);
-				kit::RangeSlider* trim = self.trim.get(cx)!!;
+				kit::RangeSlider* trim = self.trim.get(cx);
 				cx.textf("in %.0f, out %.0f", trim.low, trim.high, style: muted);
 			};
 			@demo(
@@ -412,9 +412,9 @@ fn void Gallery.show_page(&self, Cx* cx) {
 			) {
 				cx.@div({ .flex = ROW, .gap = t.space * 4, .align = CENTER }) {
 					cx.view(self.gain);
-					cx.textf("gain %.1f dB", self.gain.get(cx)!!.value, style: muted);
+					cx.textf("gain %.1f dB", self.gain.get(cx).value, style: muted);
 					cx.view(self.pan);
-					cx.textf("pan %.2f", self.pan.get(cx)!!.value, style: muted);
+					cx.textf("pan %.2f", self.pan.get(cx).value, style: muted);
 				};
 			};
 			@demo(cx, "Scrubber", "Drag sideways: Shift is finer and Alt coarser. Click or Enter to type a value.") {
@@ -428,7 +428,7 @@ fn void Gallery.show_page(&self, Cx* cx) {
 				cx.@div({ .flex = ROW, .w = 420 }) {
 					cx.view(self.position);
 				};
-				kit::Scrubber* p = self.position.get(cx)!!;
+				kit::Scrubber* p = self.position.get(cx);
 				cx.textf("position %.1f, %.1f, %.1f", p.value(0), p.value(1), p.value(2), style: muted);
 			};
 			@demo(
@@ -499,7 +499,7 @@ fn void Gallery.show_page(&self, Cx* cx) {
 				};
 			};
 			@demo(cx, "Progress", "A bar and a ring; drag the scrubber to change how full they are.") {
-				float done = (float)self.progress.get(cx)!!.value() / 100;
+				float done = (float)self.progress.get(cx).value() / 100;
 				cx.@div({ .flex = ROW, .gap = t.space * 4, .align = CENTER, .w = 420 }) {
 					cx.@div({ .w = 90 }) {
 						cx.view(self.progress);
@@ -601,7 +601,7 @@ fn void Gallery.show_page(&self, Cx* cx) {
 					cx.view(self.picker);
 					cx.@div({ .flex = COLUMN, .gap = t.space * 3 }) {
 						cx.view(self.gradient);
-						Gradient g = self.gradient.get(cx)!!.gradient;
+						Gradient g = self.gradient.get(cx).gradient;
 						cx.box({ .w = 240, .h = 120, .rounded = t.radius.md, .bg_gradient = g });
 					};
 				};

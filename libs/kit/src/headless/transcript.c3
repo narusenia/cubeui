@@ -77,7 +77,7 @@ fn void notice_scrolling(Transcript* self) @private {
  transcript changes.
 *>
 macro void @transcript(Cx* cx, entity::Handle{Transcript} handle, sz count, Style style = { }; @body(sz row)) {
-	Transcript* t = handle.get(cx)!!;
+	Transcript* t = handle.get(cx);
 	sync_rows(t, count);
 	take_measures(t);
 	notice_scrolling(t);

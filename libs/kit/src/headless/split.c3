@@ -119,7 +119,7 @@ macro void @splitter(Cx* cx, Split* split, Style style; @body(bool active)) {
  `headless::@split(cx, self.sidebar; int pane) { if (pane == 0) cx.view(self.files); else cx.view(self.editor); };`
 *>
 macro void @split(Cx* cx, entity::Handle{Split} handle, Style style = { .grow = 1 }; @body(int pane)) {
-	Split* s = handle.get(cx)!!; // read, so that a drag lays the panes out again
+	Split* s = handle.get(cx); // read, so that a drag lays the panes out again
 	style.flex = s.vertical ? COLUMN : ROW;
 	style.measure = &s.area;
 	s.inset = s.vertical ? style.layout().padding.top + style.layout().padding.bottom

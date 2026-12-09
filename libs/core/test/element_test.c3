@@ -170,7 +170,7 @@ fn void a_measure_holds_where_the_element_was_laid_out_after_moves_and_scrolling
 	defer app.free();
 	entity::Handle{Placed} h = entity::create(&app, { });
 	app.step(200, 100);
-	Placed* p = h.get(&app)!!;
+	Placed* p = h.get(&app);
 	test::eq(p.port.x, 15f);
 	test::eq(p.port.y, 50f);
 

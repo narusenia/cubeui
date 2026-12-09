@@ -30,7 +30,7 @@ struct Select {
  render that places the
  component: `self.select.on_change(cx, cx.handler(&Main.select_changed));`. Values set from code send nothing.
 *>
-fn void entity::Handle{Select}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{Select}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  How the styled kit's skin draws a select: styles of its button and its list, and its icons. The skin makes the button

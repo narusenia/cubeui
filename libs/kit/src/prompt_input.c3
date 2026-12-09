@@ -67,10 +67,10 @@ fn PromptInputLook prompt_input_look(Theme* t) {
 }
 
 <* Send the message of `on` when the user sends a prompt; read `sent` and `sent_attachments` in the handler. *>
-fn void entity::Handle{PromptInput}.on_submit(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.submitted, on);
+fn void entity::Handle{PromptInput}.on_submit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).submitted, on);
 
 <* Send the message of `on` when the user presses the stop button while the app runs a reply. *>
-fn void entity::Handle{PromptInput}.on_stop(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.stopped, on);
+fn void entity::Handle{PromptInput}.on_stop(self, Cx* cx, On on) => cx.keep(&self.peek(cx).stopped, on);
 
 <* A prompt input with its editor created in `app`, showing `placeholder` while empty, `max_lines` tall at most. *>
 fn PromptInput prompt_input(App* app, String placeholder = "", int max_lines = 8) {
@@ -127,7 +127,7 @@ fn void PromptInput.remove_attachment(&self, Cx* cx, int index) {
  moves the text and the attachments to `sent` and `sent_attachments`, empties the field and sends `on_submit`.
 *>
 fn void PromptInput.submit(&self, Cx* cx) {
-	Editor* e = self.editor.get(cx)!!;
+	Editor* e = self.editor.get(cx);
 	@pool() {
 		String text = e.text(tmem);
 		if (self.running || (!text.trim().len && !self.attachments.len())) return cx.skip_render();
@@ -157,7 +157,7 @@ fn String file_name(String path) @private {
 
 <* Whether the field holds no text and no composition. *>
 fn bool PromptInput.is_empty(&self, Cx* cx) {
-	Editor* e = self.editor.peek(cx)!!;
+	Editor* e = self.editor.peek(cx);
 	return !e.buffer.text.len() && !e.composition.len();
 }
 
@@ -182,7 +182,7 @@ macro void @prompt_box(Cx* cx, Style style; @body()) {
 *>
 fn void prompt_field(Cx* cx, PromptInput* self, Style placeholder) {
 	Theme* t = cx.theme();
-	Editor* e = self.editor.get(cx)!!;
+	Editor* e = self.editor.get(cx);
 	float row = e.row_height ?: t.font_size.md * 1.4f;
 	sz lines = e.buffer.text.line_count();
 	float content = e.rows.len() == lines && e.row_height ? e.rows.top(lines) : (float)lines * row;

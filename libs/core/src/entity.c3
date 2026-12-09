@@ -160,10 +160,17 @@ struct Handle {
 macro Handle create(ctx, Type value) => add(&qbui::app_of(ctx).entities, value);
 
 <*
- The entity, or STALE_HANDLE. The pointer stays valid until the entity is released. `ctx` is the App or a Cx;
- inside render, the view is rendered again whenever the entity is notified.
+ The entity; a stale handle stops the app. The pointer stays valid until the entity is released. `ctx` is the App or
+ a Cx; inside render, the view is rendered again whenever the entity is notified. Use `try_get` when the entity may
+ be gone, and `edit` to change it.
 *>
-macro Type*? Handle.get(self, ctx) {
+macro Type* Handle.get(self, ctx) => self.try_get(ctx)!!;
+
+<*
+ The entity, or STALE_HANDLE when it was released or the handle never pointed at a live entity of its type, as `get`
+ reads it. `ctx` is the App or a Cx.
+*>
+macro Type*? Handle.try_get(self, ctx) {
 	$if $defined(ctx.rendering):
 		if (ctx.rendering) note_read(&ctx.app.entities, ctx.reader(), self.index, self.generation);
 	$endif
@@ -171,11 +178,23 @@ macro Type*? Handle.get(self, ctx) {
 }
 
 <*
- The entity, or STALE_HANDLE, as `get` gives it, but a render that peeks does not render again when the entity is
- notified: for reading what does not change what the view shows, such as a field to keep a handler in
- (`handle.on_change` of a kit component). `ctx` is the App or a Cx.
+ The entity to change: it and the views that read it render again on the next frame, as after `notify`. For handlers
+ and setup, not for render, which would render again every frame. A stale handle stops the app. `ctx` is the App or a
+ Cx.
 *>
-macro Type*? Handle.peek(self, ctx) => get_in(self, &qbui::app_of(ctx).entities);
+macro Type* Handle.edit(self, ctx) {
+	Store* store = &qbui::app_of(ctx).entities;
+	Type* value = get_in(self, store)!!;
+	store.slots[self.index].dirty = true;
+	return value;
+}
+
+<*
+ The entity as `get` gives it, but a render that peeks does not render again when the entity is notified: for
+ reading what does not change what the view shows, such as a field to keep a handler in. A stale handle stops the
+ app. `ctx` is the App or a Cx.
+*>
+macro Type* Handle.peek(self, ctx) => get_in(self, &qbui::app_of(ctx).entities)!!;
 
 <*
  Give the focus to the entity: to its first focusable element, or the first one it shows later. `ctx` is the App or a
@@ -191,17 +210,6 @@ macro void? Handle.release(self, ctx) => release_in(self, &qbui::app_of(ctx).ent
 
 <* Render the entity again on the next frame; a stale handle does nothing. `ctx` is the App or a Cx. *>
 macro void Handle.notify(self, ctx) => (void)notify_in(self, &qbui::app_of(ctx).entities);
-
-<*
- Change the entity in the body, then render it, and the views that read it, again: `self.editor.@change(cx; e) {
- e.wrap = !e.wrap; };`, the body's parameter type left out. Prefer it to `get`, a change and `notify`. A stale handle
- stops the app. `ctx` is the App or a Cx.
-*>
-macro void Handle.@change(self, ctx; @body(Type* value)) {
-	Type* value = get_in(self, &qbui::app_of(ctx).entities)!!;
-	@body(value);
-	(void)notify_in(self, &qbui::app_of(ctx).entities);
-}
 
 <*
  Run the body on the entity as a handler runs, with a Cx for it, then render it again unless the body called

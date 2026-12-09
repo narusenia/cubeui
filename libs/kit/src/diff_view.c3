@@ -35,7 +35,7 @@ fn DiffView diff_view(String old, String new, bool side_by_side = false, int con
 }
 
 <* Send the message of `on` when a hunk is accepted or rejected; read `decided` and its state in the handler. *>
-fn void entity::Handle{DiffView}.on_decide(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.on_decided, on);
+fn void entity::Handle{DiffView}.on_decide(self, Cx* cx, On on) => cx.keep(&self.peek(cx).on_decided, on);
 
 <* Free the diff. *>
 fn void DiffView.free(&self) {

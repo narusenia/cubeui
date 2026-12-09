@@ -57,7 +57,7 @@ macro Board* @open(App* app) {
 	entity::Handle{Board} h = entity::create(app, { });
 	app.frame();
 	@lay_out(app);
-	return h.get(app)!!;
+	return h.get(app);
 }
 
 macro void @lay_out(App* app) {
@@ -163,9 +163,9 @@ fn void a_wheel_handler_keeps_the_scroll_region_around_it_still() {
 
 	test::eq(app.scroll({ .kind = SCROLL, .x = 10, .y = 10, .dy = 30 }), true);
 	@step(&app);
-	test::eq(h.get(&app)!!.wheels, 1);
-	test::eq(h.get(&app)!!.scroll.y, 0);
+	test::eq(h.get(&app).wheels, 1);
+	test::eq(h.get(&app).scroll.y, 0);
 
 	test::eq(app.scroll({ .kind = SCROLL, .x = 10, .y = 45, .dy = 30 }), true); // below the row
-	test::eq(h.get(&app)!!.scroll.y, 30);
+	test::eq(h.get(&app).scroll.y, 30);
 }

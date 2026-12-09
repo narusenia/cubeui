@@ -42,13 +42,13 @@ fn CurveEditor curve_editor(
 }
 
 <* Send the message of `on` whenever a key or handle changes, on every step of a drag. *>
-fn void entity::Handle{CurveEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{CurveEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <*
  Send the message of `on` once a change is done: at the end of a drag that changed something, and after a key is
  added or deleted. A good moment to keep a step of the undo history.
 *>
-fn void entity::Handle{CurveEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.committed, on);
+fn void entity::Handle{CurveEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
 
 <* Free the curves. *>
 fn void CurveEditor.free(&self) {
@@ -159,7 +159,7 @@ fn void editor_press(CurveEditor* self, Cx* cx, PanZoom* v, PointerEvent e) @pri
 
 <* Select, move and add keys and turn handles with the left button; pass the others on to the view, to pan. *>
 fn void CurveEditor.use_pointer(&self, Cx* cx, PointerEvent e) {
-	PanZoom* v = self.view.get(cx)!!;
+	PanZoom* v = self.view.get(cx);
 	switch (e.kind) {
 		case POINTER_DOWN:
 			if (e.button != qbui::LEFT_BUTTON) return cx.propagate();

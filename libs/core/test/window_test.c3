@@ -37,8 +37,8 @@ fn void events_reach_the_window_they_name_and_run_ends_with_the_last_window() {
 	app.add_window(&two, second.index, second.generation);
 	app.run();
 
-	test::eq(second.get(&app)!!.clicks, 1);
-	test::eq(first.get(&app)!!.clicks, 0);
+	test::eq(second.get(&app).clicks, 1);
+	test::eq(first.get(&app).clicks, 0);
 	test::@check(!app.has_windows());
 	test::eq(app.windows.len(), 1); // the first window stays, without a surface
 }
@@ -115,7 +115,7 @@ fn void closing_a_window_releases_the_view_made_for_it_and_a_reopened_first_wind
 	w.owns_root = true;
 	w.text_input = true;
 	app.close_window(w);
-	test::@check(@catch(pane.get(&app)) == entity::STALE_HANDLE);
+	test::@check(@catch(pane.try_get(&app)) == entity::STALE_HANDLE);
 
 	entity::Handle{Pane} next = entity::create(&app, (Pane) { });
 	Stub two = { .number = 2 };
@@ -160,7 +160,7 @@ fn void a_guarded_window_asks_its_view_before_closing() {
 	app.frame(); // the view sets its guard as it renders
 	app.run();
 
-	test::eq(doc.get(&app)!!.asked, 2);
+	test::eq(doc.get(&app).asked, 2);
 	test::eq((String)stub.title[:stub.title_len], "notes.txt");
 	test::@check(stub.edited);
 	test::@check(!app.has_windows());
@@ -176,7 +176,7 @@ fn void a_close_request_without_a_platform_goes_to_the_guard() {
 
 	app.request_close();
 	app.frame();
-	test::eq(doc.get(&app)!!.asked, 1);
+	test::eq(doc.get(&app).asked, 1);
 }
 
 struct Closer {
@@ -204,14 +204,14 @@ fn void a_close_request_from_a_handler_goes_to_the_guard_or_closes_the_window() 
 	app.step();
 
 	app.click(5, 5);
-	test::eq(closer.get(&app)!!.asked, 1);
+	test::eq(closer.get(&app).asked, 1);
 	test::@check(!app.window.close_asked);
 
-	closer.get(&app)!!.guarded = false;
+	closer.get(&app).guarded = false;
 	closer.notify(&app);
 	app.step();
 	app.click(5, 5);
-	test::eq(closer.get(&app)!!.asked, 1);
+	test::eq(closer.get(&app).asked, 1);
 	test::@check(app.window.close_asked); // run closes it after the frame
 }
 

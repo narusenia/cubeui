@@ -24,7 +24,7 @@ fn void nodes_drag_by_their_title_wires_link_ports_and_delete_removes_the_select
 	entity::Handle{kit::NodeEditor} h = entity::create(&app, editor);
 	app.set_root(h);
 	app.step(800, 500);
-	kit::NodeGraph* g = &h.get(&app)!!.graph;
+	kit::NodeGraph* g = &h.get(&app).graph;
 
 	// a drag on the title moves the node by the pointer's motion
 	Element* title = qbui::find_text(app.root_tree(), "Source");
@@ -78,7 +78,7 @@ fn void selecting_keeps_a_nodes_content_in_place_and_a_box_starts_empty() {
 	entity::Handle{kit::NodeEditor} h = entity::create(&app, editor);
 	app.set_root(h);
 	app.step(800, 500);
-	kit::NodeGraph* g = &h.get(&app)!!.graph;
+	kit::NodeGraph* g = &h.get(&app).graph;
 
 	Element* title = qbui::find_text(app.root_tree(), "Source");
 	float x = title.rect.x;

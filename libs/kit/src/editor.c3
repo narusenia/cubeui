@@ -118,7 +118,7 @@ struct Editor {
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user changes the text. Call it in the render
  that places the editor: `self.editor.on_change(cx, cx.handler(&Main.edited));`. Text set from code sends nothing.
 *>
-fn void entity::Handle{Editor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{Editor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
 fn Editor editor(String text = "", FontId font = 0, float font_size = 0, Allocator allocator = mem) {
@@ -425,7 +425,7 @@ fn sz Editor.caret(&self) => self.selections[self.primary].caret;
 
 <*
  One caret at `caret`, selecting from `anchor` (both byte offsets, kept within the text), and with `reveal` scrolled
- into view on the next render, as `reveal_caret` does. Render the editor again to show it, as `handle.@change` does.
+ into view on the next render, as `reveal_caret` does. Render the editor again to show it, as `handle.edit(cx)` does.
 *>
 fn void Editor.select(&self, sz anchor, sz caret, bool reveal = true) {
 	sz len = self.buffer.text.len();
@@ -887,7 +887,7 @@ fn void Editor.show_hover(&self, String text, TextRun[] runs = { }) {
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when the pointer rests on the text for HOVER_DELAY;
  `hover_at` is the byte under it, and the app answers with `show_hover`. Call it in the render that places the editor.
 *>
-fn void entity::Handle{Editor}.on_hover_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.hover_asked, on);
+fn void entity::Handle{Editor}.on_hover_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx).hover_asked, on);
 
 // The editor's `on_hover`: the pointer leaving the text forgets where it rested.
 fn void Editor.pointer_over(&self, Cx* cx, bool over) {

@@ -48,7 +48,7 @@ fn void keys_are_dragged_added_selected_in_a_box_and_deleted_by_the_pointer_and_
 	entity::Handle{Host} h = entity::create(&app, host);
 	app.set_root(h);
 	app.step();
-	kit::CurveEdit* edit = &host.editor.get(&app)!!.edit;
+	kit::CurveEdit* edit = &host.editor.get(&app).edit;
 
 	// the key at 1, 1 is at 150, 150 in the view; a drag of 22, 31 pixels moves it 0.2, -0.3 once snapped
 	app.pointer({ .kind = POINTER_DOWN, .x = EDGE + 150, .y = EDGE + 150, .button = qbui::LEFT_BUTTON });
@@ -58,7 +58,7 @@ fn void keys_are_dragged_added_selected_in_a_box_and_deleted_by_the_pointer_and_
 	test::eq_approx(edit.curves[0].keys[1].time, 1.2, delta: 1e-9);
 	test::eq_approx(edit.curves[0].keys[1].value, 0.7, delta: 1e-9);
 	test::eq(edit.selected(), (sz)1);
-	Host* got = h.get(&app)!!;
+	Host* got = h.get(&app);
 	test::eq(got.commits, 1);
 	test::@check(got.changes >= 1, "a change on the drag");
 

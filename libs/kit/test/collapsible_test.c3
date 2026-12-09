@@ -40,11 +40,11 @@ fn void a_click_and_enter_toggle_it_and_closed_content_is_not_in_the_tree() {
 	test::@check(qbui::find_text(app.root_tree(), "the last line") == null);
 
 	app.click_element(qbui::find_text(app.root_tree(), "Thought for 3 seconds"));
-	test::@check(h.get(&app)!!.open);
+	test::@check(h.get(&app).open);
 	test::@check(qbui::find_text(app.root_tree(), "the last line") != null);
 
 	app.press("enter"); // the header kept the focus from the click
-	test::eq(h.get(&app)!!.toggles, 2);
+	test::eq(h.get(&app).toggles, 2);
 	app.set_time(kit::headless::COLLAPSE_TIME * 2);
 	app.step();
 	test::@check(qbui::find_text(app.root_tree(), "the last line") == null, "gone once it has closed");
@@ -59,11 +59,11 @@ fn void its_height_moves_between_closed_and_the_contents() {
 	entity::Handle{Reasoning} h = entity::create(&app, (Reasoning) { .open = true });
 	app.set_root(h);
 	app.step();
-	float full = h.get(&app)!!.content.h;
+	float full = h.get(&app).content.h;
 	test::@check(full > 80, "measured: four boxes and a line");
 	float after = qbui::find_text(app.root_tree(), "after").rect.y;
 
-	h.get(&app)!!.open = false;
+	h.get(&app).open = false;
 	h.notify(&app);
 	app.set_time(kit::headless::COLLAPSE_TIME / 2);
 	app.step(); // the close starts now

@@ -33,12 +33,12 @@ fn void a_delayed_message_arrives_once_at_its_time() {
 
 	h.send_after(&app, 100 * time::MS, Tick.A);
 	at(&app, 99);
-	test::eq(h.get(&app)!!.a, 0);
+	test::eq(h.get(&app).a, 0);
 	test::eq(app.wait_ms(), 1);
 	at(&app, 100);
-	test::eq(h.get(&app)!!.a, 1);
+	test::eq(h.get(&app).a, 1);
 	at(&app, 300);
-	test::eq(h.get(&app)!!.a, 1);
+	test::eq(h.get(&app).a, 1);
 	test::eq(app.wait_ms(), -1);
 }
 
@@ -52,9 +52,9 @@ fn void a_repeating_timer_skips_missed_intervals() {
 	h.send_every(&app, 50 * time::MS, Tick.A);
 	at(&app, 50);
 	at(&app, 100);
-	test::eq(h.get(&app)!!.a, 2);
+	test::eq(h.get(&app).a, 2);
 	at(&app, 260);
-	test::eq(h.get(&app)!!.a, 3);
+	test::eq(h.get(&app).a, 3);
 	test::eq(app.wait_ms(), 40);
 }
 
@@ -69,7 +69,7 @@ fn void cancelled_timers_send_nothing() {
 	at(&app, 10);
 	app.cancel_timer(id);
 	at(&app, 100);
-	test::eq(h.get(&app)!!.a, 1);
+	test::eq(h.get(&app).a, 1);
 }
 
 fn void due_timers_arrive_earliest_first() {
@@ -82,9 +82,9 @@ fn void due_timers_arrive_earliest_first() {
 	h.send_after(&app, 20 * time::MS, Tick.B);
 	h.send_after(&app, 10 * time::MS, Tick.A);
 	at(&app, 30);
-	test::eq(h.get(&app)!!.a, 1);
-	test::eq(h.get(&app)!!.b, 1);
-	test::eq(h.get(&app)!!.last, Tick.B);
+	test::eq(h.get(&app).a, 1);
+	test::eq(h.get(&app).b, 1);
+	test::eq(h.get(&app).last, Tick.B);
 }
 
 fn void timers_of_released_entities_end() {
@@ -112,9 +112,9 @@ fn void cx_timers_send_to_the_entity_of_the_context() {
 	TimerId every = cx.send_every(50 * time::MS, Tick.A);
 	at(&app, 50);
 	at(&app, 100);
-	test::eq(h.get(&app)!!.a, 2);
-	test::eq(h.get(&app)!!.b, 1);
+	test::eq(h.get(&app).a, 2);
+	test::eq(h.get(&app).b, 1);
 	cx.cancel_timer(every);
 	at(&app, 200);
-	test::eq(h.get(&app)!!.a, 2);
+	test::eq(h.get(&app).a, 2);
 }

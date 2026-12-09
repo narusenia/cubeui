@@ -53,7 +53,7 @@ fn void headless_controls_answer_keys_and_clicks_in_any_look() {
 	@pool() {
 		qbui::layout(app.root_tree(), 100, 200);
 	};
-	Plain* p = h.get(&app)!!;
+	Plain* p = h.get(&app);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
 	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
@@ -82,7 +82,7 @@ fn void a_slider_with_a_skin_of_its_own_keeps_its_behavior() {
 	app.set_focus(h.index, h.generation);
 	@key(&app, RIGHT);
 	@key(&app, END);
-	test::eq(h.get(&app)!!.value, 10f);
+	test::eq(h.get(&app).value, 10f);
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 100);
 	};

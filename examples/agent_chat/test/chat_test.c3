@@ -8,7 +8,7 @@ macro entity::Handle{Chat} @open(App* app) {
 	entity::Handle{Chat} h = entity::create{Chat}(app, agent_chat::new_chat(app));
 	app.set_root(h);
 	app.step(720, 760);
-	app.focus(h.get(app)!!.prompt.get(app)!!.editor);
+	app.focus(h.get(app).prompt.get(app).editor);
 	app.step();
 	return h;
 }
@@ -26,10 +26,10 @@ fn void a_prompt_gets_a_reply_that_thinks_reads_and_streams_to_its_end() {
 	entity::Handle{Chat} h = @open(&app);
 	app.type_text("What is qbui?");
 	app.press("enter");
-	Chat* chat = h.get(&app)!!;
+	Chat* chat = h.get(&app);
 	test::eq(chat.messages.len(), 2);
 	test::@check(qbui::find_text(app.root_tree(), "Thinking…") != null);
-	test::@check(chat.prompt.get(&app)!!.running);
+	test::@check(chat.prompt.get(&app).running);
 
 	@run_for(&app, (Duration)0, agent_chat::THINK_TIME + 100 * time::MS);
 	test::eq(chat.reply().stage, Stage.READING);
@@ -39,8 +39,8 @@ fn void a_prompt_gets_a_reply_that_thinks_reads_and_streams_to_its_end() {
 	test::eq(chat.reply().stage, Stage.FINISHED);
 	test::eq(chat.reply().doc.source.str_view(), agent_chat::REPLY);
 	test::@check(qbui::find_text(app.root_tree(), "What this chat uses") != null, "drawn as Markdown");
-	test::@check(!chat.prompt.get(&app)!!.running);
-	kit::Transcript* t = chat.transcript.get(&app)!!;
+	test::@check(!chat.prompt.get(&app).running);
+	kit::Transcript* t = chat.transcript.get(&app);
 	test::@check(t.following);
 	test::eq(t.scroll.y, t.scroll.max_y);
 }
@@ -52,13 +52,13 @@ fn void stop_ends_the_reply_where_it_is() {
 	app.type_text("Tell me more");
 	app.press("enter");
 	@run_for(&app, (Duration)0, agent_chat::THINK_TIME + agent_chat::TOOL_TIME + 200 * time::MS);
-	Chat* chat = h.get(&app)!!;
+	Chat* chat = h.get(&app);
 	test::eq(chat.reply().stage, Stage.WRITING);
 	sz shown = chat.reply().doc.source.len();
 	test::@check(shown > 0 && shown < agent_chat::REPLY.len);
 
 	Cx cx = { .app = &app, .entity = chat.prompt.index };
-	chat.prompt.get(&app)!!.stop(&cx); // as its stop button does
+	chat.prompt.get(&app).stop(&cx); // as its stop button does
 	app.step();
 	@run_for(&app, 3 * time::SEC, 3500 * time::MS);
 	test::eq(chat.reply().stage, Stage.FINISHED);
@@ -87,8 +87,8 @@ fn void the_agent_proposes_an_edit_that_waits_until_each_change_is_decided() {
 	app.type_text("Add yourself to the README");
 	app.press("enter");
 	@run_for(&app, (Duration)0, 8 * time::SEC);
-	Chat* chat = h.get(&app)!!;
-	kit::DiffView* edit = chat.reply().edit.get(&app)!!;
+	Chat* chat = h.get(&app);
+	kit::DiffView* edit = chat.reply().edit.get(&app);
 	test::eq(edit.diff.hunks.len(), 2);
 	test::eq(agent_chat::edit_state(edit), kit::ToolState.WAITING);
 	test::@check(qbui::find_text(app.root_tree(), "edit_file") != null);

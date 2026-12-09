@@ -27,11 +27,11 @@ fn void messages_update_and_rerender() {
 	h.send(&app, CounterMsg.INC);
 	h.send(&app, CounterMsg.INC);
 	h.send(&app, CounterMsg.DEC);
-	test::eq(h.get(&app)!!.count, 0); // nothing runs until the frame
+	test::eq(h.get(&app).count, 0); // nothing runs until the frame
 
 	app.frame();
-	test::eq(h.get(&app)!!.count, 1);
-	test::eq(h.get(&app)!!.renders, 2);
+	test::eq(h.get(&app).count, 1);
+	test::eq(h.get(&app).renders, 2);
 }
 
 struct Recorder {
@@ -57,7 +57,7 @@ fn void reentrant_sends_are_queued_in_order() {
 	h.send(&app, 4);
 	app.frame();
 
-	Recorder* r = h.get(&app)!!;
+	Recorder* r = h.get(&app);
 	test::eq(r.n, 4);
 	test::eq(r.log[:4], (int[]) { 1, 4, 2, 3 });
 }
@@ -115,9 +115,9 @@ fn void a_handler_without_a_handle_goes_to_the_entity_rendering() {
 			qbui::layout(app.root_tree(), 100, 100); // the INC rendered a new tree
 		};
 	}
-	test::eq(h.get(&app)!!.count, 1);
-	test::eq(h.get(&app)!!.skipped, 1);
-	test::eq(h.get(&app)!!.renders, 2); // the first render and the one after INC; DEC skipped it
+	test::eq(h.get(&app).count, 1);
+	test::eq(h.get(&app).skipped, 1);
+	test::eq(h.get(&app).renders, 2); // the first render and the one after INC; DEC skipped it
 }
 
 enum Side {
@@ -159,7 +159,7 @@ fn void methods_are_handlers_with_or_without_an_argument() {
 			qbui::layout(app.root_tree(), 100, 100);
 		};
 	}
-	Toggle* t = h.get(&app)!!;
+	Toggle* t = h.get(&app);
 	test::@check(t.on);
 	test::eq(t.side, Side.RIGHT);
 	test::eq(t.renders, 3); // a method handler renders the entity again too
@@ -202,7 +202,7 @@ fn void a_handler_runs_a_method_of_another_entity() {
 		app.pointer({ .kind = POINTER_UP, .x = x, .y = 5, .button = qbui::LEFT_BUTTON, .clicks = 1 });
 		app.frame();
 	}
-	test::eq(tally.get(&app)!!.total, 6);
+	test::eq(tally.get(&app).total, 6);
 }
 
 fn void a_method_handler_with_an_empty_handle_renders_and_sends_nothing() {

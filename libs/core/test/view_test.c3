@@ -45,7 +45,7 @@ macro Page* @open(App* app, int mounts = 1) {
 	@pool() {
 		qbui::layout(app.root_tree(), 200, 100);
 	};
-	return page.get(app)!!;
+	return page.get(app);
 }
 
 macro Element* mount(App* app) => app.root_tree().last_child.last_child;
@@ -63,14 +63,14 @@ fn void a_child_view_is_laid_out_and_clicked_inside_the_parent() {
 	app.pointer({ .kind = POINTER_DOWN, .button = qbui::LEFT_BUTTON, .x = 100, .y = 15 });
 	app.pointer({ .kind = POINTER_UP, .button = qbui::LEFT_BUTTON, .x = 100, .y = 15 });
 	app.frame();
-	test::eq(page.badge.get(&app)!!.clicks, 1);
+	test::eq(page.badge.get(&app).clicks, 1);
 }
 
 fn void parent_and_child_render_independently() {
 	App app;
 	defer app.free();
 	Page* page = @open(&app);
-	Badge* badge = page.badge.get(&app)!!;
+	Badge* badge = page.badge.get(&app);
 
 	page.badge.notify(&app);
 	app.frame();

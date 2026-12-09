@@ -130,15 +130,14 @@ fn Toast*? Toaster.find(&self, ulong id) {
 *>
 fn ulong entity::Handle{Toaster}.show(handle, Cx* cx, Toast toast) {
 	ulong id;
-	handle.@change(cx ; Toaster* self) {
-		Toast* t = alloc::new(self.allocator, Toast);
-		id = ++self.last_id;
-		*t = { .id = id };
-		set_content(self, cx, t, toast);
-		t.shown.to(cx.app, 1f, TOAST_MOTION);
-		self.toasts.push(t);
-		start_timer(self, cx, handle, t);
-	};
+	Toaster* self = handle.edit(cx);
+	Toast* t = alloc::new(self.allocator, Toast);
+	id = ++self.last_id;
+	*t = { .id = id };
+	set_content(self, cx, t, toast);
+	t.shown.to(cx.app, 1f, TOAST_MOTION);
+	self.toasts.push(t);
+	start_timer(self, cx, handle, t);
 	return id;
 }
 
@@ -147,30 +146,27 @@ fn ulong entity::Handle{Toaster}.show(handle, Cx* cx, Toast toast) {
  start its duration again: a LOADING toast becomes SUCCESS or ERROR when its work ends. One that went is ignored.
 *>
 fn void entity::Handle{Toaster}.update(handle, Cx* cx, ulong id, Toast toast) {
-	handle.@change(cx ; Toaster* self) {
-		Toast* t = self.find(id) ?? null;
-		if (t && !t.dismissed) {
-			stop_timer(t, cx);
-			free_content(self, t);
-			set_content(self, cx, t, toast);
-			t.left = (Duration)0;
-			start_timer(self, cx, handle, t);
-		}
-	};
+	Toaster* self = handle.edit(cx);
+	Toast* t = self.find(id) ?? null;
+	if (t && !t.dismissed) {
+		stop_timer(t, cx);
+		free_content(self, t);
+		set_content(self, cx, t, toast);
+		t.left = (Duration)0;
+		start_timer(self, cx, handle, t);
+	}
 }
 
 <* Send the toast `id` away. One that went is ignored. *>
 fn void entity::Handle{Toaster}.dismiss(handle, Cx* cx, ulong id) {
-	handle.@change(cx ; Toaster* self) {
-		dismiss(self, cx, handle, id);
-	};
+	Toaster* self = handle.edit(cx);
+	dismiss(self, cx, handle, id);
 }
 
 <* Send every toast away. *>
 fn void entity::Handle{Toaster}.dismiss_all(handle, Cx* cx) {
-	handle.@change(cx ; Toaster* self) {
-		foreach (t : self.toasts) dismiss(self, cx, handle, t.id);
-	};
+	Toaster* self = handle.edit(cx);
+	foreach (t : self.toasts) dismiss(self, cx, handle, t.id);
 }
 
 <* Answer the toaster's timers and the elements `@toaster` makes. *>
@@ -212,7 +208,7 @@ fn void Toaster.update(&self, Cx* cx, ToastMsg msg) {
  `headless::@toaster(cx, self.toaster ; headless::Toast* t) { cx.text(t.title); };`
 *>
 macro void @toaster(Cx* cx, entity::Handle{Toaster} handle, ToastStack stack = TOAST_STACK; @body(Toast* toast)) {
-	Toaster* self = handle.get(cx)!!;
+	Toaster* self = handle.get(cx);
 	if (!self.toasts.len()) return;
 	bool expanded = stack.expand || self.hovered;
 	bool top = stack.position.ordinal <= ToastPosition.TOP_RIGHT.ordinal;

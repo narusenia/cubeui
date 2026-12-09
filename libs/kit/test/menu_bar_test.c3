@@ -58,7 +58,7 @@ fn void the_kit_draws_the_menu_bar_where_the_os_has_none() {
 	test::ne(popup.popup, null);
 	Element* save = popup.first_child.first_child;
 	click(&app, save.rect.x + 5, save.rect.y + 5);
-	test::eq(h.get(&app)!!.saved, 1);
+	test::eq(h.get(&app).saved, 1);
 	test::eq(app.menus.open, -1);
 }
 
@@ -87,7 +87,7 @@ fn void a_submenu_opens_beside_its_item_and_its_items_send_their_messages() {
 	test::@check(sub.rect.x >= recent.rect.x + recent.rect.w, "beside its item");
 	Element* item = sub.first_child.first_child;
 	click(&app, item.rect.x + 5, item.rect.y + 5);
-	test::eq(h.get(&app)!!.opened, 1);
+	test::eq(h.get(&app).opened, 1);
 	test::eq(app.menus.open, -1);
 }
 
@@ -104,7 +104,7 @@ fn void the_arrow_keys_move_through_the_menu_into_a_submenu_and_enter_chooses() 
 
 	Element* file = app.root_tree().first_child.first_child;
 	click(&app, file.rect.x + 5, file.rect.y + 5);
-	kit::MenuBar* b = bar.get(&app)!!;
+	kit::MenuBar* b = bar.get(&app);
 	app.press("down");
 	@step(&app);
 	test::eq(b.highlight[0], 1); // Save
@@ -123,7 +123,7 @@ fn void the_arrow_keys_move_through_the_menu_into_a_submenu_and_enter_chooses() 
 	app.press("right");
 	app.press("enter");
 	@step(&app);
-	test::eq(h.get(&app)!!.opened, 1);
+	test::eq(h.get(&app).opened, 1);
 	test::eq(app.menus.open, -1);
 }
 
@@ -145,7 +145,7 @@ fn void a_press_on_a_disabled_item_leaves_the_menu_open() {
 	test::eq(close.first_child.text, "Close");
 	click(&app, close.rect.x + 5, close.rect.y + 5);
 	test::eq(app.menus.open, 0);
-	test::eq(h.get(&app)!!.saved, 0);
+	test::eq(h.get(&app).saved, 0);
 }
 
 module qbui::kit::menu_bar_test;

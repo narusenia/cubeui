@@ -130,13 +130,13 @@ fn void Chat.free(&self) {
 fn Message* Chat.reply(&self) => &self.messages[self.messages.len() - 1];
 
 fn void Chat.set_running(&self, Cx* cx, bool running) {
-	self.prompt.get(cx)!!.running = running;
+	self.prompt.get(cx).running = running;
 	self.prompt.notify(cx);
 }
 
 // The user sent a prompt: show it, and start the agent's reply.
 fn void Chat.sent(&self, Cx* cx) {
-	kit::PromptInput* p = self.prompt.get(cx)!!;
+	kit::PromptInput* p = self.prompt.get(cx);
 	Message asked = { .role = USER };
 	asked.text.init(mem);
 	asked.doc = markdown::document();
@@ -275,7 +275,7 @@ fn void Chat.message(&self, Cx* cx, sz row) {
 		if (m.stage == WRITING) kit::pulse_dots(cx);
 		if (!m.proposed) return;
 		m.edit.on_decide(cx, cx.handler(&Chat.decided));
-		kit::ToolCall edit = { "edit_file", "README.md", edit_state(m.edit.get(cx)!!), (Duration)0 };
+		kit::ToolCall edit = { "edit_file", "README.md", edit_state(m.edit.get(cx)), (Duration)0 };
 		kit::@tool_call(cx, edit, m.edit_open, cx.on_click(&Chat.toggle_edit, row), &m.edit_size) {
 			cx.view(m.edit);
 		};
@@ -313,7 +313,7 @@ fn int main() {
 	defer app.free();
 	Chat chat = new_chat(&app);
 	if (catch app.open_window({ .title = "agent_chat", .width = 720, .height = 760 }, chat)) return 1;
-	app.focus(chat.prompt.get(&app)!!.editor);
+	app.focus(chat.prompt.get(&app).editor);
 	app.run();
 	return 0;
 }

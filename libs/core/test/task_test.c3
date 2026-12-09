@@ -29,7 +29,7 @@ alias CollectorHandle = entity::Handle{Collector};
 
 // Frame until `count` results arrived, or about two seconds passed.
 fn void wait_for(App* app, CollectorHandle h, int count) {
-	for (int i = 0; i < 400 && h.get(app)!!.count < count; i++) {
+	for (int i = 0; i < 400 && h.get(app).count < count; i++) {
 		thread::sleep_ms(5);
 		if (app.needs_frame()) app.frame();
 	}
@@ -69,7 +69,7 @@ fn void results_reach_update_in_the_order_the_tasks_finish() {
 	h.spawn(&app, &task_test_support::sleep_for, 300)!!;
 	task_test_support::wait_for(&app, h, 3);
 
-	Collector* c = h.get(&app)!!;
+	Collector* c = h.get(&app);
 	test::eq(c.count, 3);
 	test::eq(c.got[0], 0);
 	test::eq(c.got[1], 300);
@@ -89,7 +89,7 @@ fn void the_result_for_a_released_entity_is_dropped() {
 	gone.release(&app)!!;
 	task_test_support::wait_for(&app, stays, 1);
 
-	test::eq(stays.get(&app)!!.count, 1);
+	test::eq(stays.get(&app).count, 1);
 }
 
 fn void freeing_the_app_waits_for_running_tasks() {
@@ -112,7 +112,7 @@ fn void one_pool_worker_runs_tasks_in_the_order_they_were_spawned() {
 	h.spawn(&app, &task_test_support::sleep_for, 0)!!;
 	task_test_support::wait_for(&app, h, 2);
 
-	Collector* c = h.get(&app)!!;
+	Collector* c = h.get(&app);
 	test::eq(c.count, 2);
 	test::eq(c.got[0], 60);
 	test::eq(c.got[1], 0);
@@ -128,7 +128,7 @@ fn void a_pool_runs_more_tasks_than_it_has_workers() {
 	for (int i = 0; i < 6; i++) h.spawn(&app, &task_test_support::sleep_for, 10)!!;
 	task_test_support::wait_for(&app, h, 6);
 
-	test::eq(h.get(&app)!!.count, 6);
+	test::eq(h.get(&app).count, 6);
 	test::@check(app.task_queue.len() == 0, "%d tasks queued", app.task_queue.len());
 }
 
@@ -160,7 +160,7 @@ fn void cx_spawn_sends_the_result_to_the_entity_of_the_context() {
 
 	cx.spawn(&task_test_support::sleep_for, 0)!!;
 	task_test_support::wait_for(&app, h, 1);
-	test::eq(h.get(&app)!!.count, 1);
+	test::eq(h.get(&app).count, 1);
 }
 
 fn void work_can_use_temp_memory_on_its_worker() {
@@ -171,5 +171,5 @@ fn void work_can_use_temp_memory_on_its_worker() {
 
 	h.spawn(&app, &task_test_support::measure_in_temp, 7)!!;
 	task_test_support::wait_for(&app, h, 1);
-	test::eq(h.get(&app)!!.got[0], 7);
+	test::eq(h.get(&app).got[0], 7);
 }

@@ -68,7 +68,7 @@ macro void @pan_zoom(
 	bool rulers = true; @body(PanZoom* view)
 ) {
 	Theme* t = cx.theme();
-	PanZoom* view = handle.get(cx)!!;
+	PanZoom* view = handle.get(cx);
 	style.flex = COLUMN;
 	style.border = 1;
 	style.border_color = t.border;

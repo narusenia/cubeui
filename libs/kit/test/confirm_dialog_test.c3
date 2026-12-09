@@ -49,7 +49,7 @@ fn void Host.render(&self, Cx* cx) {
 }
 
 fn void reopen(App* app, entity::Handle{Host} host) {
-	host.get(app)!!.open = true;
+	host.get(app).open = true;
 	host.notify(app);
 	app.step();
 }
@@ -68,14 +68,14 @@ fn void a_confirm_dialog_sends_each_buttons_message_and_cancels_on_escape() {
 
 	test::@check(qbui::find_text(app.root_tree(), "Cancel") != null);
 	app.click_element(qbui::find_text(app.root_tree(), "Save"));
-	test::eq(host.get(&app)!!.confirms, 1);
-	test::@check(!host.get(&app)!!.open);
+	test::eq(host.get(&app).confirms, 1);
+	test::@check(!host.get(&app).open);
 	reopen(&app, host);
 	app.click_element(qbui::find_text(app.root_tree(), "Discard"));
-	test::eq(host.get(&app)!!.discards, 1);
+	test::eq(host.get(&app).discards, 1);
 	reopen(&app, host);
 	app.press("escape");
-	test::eq(host.get(&app)!!.cancels, 1);
+	test::eq(host.get(&app).cancels, 1);
 }
 
 fn void an_app_draws_a_dialog_in_a_look_of_its_own_and_enter_confirms_it() {
@@ -90,5 +90,5 @@ fn void an_app_draws_a_dialog_in_a_look_of_its_own_and_enter_confirms_it() {
 	test::eq(title.style.color, qbui::rgb(0xff0000));
 
 	app.press("enter"); // nothing has the focus: Enter confirms
-	test::eq(host.get(&app)!!.confirms, 1);
+	test::eq(host.get(&app).confirms, 1);
 }

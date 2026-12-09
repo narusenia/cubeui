@@ -92,7 +92,7 @@ fn void a_frameless_title_bar_has_window_buttons_that_do_not_drag() {
 		test::eq(app.window_area(x, 16), WindowArea.NORMAL);
 		click(&app, x, 16);
 	}
-	Host* h = host.get(&app)!!;
+	Host* h = host.get(&app);
 	test::@check(h.minimizes == 1 && h.maximizes == 1 && h.closes == 1);
 }
 

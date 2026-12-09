@@ -12,9 +12,9 @@ fn void create_get_and_update() {
 	defer app.free();
 
 	CounterHandle h = entity::create(&app, { 3 });
-	h.get(&app)!!.count++;
+	h.get(&app).count++;
 
-	test::eq(h.get(&app)!!.count, 4);
+	test::eq(h.get(&app).count, 4);
 }
 
 fn void released_handle_is_stale() {
@@ -25,7 +25,7 @@ fn void released_handle_is_stale() {
 	CounterHandle h = entity::create(&app, { 1 });
 	h.release(&app)!!;
 
-	test::eq(@catch(h.get(&app)), entity::STALE_HANDLE);
+	test::eq(@catch(h.try_get(&app)), entity::STALE_HANDLE);
 	test::eq(@catch(h.release(&app)), entity::STALE_HANDLE);
 }
 
@@ -39,8 +39,8 @@ fn void reused_slot_keeps_old_handle_stale() {
 	CounterHandle fresh = entity::create(&app, { 2 });
 
 	test::eq(fresh.index, old.index);
-	test::eq(@catch(old.get(&app)), entity::STALE_HANDLE);
-	test::eq(fresh.get(&app)!!.count, 2);
+	test::eq(@catch(old.try_get(&app)), entity::STALE_HANDLE);
+	test::eq(fresh.get(&app).count, 2);
 }
 
 fn void zero_handle_is_stale() {
@@ -51,7 +51,7 @@ fn void zero_handle_is_stale() {
 	entity::create{Counter}(&app, { 1 });
 	CounterHandle zero;
 
-	test::eq(@catch(zero.get(&app)), entity::STALE_HANDLE);
+	test::eq(@catch(zero.try_get(&app)), entity::STALE_HANDLE);
 }
 
 fn void pointer_survives_later_creates() {
@@ -60,11 +60,11 @@ fn void pointer_survives_later_creates() {
 	defer app.free();
 
 	CounterHandle h = entity::create(&app, { 7 });
-	Counter* p = h.get(&app)!!;
+	Counter* p = h.get(&app);
 	for (int i = 0; i < 100; i++) entity::create{Counter}(&app, { i });
 
 	test::eq(p.count, 7);
-	test::eq((sz)p, (sz)h.get(&app)!!);
+	test::eq((sz)p, (sz)h.get(&app));
 }
 
 struct Echo {
@@ -85,7 +85,7 @@ fn void a_message_loop_stops_at_the_frame_limit() {
 	h.send(&app, 1);
 	app.frame();
 
-	test::eq(h.get(&app)!!.received, (int)qbui::MAX_MESSAGES_PER_FRAME);
+	test::eq(h.get(&app).received, (int)qbui::MAX_MESSAGES_PER_FRAME);
 	test::@check(!app.messages.len()); // the rest were dropped, so the next frame is not busy
 	test::@check(app.warned_message_loop);
 }
@@ -96,11 +96,10 @@ fn void a_change_through_a_handle_renders_the_entity_again() {
 	defer app.free();
 	entity::Handle{Tally2} h = entity::create(&app, (Tally2) { });
 	app.frame();
-	h.@change(&app ; Tally2* t) {
-		t.total = 3;
-	};
+	Tally2* t = h.edit(&app);
+	t.total = 3;
 	test::@check(app.entities.slots[h.index].dirty, "notified");
-	test::eq(h.get(&app)!!.total, 3);
+	test::eq(h.get(&app).total, 3);
 }
 
 struct Tally2 {

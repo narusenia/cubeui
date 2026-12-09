@@ -38,7 +38,7 @@ alias CommandPalette = headless::CommandPalette;
 *>
 fn CommandPalette command_palette(App* app, CommandPaletteLook look = { }) {
 	CommandPalette pal = headless::command_palette(app, look);
-	pal.input.get(app)!!.look_of = &palette_input_look;
+	pal.input.get(app).look_of = &palette_input_look;
 	pal.skin = &command_palette_skin;
 	return pal;
 }

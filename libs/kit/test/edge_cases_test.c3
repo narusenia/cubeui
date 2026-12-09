@@ -33,7 +33,7 @@ fn void menu_enter_after_hovering_a_shorter_submenu() {
 	Element* file = app.root_tree().first_child.first_child;
 	app.click(file.rect.x + 5, file.rect.y + 5);
 	app.step();
-	kit::MenuBar* b = bar.get(&app)!!;
+	kit::MenuBar* b = bar.get(&app);
 	app.press("down"); // A
 	app.press("right"); // into A, on a1
 	app.press("down");
@@ -61,7 +61,7 @@ fn void node_editor_delete_during_wire_drag() {
 	entity::Handle{kit::NodeEditor} h = entity::create(&app, editor);
 	app.set_root(h);
 	app.step(800, 500);
-	kit::NodeGraph* g = &h.get(&app)!!.graph;
+	kit::NodeGraph* g = &h.get(&app).graph;
 	Element* title = qbui::find_text(app.root_tree(), "Source");
 	app.click(title.rect.x + 4, title.rect.y + 4); // selects Source, raised to index 1
 	test::eq(g.nodes[1].title, "Source");
@@ -99,7 +99,7 @@ fn void curve_editor_delete_during_key_drag() {
 	float edge = kit::RULER + 1;
 	app.pointer({ .kind = POINTER_DOWN, .x = edge + 250, .y = edge + 250, .button = qbui::LEFT_BUTTON });
 	app.step();
-	kit::CurveEdit* edit = &h.get(&app)!!.edit;
+	kit::CurveEdit* edit = &h.get(&app).edit;
 	app.press("delete");
 	app.pointer({ .kind = POINTER_MOVE, .x = edge + 270, .y = edge + 240, .button = qbui::LEFT_BUTTON });
 	app.step(); // move_keys reads keys[2] of 2
@@ -126,7 +126,7 @@ macro kit::Scrubber* @xyz(App* app) {
 	entity::Handle{Holder} h = entity::create(app, (Holder) { .scrubber = s });
 	app.set_root(h);
 	app.step();
-	return s.get(app)!!;
+	return s.get(app);
 }
 
 fn void scrubber_enter_and_tab_in_one_batch() {
@@ -176,7 +176,7 @@ fn void prompt_remove_clicked_twice_in_one_batch() {
 	entity::Handle{Chat} h = entity::create(&app, (Chat) { .prompt = prompt });
 	app.set_root(h);
 	app.step();
-	prompt.get(&app)!!.attach("/tmp/a.txt");
+	prompt.get(&app).attach("/tmp/a.txt");
 	prompt.notify(&app);
 	app.step();
 	Element* button = qbui::find_text(app.root_tree(), "a.txt").next;

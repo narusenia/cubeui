@@ -144,7 +144,7 @@ fn void PanZoom.use_key(&self, Cx* cx, KeyEvent event) {
  layer over the content takes every press.
 *>
 macro void @pan_zoom(Cx* cx, entity::Handle{PanZoom} handle, Style style = { }; @body(PanZoom* view)) {
-	PanZoom* view = handle.get(cx)!!;
+	PanZoom* view = handle.get(cx);
 	style.clip = true;
 	style.measure = &view.size;
 	style.focusable = true;

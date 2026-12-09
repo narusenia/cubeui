@@ -38,7 +38,7 @@ fn void a_captured_drag_gets_deltas_past_the_edge_and_the_pointer_shows_again_wh
 	app.set_platform(&s);
 	app.add_window(&s, h.index, h.generation);
 	app.step(200, 100);
-	Dragger* d = h.get(&app)!!;
+	Dragger* d = h.get(&app);
 
 	app.pointer({ .kind = POINTER_MOVE, .x = 40, .y = 50 });
 	app.pointer({ .kind = POINTER_DOWN, .x = 50, .y = 50, .button = qbui::LEFT_BUTTON });

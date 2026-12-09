@@ -76,7 +76,7 @@ fn void Setup.at(&self, Duration now) {
 
 fn Cx Setup.cx(&self) => { .app = &self.app, .entity = self.host.index };
 
-fn headless::Toaster* Setup.get(&self) => self.toaster.get(&self.app)!!;
+fn headless::Toaster* Setup.get(&self) => self.toaster.get(&self.app);
 
 fn ulong Setup.add(&self, String title, headless::ToastKind kind = DEFAULT, Duration duration = (Duration)0) {
 	Cx cx = self.cx();
@@ -219,7 +219,7 @@ fn void the_newest_toasts_show_in_front_and_the_oldest_wait() {
 	defer s.free();
 	for (int i = 0; i < 5; i++) s.add("Toast");
 	s.at(qbui::ms(1000));
-	Host* host = s.host.get(&s.app)!!;
+	Host* host = s.host.get(&s.app);
 	test::eq(host.count, 3);
 	test::eq(host.drawn[0], (ulong)3);
 	test::eq(host.drawn[2], (ulong)5); // last, drawn in front
@@ -238,7 +238,7 @@ fn void an_expanded_stack_at_the_top_lists_the_newest_first() {
 	defer s.free();
 	for (int i = 0; i < 2; i++) s.add("Toast");
 	s.at(qbui::ms(1000));
-	Host* host = s.host.get(&s.app)!!;
+	Host* host = s.host.get(&s.app);
 	test::eq(host.drawn[0], (ulong)2);
 	test::eq(host.drawn[1], (ulong)1);
 	Element* newest = s.stack().first_child;
@@ -254,7 +254,7 @@ fn void the_body_gets_the_toast_with_its_custom_mark() {
 	Cx cx = s.cx();
 	s.toaster.show(&cx, { .title = "Uploading", .custom = 7 });
 	s.at(qbui::ms(1000));
-	test::eq(s.host.get(&s.app)!!.custom_seen, (ulong)7);
+	test::eq(s.host.get(&s.app).custom_seen, (ulong)7);
 	test::eq(s.stack().rect.x, 24);
 	test::eq(s.stack().rect.y, 24);
 }
@@ -278,7 +278,7 @@ fn void the_action_button_sends_its_message_and_dismisses_the_toast() {
 	s.step();
 	s.toaster.send(&s.app, (headless::ToastMsg) { id, ACTION });
 	s.step();
-	test::eq(undo.get(&s.app)!!.undone, 1);
+	test::eq(undo.get(&s.app).undone, 1);
 	test::@check(s.get().find(id)!!.dismissed);
 }
 

@@ -55,7 +55,7 @@ macro Menu* @open(App* app, float anchor_y, PopupSide side = BELOW) {
 	app.init(mem);
 	entity::Handle{Menu} h = entity::create(app, { .anchor_y = anchor_y, .side = side, .open = true });
 	@step(app);
-	return h.get(app)!!;
+	return h.get(app);
 }
 
 macro void @step(App* app) {
@@ -186,7 +186,7 @@ fn void a_scroll_region_in_a_popup_keeps_its_position() {
 	defer app.free();
 	entity::Handle{Scrolled} h = entity::create(&app, { });
 	@step(&app);
-	Scrolled* s = h.get(&app)!!;
+	Scrolled* s = h.get(&app);
 	s.list.y = 20;
 	s.list.resized = false;
 	h.notify(&app);
@@ -285,10 +285,10 @@ fn void the_wheel_over_a_popup_leaves_the_region_behind_it() {
 	@step(&app);
 	app.scroll({ .kind = SCROLL, .x = 20, .y = 20, .dy = 40 });
 	@step(&app);
-	test::eq(h.get(&app)!!.page.y, 0f);
+	test::eq(h.get(&app).page.y, 0f);
 	app.scroll({ .kind = SCROLL, .x = 80, .y = 50, .dy = 40 });
 	@step(&app);
-	test::@check(h.get(&app)!!.page.y > 0, "outside the popup the region scrolls");
+	test::@check(h.get(&app).page.y > 0, "outside the popup the region scrolls");
 }
 
 struct Field {
@@ -319,6 +319,6 @@ fn void a_press_that_closes_a_popup_leaves_the_focus() {
 	app.pointer({ .kind = POINTER_DOWN, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_UP, .x = 5, .y = 5, .button = qbui::LEFT_BUTTON });
 	@step(&app);
-	test::@check(!h.get(&app)!!.open, "the popup closed");
+	test::@check(!h.get(&app).open, "the popup closed");
 	test::eq(app.focused_entity(), -1);
 }

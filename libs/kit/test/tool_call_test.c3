@@ -40,7 +40,7 @@ fn void each_state_shows_its_mark_and_only_a_running_call_animates() {
 	test::@check(qbui::find_text(app.root_tree(), "1.2s") == null, "no time while it runs");
 	test::eq(qbui::find_text(app.root_tree(), "read_file").runs.len, "read_file".len); // shimmering
 
-	h.get(&app)!!.state = DONE;
+	h.get(&app).state = DONE;
 	h.notify(&app);
 	app.step();
 	test::@check(!app.entities.slots[h.index].dirty, "a finished call does not");
@@ -58,6 +58,6 @@ fn void its_header_opens_the_details() {
 	app.step();
 	test::@check(qbui::find_text(app.root_tree(), "370 lines") == null);
 	app.click_element(qbui::find_text(app.root_tree(), "read_file"));
-	test::@check(h.get(&app)!!.open);
+	test::@check(h.get(&app).open);
 	test::@check(qbui::find_text(app.root_tree(), "370 lines") != null);
 }

@@ -57,9 +57,9 @@ fn void each_kind_of_block_is_drawn_and_a_streamed_fence_shows_as_code() {
 	}
 
 	app.click_element(qbui::find_text(app.root_tree(), "c3").next); // the copy button of the open code block
-	test::eq(h.get(&app)!!.copied, (sz)5); // the sixth block
+	test::eq(h.get(&app).copied, (sz)5); // the sixth block
 
-	h.get(&app)!!.doc.append(" {\n}\n```\n\nDone.");
+	h.get(&app).doc.append(" {\n}\n```\n\nDone.");
 	h.notify(&app);
 	app.step();
 	test::@check(qbui::find_text(app.root_tree(), "fn void main() {\n}") != null);

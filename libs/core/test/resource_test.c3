@@ -68,7 +68,7 @@ fn void a_resource_loads_then_loads_again_when_its_input_changes() {
 	defer app.free();
 	entity::Handle{Squared} h = entity::create(&app, (Squared) { .n = qbui::signal(&app, 3) });
 	app.frame();
-	Squared* d = h.get(&app)!!;
+	Squared* d = h.get(&app);
 	test::@check(d.loading);
 	settle(&app);
 	test::@check(!d.loading);
@@ -93,7 +93,7 @@ fn void a_load_that_ends_in_the_frame_its_input_changes_loads_again() {
 	defer app.free();
 	entity::Handle{Squared} h = entity::create(&app, (Squared) { .n = qbui::signal(&app, 3) });
 	app.frame();
-	Squared* d = h.get(&app)!!;
+	Squared* d = h.get(&app);
 	thread::sleep(50 * time::MS); // the load of 3 ends; its result waits for the next frame
 	d.n.set(&app, 4);
 	settle(&app);
@@ -106,7 +106,7 @@ fn void two_resources_of_one_input_method_are_two() {
 	defer app.free();
 	entity::Handle{SquareParity} h = entity::create(&app, (SquareParity) { .n = qbui::signal(&app, 3) });
 	settle(&app);
-	SquareParity* p = h.get(&app)!!;
+	SquareParity* p = h.get(&app);
 	test::eq(p.square, 9);
 	test::eq(p.parity, "odd");
 }

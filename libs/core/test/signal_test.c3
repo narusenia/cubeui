@@ -13,7 +13,7 @@ struct Reader {
 }
 
 fn void Reader.render(&self, Cx* cx) {
-	Counter* c = self.counter.peek(cx)!!;
+	Counter* c = self.counter.peek(cx);
 	self.seen = self.peeks ? c.count.peek(cx) : c.count.get(cx);
 	cx.box({ .w = 10, .h = 10 });
 }
@@ -32,12 +32,12 @@ fn void a_view_renders_again_when_a_signal_it_read_is_set_to_another_value() {
 	uint renders = app.entities.slots[reader.index].renders;
 	uint peeks = app.entities.slots[peeker.index].renders;
 
-	Counter* c = counter.get(&app)!!;
+	Counter* c = counter.get(&app);
 	c.count.set(&app, 2);
 	c.count.set(&app, 3); // twice before a frame: one render
 	app.frame();
 	test::eq(app.entities.slots[reader.index].renders, renders + 1);
-	test::eq(reader.get(&app)!!.seen, 3);
+	test::eq(reader.get(&app).seen, 3);
 	test::eq(app.entities.slots[peeker.index].renders, peeks); // a peek does not follow it
 
 	c.count.set(&app, 3); // the same value
@@ -64,7 +64,7 @@ fn void a_signal_made_by_an_entity_goes_with_it() {
 	defer app.free();
 	entity::Handle{Maker} maker = entity::create(&app, (Maker) { });
 	app.frame();
-	Signal{int} made = maker.get(&app)!!.made;
+	Signal{int} made = maker.get(&app).made;
 	test::eq(made.get(&app), 7);
 	maker.release(&app)!!;
 	test::@check(!app.entities.slots[made.index].live);

@@ -17,16 +17,16 @@ fn void only_notified_views_render() {
 	entity::Handle{View} b = entity::create(&app, { });
 
 	app.frame();
-	test::eq(a.get(&app)!!.renders, 1);
-	test::eq(b.get(&app)!!.renders, 1);
+	test::eq(a.get(&app).renders, 1);
+	test::eq(b.get(&app).renders, 1);
 
 	a.notify(&app);
 	app.frame();
-	test::eq(a.get(&app)!!.renders, 2);
-	test::eq(b.get(&app)!!.renders, 1);
+	test::eq(a.get(&app).renders, 2);
+	test::eq(b.get(&app).renders, 1);
 
 	app.frame();
-	test::eq(a.get(&app)!!.renders, 2);
+	test::eq(a.get(&app).renders, 2);
 }
 
 struct Plain {

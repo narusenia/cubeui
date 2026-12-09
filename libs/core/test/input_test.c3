@@ -51,7 +51,7 @@ fn void only_the_topmost_element_gets_the_click() {
 	click(&app, 70, 20);
 	app.deliver_messages();
 
-	Clicks* c = h.get(&app)!!;
+	Clicks* c = h.get(&app);
 	test::eq(c.count[Target.INNER.ordinal], 1);
 	test::eq(c.count[Target.OUTER.ordinal], 1);
 	test::eq(c.count[Target.OTHER.ordinal], 1);
@@ -67,7 +67,7 @@ fn void release_on_another_element_is_not_a_click() {
 	app.pointer({ .kind = POINTER_UP, .x = 70, .y = 20, .button = 1 });
 	app.deliver_messages();
 
-	Clicks* c = h.get(&app)!!;
+	Clicks* c = h.get(&app);
 	test::eq(c.count[Target.OUTER.ordinal] + c.count[Target.OTHER.ordinal], 0);
 }
 
@@ -145,7 +145,7 @@ fn void key_presses_reach_the_root_element_as_messages() {
 	test::@check(app.key({ .kind = KEY_DOWN, .key = (Key)'a' }));
 	test::@check(!app.key({ .kind = KEY_UP, .key = (Key)'a' })); // no on_key_up
 	test::@check(app.key({ .kind = KEY_DOWN, .key = (Key)'b' }));
-	Editor* editor = h.get(&app)!!;
+	Editor* editor = h.get(&app);
 	test::eq(editor.n, 0); // nothing runs until the frame
 
 	test::@check(app.needs_frame());

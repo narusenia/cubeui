@@ -40,7 +40,7 @@ macro entity::Handle{Chat} @open(App* app, int[] lines, sz count) {
 	return h;
 }
 
-macro kit::Transcript* @state(App* app, entity::Handle{Chat} h) => h.get(app)!!.transcript.get(app)!!;
+macro kit::Transcript* @state(App* app, entity::Handle{Chat} h) => h.get(app).transcript.get(app);
 
 fn void added_content_keeps_the_view_at_the_end_until_the_user_scrolls_up() {
 	App app;
@@ -53,8 +53,8 @@ fn void added_content_keeps_the_view_at_the_end_until_the_user_scrolls_up() {
 	test::eq(t.scroll.y, t.scroll.max_y);
 	test::@check(t.scroll.max_y > 0, "five messages of 60 overflow 200");
 
-	h.get(&app)!!.count = 6;
-	h.get(&app)!!.lines[5] = 10; // a long reply streams in
+	h.get(&app).count = 6;
+	h.get(&app).lines[5] = 10; // a long reply streams in
 	h.notify(&app);
 	app.step();
 	test::eq(t.scroll.y, t.scroll.max_y);
@@ -64,7 +64,7 @@ fn void added_content_keeps_the_view_at_the_end_until_the_user_scrolls_up() {
 	app.step();
 	float kept = t.scroll.y;
 	test::@check(kept < t.scroll.max_y);
-	h.get(&app)!!.lines[5] = 14;
+	h.get(&app).lines[5] = 14;
 	h.notify(&app);
 	app.step();
 	test::@check(!t.following);
@@ -84,7 +84,7 @@ fn void a_thousand_messages_render_only_those_in_view() {
 	int[1000] lines;
 	foreach (&n : lines) *n = 2;
 	entity::Handle{Chat} h = @open(&app, lines[..], 1000);
-	test::@check(h.get(&app)!!.rendered < 20, "%d rendered", h.get(&app)!!.rendered);
+	test::@check(h.get(&app).rendered < 20, "%d rendered", h.get(&app).rendered);
 	kit::Transcript* t = @state(&app, h);
 	test::eq(t.scroll.max_y, 1000f * 40 - 200);
 }

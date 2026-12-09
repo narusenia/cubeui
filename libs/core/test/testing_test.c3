@@ -38,13 +38,13 @@ fn void step_lays_text_out_with_the_apps_fonts_and_input_helpers_run_handlers() 
 	test::@check(label != null && label.rect.w > 0, "the text has a size");
 	test::@check(qbui::find_text(app.root_tree(), "Remove") == null);
 	app.click_element(label);
-	test::eq(h.get(&app)!!.count, 1);
+	test::eq(h.get(&app).count, 1);
 	test::@check(qbui::find_text(app.root_tree(), "1") != null);
 
 	app.press("primary+shift+a");
-	test::eq(h.get(&app)!!.count, 2);
+	test::eq(h.get(&app).count, 2);
 	app.type_text("x");
-	test::eq(h.get(&app)!!.typed, "yes"); // the click gave the box the focus
+	test::eq(h.get(&app).typed, "yes"); // the click gave the box the focus
 
 	h.@update(&app ; Cx* cx, Tally* t) {
 		t.add(cx);
@@ -54,10 +54,8 @@ fn void step_lays_text_out_with_the_apps_fonts_and_input_helpers_run_handlers() 
 	test::@check(qbui::find_text(app.root_tree(), "3") != null);
 	test::eq(app.window.step_size.x, 300f); // a step without a size keeps the last one
 
+	h.edit(&app).count = 10;
 	// the body's parameter types may be left out
-	h.@change(&app ; t) {
-		t.count = 10;
-	};
 	h.@update(&app ; cx, t) {
 		t.add(cx);
 	};

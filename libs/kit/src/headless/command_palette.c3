@@ -94,7 +94,7 @@ struct CommandPalette {
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when the palette is dismissed without choosing an item:
  Escape or a click on the backdrop. Call it in the render that places the palette, beside `on_change`.
 *>
-fn void entity::Handle{CommandPalette}.on_dismiss(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.dismissed, on);
+fn void entity::Handle{CommandPalette}.on_dismiss(self, Cx* cx, On on) => cx.keep(&self.peek(cx).dismissed, on);
 
 <*
  Send the message of `on` (from `cx.on_click` or `cx.handler`) when an item is confirmed; read `chosen` in the handler.
@@ -102,7 +102,7 @@ fn void entity::Handle{CommandPalette}.on_dismiss(self, Cx* cx, On on) => cx.kee
  component: `self.command_palette.on_change(cx, cx.handler(&Main.command_palette_changed));`. Values set from code send
  nothing.
 *>
-fn void entity::Handle{CommandPalette}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{CommandPalette}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
 
 <* How a command palette renders while it is open: `kit::headless::@palette` holding its search field and list. *>
 alias CommandPaletteSkin = fn void(CommandPalette* self, Cx* cx);
@@ -163,12 +163,11 @@ fn void CommandPalette.open_items(
 	self.scroll = { };
 	self.revealing = false;
 
-	self.input.@change(cx ; TextField* tf) {
-		tf.set_text("");
-		if (tf.placeholder.ptr) tf.placeholder.free(tf.allocator);
-		tf.placeholder = placeholder.copy(tf.allocator);
-		self.last_revision = tf.revision;
-	};
+	TextField* tf = self.input.edit(cx);
+	tf.set_text("");
+	if (tf.placeholder.ptr) tf.placeholder.free(tf.allocator);
+	tf.placeholder = placeholder.copy(tf.allocator);
+	self.last_revision = tf.revision;
 	refilter_palette(self, "");
 	cx.focus(self.input);
 }
@@ -257,7 +256,7 @@ fn void CommandPalette.focus_input(&self, Cx* cx) {
 <*
  The query typed in the palette's search field: what `filtered` matched, and what a skin highlights in the labels.
 *>
-fn String CommandPalette.query(&self, Cx* cx) => self.input.get(cx)!!.text();
+fn String CommandPalette.query(&self, Cx* cx) => self.input.get(cx).text();
 
 fn void CommandPalette.render(&self, Cx* cx) {
 	if (!self.open) {
@@ -339,7 +338,7 @@ macro void @palette_row(
 }
 
 fn void sync_query(CommandPalette* self, Cx* cx) @private {
-	TextField* tf = self.input.get(cx)!!;
+	TextField* tf = self.input.get(cx);
 	if (tf.revision == self.last_revision) return;
 	self.last_revision = tf.revision;
 	refilter_palette(self, tf.text());

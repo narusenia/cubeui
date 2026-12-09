@@ -42,7 +42,7 @@ macro Pad* @open(App* app) {
 	entity::Handle{Pad} h = entity::create(app, { });
 	app.frame();
 	@lay_out(app);
-	return h.get(app)!!;
+	return h.get(app);
 }
 
 macro void @lay_out(App* app) {
@@ -265,7 +265,7 @@ fn void an_element_that_leaves_the_tree_under_the_pointer_sends_its_leave() {
 	app.pointer({ .kind = POINTER_MOVE, .x = 5, .y = 5 });
 	@step(&app);
 
-	Vanishing* v = h.get(&app)!!;
+	Vanishing* v = h.get(&app);
 	v.gone = true;
 	h.notify(&app);
 	@step(&app);

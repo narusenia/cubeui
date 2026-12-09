@@ -117,7 +117,7 @@ fn void dragging_a_tab_to_the_right_edge_of_its_group_splits_it() {
 	dock.notify(&app); // as drawing the window does when a measured size changed
 	@step(&app);
 
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	DockNode root = d.nodes[d.root];
 	test::@check(root.split && !root.vertical);
 	test::eq(d.panels[d.find("editor")].group, root.second);
@@ -181,7 +181,7 @@ fn void a_tab_dropped_in_the_middle_of_the_center_panel_stays_where_it_was() {
 	app.init(mem);
 	defer app.free();
 	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	Cx cx = { .app = &app, .entity = dock.index };
 	int output = d.find("output");
 	int from = d.panels[output].group;
@@ -228,7 +228,7 @@ fn void a_stripe_button_hides_its_panel_and_the_center_panel_shows_no_tab() {
 	app.pointer({ .kind = POINTER_DOWN, .x = button.rect.x + 4, .y = button.rect.y + 4, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_UP, .x = button.rect.x + 4, .y = button.rect.y + 4, .button = qbui::LEFT_BUTTON });
 	@step(&app);
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	test::@check(!d.showing(d.find("files")));
 	panes = app.root_tree().first_child.next.next;
 	test::@check(panes.first_child.style.flex == COLUMN, "the editor over the output fills the panes");
@@ -257,7 +257,7 @@ fn void a_sheet_floats_over_the_panes_until_it_is_pinned_where_it_floats() {
 	entity::Handle{Sheets} window = entity::create(&app, (Sheets) { dock });
 	app.set_root(window);
 	@step(&app);
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	Element* panes = app.root_tree().first_child;
 	test::@check(
 		panes.first_child.first_child.next == null,
@@ -335,7 +335,7 @@ fn void sheets_on_the_top_and_bottom_float_across_the_panes_and_pin_into_rows() 
 	entity::Handle{Sheets} window = entity::create(&app, (Sheets) { dock });
 	app.set_root(window);
 	@step_tall(&app);
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	Cx cx = { .app = &app, .entity = dock.index };
 
 	// a column between the side stripes: the top stripe, a line, the panes, a line, the bottom stripe
@@ -455,7 +455,7 @@ fn void a_document_dragged_to_a_side_splits_the_editor_area_and_dragged_back_joi
 	app.init(mem);
 	defer app.free();
 	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	Cx cx = { .app = &app, .entity = dock.index };
 	int editor = d.find("editor");
 	int area = d.panels[editor].group;
@@ -494,7 +494,7 @@ fn void a_saved_layout_keeps_the_split_editor_area_of_the_documents_open_before_
 	app.init(mem);
 	defer app.free();
 	entity::Handle{kit::Dock} dock = entity::create(&app, @ide());
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	Cx cx = { .app = &app, .entity = dock.index };
 	d.open("a", "a.c3");
 	int b = d.open("b", "b.c3");
@@ -560,10 +560,9 @@ fn void Editors.render(&self, Cx* cx) {
 // The app is asked, then closes it, as after asking to save it.
 fn void Editors.close_document(&self, Cx* cx) {
 	self.asked++;
-	self.dock.@change(cx ; kit::Dock* d) {
-		self.closed = d.closing;
-		d.remove(d.closing);
-	};
+	kit::Dock* d = self.dock.edit(cx);
+	self.closed = d.closing;
+	d.remove(d.closing);
 }
 
 fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
@@ -591,8 +590,8 @@ fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
 
 	Element* close = dock_help::find_text(app.root_tree(), "b.c3").parent.last_child;
 	dock_help::click(&app, close, qbui::LEFT_BUTTON);
-	test::eq(window.get(&app)!!.closed, b);
-	kit::Dock* d = dock.get(&app)!!;
+	test::eq(window.get(&app).closed, b);
+	kit::Dock* d = dock.get(&app);
 	test::eq(d.find("b"), -1);
 
 	d.rename(a, "renamed.c3", "lib", "lib/renamed.c3");
@@ -601,7 +600,7 @@ fn void the_close_button_and_a_middle_click_ask_the_app_to_close_a_document() {
 	test::eq(d.find("lib/renamed.c3"), a);
 	test::@check(dock_help::find_text(app.root_tree(), "lib") != null);
 	dock_help::click(&app, dock_help::find_text(app.root_tree(), "renamed.c3"), qbui::MIDDLE_BUTTON);
-	test::eq(window.get(&app)!!.asked, 2);
+	test::eq(window.get(&app).asked, 2);
 	test::eq(d.find("lib/renamed.c3"), -1);
 	test::eq(d.nodes[d.panels[d.find("editor")].group].shown, d.find("editor"));
 }
@@ -621,7 +620,7 @@ fn void TabMenus.render(&self, Cx* cx) {
 
 fn void TabMenus.tab_menu(&self, Cx* cx) {
 	self.asked++;
-	self.panel = self.dock.get(cx)!!.menu_panel;
+	self.panel = self.dock.get(cx).menu_panel;
 }
 
 fn void a_right_click_on_a_documents_tab_asks_the_app_for_its_menu() {
@@ -640,11 +639,11 @@ fn void a_right_click_on_a_documents_tab_asks_the_app_for_its_menu() {
 	dock.notify(&app);
 	@step(&app);
 
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	int shown = d.nodes[d.panels[b].group].shown;
 	dock_help::click(&app, dock_help::find_text(app.root_tree(), "b.c3"), qbui::RIGHT_BUTTON);
-	test::eq(window.get(&app)!!.asked, 1);
-	test::eq(window.get(&app)!!.panel, b);
+	test::eq(window.get(&app).asked, 1);
+	test::eq(window.get(&app).panel, b);
 	test::eq(d.nodes[d.panels[b].group].shown, shown); // the menu does not show another document
 	d.remove(b);
 	test::eq(d.menu_panel, -1);
@@ -665,7 +664,7 @@ fn void Switcher.render(&self, Cx* cx) {
 
 fn void Switcher.switched(&self, Cx* cx) {
 	self.changes++;
-	self.seen = self.dock.get(cx)!!.active;
+	self.seen = self.dock.get(cx).active;
 }
 
 fn void clicking_another_documents_tab_sends_on_change_and_opening_from_code_does_not() {
@@ -685,16 +684,14 @@ fn void clicking_another_documents_tab_sends_on_change_and_opening_from_code_doe
 	@step(&app);
 
 	dock_help::click(&app, dock_help::find_text(app.root_tree(), "a.c3"), qbui::LEFT_BUTTON);
-	test::eq(window.get(&app)!!.changes, 1);
-	test::eq(window.get(&app)!!.seen, a);
+	test::eq(window.get(&app).changes, 1);
+	test::eq(window.get(&app).seen, a);
 	dock_help::click(&app, dock_help::find_text(app.root_tree(), "a.c3"), qbui::LEFT_BUTTON);
-	test::eq(window.get(&app)!!.changes, 1); // the active tab again changes nothing
+	test::eq(window.get(&app).changes, 1); // the active tab again changes nothing
 
-	dock.@change(&app ; d) {
-		d.open("c", "c.c3");
-	};
+	dock.edit(&app).open("c", "c.c3");
 	@step(&app);
-	test::eq(window.get(&app)!!.changes, 1); // a document opened from code
+	test::eq(window.get(&app).changes, 1); // a document opened from code
 }
 
 fn void dragging_a_documents_tab_to_the_right_edge_puts_it_beside_the_others() {
@@ -722,7 +719,7 @@ fn void dragging_a_documents_tab_to_the_right_edge_puts_it_beside_the_others() {
 	app.pointer({ .kind = POINTER_UP, .x = 391, .y = 150, .button = qbui::LEFT_BUTTON });
 	@step(&app);
 
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	DockNode root = d.nodes[d.root];
 	test::@check(root.split && !root.vertical);
 	test::eq(d.panels[b].group, root.second);
@@ -748,7 +745,7 @@ fn void an_editor_group_with_many_documents_scrolls_its_tabs_sideways() {
 	dock.notify(&app);
 	@step(&app);
 
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	DockNode* group = &d.nodes[d.panels[0].group];
 	test::@check(group.scroll.max_x > 0);
 	test::eq(group.scroll.view_w, 400f);
@@ -782,7 +779,7 @@ fn void a_focused_field_keeps_the_focus_when_a_sibling_panel_hides_and_the_split
 	@step(&app);
 	test::@check(field.focused(&app));
 
-	kit::Dock* d = dock.get(&app)!!;
+	kit::Dock* d = dock.get(&app);
 	d.set_hidden(d.find("files"), true);
 	dock.notify(&app);
 	@step(&app);
@@ -794,7 +791,7 @@ fn void a_focused_field_keeps_the_focus_when_a_sibling_panel_hides_and_the_split
 	@step(&app);
 	app.text({ .kind = TEXT, .text = "b" });
 	@step(&app);
-	test::eq(field.get(&app)!!.text(), "ab");
+	test::eq(field.get(&app).text(), "ab");
 	test::@check(field.focused(&app));
 }
 

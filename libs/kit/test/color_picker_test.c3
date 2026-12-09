@@ -52,7 +52,7 @@ fn void drags_on_the_square_and_strips_set_the_color_that_the_hex_field_and_scru
 	entity::Handle{Host} h = entity::create(&app, host);
 	app.set_root(h);
 	app.step(600, 600);
-	kit::ColorPicker* p = host.picker.get(&app)!!;
+	kit::ColorPicker* p = host.picker.get(&app);
 	Element* square = find_size(app.root_tree(), 100, 100);
 	Element* hue = find_size(app.root_tree(), 100, kit::STRIP_H);
 
@@ -62,14 +62,14 @@ fn void drags_on_the_square_and_strips_set_the_color_that_the_hex_field_and_scru
 	Color c = p.color();
 	test::eq(c, (headless::Hsva) { 120, 0.5, 0.75, 1 }.color());
 	test::eq(c, (Color) { 96, 191, 96, 255 });
-	test::eq(p.hex.get(&app)!!.text(), "#60bf60");
-	kit::Scrubber* channels = p.channels.get(&app)!!;
+	test::eq(p.hex.get(&app).text(), "#60bf60");
+	kit::Scrubber* channels = p.channels.get(&app);
 	test::eq(channels.value(1), 191.0);
 	test::eq(channels.value(3), 255.0);
-	test::eq(h.get(&app)!!.changes, 6); // a press, a move and a release of each drag
+	test::eq(h.get(&app).changes, 6); // a press, a move and a release of each drag
 
 	p.set(&app, { 18, 52, 86, 128 });
-	test::eq(p.hex.get(&app)!!.text(), "#12345680");
+	test::eq(p.hex.get(&app).text(), "#12345680");
 }
 
 fn void stops_are_added_by_a_click_moved_by_a_drag_and_removed_off_the_strip_or_by_delete() {
@@ -85,7 +85,7 @@ fn void stops_are_added_by_a_click_moved_by_a_drag_and_removed_off_the_strip_or_
 	entity::Handle{Host} h = entity::create(&app, host);
 	app.set_root(h);
 	app.step(600, 600);
-	kit::GradientEditor* ge = host.gradient.get(&app)!!;
+	kit::GradientEditor* ge = host.gradient.get(&app);
 	Element* strip = find_size(app.root_tree(), 198, kit::GRADIENT_STRIP_H);
 	test::@check(strip != null, "the strip");
 	float x = strip.rect.x;

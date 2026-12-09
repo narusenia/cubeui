@@ -31,17 +31,17 @@ fn entity::Handle{SignalCell} Signal.cell(self) @inline => { self.index, self.ge
  The value. Read in a render, the view renders again when the signal is set to a different value. Reading a signal
  that was released, with the entity that made it, stops the program. `ctx` is the App or a Cx.
 *>
-macro Type Signal.get(self, ctx) => self.cell().get(ctx)!!.value;
+macro Type Signal.get(self, ctx) => self.cell().get(ctx).value;
 
 <* The value, as `get` gives it, without rendering the view again when it changes. `ctx` is the App or a Cx. *>
-macro Type Signal.peek(self, ctx) => self.cell().peek(ctx)!!.value;
+macro Type Signal.peek(self, ctx) => self.cell().peek(ctx).value;
 
 <*
  Set the value; the views that read it render again on the next frame, once however many times it is set before.
  Setting the value it has already does nothing. `ctx` is the App or a Cx.
 *>
 macro void Signal.set(self, ctx, Type value) {
-	SignalCell* cell = self.cell().peek(ctx)!!;
+	SignalCell* cell = self.cell().peek(ctx);
 	if (same(cell.value, value)) return;
 	cell.value = value;
 	self.cell().notify(ctx);

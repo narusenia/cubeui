@@ -96,7 +96,7 @@ fn float[] thuds(double[] landings) {
 fn Motion new_motion(App* app) {
 	Motion m = { .editor = new_curves(app), .timeline = new_timeline(app) };
 	m.thuds = thuds({ 0.7, 2.0, 3.0, 3.6 });
-	kit::TimelineView* tl = m.timeline.get(app)!!;
+	kit::TimelineView* tl = m.timeline.get(app);
 	tl.edit.add(
 		"Audio",
 		{
@@ -147,10 +147,10 @@ fn sz? key_at(kit::Curve* curve, double time) {
 
 <* Add a key to curve `curve` at the inspected layer's time, or delete the one there. *>
 fn void Motion.toggle_key(&self, Cx* cx, int curve) {
-	kit::TimelineEdit* clips = &self.timeline.peek(cx)!!.edit;
+	kit::TimelineEdit* clips = &self.timeline.peek(cx).edit;
 	kit::TimelineClip*? clip = showing(&clips.tracks[self.layer(clips)], self.time);
 	if (catch clip) return;
-	kit::CurveEdit* edit = &self.editor.get(cx)!!.edit;
+	kit::CurveEdit* edit = &self.editor.get(cx).edit;
 	double local = self.time - clip.start;
 	if (try i = key_at(&edit.curves[curve], local)) {
 		edit.curves[curve].keys.remove_at(i);
@@ -162,15 +162,15 @@ fn void Motion.toggle_key(&self, Cx* cx, int curve) {
 
 <* Color the inspected layer's clip, and so its ball, as the picker says. *>
 fn void Motion.recolor(&self, Cx* cx) {
-	kit::TimelineEdit* clips = &self.timeline.get(cx)!!.edit;
-	clips.tracks[self.layer(clips)].clips[0].color = self.picker.peek(cx)!!.color();
+	kit::TimelineEdit* clips = &self.timeline.get(cx).edit;
+	clips.tracks[self.layer(clips)].clips[0].color = self.picker.peek(cx).color();
 	self.timeline.notify(cx);
 }
 
 <* Show the newly inspected layer's color in the picker when the selection changes. *>
 fn void Motion.clips_changed(&self, Cx* cx) {
-	kit::TimelineEdit* clips = &self.timeline.peek(cx)!!.edit;
-	self.picker.peek(cx)!!.set(cx.app, clips.tracks[self.layer(clips)].clips[0].color);
+	kit::TimelineEdit* clips = &self.timeline.peek(cx).edit;
+	self.picker.peek(cx).set(cx.app, clips.tracks[self.layer(clips)].clips[0].color);
 	self.picker.notify(cx);
 }
 
@@ -204,10 +204,10 @@ fn void Motion.rewind(&self, Cx* cx) => self.go_to(cx, 0);
 fn void Motion.go_to(&self, Cx* cx, double time) {
 	self.time = time;
 	self.started = cx.now() - (Duration)(long)(time * (double)time::SEC);
-	kit::TimelineView* tl = self.timeline.get(cx)!!;
+	kit::TimelineView* tl = self.timeline.get(cx);
 	tl.edit.playhead = time;
 	self.timeline.notify(cx);
-	kit::CurveEditor* editor = self.editor.get(cx)!!;
+	kit::CurveEditor* editor = self.editor.get(cx);
 	editor.has_playhead = false;
 	int first = self.layer(&tl.edit);
 	for (int n = 0; n < LAYERS; n++) {
@@ -227,7 +227,7 @@ fn void Motion.update(&self, Cx* cx, MotionMsg msg) {
 	self.go_to(cx, t - math::floor(t / LENGTH) * LENGTH);
 }
 
-fn void Motion.seek(&self, Cx* cx) => self.go_to(cx, self.timeline.peek(cx)!!.edit.playhead);
+fn void Motion.seek(&self, Cx* cx) => self.go_to(cx, self.timeline.peek(cx).edit.playhead);
 
 // The inspector of the layer of track `layer`: its color, its curves' keys at the current time, and the stage's
 // backdrop.
@@ -264,9 +264,9 @@ fn void Motion.render(&self, Cx* cx) {
 	self.timeline.on_change(cx, cx.handler(&Motion.clips_changed));
 	self.picker.on_change(cx, cx.handler(&Motion.recolor));
 	// `get` renders this again when the curves, the clips or the backdrop change
-	kit::CurveEdit* curves = &self.editor.get(cx)!!.edit;
-	kit::TimelineEdit* clips = &self.timeline.get(cx)!!.edit;
-	Gradient backdrop = self.backdrop.get(cx)!!.gradient;
+	kit::CurveEdit* curves = &self.editor.get(cx).edit;
+	kit::TimelineEdit* clips = &self.timeline.get(cx).edit;
+	Gradient backdrop = self.backdrop.get(cx).gradient;
 
 	cx.@div({ .flex = ROW, .grow = 1, .gap = t.space * 4, .p = t.space * 4, .bg = t.background }) {
 		cx.@div({ .flex = COLUMN, .grow = 1, .gap = t.space * 3 }) {

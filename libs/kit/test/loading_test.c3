@@ -46,7 +46,7 @@ fn void a_shimmer_moves_its_band_and_renders_frames_only_while_shown() {
 	text = qbui::find_text(app.root_tree(), "Thinking…");
 	test::@check(text.runs[0].color != first || text.runs[4].color != first, "the band moved");
 
-	h.get(&app)!!.loading = false;
+	h.get(&app).loading = false;
 	h.notify(&app);
 	app.step();
 	test::@check(!app.entities.slots[h.index].dirty, "no frames once it is gone");
@@ -64,7 +64,7 @@ fn void a_progress_bar_fills_its_share_of_the_width_clamped() {
 	test::eq(track.rect.w, 200f);
 	test::eq(track.first_child.rect.w, 50f);
 
-	h.get(&app)!!.progress = 3;
+	h.get(&app).progress = 3;
 	h.notify(&app);
 	app.step();
 	track = qbui::find_text(app.root_tree(), "Done").next;
@@ -80,7 +80,7 @@ fn void a_progress_ring_draws_its_track_and_more_of_the_arc_as_it_fills() {
 	app.set_root(h);
 	sz[2] quads;
 	foreach (i, float progress : { 0, 0.5 }) {
-		h.get(&app)!!.progress = progress;
+		h.get(&app).progress = progress;
 		h.notify(&app);
 		app.step();
 		@pool() {

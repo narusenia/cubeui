@@ -24,7 +24,7 @@ macro void @transcript(Cx* cx, entity::Handle{Transcript} handle, sz count, Styl
 		headless::@transcript(cx, handle, count, style ; sz row) {
 			@body(row);
 		};
-		if (!handle.get(cx)!!.following) {
+		if (!handle.get(cx).following) {
 			float height = t.font_size.md * 2;
 			// takes no room, and is lifted over the foot of the messages
 			cx.@div({ .overlay = true, .flex = ROW, .justify = CENTER, .y = -height - t.space * 3 }) {

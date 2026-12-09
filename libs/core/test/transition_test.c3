@@ -136,7 +136,7 @@ fn void size_and_color_move_over_the_transition() {
 		test::eq(box.rect.w, 100); // first seen: no motion
 		test::@check(!app.needs_frame());
 
-		h.get(&app)!!.wide = true;
+		h.get(&app).wide = true;
 		app.entities.slots[h.index].dirty = true;
 		box = @show(&app, 10).first_child.next;
 		test::eq(box.rect.w, 100);
@@ -159,14 +159,14 @@ fn void position_moves_with_the_children_but_scrolling_does_not() {
 
 	@pool() {
 		@show(&app, 0);
-		h.get(&app)!!.before = 40;
+		h.get(&app).before = 40;
 		app.entities.slots[h.index].dirty = true;
 		@show(&app, 0);
 		Element* box = @show(&app, 50).first_child.next;
 		test::eq(box.rect.y, 20);
 		test::eq(box.first_child.rect.y, 20); // carried along
 
-		h.get(&app)!!.scroll.y = 30;
+		h.get(&app).scroll.y = 30;
 		app.entities.slots[h.index].dirty = true;
 		box = @show(&app, 100).first_child.next;
 		test::eq(box.rect.y, 10); // 40 down, 30 scrolled, at once
@@ -198,7 +198,7 @@ fn void keyed_rows_slide_to_their_new_places() {
 
 	@pool() {
 		@show(&app, 0);
-		h.get(&app)!!.swapped = true;
+		h.get(&app).swapped = true;
 		app.entities.slots[h.index].dirty = true;
 		@show(&app, 0);
 		Element* root = @show(&app, 50);
@@ -219,7 +219,7 @@ fn void without_layout_only_colors_move() {
 
 	@pool() {
 		@show(&app, 0);
-		h.get(&app)!!.wide = true;
+		h.get(&app).wide = true;
 		app.entities.slots[h.index].dirty = true;
 		@show(&app, 0);
 		Element* box = @show(&app, 50).first_child;
@@ -236,7 +236,7 @@ fn void a_nested_layout_transition_moves_with_its_parent_once() {
 
 	@pool() {
 		@show(&app, 0);
-		h.get(&app)!!.before = 100;
+		h.get(&app).before = 100;
 		app.entities.slots[h.index].dirty = true;
 		@show(&app, 0);
 		Element* parent = @show(&app, 50).first_child.next;
@@ -293,7 +293,7 @@ fn void a_second_window_leaves_the_transitions_of_the_first_running() {
 
 	@pool() {
 		@show(&app, 0);
-		h.get(&app)!!.swapped = true;
+		h.get(&app).swapped = true;
 		app.entities.slots[h.index].dirty = true;
 		@show(&app, 0);
 		app.window = second;
@@ -312,7 +312,7 @@ fn void gradient_angles_and_stops_move_over_the_transition() {
 
 	@pool() {
 		@show(&app, 0);
-		h.get(&app)!!.turned = true;
+		h.get(&app).turned = true;
 		app.entities.slots[h.index].dirty = true;
 		@show(&app, 10);
 		Element* box = @show(&app, 60).first_child;
