@@ -163,6 +163,7 @@ fn void Main.render(&self, Cx* cx) {
 - An item's `keys` is a chord in the keymap's form; the App runs the item when the chord is pressed and no element took the key (a key handler that does not take a key calls `cx.propagate()`). A disabled item takes no key. This holds on macOS too, so a focused text field or editor gets Cmd+C, Cmd+V or Cmd+Z before an Edit menu that binds them; only the application menu's own items (Quit, Hide) go to the OS first.
 - An item with neither label nor submenu is a separator; `disabled` greys it out, and `checked` puts a check mark before it. `icon` puts an `Icon` before it in menus qbui draws (the kit's menu bar and context menus), where a check mark takes its place; native menus show no icons.
 - An item with `items` is a submenu; the kit's `MenuBar` opens it beside the item when the pointer rests on it or it is clicked, up to `SUBMENU_DEPTH` (4) levels.
+- In menus the kit draws, Up and Down move through the open menu's items (separators and disabled items are skipped), Right opens the highlighted submenu or the next menu of the bar, Left closes a submenu or goes to the menu before, and Enter or Space chooses; opening a menu, or a context menu, gives it the keys.
 
 ## Event handlers
 
