@@ -22,6 +22,9 @@ struct Gallery {
 	Page page; // shown beside the sidebar
 	Scroll scroll; // of the page
 	entity::Handle{kit::Slider} volume;
+	entity::Handle{kit::RangeSlider} trim;
+	entity::Handle{kit::Knob} gain;
+	entity::Handle{kit::Knob} pan;
 	entity::Handle{kit::Select} color;
 	entity::Handle{kit::ListBox} fruit;
 	entity::Handle{kit::TextField} name;
@@ -339,6 +342,27 @@ fn void Gallery.show_page(&self, Cx* cx) {
 				cx.view(self.volume);
 				cx.textf("volume %.0f", self.volume.get(cx)!!.value, style: muted);
 			};
+			@demo(
+				cx,
+				"Range slider",
+				"Two thumbs that cannot cross; a press takes the nearer one, which the keys then move."
+			) {
+				cx.view(self.trim);
+				kit::RangeSlider* trim = self.trim.get(cx)!!;
+				cx.textf("in %.0f, out %.0f", trim.low, trim.high, style: muted);
+			};
+			@demo(
+				cx,
+				"Knobs",
+				"Drag up and down, Shift finer; the second points at the pointer. Double click resets."
+			) {
+				cx.@div({ .flex = ROW, .gap = t.space * 4, .align = CENTER }) {
+					cx.view(self.gain);
+					cx.textf("gain %.1f dB", self.gain.get(cx)!!.value, style: muted);
+					cx.view(self.pan);
+					cx.textf("pan %.2f", self.pan.get(cx)!!.value, style: muted);
+				};
+			};
 			@demo(cx, "Scrubber", "Drag sideways: Shift is finer and Alt coarser. Click or Enter to type a value.") {
 				cx.@div({ .flex = ROW, .gap = t.space * 3, .w = 420 }) {
 					cx.view(self.opacity);
@@ -593,6 +617,9 @@ fn Gallery new_gallery(App* app) {
 	frame.look_of = &bar_look;
 	return {
 		.volume = entity::create(app, kit::slider(40, 0, 100, 1)),
+		.trim = entity::create(app, kit::range_slider(20, 80, 0, 100, 1, width: 240)),
+		.gain = entity::create(app, kit::knob(0, -24, 24, 0.1)),
+		.pan = entity::create(app, kit::knob(0, -1, 1, 0.01, around: true)),
 		.color = entity::create(app, kit::select({ "Red", "Green", "Blue" })),
 		.fruit = entity::create(app, kit::list_box(FRUITS[..], width: 180, height: 180)),
 		.name = entity::create(app, kit::text_field(placeholder: "Your name", width: 200)),
