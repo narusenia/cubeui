@@ -49,7 +49,6 @@ struct Scrubber {
 	int pressed; // the axis a press on which still lasts, or -1
 	bool dragging; // that press moved past SCRUB_THRESHOLD
 	float pressed_x; // where it went down, from the left of the scrubber, in logical pixels
-	float last_x; // where the pointer was at the last move
 	double dragged; // the value the drag has reached, before rounding, so slow drags add up
 	int editing; // the axis typed in, or -1
 	entity::Handle{TextField} input; // while `editing`
@@ -203,16 +202,19 @@ fn void Scrubber.use_pointer(&self, Cx* cx, int axis, PointerEvent event) {
 		case event.kind == POINTER_DOWN && event.button == qbui::LEFT_BUTTON:
 			self.pressed = axis;
 			self.dragging = false;
-			self.pressed_x = self.last_x = event.x;
+			self.pressed_x = event.x;
 			self.dragged = self.axes[axis].value;
 		case self.pressed != axis:
 			cx.skip_render(); // other buttons, and a release of a press that began elsewhere
 		case event.kind == POINTER_MOVE:
-			if (!self.dragging && math::abs(event.x - self.pressed_x) < SCRUB_THRESHOLD) return cx.skip_render();
-			self.dragging = true;
-			self.dragged += (double)(event.x - self.last_x) * self.step * scrub_scale(event.mods);
+			if (!self.dragging) {
+				if (math::abs(event.x - self.pressed_x) < SCRUB_THRESHOLD) return cx.skip_render();
+				self.dragging = true;
+				cx.capture_pointer(); // the drag goes on past the edge of the screen
+				event.dx = event.x - self.pressed_x; // the first step counts from the press
+			}
+			self.dragged += (double)event.dx * self.step * scrub_scale(event.mods);
 			self.dragged = math::clamp(self.dragged, self.min, self.max); // dragging back turns at once at a bound
-			self.last_x = event.x;
 			if (!scrub_to(self, cx, axis, self.dragged)) cx.skip_render();
 		case event.kind == POINTER_UP && event.button == qbui::LEFT_BUTTON:
 			self.pressed = -1;

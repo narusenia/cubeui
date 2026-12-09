@@ -24,7 +24,6 @@ struct Knob {
 	float size;
 	bool around; // a drag turns it to point at the pointer
 	bool dragging;
-	float last_y; // the pointer during a drag up and down
 	float exact; // the value a drag has reached before snapping to a step
 	KnobSkin skin; // renders it; null = nothing
 	Kept changed; // sent when the user moves the value; see `on_change`
@@ -96,15 +95,14 @@ fn void Knob.use_pointer(&self, Cx* cx, PointerEvent event) {
 			if (event.button != qbui::LEFT_BUTTON) return cx.propagate();
 			if (event.clicks == 2) return self.reset(cx);
 			self.dragging = true;
-			self.last_y = event.y;
 			self.exact = self.value;
-			if (self.around) knob_move(self, cx, value_toward(self, event.x, event.y));
+			if (self.around) return knob_move(self, cx, value_toward(self, event.x, event.y));
+			cx.capture_pointer(); // a drag up and down goes on past the edge of the screen
 		case POINTER_MOVE:
 			if (!self.dragging) return cx.skip_render();
 			if (self.around) return knob_move(self, cx, value_toward(self, event.x, event.y));
 			float per_pixel = (self.max - self.min) / KNOB_TRAVEL * (event.mods.shift ? 0.1f : 1);
-			self.exact = math::clamp(self.exact + (self.last_y - event.y) * per_pixel, self.min, self.max);
-			self.last_y = event.y;
+			self.exact = math::clamp(self.exact - event.dy * per_pixel, self.min, self.max);
 			knob_move(self, cx, self.exact);
 		case POINTER_UP:
 			if (!self.dragging) return cx.skip_render();
