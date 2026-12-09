@@ -88,3 +88,16 @@ fn void a_thousand_messages_render_only_those_in_view() {
 	kit::Transcript* t = @state(&app, h);
 	test::eq(t.scroll.max_y, 1000f * 40 - 200);
 }
+
+fn void a_view_following_the_end_does_not_render_while_nothing_changes() {
+	App app;
+	defer app.free();
+	int[8] lines;
+	foreach (&n : lines) *n = 3;
+	entity::Handle{Chat} h = @open(&app, lines[..], 5);
+	test::@check(@state(&app, h).following);
+	uint before = app.entities.slots[h.index].renders;
+	app.step();
+	app.step();
+	test::eq(app.entities.slots[h.index].renders, before);
+}

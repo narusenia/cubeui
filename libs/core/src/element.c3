@@ -186,8 +186,8 @@ fn void apply_moves(Element* e) @private {
 		scroll.view_h = e.rect.h;
 		float x = math::clamp(scroll.x, 0f, scroll.max_x);
 		float y = math::clamp(scroll.y, 0f, scroll.max_y);
-		if (x != scroll.x
-			|| y != scroll.y) scroll.resized = true; // rows picked for the old position may be out of view
+		// rows picked for the old position may be out of view; `float::max` asks for the end, which the view expected
+		if (x != scroll.x || (y != scroll.y && scroll.y != float::max)) scroll.resized = true;
 		scroll.x = x;
 		scroll.y = y;
 
