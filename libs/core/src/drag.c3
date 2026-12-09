@@ -141,9 +141,9 @@ fn bool Cx.drop_target(&self) {
 	return e && self.app.drag.moving && self.app.drag.target && e.key() == self.app.drag.target;
 }
 
-// Render every live entity again on the next frame.
+// Render every live view again on the next frame; memos and effects follow only what they read.
 fn void render_all(App* self) @private {
-	foreach (&slot : self.entities.slots) if (slot.live) slot.dirty = true;
+	foreach (&slot : self.entities.slots) if (slot.live && slot.render) slot.dirty = true;
 }
 
 // The innermost element from `e` up whose `on_drop` takes values of `type`.

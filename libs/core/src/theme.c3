@@ -158,7 +158,7 @@ fn void step_theme(App* self) @private {
 	}
 	self.fonts.size = self.theme.font_size.md;
 	self.fonts.color = self.theme.text;
-	foreach (&slot : self.entities.slots) if (slot.live) slot.dirty = true;
+	render_all(self);
 }
 
 <* Move the App to `theme`, as `App.set_theme` does, from a handler or render. *>

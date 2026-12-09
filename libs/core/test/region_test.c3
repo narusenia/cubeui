@@ -46,3 +46,16 @@ fn void a_region_renders_alone_when_only_what_it_read_changed() {
 	app.click(text.rect.x + 2, text.rect.y + 2);
 	test::eq(c.clicks, 1);
 }
+
+fn void a_region_made_in_a_slot_freed_below_its_entity_renders_in_the_same_frame() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{Ticker} gone = entity::create(&app, (Ticker) { .seconds = qbui::signal(&app, 0) });
+	entity::Handle{Ticker} h = entity::create(&app, (Ticker) { .seconds = qbui::signal(&app, 1) });
+	gone.release(&app)!!; // its slots are free, below the ticker's
+	app.set_root(h);
+	app.step(200, 100);
+	test::eq(h.get(&app)!!.label_renders, 1);
+}

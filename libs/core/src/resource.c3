@@ -73,8 +73,9 @@ fn bool compute(void* cell, Cx* cx) {
 macro Value? get(Cx* cx, InputFn input_of, LoadFn work) {
 	App* app = cx.app;
 	uint index;
-	if (try found = qbui::find_computed(app, cx.entity, input_of)) {
+	if (try found = qbui::find_computed(app, cx.entity, input_of, work)) {
 		index = found;
+		qbui::refresh_computed(app, index);
 	} else {
 		uint generation = app.entities.slots[cx.entity].generation;
 		ResourceCell cell = { .input_of = input_of, .work = work, .owner = cx.entity, .owner_generation = generation };
@@ -83,7 +84,15 @@ macro Value? get(Cx* cx, InputFn input_of, LoadFn work) {
 		app.entities.own(index, cx.entity);
 		app.entities.slots[index].compute = &compute;
 		app.entities.slots[index].dirty = false;
-		app.computed.push({ (ulong)cx.entity << 32 | generation, (void*)input_of, index });
+		app.computed.push(
+			{
+				(ulong)cx.entity << 32 | generation,
+				(void*)input_of,
+				(void*)work,
+				index,
+				app.entities.slots[index].generation
+			}
+		);
 		qbui::run_compute(app, index);
 	}
 	if (cx.rendering) entity::note_read(&app.entities, cx.reader(), index, app.entities.slots[index].generation);

@@ -29,6 +29,7 @@ macro Value get(Cx* cx, MemoFn method) {
 	uint index;
 	if (try found = qbui::find_computed(app, cx.entity, method)) {
 		index = found;
+		qbui::refresh_computed(app, index);
 	} else {
 		uint generation = app.entities.slots[cx.entity].generation;
 		MemoCell cell = { .method = method, .owner = cx.entity, .owner_generation = generation };
@@ -37,7 +38,9 @@ macro Value get(Cx* cx, MemoFn method) {
 		app.entities.own(index, cx.entity);
 		app.entities.slots[index].compute = &compute;
 		app.entities.slots[index].dirty = false;
-		app.computed.push({ (ulong)cx.entity << 32 | generation, (void*)method, index }); // found by a memo it reads
+		app.computed.push(
+			{ (ulong)cx.entity << 32 | generation, (void*)method, null, index, app.entities.slots[index].generation }
+		); // found by a memo it reads
 		qbui::run_compute(app, index);
 	}
 	if (cx.rendering) entity::note_read(&app.entities, cx.reader(), index, app.entities.slots[index].generation);
@@ -77,7 +80,7 @@ macro void add(Cx* cx, EffectFn method) {
 	slot.effect = true;
 	slot.pending = true;
 	slot.dirty = false;
-	app.computed.push({ (ulong)cx.entity << 32 | generation, (void*)method, h.index });
+	app.computed.push({ (ulong)cx.entity << 32 | generation, (void*)method, null, h.index, h.generation });
 }
 
 module qbui;
@@ -87,20 +90,26 @@ import qbui::entity, qbui::memos, qbui::effects;
 struct Computed {
 	ulong owner; // index << 32 | generation
 	void* method;
+	void* work; // a resource's work, so two resources of one input method are two; else null
 	uint index;
+	uint generation; // of the slot at `index`
 }
 
-<* The slot of the memo or effect `method` of the entity at `owner`, or NOT_FOUND; forgets those whose entity went. *>
-fn uint? find_computed(App* app, uint owner, void* method) {
+<*
+ The slot of the memo, effect, region or resource `method` (and `work`) of the entity at `owner`, or NOT_FOUND;
+ forgets those that went.
+*>
+fn uint? find_computed(App* app, uint owner, void* method, void* work = null) {
 	ulong key = (ulong)owner << 32 | app.entities.slots[owner].generation;
 	// shortcut: a linear search, fine for tens of memos; a map when apps keep hundreds
 	for (sz i = 0; i < app.computed.len();) {
 		Computed c = app.computed[i];
-		if (!app.entities.slots[c.index].live) {
+		entity::Slot* slot = &app.entities.slots[c.index];
+		if (!slot.live || slot.generation != c.generation) {
 			app.computed.remove_at(i);
 			continue;
 		}
-		if (c.owner == key && c.method == method) return c.index;
+		if (c.owner == key && c.method == method && c.work == work) return c.index;
 		i++;
 	}
 	return NOT_FOUND~;
@@ -113,11 +122,27 @@ fn bool run_compute(App* app, uint index) {
 	slot.computed++;
 	// its owner's Cx, so the method can read its owner's memos, recording in the memo's own slot
 	Cx cx = { .app = app, .entity = (uint)(slot.owner >> 32), .rendering = true, .computing = true, .computed = index };
+	slot.busy = true;
+	slot.seen = app.stamp;
 	bool changed;
 	@pool() {
-		changed = slot.compute(slot.value.ptr, &cx);
+		changed = slot.compute(slot.value.ptr, &cx); // temp memory goes here: a value must not point into it
 	};
+	app.entities.slots[index].busy = false; // computing may create entities, which can move the slots
 	return changed;
+}
+
+<*
+ Compute the memo or resource at `index` again now if what it read changed since, as when a handler reads a memo
+ after setting a signal it reads; its readers then render as after a change.
+*>
+fn void refresh_computed(App* app, uint index) {
+	entity::Slot* slot = &app.entities.slots[index];
+	if (slot.busy || slot.effect || !slot.reads.len() || !read_changed(app, slot, slot.seen)) return;
+	if (!run_compute(app, index)) return;
+	app.entities.slots[index].dirty = true;
+	app.entities.slots[index].stamp = ++app.stamp;
+	app.respread = true;
 }
 
 <*

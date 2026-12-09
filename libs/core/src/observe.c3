@@ -8,16 +8,22 @@ import qbui::entity, std::collections::list, std::io;
  render in this frame.
 *>
 fn void spread_changes(App* self) @private {
+	// what changed before this spread counts as changed after every computation before it
+	foreach (&slot : self.entities.slots) if (slot.dirty && !slot.stamp) slot.stamp = ++self.stamp;
 	for (bool changed = true; changed;) {
 		changed = false;
 		for (uint i = 0; i < self.entities.slots.len(); i++) {
 			entity::Slot* reader = &self.entities.slots[i];
-			if (!reader.live || reader.dirty || reader.pending || !reader.reads.len() || !read_changed(
-				self,
-				reader
-			)) continue;
+			if (!reader.live || !reader.reads.len()) continue;
+			if (reader.compute) {
+				// computes again when something it read changed after it last computed, as in a diamond
+				if (reader.pending || !read_changed(self, reader, reader.seen)) continue;
+			} else if (reader.dirty || !read_changed(self, reader)) {
+				continue;
+			}
 			if (!reader.compute) {
 				reader.dirty = true;
+				reader.stamp = ++self.stamp;
 				changed = true;
 			} else if (reader.effect) {
 				reader.pending = true; // run after the changes are spread
@@ -25,21 +31,32 @@ fn void spread_changes(App* self) @private {
 				log_cycle(reader);
 			} else if (run_compute(self, i)) {
 				self.entities.slots[i].dirty = true; // a memo whose value changed renders its readers
+				self.entities.slots[i].stamp = ++self.stamp;
 				changed = true;
 			}
 		}
+		if (self.respread) {
+			self.respread = false; // a memo read by another computed in the middle of the pass
+			changed = true;
+		}
 	}
 	// signals, memos and effects have reached their readers; an effect that ran sees only what changes after it
-	foreach (&slot : self.entities.slots) if (!slot.render) slot.dirty = false;
+	foreach (&slot : self.entities.slots) {
+		if (slot.render) continue;
+		slot.dirty = false;
+		slot.stamp = 0;
+	}
 }
 
-// Whether an entity that `reader` read in its last render or computation is dirty.
-fn bool read_changed(App* self, entity::Slot* reader) @private {
+// Whether an entity that `reader` read in its last render or computation is dirty, and changed after stamp `since`
+// (a change not stamped, outside a spread, is newer than all).
+fn bool read_changed(App* self, entity::Slot* reader, uint since = 0) @private {
 	foreach (key : reader.reads) {
 		uint index = (uint)(key >> 32);
 		if (index >= self.entities.slots.len()) continue;
 		entity::Slot* read = &self.entities.slots[index];
-		if (read.live && read.dirty && read.generation == (uint)key) return true;
+		if (read.live && read.dirty && read.generation == (uint)key
+			&& (!since || !read.stamp || read.stamp > since)) return true;
 	}
 	return false;
 }
@@ -73,5 +90,9 @@ fn void run_effects(App* self) @private {
 
 // Start a frame's count of computations again.
 fn void reset_computes(App* self) @private {
-	foreach (&slot : self.entities.slots) slot.computed = 0;
+	self.stamp = 0;
+	foreach (&slot : self.entities.slots) {
+		slot.computed = 0;
+		slot.seen = 0;
+	}
 }

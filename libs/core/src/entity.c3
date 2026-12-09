@@ -42,6 +42,9 @@ struct Slot {
 	bool effect; // `compute` runs an effect, after the changes are spread, not while they are
 	bool pending; // an effect whose reads changed, to run in this frame or the next
 	ushort computed; // times computed in this frame, to stop a cycle between memos
+	bool busy; // computing now, so a memo that reads itself through another gets the value it had
+	uint stamp; // when it changed in this frame, in the order of changes; 0 = it did not
+	uint seen; // the last stamp when it was computed in this frame, so it computes again only after a newer change
 	String name; // the type's name
 	DescribeFn describe; // writes the fields; null in release builds
 }

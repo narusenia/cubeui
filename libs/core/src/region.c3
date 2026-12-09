@@ -28,6 +28,7 @@ fn void Region.render(&self, Cx* cx) {
 	inner.@div(self.style) {
 		self.method(owner.value.ptr, &inner);
 	};
+	inner.root.entity = cx.entity; // so a window sees that the region rendered; it has no handlers of its own
 	cx.root = inner.root;
 }
 
@@ -49,7 +50,7 @@ macro void place(Cx* cx, RegionFn method, Style style) {
 			{ .method = method, .owner = cx.entity, .owner_generation = generation, .style = style }
 		);
 		app.entities.own(h.index, cx.entity);
-		app.computed.push({ (ulong)cx.entity << 32 | generation, (void*)method, h.index });
+		app.computed.push({ (ulong)cx.entity << 32 | generation, (void*)method, null, h.index, h.generation });
 	}
 	cx.view(h);
 }

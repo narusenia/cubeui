@@ -75,22 +75,15 @@ struct Animated {
 fn Animated* animated(Cx* cx, String file, int line, ulong key, bool spring, bool* first) @private {
 	App* app = cx.app;
 	if (!app.animated.allocator) app.animated.init(app.allocator);
-	entity::Slot* slot = &app.entities.slots[cx.entity];
+	uint view = cx.drawing(); // a region's motions are its own, as it renders alone
+	entity::Slot* slot = &app.entities.slots[view];
 	*first = false;
 	for (ulong occurrence = 0;; occurrence++) {
 		ulong id = 14695981039346656037; // FNV-1a
-		ulong[*] parts = {
-			cx.entity,
-			slot.generation,
-			(ulong)(uptr)file.ptr,
-			(ulong)line,
-			key,
-			(ulong)spring,
-			occurrence
-		};
+		ulong[*] parts = { view, slot.generation, (ulong)(uptr)file.ptr, (ulong)line, key, (ulong)spring, occurrence };
 		foreach (part : parts) id = (id ^ part) * 1099511628211;
 		if (catch app.animated.get_ref(id)) {
-			app.animated.set(id, { .index = cx.entity, .generation = slot.generation });
+			app.animated.set(id, { .index = view, .generation = slot.generation });
 			*first = true;
 		}
 		Animated* a = app.animated.get_ref(id)!!;

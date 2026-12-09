@@ -110,3 +110,43 @@ fn void memos_that_read_each_other_stop_instead_of_looping() {
 	app.frame();
 	app.frame(); // returns: the cycle is cut
 }
+
+struct Diamond {
+	Signal{int} s;
+	int shown;
+}
+
+fn int Diamond.a(&self, Cx* cx) => self.s.get(cx) * 2;
+
+// reads `a`, made after it in the slots, so it computes before `a` in a spread
+fn int Diamond.b(&self, Cx* cx) => self.s.get(cx) + cx.memo(&Diamond.a);
+
+fn void Diamond.render(&self, Cx* cx) {
+	self.shown = cx.memo(&Diamond.b);
+	cx.box({ .w = 10, .h = 10 });
+}
+
+fn void a_memo_reading_another_follows_it_in_a_handler_and_while_the_theme_changes() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	entity::Handle{Diamond} h = entity::create(&app, (Diamond) { .s = qbui::signal(&app, 1) });
+	app.frame();
+	Diamond* d = h.get(&app)!!;
+	test::eq(d.shown, 3);
+
+	d.s.set(&app, 2);
+	app.frame();
+	test::eq(d.shown, 6);
+
+	d.s.set(&app, 3); // read in a handler before the frame
+	Cx cx = { .app = &app, .entity = h.index };
+	test::eq(cx.memo(&Diamond.b), 9);
+	app.frame();
+	test::eq(d.shown, 9);
+
+	app.set_theme(qbui::DARK); // every view renders during the change
+	d.s.set(&app, 4);
+	app.frame();
+	test::eq(d.shown, 12);
+}

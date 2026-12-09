@@ -110,6 +110,8 @@ struct App {
 	DString clipboard; // the clipboard without a backend, as in tests
 	List{Global} globals;
 	List{Computed} computed; // memos and effects, found by their entity and method
+	bool respread; // a memo changed while another computed, so its readers need another pass
+	uint stamp; // the last change stamped in this frame
 	List{Timer} timers;
 	TimerId last_timer;
 	Clock started; // timers count from here
@@ -299,30 +301,21 @@ fn void App.frame(&self) {
 	self.log_changed = false;
 	// by index, so a view made during a render, such as a region, renders in the same frame
 	for (sz i = 0; i < store.slots.len(); i++) {
-		entity::Slot* slot = &store.slots[i];
-		if (!slot.live || !(slot.dirty || slot.repaint) || !slot.render) continue;
-		if (!slot.arena) {
-			slot.arena = alloc::new(store.allocator, DynamicArenaAllocator);
-			slot.arena.init(store.allocator, ELEMENT_ARENA_PAGE);
+		if (render_slot(self, i)) others_rendered = true;
+	}
+	// a view made during a render in a slot freed earlier, below the pass, has not rendered yet
+	for (bool made = true; made;) {
+		made = false;
+		for (sz i = 0; i < store.slots.len(); i++) {
+			if (store.slots[i].renders || !store.slots[i].live || !store.slots[i].render) continue;
+			if (render_slot(self, i)) others_rendered = true;
+			made = made || store.slots[i].renders;
 		}
-		slot.arena.reset();
-		slot.dirty = false; // before render, so a notify during render asks for another frame
-		slot.repaint = false;
-		slot.reads.clear(); // render records what it reads again
-		slot.renders++;
-		Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena, .rendering = true };
-		foreach (w : self.windows) w.hovered = null; // it pointed into a tree that is being rebuilt
-		@pool() {
-			slot.render(slot.value.ptr, &cx);
-		}; // temp strings in render are freed here; elements copy what they keep
-		self.stats.renders++;
-		slot = &store.slots[i]; // render may create entities, which can move the slots
-		slot.tree = cx.root;
-		if (i != self.inspector_index || !self.inspector_generation) others_rendered = true;
 	}
 	foreach (&slot : store.slots) {
 		if (slot.render) continue;
 		slot.dirty = false; // its readers were marked above
+		slot.stamp = 0;
 		slot.repaint = false;
 	}
 	drop_unread_motions(self);
@@ -436,6 +429,32 @@ fn void App.draw(&self) {
 	};
 	self.stats.frames++;
 	self.stats.frame_time = start.to_now();
+}
+
+// Render the view at `i` if it is live and marked; true when it rendered a view other than the inspector.
+fn bool render_slot(App* self, sz i) @private {
+	entity::Store* store = &self.entities;
+	entity::Slot* slot = &store.slots[i];
+	if (!slot.live || !(slot.dirty || slot.repaint) || !slot.render) return false;
+	if (!slot.arena) {
+		slot.arena = alloc::new(store.allocator, DynamicArenaAllocator);
+		slot.arena.init(store.allocator, ELEMENT_ARENA_PAGE);
+	}
+	slot.arena.reset();
+	slot.dirty = false; // before render, so a notify during render asks for another frame
+	slot.stamp = 0;
+	slot.repaint = false;
+	slot.reads.clear(); // render records what it reads again
+	slot.renders++;
+	Cx cx = { .app = self, .entity = (uint)i, .elements = slot.arena, .rendering = true };
+	foreach (w : self.windows) w.hovered = null; // it pointed into a tree that is being rebuilt
+	@pool() {
+		slot.render(slot.value.ptr, &cx);
+	}; // temp strings in render are freed here; elements copy what they keep
+	self.stats.renders++;
+	slot = &store.slots[i]; // render may create entities, which can move the slots
+	slot.tree = cx.root;
+	return i != self.inspector_index || !self.inspector_generation;
 }
 
 // Whether window `w` shows an entity that rendered since `before` held each slot's render count.
@@ -684,5 +703,11 @@ fn void Cx.repaint(&self) {
 	self.app.entities.slots[self.entity].repaint = true;
 }
 
-<* Render the entity of this context again on the next frame. *>
-fn void Cx.notify(&self) => self.app.entities.slots[self.entity].dirty = true;
+<* Render the entity of this context again on the next frame; in a region's render, only the region. *>
+fn void Cx.notify(&self) => self.app.entities.slots[self.drawing()].dirty = true;
+
+// The view this context renders: the region being rendered, else its entity.
+fn uint Cx.drawing(&self) @private {
+	uint reader = self.reader();
+	return self.app.entities.slots[reader].render ? reader : self.entity;
+}
