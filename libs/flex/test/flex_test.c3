@@ -85,6 +85,19 @@ fn void a_child_aligns_itself_over_its_parents_align() {
 	@expect(out[3], 20, 0, 10, 50);
 }
 
+fn void a_negative_margin_pulls_a_child_over_its_sibling() {
+	Node[3] n = {
+		{ .style = { .align = START }, .children = { 1, 2 } },
+		{ .style = { .width = 20, .height = 10 } },
+		{ .style = { .width = 20, .height = 10, .margin = { -2, 0, 0, -5 } } },
+	};
+	Rect[3] out;
+
+	flex::compute(&n, 0, 100, 50, &out);
+	@expect(out[2], 15, -2, 20, 10);
+	test::eq(out[0].w, 100f);
+}
+
 fn void justify_center_end_and_space_between() {
 	Node[3] n = {
 		{ .style = { .justify = CENTER, .align = START }, .children = { 1, 2 } },
