@@ -76,6 +76,7 @@ struct Editor {
 	PointerEvent drag_event; // the last move of the drag, for scrolling on while the pointer rests past the edge
 	TimerId drag_timer; // 0 while the drag is inside the editor
 	bool wrap; // lines wrap at the editor's width; on by default
+	bool hide_line_numbers; // no gutter of line numbers, as in a prompt or a note
 	float row_height; // of one line of text in the last render, in logical pixels
 	float text_left; // where the text starts in a row, after the box's border and padding and the line numbers
 	float text_top; // the box's border and padding above the first row
@@ -1019,12 +1020,13 @@ fn void Editor.render(&self, Cx* cx) {
 	@pool() {
 		TextLayout digits = cx.layout_text(string::tformat("%d", r.line_count()), float::inf, text);
 		self.row_height = digits.line_spacing;
-		float gutter = digits.lines[0].width;
+		float gutter = self.hide_line_numbers ? 0 : digits.lines[0].width;
+		float gap = self.hide_line_numbers ? 0 : GUTTER_GAP;
 		Style box = { .bg = theme.surface };
 		if (self.look.own_box) box = self.look.box;
 		float right = box.layout().padding.right;
 		float marks = self.marker ? self.marker_width : 0;
-		self.text_left = box.layout().padding.left + marks + gutter + GUTTER_GAP;
+		self.text_left = box.layout().padding.left + marks + gutter + gap;
 		self.text_top = box.layout().padding.top;
 		// the width of the last layout; lines do not wrap before the first
 		float width = self.wrap && self.scroll.view_w > 0 ? self.scroll.view_w - self.text_left - right - WRAP_MARGIN
@@ -1073,14 +1075,16 @@ fn void Editor.render(&self, Cx* cx) {
 						self.marker(self.hook_data, cx, row);
 					};
 				}
-				// right-aligned, so the ones line up under the widest number
-				cx.@div({ .flex = ROW, .justify = END, .w = gutter }) {
-					cx.text(
-						string::tformat("%d", row + 1),
-						{ .color = look_color(self.look.muted, theme.muted), .nowrap = true }
-					);
-				};
-				cx.box({ .w = GUTTER_GAP });
+				if (!self.hide_line_numbers) {
+					// right-aligned, so the ones line up under the widest number
+					cx.@div({ .flex = ROW, .justify = END, .w = gutter }) {
+						cx.text(
+							string::tformat("%d", row + 1),
+							{ .color = look_color(self.look.muted, theme.muted), .nowrap = true }
+						);
+					};
+					cx.box({ .w = GUTTER_GAP });
+				}
 				cx.@div({ .flex = COLUMN, .align = START, .grow = 1 }) {
 					foreach (i, s : self.selections) {
 						if (composed >= 0) {
