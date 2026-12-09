@@ -374,11 +374,14 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 - A range slider's track does not drag the whole range; only the thumbs move
 - A knob turned around has a gap at the bottom: a pointer there turns it to the nearer end
-- A knob drag uses the pointer's position, so it stops at the screen's edge; it waits for relative pointer motion
+
+## Relative pointer motion (REQ-INPUT-008)
+
+- On Linux and Windows the hidden pointer is set back to where it was held after each move, so one move larger than the distance from there to the screen's edge is cut at the edge; macOS reports the motion itself
+- A scrubber captures the pointer once a drag passes its threshold, so the pointer shows again a few pixels from the press
 
 ## Scrubbers (REQ-KIT-003)
 
-- A drag stops changing the value when the pointer reaches the edge of the screen, until relative pointer motion (REQ-INPUT-008) hides the pointer and reports deltas
 - `min`, `max`, `step` and `decimals` are the same for every axis of a vector scrubber; an app that needs other bounds per axis uses one scrubber for each
 - Typing takes a plain number, with or without the unit; a `format` such as a time code is shown but not read back
 

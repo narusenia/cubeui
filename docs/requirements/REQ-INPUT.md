@@ -186,7 +186,7 @@
 
 ### Acceptance criteria
 
-- [ ] Unit test with the stub backend: a drag in relative mode gets deltas and the pointer is hidden, then shown at its start when the drag ends
+- [x] Unit test with the stub backend: a drag in relative mode gets deltas and the pointer is hidden, then shown at its start when the drag ends
 - [ ] Checked by hand on each OS: a scrubber dragged past the edge of the screen keeps changing its value
 
 ### Dependencies

@@ -139,10 +139,13 @@ struct PointerEvent {
 	uint button;     // LEFT_BUTTON (1), MIDDLE_BUTTON (2), RIGHT_BUTTON (3)
 	uint clicks;     // on POINTER_DOWN: 2 for a double click, 3 for a triple click
 	Modifiers mods;
+	float dx, dy;    // how far the pointer moved since the last pointer event
 }
 ```
 
 Pointer handlers and `on_click` can be on the same element.
+
+A drag that changes a value, such as a scrubber's or a knob's, can call `cx.capture_pointer()` while its button is held: the pointer hides and stays still, and the moves that follow report only `dx` and `dy`, so the drag goes on past the edge of the screen. When the button goes up the pointer shows again where the drag was captured. Such a drag reads `dx` and `dy`, not `x` and `y`. Without a window, as in tests, the call does nothing and `dx` and `dy` come from the positions.
 
 ## Hovering
 
