@@ -85,6 +85,7 @@ Inference: **never from call arguments**. `square(3)` fails: "'square' is a gene
 File: `examples/generics/inference.c3`
 
 - `int z = zero();` for `fn Type zero() <Type>` does not infer (int is not an instance).
+- Inside another generic module, inference from the assigned-to type fails even for a matching instance: `Box{Item} b = boxes::make(...)` in `module wrap <Type>` gives "'make' is a generic macro. It was initialized in a generic context that didn't match its definition, so explicit parameters are needed." Write `boxes::make{Item}(...)` (`errors/generic_infer_in_generic_module.c3`).
 - Inference copies the target's generic arguments; it does not unify. `Grid g = nested();` for `fn List{List{Type}} nested() <Type>` infers `Type = List{int}` and fails. Write `nested{int}()`.
 
 ## Constraints and conditional members

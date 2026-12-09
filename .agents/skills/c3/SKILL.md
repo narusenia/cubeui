@@ -85,6 +85,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `do x(); while (c);` → `do { x(); } while (c);`: a do loop needs braces
 - `@private` on a method is ignored (a warning): make a private helper a function, `fn void helper(Foo* self) @private`
 - No overloading of functions or methods: use different names, default arguments, or a macro
+- Calling a generic function or macro from inside another generic module → give its parameters: `entity::create{Cell}(ctx, v)`; inference from the assigned type does not work there
 - Named arguments must be in declaration order: `f(w: 4, h: 5)`
 - Functions from other modules need their last module name: `io::printn`, `geom::area()`. Methods do not: `list.push(x)`
 - Do not name a type `List`, `HashMap` or another std type in a submodule (tests too): it hides the std type in the parent module
