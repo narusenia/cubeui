@@ -48,7 +48,7 @@ fn void each_layer_bounces_along_the_curves_from_the_start_of_its_clip() {
 	app.step(1040, 640);
 	Motion* m = h.get(&app)!!;
 	kit::CurveEdit* curves = &m.editor.get(&app)!!.edit;
-	kit::Timeline* tl = m.timeline.get(&app)!!;
+	kit::TimelineView* tl = m.timeline.get(&app)!!;
 
 	app.click_element(qbui::find_text(app.root_tree(), "Play"));
 	app.step();

@@ -3,7 +3,7 @@ import qbui, qbui::entity, qbui::kit;
 
 // A timeline that counts its messages.
 struct Host {
-	entity::Handle{kit::Timeline} timeline;
+	entity::Handle{kit::TimelineView} timeline;
 	int changes, commits, seeks;
 }
 
@@ -34,7 +34,7 @@ fn void clips_move_trim_and_select_by_the_pointer_and_only_those_in_view_are_lai
 	app.init(mem);
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
-	kit::Timeline tl = kit::timeline(
+	kit::TimelineView tl = kit::timeline_view(
 		entity::create(&app, kit::pan_zoom(SCALE, zoom_y: false)),
 		frame: 0.1,
 		style: { .w = LEFT + 400 + 1, .h = TOP + 2 * kit::TRACK_H + 1 }
@@ -46,7 +46,7 @@ fn void clips_move_trim_and_select_by_the_pointer_and_only_those_in_view_are_lai
 	entity::Handle{Host} h = entity::create(&app, host);
 	app.set_root(h);
 	app.step(800, 400);
-	kit::Timeline* t = host.timeline.get(&app)!!;
+	kit::TimelineView* t = host.timeline.get(&app)!!;
 	Host* got = h.get(&app)!!;
 	test::eq(t.drawn, (sz)8); // 8 seconds in view: both clips of "a" and 6 of the 5000
 

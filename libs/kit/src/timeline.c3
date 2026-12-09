@@ -2,7 +2,7 @@
 module qbui::kit;
 import qbui, qbui::entity, qbui::lucide, std::math;
 
-alias Clip = headless::Clip;
+alias TimelineClip = headless::TimelineClip;
 alias Track = headless::Track;
 alias TimelineEdit = headless::TimelineEdit;
 
@@ -19,7 +19,7 @@ const float SNAP_PIXELS = 8; // how near an edge, on screen, a moved edge snaps 
  playhead, to other clips' edges and to frames. A drag from an empty place selects the clips in a box. Only the clips
  in view are laid out. Make one with `timeline`; learn of changes with `on_change`, `on_commit` and `on_seek`.
 *>
-struct Timeline {
+struct TimelineView {
 	TimelineEdit edit;
 	entity::Handle{PanZoom} view;
 	Style style; // the timeline's, such as its size
@@ -36,47 +36,47 @@ struct Timeline {
  A timeline in `view`, made with `pan_zoom(zoom_y: false)`, whose times snap to multiples of `frame` (0 = none), with
  time codes counting frames when `frame` is set. Add tracks with `edit.add`.
 *>
-fn Timeline timeline(entity::Handle{PanZoom} view, double frame = 0, Style style = { .grow = 1 }) {
+fn TimelineView timeline_view(entity::Handle{PanZoom} view, double frame = 0, Style style = { .grow = 1 }) {
 	return { .edit = { .frame = frame }, .view = view, .style = style };
 }
 
 <* Send the message of `on` whenever a clip or a track's switch changes, on every step of a drag. *>
-fn void entity::Handle{Timeline}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
+fn void entity::Handle{TimelineView}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
 
 <* Send the message of `on` once a change is done: at the end of a drag that changed a clip, and after a switch. *>
-fn void entity::Handle{Timeline}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.committed, on);
+fn void entity::Handle{TimelineView}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.committed, on);
 
 <* Send the message of `on` when the user moves the playhead; read `edit.playhead`. *>
-fn void entity::Handle{Timeline}.on_seek(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.seeked, on);
+fn void entity::Handle{TimelineView}.on_seek(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.seeked, on);
 
 <* Free the tracks. *>
-fn void Timeline.free(&self) {
+fn void TimelineView.free(&self) {
 	self.edit.free();
 	self.changed.free();
 	self.committed.free();
 	self.seeked.free();
 }
 
-fn void timeline_commit(Timeline* self, Cx* cx) @private {
+fn void timeline_commit(TimelineView* self, Cx* cx) @private {
 	cx.send(self.changed);
 	cx.send(self.committed);
 }
 
 <* Mute or unmute track `track`, as its header's button does. *>
-fn void Timeline.toggle_mute(&self, Cx* cx, int track) {
+fn void TimelineView.toggle_mute(&self, Cx* cx, int track) {
 	self.edit.tracks[track].muted = !self.edit.tracks[track].muted;
 	timeline_commit(self, cx);
 }
 
 <* Lock or unlock track `track`, as its header's button does; locking unselects its clips. *>
-fn void Timeline.toggle_lock(&self, Cx* cx, int track) {
+fn void TimelineView.toggle_lock(&self, Cx* cx, int track) {
 	Track* t = &self.edit.tracks[track];
 	t.locked = !t.locked;
 	if (t.locked) foreach (&c : t.clips) c.selected = false;
 	timeline_commit(self, cx);
 }
 
-fn void timeline_seek(Timeline* self, Cx* cx, double time) @private {
+fn void timeline_seek(TimelineView* self, Cx* cx, double time) @private {
 	double before = self.edit.playhead;
 	self.edit.seek(time);
 	if (self.edit.playhead == before) return cx.skip_render();
@@ -84,7 +84,7 @@ fn void timeline_seek(Timeline* self, Cx* cx, double time) @private {
 }
 
 <* Move the playhead to the pointer while the left button is down on the ruler. *>
-fn void Timeline.use_ruler(&self, Cx* cx, PointerEvent e) {
+fn void TimelineView.use_ruler(&self, Cx* cx, PointerEvent e) {
 	PanZoom* v = self.view.get(cx)!!;
 	switch (e.kind) {
 		case POINTER_DOWN:
@@ -105,7 +105,7 @@ fn void Timeline.use_ruler(&self, Cx* cx, PointerEvent e) {
 fn sz track_at(float y) @private => (sz)math::max(y, 0.0f) / (sz)TRACK_H;
 
 // Start a drag at `e`: on a clip or its ends, or a box from an empty place.
-fn void timeline_press(Timeline* self, PanZoom* v, PointerEvent e) @private {
+fn void timeline_press(TimelineView* self, PanZoom* v, PointerEvent e) @private {
 	sz track = track_at(e.y);
 	if (track < self.edit.tracks.len()) {
 		Track* t = &self.edit.tracks[track];
@@ -113,7 +113,7 @@ fn void timeline_press(Timeline* self, PanZoom* v, PointerEvent e) @private {
 		double time = v.x.to_content(e.x);
 		sz[2] near = t.visible(time - margin, time + margin);
 		for (sz i = near[0]; i < near[1]; i++) {
-			Clip* c = &t.clips[i];
+			TimelineClip* c = &t.clips[i];
 			float start = (float)v.x.to_view(c.start);
 			float end = (float)v.x.to_view(c.end);
 			if (e.x < start - CLIP_EDGE || e.x > end + CLIP_EDGE) continue;
@@ -134,7 +134,7 @@ fn void timeline_press(Timeline* self, PanZoom* v, PointerEvent e) @private {
 }
 
 <* Select, move and trim clips with the left button; pass the others on to the view, to pan. *>
-fn void Timeline.use_pointer(&self, Cx* cx, PointerEvent e) {
+fn void TimelineView.use_pointer(&self, Cx* cx, PointerEvent e) {
 	PanZoom* v = self.view.get(cx)!!;
 	switch (e.kind) {
 		case POINTER_DOWN:
@@ -173,7 +173,7 @@ fn void Timeline.use_pointer(&self, Cx* cx, PointerEvent e) {
 }
 
 <* Move the playhead a frame with Left and Right, ten with Shift, and to the start with Home. *>
-fn void Timeline.use_key(&self, Cx* cx, KeyEvent e) {
+fn void TimelineView.use_key(&self, Cx* cx, KeyEvent e) {
 	double step = (self.edit.frame > 0 ? self.edit.frame : 0.1) * (e.mods.shift ? 10 : 1);
 	switch (e.key) {
 		case Key.LEFT: timeline_seek(self, cx, self.edit.playhead - step);
@@ -216,13 +216,13 @@ fn void track_header(Cx* cx, Track* track, int i) @private {
 		icon_button(
 			cx,
 			qbui::icon(track.muted ? Lucide.EYE_OFF : Lucide.EYE),
-			cx.on_click(&Timeline.toggle_mute, i),
+			cx.on_click(&TimelineView.toggle_mute, i),
 			tip: track.muted ? "Unmute" : "Mute"
 		);
 		icon_button(
 			cx,
 			qbui::icon(Lucide.LOCK),
-			cx.on_click(&Timeline.toggle_lock, i),
+			cx.on_click(&TimelineView.toggle_lock, i),
 			kind: track.locked ? DEFAULT : GHOST,
 			tip: track.locked ? "Unlock" : "Lock"
 		);
@@ -230,7 +230,7 @@ fn void track_header(Cx* cx, Track* track, int i) @private {
 	cx.box({ .h = 1, .bg = t.border });
 }
 
-fn void clip_box(Cx* cx, PanZoom* v, Track* track, Clip* c) @private {
+fn void clip_box(Cx* cx, PanZoom* v, Track* track, TimelineClip* c) @private {
 	Theme* t = cx.theme();
 	float x = (float)v.x.to_view(c.start);
 	float w = math::max((float)((c.end - c.start) * v.x.scale), 2.0f);
@@ -258,7 +258,7 @@ fn void clip_box(Cx* cx, PanZoom* v, Track* track, Clip* c) @private {
 	};
 }
 
-fn void tracks_area(Timeline* self, Cx* cx, PanZoom* v) @private {
+fn void tracks_area(TimelineView* self, Cx* cx, PanZoom* v) @private {
 	Theme* t = cx.theme();
 	double[2] seen = v.x.visible(v.size.w);
 	self.drawn = 0;
@@ -289,7 +289,7 @@ fn void tracks_area(Timeline* self, Cx* cx, PanZoom* v) @private {
 }
 
 <* Draw the track headers, and the ruler, the clips in view and the playhead in the view. *>
-fn void Timeline.render(&self, Cx* cx) {
+fn void TimelineView.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
 	Style outer = self.style;
 	outer.flex = ROW;
@@ -297,7 +297,7 @@ fn void Timeline.render(&self, Cx* cx) {
 	outer.border_color = t.border;
 	outer.clip = true;
 	// the view's region takes the focus, and the keys it does not use come up to here
-	cx.@div(outer, cx.on_key_down(&Timeline.use_key)) {
+	cx.@div(outer, cx.on_key_down(&TimelineView.use_key)) {
 		cx.@div({ .flex = COLUMN, .w = TRACK_HEADER_W, .bg = t.surface }) {
 			cx.box({ .h = RULER - 1 });
 			cx.box({ .h = 1, .bg = t.border });
@@ -310,18 +310,18 @@ fn void Timeline.render(&self, Cx* cx) {
 			cx.@div({ .flex = COLUMN, .overlay = true, .w = v.size.w, .h = v.size.h }) {
 				cx.@div(
 					{ .flex = COLUMN, .h = RULER, .bg = t.surface },
-					cx.on_pointer_down(&Timeline.use_ruler),
-					cx.on_pointer_move(&Timeline.use_ruler),
-					cx.on_pointer_up(&Timeline.use_ruler)
+					cx.on_pointer_down(&TimelineView.use_ruler),
+					cx.on_pointer_move(&TimelineView.use_ruler),
+					cx.on_pointer_up(&TimelineView.use_ruler)
 				) {
 					cx.canvas({ .grow = 1 }, &draw_time_ruler, (TimeRuler) { v.x, self.edit.frame });
 					cx.box({ .h = 1, .bg = t.border });
 				};
 				cx.@div(
 					{ .grow = 1, .flex = COLUMN },
-					cx.on_pointer_down(&Timeline.use_pointer),
-					cx.on_pointer_move(&Timeline.use_pointer),
-					cx.on_pointer_up(&Timeline.use_pointer)
+					cx.on_pointer_down(&TimelineView.use_pointer),
+					cx.on_pointer_move(&TimelineView.use_pointer),
+					cx.on_pointer_up(&TimelineView.use_pointer)
 				) {
 					tracks_area(self, cx, v);
 				};

@@ -4,7 +4,7 @@ module qbui::kit::headless;
 import qbui, std::math, std::collections::list, std::core::string;
 
 <* A span of time on a track, such as a layer that shows from `start` to `end`. *>
-struct Clip {
+struct TimelineClip {
 	double start, end; // seconds, start < end
 	String name; // not owned
 	Color color;
@@ -14,7 +14,7 @@ struct Clip {
 <* A row of clips that do not overlap, in order of time, with a name and switches that the app reads. *>
 struct Track {
 	String name; // not owned
-	List{Clip} clips;
+	List{TimelineClip} clips;
 	bool muted; // the app leaves it out of what it plays
 	bool locked; // its clips cannot be selected, moved or trimmed
 }
@@ -69,7 +69,7 @@ fn void TimelineEdit.free(&self) {
 }
 
 <* Add a track of `clips`, in order of time and not overlapping; returns its index. *>
-fn sz TimelineEdit.add(&self, String name, Clip ...clips) {
+fn sz TimelineEdit.add(&self, String name, TimelineClip ...clips) {
 	if (!self.tracks.allocator) self.tracks.init(mem);
 	Track t = { .name = name };
 	t.clips.init(mem);
@@ -118,7 +118,7 @@ fn void TimelineEdit.select_box(&self, double from, double to, sz first, sz last
 fn void TimelineEdit.press_clip(&self, sz track, sz clip, TimelineDrag drag = MOVE, bool add = false) {
 	Track* t = &self.tracks[track];
 	if (t.locked) return;
-	Clip* c = &t.clips[clip];
+	TimelineClip* c = &t.clips[clip];
 	if (add && c.selected) {
 		c.selected = false;
 		return;
@@ -142,7 +142,7 @@ fn double? nearest_edge(TimelineEdit* self, double at) @private {
 	foreach (&t : self.tracks) {
 		sz[2] near = t.visible(at - self.snap, at + self.snap);
 		for (sz i = near[0]; i < near[1]; i++) {
-			Clip* c = &t.clips[i];
+			TimelineClip* c = &t.clips[i];
 			if (c.selected) continue;
 			foreach (edge : (double[2]) { c.start, c.end }) {
 				if (math::abs(edge - at) > least) continue;
@@ -185,7 +185,7 @@ fn double[2] room(Track* t) @private {
 fn bool TimelineEdit.drag_to(&self, double by) {
 	if (self.drag != MOVE && self.drag != TRIM_START && self.drag != TRIM_END) return false;
 	Track* t = &self.tracks[self.track];
-	Clip* held = &t.clips[self.clip];
+	TimelineClip* held = &t.clips[self.clip];
 	double shortest = self.frame > 0 ? self.frame : 1e-6;
 	double delta;
 	switch (self.drag) {

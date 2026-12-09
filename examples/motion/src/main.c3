@@ -17,7 +17,7 @@ enum MotionMsg {
 
 struct Motion {
 	entity::Handle{kit::CurveEditor} editor;
-	entity::Handle{kit::Timeline} timeline;
+	entity::Handle{kit::TimelineView} timeline;
 	bool playing;
 	double time; // seconds into the motion
 	Duration started; // when the motion would have been at 0, while it plays
@@ -64,10 +64,10 @@ fn entity::Handle{kit::CurveEditor} new_curves(App* app) {
 	return entity::create(app, editor);
 }
 
-fn entity::Handle{kit::Timeline} new_timeline(App* app) {
+fn entity::Handle{kit::TimelineView} new_timeline(App* app) {
 	kit::PanZoom view = kit::pan_zoom(60, min_scale: 5, max_scale: 2000, zoom_y: false);
 	view.x.offset = -0.2;
-	kit::Timeline tl = kit::timeline(entity::create(app, view), frame: 1.0 / FPS);
+	kit::TimelineView tl = kit::timeline_view(entity::create(app, view), frame: 1.0 / FPS);
 	tl.edit.add("Red ball", { .start = 0, .end = BOUNCE, .name = "red", .color = qbui::rgb(0xe5484d) });
 	tl.edit.add("Blue ball", { .start = 1.5, .end = 1.5 + BOUNCE, .name = "blue", .color = qbui::rgb(0x3e93de) });
 	tl.edit.add("Green ball", { .start = 3.5, .end = 3.5 + BOUNCE, .name = "green", .color = qbui::rgb(0x30a46c) });
@@ -82,7 +82,7 @@ fn double[2] ball_at(kit::CurveEdit* edit, double time) {
 }
 
 <* The clip of track `track` that shows at `time`, unless the track is muted. *>
-fn kit::Clip*? showing(kit::Track* track, double time) {
+fn kit::TimelineClip*? showing(kit::Track* track, double time) {
 	if (track.muted) return NOT_FOUND~;
 	sz[2] at = track.visible(time, time + 1e-9);
 	if (at[0] == at[1]) return NOT_FOUND~;
@@ -106,7 +106,7 @@ fn void Motion.rewind(&self, Cx* cx) => self.go_to(cx, 0);
 fn void Motion.go_to(&self, Cx* cx, double time) {
 	self.time = time;
 	self.started = cx.now() - (Duration)(long)(time * (double)time::SEC);
-	kit::Timeline* tl = self.timeline.get(cx)!!;
+	kit::TimelineView* tl = self.timeline.get(cx)!!;
 	tl.edit.playhead = time;
 	self.timeline.notify(cx);
 	kit::CurveEditor* editor = self.editor.get(cx)!!;
