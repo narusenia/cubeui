@@ -82,6 +82,12 @@ macro void Cx.focus(&self, handle) => self.app.set_focus(handle.index, handle.ge
 <* Take the focus away; key events go to the window's root element again. *>
 fn void Cx.blur(&self) => self.app.blur();
 
+<*
+ Give the focus to the entity being rendered or updated, to its first focusable element, such as when a text field it
+ opened closes.
+*>
+fn void Cx.focus_self(&self) => self.app.set_focus(self.entity, self.app.entities.slots[self.entity].generation);
+
 <* Whether an element of the entity being rendered or updated has the focus in its window. *>
 fn bool Cx.has_focus(&self) => self.app.has_focus_at(self.entity, self.app.entities.slots[self.entity].generation);
 
