@@ -114,8 +114,7 @@ fn void PanZoom.use_pointer(&self, Cx* cx, PointerEvent event) {
 		case POINTER_DOWN:
 			if (event.button != qbui::MIDDLE_BUTTON
 				&& !(event.button == qbui::LEFT_BUTTON && self.space)) return cx.propagate();
-			cx.focus_self();
-			self.panning = true;
+			self.panning = true; // the press already focused the element under it
 		case POINTER_MOVE:
 			if (!self.panning) return cx.skip_render();
 			self.x.pan((double)event.x - self.last_x);

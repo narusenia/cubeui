@@ -101,7 +101,7 @@ A text field's keymap (`field.keymap`) binds these by default; bind over them to
 
 One element has the focus; key and text events start there.
 
-- Pressing an element with `.focusable = true` gives it the focus; pressing elsewhere takes it away.
+- Pressing an element with `.focusable = true`, with the left or middle button, gives it the focus; pressing elsewhere takes it away. A right press leaves the focus where it is.
 - Tab moves the focus to the next focusable element in tree order, Shift+Tab to the previous one, wrapping around. Two fields of one entity are two stops.
 - From code: `cx.focus(handle)` (the entity's first focusable element), `cx.focus_self()` (the same for the entity being rendered or updated, such as when a text field it opened closes), `cx.blur()`, and `cx.has_focus()` (is the focused element one of the entity being rendered?). Gaining or losing the focus renders the entity again, so `render` can draw a focus ring.
 - Of another entity: `cx.focused(handle)`, `app.focused(handle)` or `handle.focused(ctx)` tell whether one of its elements has the focus in any window; `handle.focus(ctx)` and `app.focus(handle)` give it the focus, as `cx.focus` does. Apps need not read the window's focus fields.

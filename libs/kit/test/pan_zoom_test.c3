@@ -108,6 +108,10 @@ fn void the_wheel_zooms_around_the_pointer_and_a_middle_or_space_drag_pans() {
 	test::eq_approx(v.x.to_view(0), before + 30, delta: 1e-9);
 	test::eq_approx(v.y.to_view(0), -10.0, delta: 1e-9);
 	test::eq(h.get(&app)!!.presses, 0);
+	test::@check(
+		app.focused_element(app.root_tree()) != null,
+		"the press focused the view's element, so keys reach it"
+	);
 
 	app.pointer({ .kind = POINTER_DOWN, .x = 200, .y = 150, .button = qbui::LEFT_BUTTON });
 	app.pointer({ .kind = POINTER_UP, .x = 200, .y = 150, .button = qbui::LEFT_BUTTON });

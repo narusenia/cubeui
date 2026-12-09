@@ -155,7 +155,8 @@ fn bool App.pointer(&self, Event event) {
 	// queued envelopes point into the element arena, which is only reset after messages are delivered
 	switch (event.kind) {
 		case POINTER_DOWN:
-			if (event.button == LEFT_BUTTON && !dismissed) {
+			// a middle press pans views that take keys too; a right press opens a menu and leaves the focus
+			if ((event.button == LEFT_BUTTON || event.button == MIDDLE_BUTTON) && !dismissed) {
 				focus_at(self, hit);
 				self.window.press_hit = hit ? hit.key() : 0;
 			}
