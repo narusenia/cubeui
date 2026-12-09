@@ -13,6 +13,12 @@ alias RenderFn = fn void(void* entity, Cx* cx);
 <* Frees what the entity at `entity` owns, before its own memory is freed. *>
 alias FreeFn = fn void(void* entity);
 
+<*
+ Computes the memo at `entity` again, or runs the effect at `entity`, with `cx` recording what it reads; returns
+ whether a memo's value changed.
+*>
+alias ComputeFn = fn bool(void* entity, Cx* cx);
+
 <* One entity in the store, live or free. *>
 struct Slot {
 	any value; // heap copy; its address never moves
@@ -32,6 +38,10 @@ struct Slot {
 	uint linked; // App.link_pass when its tree was linked into the window's tree
 	List{ulong} reads; // entities its last render read, as index << 32 | generation
 	ulong owner; // the entity it is released with, as index << 32 | generation; 0 = none
+	ComputeFn compute; // a memo or an effect: computes it again when what it read changed; null for other entities
+	bool effect; // `compute` runs an effect, after the changes are spread, not while they are
+	bool pending; // an effect whose reads changed, to run in this frame or the next
+	ushort computed; // times computed in this frame, to stop a cycle between memos
 	String name; // the type's name
 	DescribeFn describe; // writes the fields; null in release builds
 }
@@ -106,8 +116,8 @@ fn void Store.stop_all(&self) {
 	foreach (&slot : self.slots) if (slot.live && slot.stop) slot.stop(slot.value.ptr);
 }
 
-// Record that the render of the entity at `reader` read the entity at `index` with `generation`.
-fn void note_read(Store* store, uint reader, uint index, uint generation) @private {
+<* Record that the render, memo or effect at `reader` read the entity at `index` with `generation`. *>
+fn void note_read(Store* store, uint reader, uint index, uint generation) {
 	if (reader == index) return;
 	Slot* slot = &store.slots[reader];
 	ulong key = (ulong)index << 32 | generation;
@@ -152,7 +162,7 @@ macro Handle create(ctx, Type value) => add(&qbui::app_of(ctx).entities, value);
 *>
 macro Type*? Handle.get(self, ctx) {
 	$if $defined(ctx.rendering):
-		if (ctx.rendering) note_read(&ctx.app.entities, ctx.entity, self.index, self.generation);
+		if (ctx.rendering) note_read(&ctx.app.entities, ctx.reader(), self.index, self.generation);
 	$endif
 	return get_in(self, &qbui::app_of(ctx).entities);
 }

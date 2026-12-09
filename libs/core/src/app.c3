@@ -109,6 +109,7 @@ struct App {
 	bool warned_view_twice; // a view was mounted twice once; warned only the first time
 	DString clipboard; // the clipboard without a backend, as in tests
 	List{Global} globals;
+	List{Computed} computed; // memos and effects, found by their entity and method
 	List{Timer} timers;
 	TimerId last_timer;
 	Clock started; // timers count from here
@@ -148,7 +149,12 @@ struct Cx {
 	bool skip; // update: skip_render was called
 	bool propagating; // a key or text handler: propagate was called
 	bool rendering; // in render, where reading an entity makes the view render again when it changes
+	bool computing; // in a memo or effect of `entity`, whose reads are recorded in the slot at `computed`
+	uint computed;
 }
+
+<* The slot that records what this Cx reads: the memo or effect being computed, else the entity. *>
+fn uint Cx.reader(&self) @inline => self.computing ? self.computed : self.entity;
 
 <* Set up an empty App whose entities, messages and fonts use `allocator`; free it with `free`. *>
 fn App* App.init(&self, Allocator allocator) {
@@ -160,6 +166,7 @@ fn App* App.init(&self, Allocator allocator) {
 	self.message_arena.init(allocator, MESSAGE_ARENA_PAGE);
 	self.timers.init(allocator);
 	self.globals.init(allocator);
+	self.computed.init(allocator);
 	self.tasks.init(allocator);
 	self.task_queue.init(allocator);
 	self.watches.init(allocator);
@@ -204,6 +211,7 @@ fn void App.free(&self) {
 	foreach (t : self.timers) alloc::free(self.allocator, t.envelope.msg);
 	self.timers.free();
 	self.globals.free();
+	self.computed.free();
 	self.clipboard.free();
 	self.free_font();
 	self.fonts.atlas.free();
@@ -282,7 +290,9 @@ fn void App.frame(&self) {
 	step_drag_scroll(self);
 	foreach (w : self.windows) step_track_hold(self, w);
 	self.deliver_messages();
+	reset_computes(self);
 	spread_changes(self);
+	run_effects(self);
 
 	entity::Store* store = &self.entities;
 	bool others_rendered = self.log_changed; // for the inspector
@@ -332,7 +342,7 @@ fn bool App.needs_frame(&self) {
 	foreach (w : self.windows) if (w.track_hold.held && w.track_hold.next <= self.now()) return true;
 	foreach (w : self.windows) if (w.transitions_running) return true;
 	if (self.theme_moving) return true;
-	foreach (&slot : self.entities.slots) if (slot.live && (slot.dirty || slot.repaint)) return true;
+	foreach (&slot : self.entities.slots) if (slot.live && (slot.dirty || slot.repaint || slot.pending)) return true;
 	return false;
 }
 

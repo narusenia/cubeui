@@ -47,8 +47,8 @@ macro void Signal.set(self, ctx, Type value) {
 	self.cell().notify(ctx);
 }
 
-// Whether `a` and `b` are the same value: by `==` where the type has it, by contents for slices, else byte for byte.
-macro bool same(Type a, Type b) @private {
+<* Whether `a` and `b` are the same value: by `==` where the type has it, by contents for slices, else byte for byte. *>
+macro bool same(Type a, Type b) {
 	$switch:
 		$case Type::kind == SLICE:
 			return a.len == b.len && mem::equals(a, b);
