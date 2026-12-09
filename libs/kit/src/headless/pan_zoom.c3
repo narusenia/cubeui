@@ -183,7 +183,7 @@ macro void @ticks(ViewAxis* axis, double size, double spacing = 60; @body(double
 	double step = axis.tick_step(spacing);
 	double[2] seen = axis.visible(size);
 	for (double n = math::ceil(seen[0] / step); n * step <= seen[1]; n++) {
-		double value = n * step;
+		double value = n * step + 0.0; // ceil gives -0 just below 0; adding 0 makes it 0
 		@body(value, axis.to_view(value));
 	}
 }

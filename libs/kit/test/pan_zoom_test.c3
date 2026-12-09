@@ -76,6 +76,12 @@ fn void conversions_round_trip_and_ticks_keep_a_readable_spacing() {
 			step
 		);
 	}
+
+	v.x.scale = 1; // ceil(-0.5) is -0: the tick at 0 must still be +0, which prints without a minus sign
+	v.x.offset = -0.5;
+	headless::@ticks(&v.x, 10, 1 ; double value, double at) {
+		if (value == 0) test::@check(1 / value > 0, "the tick at 0 is -0");
+	};
 }
 
 fn void the_wheel_zooms_around_the_pointer_and_a_middle_or_space_drag_pans() {
