@@ -9,6 +9,8 @@ struct TimelineClip {
 	String name; // not owned
 	Color color;
 	bool selected;
+	float[] samples; // audio drawn as a waveform behind the name, from the clip's start; the app's, not owned
+	double sample_rate; // samples a second
 }
 
 <* A row of clips that do not overlap, in order of time, with a name and switches that the app reads. *>

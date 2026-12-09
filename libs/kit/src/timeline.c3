@@ -249,6 +249,11 @@ fn void clip_box(Cx* cx, PanZoom* v, Track* track, TimelineClip* c) @private {
 		.border_color = t.text,
 	};
 	cx.@div(look) {
+		if (c.samples.len && c.sample_rate > 0) {
+			// takes no room, under the name
+			Style wave = { .overlay = true, .w = w, .h = TRACK_H - 6 };
+			waveform(cx, c.samples, c.sample_rate / v.x.scale, wave, color: qbui::rgb(0xffffff).alpha(90));
+		}
 		Cursor edge = track.locked ? Cursor.NOT_ALLOWED : Cursor.EW_RESIZE;
 		cx.box({ .w = CLIP_EDGE, .h = TRACK_H - 6, .cursor = edge });
 		Style label = { .grow = 1, .nowrap = true, .clip = true, .font_size = t.font_size.sm };
