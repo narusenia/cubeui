@@ -91,6 +91,42 @@ fn void a_submenu_opens_beside_its_item_and_its_items_send_their_messages() {
 	test::eq(app.menus.open, -1);
 }
 
+fn void the_arrow_keys_move_through_the_menu_into_a_submenu_and_enter_chooses() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	entity::Handle{kit::MenuBar} bar = entity::create(&app, kit::menu_bar());
+	entity::Handle{Window} h = entity::create(&app, (Window) { .bar = bar });
+	app.set_root(h);
+	@step(&app);
+	@step(&app);
+
+	Element* file = app.root_tree().first_child.first_child;
+	click(&app, file.rect.x + 5, file.rect.y + 5);
+	kit::MenuBar* b = bar.get(&app)!!;
+	app.press("down");
+	@step(&app);
+	test::eq(b.highlight[0], 1); // Save
+	app.press("down");
+	app.press("down"); // Close is disabled: back round to Save
+	@step(&app);
+	test::eq(b.highlight[0], 1);
+	app.press("down");
+	app.press("right"); // into Recent's submenu, on its first item
+	@step(&app);
+	test::eq(b.open_sub[0], 2);
+	test::eq(b.highlight[1], 1);
+	app.press("left");
+	@step(&app);
+	test::eq(b.open_sub[0], 0);
+	app.press("right");
+	app.press("enter");
+	@step(&app);
+	test::eq(h.get(&app)!!.opened, 1);
+	test::eq(app.menus.open, -1);
+}
+
 fn void a_press_on_a_disabled_item_leaves_the_menu_open() {
 	App app;
 	app.init(mem);
