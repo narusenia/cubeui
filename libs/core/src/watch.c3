@@ -12,7 +12,7 @@ alias FileChangeKind = fswatch::ChangeKind;
 *>
 alias FileChange = fswatch::Change;
 
-<* Names a watch for `unwatch`; 0 is no watch. *>
+<* Names a watch for `unwatch_path`; 0 is no watch. *>
 typedef WatchId = ulong;
 
 <* How long a watch waits for a burst of changes to settle before it reports them, unless it is given another. *>
@@ -29,7 +29,7 @@ struct Watch {
 }
 
 <*
- Start watching `path` for `handler`, whose method is in the App's allocator; `Handle.watch` calls it. Fails, after
+ Start watching `path` for `handler`, whose method is in the App's allocator; `Handle.watch_path` calls it. Fails, after
  logging why, when neither the path nor its folder exists or no thread can be started; the method is then freed.
 *>
 fn WatchId? App.add_watch(&self, String path, EventHandler handler, bool recursive, Duration debounce) {
@@ -84,7 +84,7 @@ fn int watch_thread(void* arg) @private {
 }
 
 <* Stop the watch `id` and drop what it reported that was not delivered yet; one already stopped is ignored. *>
-fn void App.unwatch(&self, WatchId id) {
+fn void App.unwatch_path(&self, WatchId id) {
 	foreach (i, w : self.watches) {
 		if (w.id != id) continue;
 		self.watches.remove_at(i);
@@ -94,18 +94,18 @@ fn void App.unwatch(&self, WatchId id) {
 }
 
 <*
- Watch `path` for the entity of this context, as `entity::current{T}(cx).watch(cx, ...)` does:
- `self.settings_watch = cx.watch(dir, &Workspace.settings_changed)!`. Returns the watch, for `unwatch`.
+ Watch `path` for the entity of this context, as `entity::current{T}(cx).watch_path(cx, ...)` does:
+ `self.settings_watch = cx.watch_path(dir, &Workspace.settings_changed)!`. Returns the watch, for `unwatch_path`.
  @require self.app.entities.slots[self.entity].value.type == $Typefrom($Typeof(method)::params[0].type.inner)::typeid : "the method is not of this context's entity"
  @require (long)debounce >= 0
 *>
-macro WatchId? Cx.watch(&self, String path, method, bool recursive = false, Duration debounce = WATCH_DEBOUNCE) {
+macro WatchId? Cx.watch_path(&self, String path, method, bool recursive = false, Duration debounce = WATCH_DEBOUNCE) {
 	entity::Handle{$Typefrom($Typeof(method)::params[0].type.inner)} me = entity::current(self);
-	return me.watch(self, path, method, recursive, debounce);
+	return me.watch_path(self, path, method, recursive, debounce);
 }
 
 <* Stop the watch `id`; one already stopped is ignored. *>
-fn void Cx.unwatch(&self, WatchId id) => self.app.unwatch(id);
+fn void Cx.unwatch_path(&self, WatchId id) => self.app.unwatch_path(id);
 
 fn void end_watch(App* app, Watch* w) @private {
 	w.watcher.stop();
@@ -151,6 +151,6 @@ fn void collect_watches(App* self) @private {
 			}
 		};
 		// after the lock: a watch's thread takes it to report, so joining under it would wait forever
-		foreach (id : ended) self.unwatch(id);
+		foreach (id : ended) self.unwatch_path(id);
 	};
 }

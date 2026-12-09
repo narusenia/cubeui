@@ -8,7 +8,7 @@ struct Seen {
 	String dir; // what a click on its box watches
 }
 
-fn void Seen.start(&self, Cx* cx) => (void)cx.watch(self.dir, &Seen.changed, debounce: 20 * time::MS);
+fn void Seen.start(&self, Cx* cx) => (void)cx.watch_path(self.dir, &Seen.changed, debounce: 20 * time::MS);
 
 fn void Seen.render(&self, Cx* cx) {
 	cx.box({ .w = 10, .h = 10 }, cx.on_click(&Seen.start));
@@ -100,7 +100,7 @@ fn void a_file_created_changed_and_removed_in_a_watched_folder_is_reported() {
 	String dir = watch_test_support::new_folder("watch_folder");
 	defer watch_test_support::remove(dir);
 	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
-	h.watch(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
+	h.watch_path(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
 
 	watch_test_support::write(dir, "a.txt", "one");
 	test::@check(watch_test_support::wait_for(&app, h, "CREATED a.txt"), "%s", h.get(&app)!!.log);
@@ -118,7 +118,7 @@ fn void a_renamed_file_is_reported_with_its_old_path() {
 	defer watch_test_support::remove(dir);
 	watch_test_support::write(dir, "a.txt", "one");
 	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
-	h.watch(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
+	h.watch_path(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
 
 	watch_test_support::rename(dir, "a.txt", "b.txt");
 	// Windows gives no inode to pair them: there it is a removal and a creation
@@ -137,7 +137,7 @@ fn void a_watched_file_replaced_as_editors_save_it_is_modified() {
 	watch_test_support::write(dir, "settings.json", "{}");
 	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
 	@pool() {
-		h.watch(&app, dir.tconcat("/settings.json"), &Seen.changed, debounce: DEBOUNCE)!!;
+		h.watch_path(&app, dir.tconcat("/settings.json"), &Seen.changed, debounce: DEBOUNCE)!!;
 	};
 
 	for (int i = 0; i < 2; i++) {
@@ -159,7 +159,7 @@ fn void a_recursive_watch_reports_changes_in_folders_below() {
 	String dir = watch_test_support::new_folder("watch_tree");
 	defer watch_test_support::remove(dir);
 	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
-	h.watch(&app, dir, &Seen.changed, recursive: true, debounce: DEBOUNCE)!!;
+	h.watch_path(&app, dir, &Seen.changed, recursive: true, debounce: DEBOUNCE)!!;
 
 	@pool() {
 		(void)path::mkdir(dir.tconcat("/sub"))!!;
@@ -194,9 +194,9 @@ fn void unwatch_stops_the_changes() {
 	String dir = watch_test_support::new_folder("watch_stop");
 	defer watch_test_support::remove(dir);
 	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
-	WatchId id = h.watch(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
+	WatchId id = h.watch_path(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
 
-	app.unwatch(id);
+	app.unwatch_path(id);
 	watch_test_support::write(dir, "a.txt", "one");
 	watch_test_support::run_for(&app, 300);
 	test::eq(h.get(&app)!!.log.len(), 0);
@@ -210,7 +210,7 @@ fn void the_watch_of_a_released_entity_stops() {
 	String dir = watch_test_support::new_folder("watch_released");
 	defer watch_test_support::remove(dir);
 	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
-	h.watch(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
+	h.watch_path(&app, dir, &Seen.changed, debounce: DEBOUNCE)!!;
 
 	h.release(&app)!!;
 	app.frame();
@@ -222,6 +222,6 @@ fn void watching_a_missing_folder_fails() {
 	app.init(mem);
 	defer app.free();
 	SeenHandle h = entity::create(&app, watch_test_support::new_seen());
-	test::@check(!@ok(h.watch(&app, "/no/such/folder/settings.json", &Seen.changed)));
+	test::@check(!@ok(h.watch_path(&app, "/no/such/folder/settings.json", &Seen.changed)));
 	test::eq(app.watches.len(), 0);
 }

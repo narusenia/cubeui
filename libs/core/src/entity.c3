@@ -363,14 +363,14 @@ macro void? Handle.spawn(self, ctx, work, input) {
 
 <*
  Watch `path`, a file or a folder, and run `method` of this entity with a `FileChange` for each file created,
- modified, removed or renamed there: `h.watch(app, dir, &Editor.files_changed)!`, with
+ modified, removed or renamed there: `h.watch_path(app, dir, &Editor.files_changed)!`, with
  `fn void Editor.files_changed(&self, Cx* cx, FileChange change)`. Changes are reported once none came for `debounce`
  (std::time Duration). A watched file need not exist yet, and replacing it, as editors save, reports it modified.
- `recursive` watches the folders below a watched folder too. Returns the watch, for `unwatch`; it stops when the
+ `recursive` watches the folders below a watched folder too. Returns the watch, for `unwatch_path`; it stops when the
  entity is released. Fails, after logging why, when neither the path nor its folder exists. `ctx` is the App or a Cx.
  @require (long)debounce >= 0
 *>
-macro WatchId? Handle.watch(
+macro WatchId? Handle.watch_path(
 	self,
 	ctx,
 	String path,
