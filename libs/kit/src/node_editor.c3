@@ -229,10 +229,9 @@ fn void node_box(Cx* cx, NodeEditor* self, PanZoom* v, int i) @private {
 		.flex = COLUMN,
 		.pb = pad / 2,
 		.bg = t.surface,
-		.border = 1,
+		.border = n.selected ? 2 : 1,
+		.border_at = OUTSIDE, // thicker when selected without moving the content
 		.border_color = n.selected ? t.primary : t.border,
-		.outline = n.selected ? 1 : 0, // thicker when selected, outside, so the content does not move
-		.outline_color = t.primary,
 		.rounded = t.radius.md * zoom,
 		.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 60 } },
 		.measure = &n.box,
