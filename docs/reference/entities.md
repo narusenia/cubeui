@@ -283,7 +283,7 @@ entity::Handle{Counter} h = entity::create(&app, (Counter) { .count = qbui::sign
 
 fn void Counter.render(&self, Cx* cx) {
 	cx.textf("%d", self.count.get(cx)); // renders again when count is set to another value
-	kit::@button(cx, "Add", cx.on_click(&Counter.add));
+	kit::button(cx, "Add", cx.on_click(&Counter.add));
 }
 
 fn void Counter.add(&self, Cx* cx) => self.count.set(cx, self.count.peek(cx) + 1);
@@ -295,6 +295,7 @@ fn void Counter.add(&self, Cx* cx) => self.count.set(cx, self.count.peek(cx) + 1
 | `signal.get(ctx)` | The value; read in a render, the view renders again when the signal is set to another value. Reading a released signal stops the program |
 | `signal.peek(ctx)` | The value, without following it |
 | `signal.set(ctx, value)` | Sets the value; its readers render once on the next frame however many times it is set. The same value (by `==`, by contents for slices such as `String`, else byte for byte) does nothing |
+| `signal.notify(ctx)` | Renders its readers again after what the value points to changed in place, such as the numbers of a slice it holds, which `set` would find the same |
 
 A signal holds its value by copy: a `String` in it is not copied or freed by the signal, so keep the text alive while the signal holds it.
 

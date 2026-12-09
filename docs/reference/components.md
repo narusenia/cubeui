@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker`, `GradientEditor`, `NodeEditor`, `FileTree`, `CommandPalette`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker`, `GradientEditor`, `NodeEditor`, `FileTree`, `CommandPalette`, `Chart`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -394,6 +394,24 @@ kit::@property_inspector(cx, self.props, { .w = 320 }) {
 - `@property_group` is a collapsible section (as `@collapsible`) whose open state the inspector keeps, by the group's index.
 - A row with a `KeyState` other than `NONE` has a keyframe button at its end: a filled diamond for `ON`, a key at the current time, and an outline for `OFF`, an animated property without one; it sends `on_key`.
 
+## Charts
+
+```c3
+double[12] visits = { 42, 48, 61, 58, 72, 90, 104, 98, 83, 70, 55, 63 };
+String[12] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+kit::ChartSeries[1] series = { { .name = "Visits", .values = &visits } };
+self.chart = entity::create(app, kit::chart(AREA, series[..], months[..]));
+// render: cx.view(self.chart);   in a table cell: kit::sparkline(cx, visits[..]);
+```
+
+- `kit::chart(kind, series, labels, width, height)` draws `LINE`, `AREA`, `BAR` (the series side by side in each band) or `PIE` (the first series, a slice per value, named by `labels`), with a grid of round values (`headless::chart_ticks`), the labels under the plot and a legend of the series' names. `width` 0 fills the parent and `height` 0 takes the look's.
+- The pointer over the plot shows the values of the label under it, or of the slice, in a tooltip; `hover` is one more than its index, 0 when none.
+- The chart keeps the slices it is given and does not copy them: give it arrays that live as long as it does, such as globals or fields of an entity. A slice of a `const` array or of an array literal in a call points at a copy that goes when the call returns.
+- Set `source` to a `Signal{kit::ChartSeries[]}` to draw what it holds: setting the signal, or `notify` after changing the numbers in place, draws the chart again.
+- Series without a `color` take the look's palette in order. The look is `kit::ChartLook` (`kit::chart_look`): the box, the plot's height and the room for labels, the grid, text and line colors and sizes, the gap between bands, the palette, the legend and the tooltip.
+- `kit::sparkline(cx, values, style, color)` draws a small line without axes.
+- `headless::Chart` holds the data and the pointer; a skin of the app's own lays out `@chart_area(cx, chart, style, insets)` around its plot, and `chart.plot()` gives where the plot lies in it.
+
 ## Level meters and waveforms
 
 ```c3
@@ -613,7 +631,7 @@ foreach (i, label : SIZES) {
 - Without state as well: `@tab_strip`, whose body draws each tab's content, and `@title_bar`, whose body draws its content, each with a look of the app's own (`TabStripLook`, `TitleBarLook`).
 - Property inspectors: `headless::PropertyInspector` keeps the label column's width and the closed groups; an app lays out rows of its own look with `@label_divider(cx, handle, style) { ... }`, the line after a label that drags the width. Node graphs: `headless::NodeGraph` keeps the nodes, links, selection and drags that `kit::NodeEditor` draws.
 - Toasts: `headless::Toaster` keeps the toasts (`toaster`, and the handle's `show`, `update`, `dismiss` and `dismiss_all`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
-- Components with state (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`, `RangeSlider`, `Knob`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
+- Components with state (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`, `RangeSlider`, `Knob`, `Chart`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
 
 ```c3
 fn void bars(headless::Slider* self, Cx* cx) {
@@ -634,6 +652,7 @@ level.skin = &bars;
 | `ListBox` | `@list_box` holding an `@list_row` for each row in view |
 | `Split` | `@splitter` (the panes are laid out by `@split`) |
 | `RangeSlider` | `@range_track` (the body gets where the low and high thumbs are) |
+| `Chart` | `@chart_area` (the body draws the plot inside the insets; `chart.plot()` gives where) |
 | `Knob` | `@knob_area` (the body draws the knob; `angle()` gives where it points) |
 | `Dock` | a `DockLook` given to `@dock` |
 | `MenuBar` | `@menu_title`, `@menu_popup`, `@menu_item` |
