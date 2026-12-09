@@ -40,6 +40,7 @@ struct Gallery {
 	entity::Handle{kit::Scrubber} rotation;
 	entity::Handle{kit::Scrubber} time;
 	entity::Handle{kit::Scrubber} position;
+	entity::Handle{kit::Scrubber} frame;
 	entity::Handle{kit::Scrubber} progress;
 	bool reasoning_open;
 	Measure reasoning;
@@ -346,6 +347,11 @@ fn void Gallery.show_page(&self, Cx* cx) {
 				kit::Scrubber* p = self.position.get(cx)!!;
 				cx.textf("position %.1f, %.1f, %.1f", p.value(0), p.value(1), p.value(2), style: muted);
 			};
+			@demo(cx, "An axis's own look", "Icons before the labels, and the colors as bars along the axes.") {
+				cx.@div({ .flex = ROW, .w = 280 }) {
+					cx.view(self.frame);
+				};
+			};
 		case LISTS:
 			@demo(cx, "List box", "Click a row, or move with the arrow keys and Page Up and Down.") {
 				cx.view(self.fruit);
@@ -558,6 +564,12 @@ fn Gallery new_gallery(App* app) {
 		{ .value = -40, .label = "Y", .color = { 0x46, 0xa7, 0x58, 255 } },
 		{ .value = 0, .label = "Z", .color = { 0x3e, 0x7b, 0xfa, 255 } },
 	};
+	kit::ScrubAxis[*] sides = {
+		{ .value = 1920, .label = "W", .color = { 0xf5, 0x9e, 0x0b, 255 }, .icon = qbui::icon(Lucide.ARROW_RIGHT) },
+		{ .value = 1080, .label = "H", .color = { 0x8b, 0x5c, 0xf6, 255 }, .icon = qbui::icon(Lucide.ARROW_UP) },
+	};
+	kit::Scrubber frame = kit::scrubbers(sides[..], unit: "px", min: 1);
+	frame.look_of = &bar_look;
 	return {
 		.volume = entity::create(app, kit::slider(40, 0, 100, 1)),
 		.color = entity::create(app, kit::select({ "Red", "Green", "Blue" })),
@@ -572,8 +584,15 @@ fn Gallery new_gallery(App* app) {
 		.rotation = entity::create(app, kit::scrubber(45, step: 0.5, decimals: 1, unit: "°")),
 		.time = entity::create(app, time),
 		.position = entity::create(app, kit::scrubbers(axes[..], step: 0.5, decimals: 1, unit: "px")),
+		.frame = entity::create(app, frame),
 		.progress = entity::create(app, kit::scrubber(60, unit: "%", min: 0, max: 100)),
 	};
+}
+
+fn kit::ScrubberLook bar_look(Theme* t) {
+	kit::ScrubberLook look = kit::scrubber_look(t);
+	look.mark = BAR;
+	return look;
 }
 
 fn int main() {

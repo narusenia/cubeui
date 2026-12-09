@@ -13,7 +13,15 @@ const double SCRUB_COARSE = 10;
 struct ScrubAxis {
 	double value;
 	String label; // "" = none; the scrubber keeps a copy
-	Color color; // the label's; zero = the skin's
+	Color color; // marks the axis as the look's `mark` says; zero = the skin's
+	Icon icon; // shown before the label; zero = none
+}
+
+<* How a skin shows the color of each axis. *>
+enum ScrubMark {
+	LABEL, // the label is in the axis's color
+	BAR, // a bar in the axis's color along the left edge of the axis, with the label muted
+	NONE, // no color: the label is muted
 }
 
 <* Writes a scrubber's value as it is shown, such as a time code, in place of the number, its decimals and unit. *>
@@ -67,15 +75,18 @@ fn void entity::Handle{Scrubber}.on_commit(self, Cx* cx, On on) => cx.keep(&self
 alias ScrubberSkin = fn void(Scrubber* self, Cx* cx);
 
 <*
- How the styled kit's skin draws a scrubber: styles of its parts. The `field` of each axis also boxes the text field
- typed in, so the two take the same place. Make one with the styled kit's `scrubber_look` and change the fields that
- differ.
+ How the styled kit's skin draws a scrubber: styles of its parts, and how the axes show their colors. The `field` of
+ each axis also boxes the text field typed in, so the two take the same place. Make one with the styled kit's
+ `scrubber_look` and change the fields that differ.
 *>
 struct ScrubberLook {
-	Style row; // the axes side by side
+	Style row; // the box around the axes, side by side
 	Style field; // one axis, the element that takes the pointer and the focus
-	Style label; // an axis's label, colored by the axis
+	Style divider; // the line between two axes
+	Style label; // an axis's label
 	Style value; // the number
+	ScrubMark mark; // how each axis shows its color
+	float bar; // the width of a BAR mark, in logical pixels
 }
 
 <* Makes a scrubber's look from the theme, on each render. *>
@@ -122,7 +133,7 @@ fn Scrubber scrubbers(
 	};
 	s.axes.init(mem);
 	foreach (i, axis : axes) {
-		s.axes.push({ .label = axis.label.copy(mem), .color = axis.color });
+		s.axes.push({ .label = axis.label.copy(mem), .color = axis.color, .icon = axis.icon });
 		s.set(axis.value, i);
 	}
 	return s;

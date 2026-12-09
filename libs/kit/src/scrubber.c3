@@ -20,6 +20,9 @@ alias ScrubberLook = headless::ScrubberLook;
 <* Makes a scrubber's look from the theme, on each render. *>
 alias ScrubberLookOf = headless::ScrubberLookOf;
 
+<* How a skin shows the color of each axis; see `kit::headless::ScrubMark`. *>
+alias ScrubMark = headless::ScrubMark;
+
 <*
  A scrubber of one value in the kit's look; see `kit::headless::scrubber`.
  @require step > 0 && decimals >= 0 && min <= max
@@ -57,52 +60,66 @@ fn Scrubber scrubbers(
 }
 
 <*
- The kit's look of a scrubber: each axis a field as tall as a text field, its label in the axis's color (the muted
- text color when it has none) and its number, centered together, with a border in the focus color while it has the
- focus.
+ The kit's look of a scrubber: the axes joined in one box with a border, split by lines in the border color, each as
+ tall as a text field with its label in the axis's color (the muted text color when it has none) and its number
+ centered together, and a border in the focus color on the axis that has the focus.
 *>
 fn ScrubberLook scrubber_look(Theme* t) {
 	return {
-		.row = { .flex = ROW, .gap = t.space / 2 },
-		.field = {
+		.row = {
 			.flex = ROW,
-			.align = CENTER,
-			.justify = CENTER,
-			.grow = 1,
-			.h = t.font_size.md * 2,
-			.px = t.space,
-			.gap = t.space / 2,
 			.bg = t.surface,
 			.border = 1,
 			.border_color = t.border,
 			.rounded = t.radius.md,
+			.clip = true,
+		},
+		.field = {
+			.flex = ROW,
+			.align = CENTER,
+			.grow = 1,
+			.h = t.font_size.md * 2 - 2, // inside the row's border, as tall as a text field
+			.border = 1,
+			.border_color = { },
+			.rounded = t.radius.md - 1,
 			.focused = { .border_color = t.focus },
 			.hover = { .bg = t.hover },
 		},
+		.divider = { .w = 1, .bg = t.border },
 		.label = { .color = t.muted, .font_size = t.font_size.sm, .nowrap = true },
 		.value = { .color = t.text, .nowrap = true },
+		.mark = LABEL,
+		.bar = 3,
 	};
 }
 
 <* Draws a scrubber in its `look_of`, or in `scrubber_look` of the theme. *>
 fn void scrubber_skin(Scrubber* self, Cx* cx) {
-	ScrubberLook look = self.look_of ? self.look_of(cx.theme()) : scrubber_look(cx.theme());
+	Theme* t = cx.theme();
+	ScrubberLook look = self.look_of ? self.look_of(t) : scrubber_look(t);
 	Style row = look.row;
 	row.w = self.width;
 	row.grow = self.width ? 0 : 1;
 	cx.@div(row) {
 		foreach (i, axis : self.axes) {
+			if (i) cx.box(look.divider);
 			headless::@scrub_axis(cx, self, (int)i, look.field) {
-				if (axis.label.len) {
+				if (look.mark == BAR) cx.box(
+					{ .w = look.bar, .h = look.field.h, .bg = axis.color.a ? axis.color : t.border }
+				);
+				cx.@div(
+					{ .flex = ROW, .align = CENTER, .justify = CENTER, .gap = t.space / 2, .grow = 1, .px = t.space }
+				) {
 					Style label = look.label;
-					if (axis.color.a) label.color = axis.color;
-					cx.text(axis.label, label);
-				}
-				@pool() {
-					DString shown;
-					shown.tinit();
-					self.write(i, &shown);
-					cx.text(shown.str_view(), look.value);
+					if (look.mark == LABEL && axis.color.a) label.color = axis.color;
+					if (!axis.icon.is_empty()) cx.icon(axis.icon, { .w = t.font_size.sm, .color = label.color });
+					if (axis.label.len) cx.text(axis.label, label);
+					@pool() {
+						DString shown;
+						shown.tinit();
+						self.write(i, &shown);
+						cx.text(shown.str_view(), look.value);
+					};
 				};
 			};
 		}
