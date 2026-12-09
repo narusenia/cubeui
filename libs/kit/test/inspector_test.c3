@@ -74,3 +74,13 @@ fn void every_row_shares_the_label_width_that_a_drag_changes_and_groups_close() 
 	test::eq(qbui::find_text(app.root_tree(), "Position") == null, true);
 	test::@check(qbui::find_text(app.root_tree(), "Opacity") != null, "the other group stays open");
 }
+
+fn void any_group_index_closes_and_opens_again() {
+	kit::PropertyInspector ins = kit::property_inspector();
+	defer ins.free();
+	ins.toggle(null, 100);
+	ins.toggle(null, 3);
+	test::@check(!ins.is_open(100) && !ins.is_open(3) && ins.is_open(4));
+	ins.toggle(null, 100);
+	test::@check(ins.is_open(100));
+}
