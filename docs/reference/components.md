@@ -190,6 +190,37 @@ kit::@toasts(cx, self.toaster ; kit::Toast* t) {
 };
 ```
 
+## Loading indicators
+
+Functions without state, for work under way, such as an agent's reply:
+
+```c3
+kit::shimmer(cx, "Thinking…");                      // a band of light crosses the text
+kit::skeleton(cx, { .w = 240, .h = 12 });            // a placeholder box with the same band
+kit::spinner(cx);                                    // a turning arc, 16 logical pixels wide
+kit::pulse_dots(cx);                                 // three dots that brighten one after another
+kit::progress_bar(cx, 0.6);                          // grows to its parent's width, 4 tall
+kit::progress_ring(cx, used / limit, size: 20);      // filled clockwise from the top
+```
+
+- The animated ones read the frame time and render their entity again on the next frame while they are shown, and stop asking once the render leaves them out. A view that is costly to render can put them in a small view of their own.
+- `shimmer` colors each character with a run, from `base` (the muted text color) to `highlight` (the text color); `skeleton` moves a gradient from `hover` to `border`. The band crosses in `kit::SHIMMER_PERIOD` (1.8 seconds); a spinner turns in `kit::SPINNER_PERIOD`.
+- The fraction of `progress_bar` and `progress_ring` is clamped to 0 to 1. Colors default to the theme's primary over its hover or border color.
+
+## Collapsible sections
+
+```c3
+// fields: bool reasoning_open; Measure reasoning;
+kit::@collapsible(cx, "Thought for 4 seconds", self.reasoning_open, cx.on_click(&Main.toggle_reasoning), &self.reasoning,
+		muted: true) {
+	cx.text(self.reasoning_text, { .color = t.muted });
+};
+```
+
+- A header with a chevron and the title opens and closes the body by a click, Enter or Space, through the app's handler, which flips the app's `open`. Closed content is not rendered.
+- With a `Measure` the app keeps for it, the body's height moves over `headless::COLLAPSE_TIME` (200 milliseconds) as it opens and closes; at rest it takes the content's height, so content that grows while open, such as streamed text, is not cut. Without one it opens at once.
+- `headless::@collapse(cx, open, &measure) { ... }` is the moving content alone, under a header of the app's own.
+
 ## Split panes and docked panels
 
 ```c3
@@ -395,6 +426,7 @@ level.skin = &bars;
 | Component | Macros for its skin |
 |---|---|
 | `Slider` | `@slider_track` (the body gets where the thumb is; `slider.thumb` is its width for the pointer) |
+| Collapsible section | a header of your own, such as `@button`, and `@collapse` for the content |
 | `Scrubber` | an `@scrub_axis` for each axis (it holds the text field while the axis is typed in; the body draws the label and `write(axis, &out)`) |
 | `Select` | `@select_button`, and while `open`, `@select_list` holding an `@option` for each option |
 | `ListBox` | `@list_box` holding an `@list_row` for each row in view |

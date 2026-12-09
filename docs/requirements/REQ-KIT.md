@@ -20,9 +20,9 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: a shimmer requests frames while shown and none after it is removed
-- [ ] Unit test: a progress ring draws the share it is given, clamped to 0 to 1
-- [ ] `examples/components` shows a shimmering line, a skeleton, a spinner and progress
+- [x] Unit test: a shimmer requests frames while shown and none after it is removed
+- [x] Unit test: a progress ring draws the share it is given, clamped to 0 to 1
+- [x] `examples/components` shows a shimmering line, a skeleton, a spinner and progress
 
 ### Dependencies
 
@@ -47,8 +47,8 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: a click and Enter toggle it and send its message; closed content is not in the tree
-- [ ] Unit test: the height animates between closed and the content's height
+- [x] Unit test: a click and Enter toggle it and send its message; closed content is not in the tree
+- [x] Unit test: the height animates between closed and the content's height
 
 ### Dependencies
 

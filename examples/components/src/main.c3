@@ -40,7 +40,16 @@ struct Gallery {
 	entity::Handle{kit::Scrubber} rotation;
 	entity::Handle{kit::Scrubber} time;
 	entity::Handle{kit::Scrubber} position;
+	entity::Handle{kit::Scrubber} progress;
+	bool reasoning_open;
+	Measure reasoning;
+	bool details_open;
+	Measure details;
 }
+
+fn void Gallery.toggle_reasoning(&self, Cx* cx) => self.reasoning_open = !self.reasoning_open;
+
+fn void Gallery.toggle_details(&self, Cx* cx) => self.details_open = !self.details_open;
 
 // What the gallery's timers tell it.
 enum GalleryMsg {
@@ -157,6 +166,8 @@ enum Page : (String title, String note, Lucide icon) {
 	LISTS { "Lists and tabs", "A list box chosen from with the keys, and tabs.", LIST },
 	OVERLAYS { "Tooltips and dialogs", "Popups over the page.", INFO },
 	TOASTS { "Toasts", "Short notifications stacked in a corner.", CIRCLE_CHECK },
+	LOADING { "Loading", "Shimmer, skeletons, spinners and progress, for work under way.", REFRESH_CW },
+	SECTIONS { "Collapsible", "Sections that open and close, such as an agent's reasoning.", CHEVRON_DOWN },
 	MENUS { "Menus", "The menu bar and a context menu.", MENU },
 	LAYOUT { "Split and panel", "Panes resized by dragging, and a docked panel.", PANEL_BOTTOM },
 	EDITOR { "Editor", "A code editor with word completion.", FILE_CODE },
@@ -372,6 +383,67 @@ fn void Gallery.show_page(&self, Cx* cx) {
 				};
 				cx.textf("undone %d times", self.undone, style: muted);
 			};
+		case LOADING:
+			@demo(cx, "Shimmer", "A band of light crosses the text while an agent works.") {
+				kit::shimmer(cx, "Thinking…");
+				kit::shimmer(cx, "Reading 3 files", { .font_size = t.font_size.sm });
+			};
+			@demo(cx, "Skeleton", "Placeholders in the shape of content still loading.") {
+				cx.@div({ .flex = ROW, .gap = t.space * 3, .align = CENTER }) {
+					kit::skeleton(cx, { .w = 40, .h = 40, .rounded = 20 });
+					cx.@div({ .flex = COLUMN, .gap = t.space * 2 }) {
+						kit::skeleton(cx, { .w = 260, .h = 12 });
+						kit::skeleton(cx, { .w = 180, .h = 12 });
+					};
+				};
+			};
+			@demo(cx, "Spinner and dots", "For waits of unknown length.") {
+				cx.@div(row) {
+					kit::spinner(cx);
+					kit::spinner(cx, 24, t.primary);
+					kit::pulse_dots(cx);
+				};
+			};
+			@demo(cx, "Progress", "A bar and a ring; drag the scrubber to change how full they are.") {
+				float done = (float)self.progress.get(cx)!!.value() / 100;
+				cx.@div({ .flex = ROW, .gap = t.space * 4, .align = CENTER, .w = 420 }) {
+					cx.@div({ .w = 90 }) {
+						cx.view(self.progress);
+					};
+					kit::progress_bar(cx, done);
+					kit::progress_ring(cx, done);
+				};
+			};
+		case SECTIONS:
+			@demo(cx, "Collapsible", "Click a header, or Tab to it and press Enter; the height moves as it opens.") {
+				cx.@div({ .flex = COLUMN, .w = 420 }) {
+					kit::@collapsible(
+						cx,
+						"Thought for 4 seconds",
+						self.reasoning_open,
+						cx.on_click(&Gallery.toggle_reasoning),
+						&self.reasoning,
+						muted: true
+					) {
+						cx.text(
+							"The user wants the gallery easier to read, so each kind of component gets a page of its own.",
+							{ .color = t.muted, .pl = t.space * 5, .py = t.space }
+						);
+					};
+					kit::@collapsible(
+						cx,
+						"Details",
+						self.details_open,
+						cx.on_click(&Gallery.toggle_details),
+						&self.details
+					) {
+						cx.@div({ .flex = COLUMN, .gap = t.space, .pl = t.space * 5, .py = t.space }) {
+							cx.text("Arguments: { \"path\": \"src/main.c3\" }", muted);
+							cx.text("Result: 370 lines", muted);
+						};
+					};
+				};
+			};
 		case MENUS:
 			@demo(cx, "Context menu", "Right-click the box. The menu bar is at the top of the window or the screen.") {
 				Style area = {
@@ -500,6 +572,7 @@ fn Gallery new_gallery(App* app) {
 		.rotation = entity::create(app, kit::scrubber(45, step: 0.5, decimals: 1, unit: "°")),
 		.time = entity::create(app, time),
 		.position = entity::create(app, kit::scrubbers(axes[..], step: 0.5, decimals: 1, unit: "px")),
+		.progress = entity::create(app, kit::scrubber(60, unit: "%", min: 0, max: 100)),
 	};
 }
 
