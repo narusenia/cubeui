@@ -1,12 +1,25 @@
 // A chat with a scripted agent: it thinks, reads a file with a tool and streams its reply, to show the kit's
 // components for agents. Nothing leaves the app; the agent's words are fixed.
 module agent_chat;
-import qbui, qbui::kit, qbui::entity, std::time, std::collections::list;
+import qbui, qbui::kit, qbui::entity, markdown, std::time, std::collections::list;
 
 const String REASONING = "The user asked a question. Reading the project's README first will ground the answer.";
-const String REPLY = `qbui draws its interface on the GPU and lays it out with flexbox. Views are entities that render an element tree each frame they change, so state lives in plain structs.
-
-The kit adds components on top: this chat uses a transcript that follows the newest message, a prompt that grows with its lines, collapsible reasoning and a card for each tool call.`;
+const String REPLY = "qbui draws its interface on the **GPU** and lays it out with *flexbox*. Views are entities that render an "
+	"element tree each frame they change, so state lives in plain structs.\n\n"
+	"## What this chat uses\n\n"
+	"- a `kit::@transcript` that follows the newest message\n"
+	"- a prompt that grows with its lines\n"
+	"- [x] collapsible reasoning and a card for each tool call\n"
+	"- [ ] your own agent behind it\n\n"
+	"```c3\n"
+	"kit::@markdown(cx, &reply.doc; sz block) {\n"
+	"\tkit::icon_button(cx, copy, cx.on_click(&Chat.copy, block));\n"
+	"};\n"
+	"```\n\n"
+	"| Part | Where |\n"
+	"|------|-------|\n"
+	"| Parser | `libs/markdown` |\n"
+	"| View | `kit::@markdown` |\n";
 
 <* How many characters of the reply arrive at each step of the stream, and how often. *>
 const int STREAM_CHARS = 3;
@@ -33,7 +46,8 @@ enum Stage {
 <* One message of the transcript. *>
 struct Message {
 	Role role;
-	DString text;
+	DString text; // the user's
+	markdown::Document doc; // the agent's, appended to as it streams
 	Stage stage; // of an agent's reply
 	bool reasoning_open;
 	Measure reasoning;
@@ -69,7 +83,10 @@ fn Chat new_chat(App* app) {
 }
 
 fn void Chat.free(&self) {
-	foreach (&m : self.messages) m.text.free();
+	foreach (&m : self.messages) {
+		m.text.free();
+		m.doc.free();
+	}
 	self.messages.free();
 }
 
@@ -85,12 +102,13 @@ fn void Chat.sent(&self, Cx* cx) {
 	kit::PromptInput* p = self.prompt.get(cx)!!;
 	Message asked = { .role = USER };
 	asked.text.init(mem);
+	asked.doc = markdown::document();
 	asked.text.append(p.sent);
 	foreach (path : p.sent_attachments) asked.text.appendf("\n📎 %s", path);
 	self.used += asked.text.len();
 	self.messages.push(asked);
 
-	Message reply = { .role = AGENT, .stage = THINKING };
+	Message reply = { .role = AGENT, .stage = THINKING, .doc = markdown::document() };
 	reply.text.init(mem);
 	self.messages.push(reply);
 	self.streamed = 0;
@@ -103,7 +121,7 @@ fn void Chat.stop(&self, Cx* cx) {
 	if ((ulong)self.timer) cx.cancel_timer(self.timer);
 	self.timer = (TimerId)0;
 	Message* reply = self.reply();
-	if (reply.stage != WRITING || self.streamed == 0) reply.text.append("Stopped.");
+	if (reply.stage != WRITING || self.streamed == 0) reply.doc.append("*Stopped.*");
 	reply.stage = FINISHED;
 	self.set_running(cx, false);
 }
@@ -124,7 +142,7 @@ fn void Chat.update(&self, Cx* cx, AgentMsg msg) {
 				end++;
 				while (end < REPLY.len && (REPLY[end] & 0xC0) == 0x80) end++; // whole UTF-8 characters
 			}
-			reply.text.append(REPLY[self.streamed:end - self.streamed]);
+			reply.doc.append(REPLY[self.streamed:end - self.streamed]);
 			self.used += end - self.streamed;
 			self.streamed = end;
 			if (end < REPLY.len) return;
@@ -133,6 +151,16 @@ fn void Chat.update(&self, Cx* cx, AgentMsg msg) {
 			reply.stage = FINISHED;
 			self.set_running(cx, false);
 	}
+}
+
+<* A code block of a message: the message's row and the block's index in its document. *>
+struct CodeBlock {
+	sz row;
+	sz block;
+}
+
+fn void Chat.copy(&self, Cx* cx, CodeBlock code) {
+	cx.copy(self.messages[code.row].doc.blocks[code.block].content.text);
 }
 
 fn void Chat.toggle_reasoning(&self, Cx* cx, sz row) {
@@ -177,7 +205,14 @@ fn void Chat.message(&self, Cx* cx, sz row) {
 			cx.text("{ \"path\": \"README.md\" }", { .color = t.muted, .font_size = t.font_size.sm });
 			cx.text("128 lines", { .color = t.muted, .font_size = t.font_size.sm });
 		};
-		if (m.text.len()) cx.text(m.text.str_view(), { .color = t.text });
+		kit::@markdown(cx, &m.doc ; sz block) {
+			kit::icon_button(
+				cx,
+				qbui::icon(Lucide.COPY),
+				cx.on_click(&Chat.copy, (CodeBlock) { row, block }),
+				tip: "Copy"
+			);
+		};
 		if (m.stage == WRITING) kit::pulse_dots(cx);
 	};
 }

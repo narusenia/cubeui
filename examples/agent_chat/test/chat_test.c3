@@ -37,7 +37,8 @@ fn void a_prompt_gets_a_reply_that_thinks_reads_and_streams_to_its_end() {
 
 	@run_for(&app, agent_chat::THINK_TIME + 110 * time::MS, 8 * time::SEC);
 	test::eq(chat.reply().stage, Stage.FINISHED);
-	test::eq(chat.reply().text.str_view(), agent_chat::REPLY);
+	test::eq(chat.reply().doc.source.str_view(), agent_chat::REPLY);
+	test::@check(qbui::find_text(app.root_tree(), "What this chat uses") != null, "drawn as Markdown");
 	test::@check(!chat.prompt.get(&app)!!.running);
 	kit::Transcript* t = chat.transcript.get(&app)!!;
 	test::@check(t.following);
@@ -53,7 +54,7 @@ fn void stop_ends_the_reply_where_it_is() {
 	@run_for(&app, (Duration)0, agent_chat::THINK_TIME + agent_chat::TOOL_TIME + 200 * time::MS);
 	Chat* chat = h.get(&app)!!;
 	test::eq(chat.reply().stage, Stage.WRITING);
-	sz shown = chat.reply().text.len();
+	sz shown = chat.reply().doc.source.len();
 	test::@check(shown > 0 && shown < agent_chat::REPLY.len);
 
 	Cx cx = { .app = &app, .entity = chat.prompt.index };
@@ -61,7 +62,7 @@ fn void stop_ends_the_reply_where_it_is() {
 	app.step();
 	@run_for(&app, 3 * time::SEC, 3500 * time::MS);
 	test::eq(chat.reply().stage, Stage.FINISHED);
-	test::eq(chat.reply().text.len(), shown);
+	test::eq(chat.reply().doc.source.len(), shown);
 }
 
 fn void the_chat_renders_in_both_themes() {
