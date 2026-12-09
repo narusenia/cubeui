@@ -569,6 +569,13 @@ fn sz[2] find_link(String raw, sz open) @private {
 			i++;
 			continue;
 		}
+		if (raw[i] == '`') {
+			// a code span's text is not the link's end
+			sz run = run_of(raw[i..], '`');
+			sz close = find_backticks(raw, i + run, run);
+			i = (close == (sz)-1 ? i : close) + run - 1;
+			continue;
+		}
 		if (raw[i] == '[') break; // no links inside link text
 		if (raw[i] != ']') continue;
 		if (raw[i + 1] != '(') break;
