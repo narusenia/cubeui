@@ -98,46 +98,11 @@ Moved to REQ-APP-002 (v0.8).
 
 ## REQ-FUT-008: Chart widgets
 
-| Item | Value |
-|------|-------|
-| ID | REQ-FUT-008 |
-| Priority | Could |
-| Stage | later |
-| Status | Draft |
-
-### Description
-
-- Line, bar, pie and similar charts
-
-### Acceptance criteria
-
-- [ ] Written when work starts
-
-### Dependencies
-
-- REQ-GFX-012
+Moved to REQ-KIT-017 (v0.10).
 
 ## REQ-FUT-009: General async library
 
-| Item | Value |
-|------|-------|
-| ID | REQ-FUT-009 |
-| Priority | Could |
-| Stage | later |
-| Status | Draft |
-
-### Description
-
-- A general async library (coroutines or an await equivalent), independent of qbui (ADR-0013)
-- Child processes, pipes and file watching moved to REQ-APP-003 (v0.8); coroutines stay here (ADR-0031)
-
-### Acceptance criteria
-
-- [ ] Written when work starts
-
-### Dependencies
-
-- None
+Moved to REQ-SYNX-001 and REQ-SYNX-002 (v0.10), and REQ-CORE-017 and REQ-CORE-018 for apps.
 
 ## REQ-FUT-010: Docking by drag
 

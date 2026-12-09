@@ -414,3 +414,29 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 - REQ-KIT-012
 - REQ-GFX-012
+
+## REQ-KIT-017: Charts
+
+| Item | Value |
+|------|-------|
+| ID | REQ-KIT-017 |
+| Priority | Could |
+| Stage | v0.10 |
+| Status | Draft |
+
+### Description
+
+- Line, area, bar and pie charts, and a sparkline, with axes, ticks, a legend and the value under the pointer in a tooltip (from REQ-FUT-008)
+- Data from a slice or a signal: a chart given a signal draws again when it is set
+- Headless, with a skin; drawn on a canvas (REQ-GFX-012)
+
+### Acceptance criteria
+
+- [ ] Unit test: ticks fall on round values over a range, and the value under the pointer is the nearest point
+- [ ] A backend image test draws a line and a bar chart
+- [ ] The components gallery shows each kind, one of them following a signal
+
+### Dependencies
+
+- REQ-GFX-012
+- REQ-CORE-014

@@ -11,9 +11,12 @@
 | v0.7 | Building blocks for a text editor, shader effects, richer styles and the basic components: REQ-EDIT-001 to 017 | `examples/editor` edits files with syntax colors, several carets, completion popups, menus, file dialogs and resizable docked panels, and a gallery shows the components |
 | v0.8 | Dogfooding with qbed, a code editor written with qbui in its own repository: REQ-APP-001 to 007, and what qbed finds next | qbed edits qbui and itself with a file tree, tabs, a command palette, file search, syntax colors from tree-sitter and a C3 language server, on macOS, Linux and Windows |
 | v0.9 | Components for an AI agent's chat and for media editors, each headless with a skin: REQ-KIT-001 to 016, REQ-INPUT-008 | `examples/agent_chat` streams a scripted agent's reply with reasoning, tool calls, Markdown and a proposed edit, and `examples/motion` animates layers with scrubbers, a curve editor and a timeline, on macOS, Linux and Windows |
-| Later | REQ-FUT-001, 002, 005, 006, 008, 009 | Decided when work starts |
+| v0.10 | Signals and the things built on them, charts that follow them, and synx, a coroutine library that qbui uses first: REQ-CORE-014 to 018, REQ-KIT-017, REQ-SYNX-001, 002 | `examples/dashboard` shows charts that follow signals, filtered by a memo, fed by a resource that loads on a coroutine, on macOS, Linux and Windows |
+| Later | REQ-FUT-001, 002, 005, 006 | Decided when work starts |
 
 ## Notes
+
+- v0.10 order (planned 2026-12-10, ADR-0046, ADR-0047), one short branch each: signals (REQ-CORE-014); memos and effects (REQ-CORE-015); watched regions (REQ-CORE-016); resources on worker threads (REQ-CORE-017); charts with the dashboard example (REQ-KIT-017); a synx spike that switches stacks on the three systems, with an ADR for how; synx coroutines, scheduler, futures, timers and channels (REQ-SYNX-001, 002); coroutines in an app and resources that load on them (REQ-CORE-018). The signals come first so the charts and synx are written against them.
 
 - v0.4 order, one short branch each: element handlers as arguments, element focus and every `on_*` handler, removing the entities' `key`, `pointer` and `text` methods (the breaking changes first); drag and drop with file drops; multiple windows; entity list, message log and inspector; paths, icons with `IconName`, and canvas; performance targets. The native macOS backend moved to v0.5 so that v0.4 stays on SDL3.
 - v0.4 refactors, each before the step that needs it:

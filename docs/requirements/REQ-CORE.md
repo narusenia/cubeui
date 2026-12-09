@@ -300,3 +300,127 @@
 ### Dependencies
 
 - REQ-CORE-001, REQ-GFX-001
+
+## REQ-CORE-014: Signals
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-014 |
+| Priority | Should |
+| Stage | v0.10 |
+| Status | Draft |
+
+### Description
+
+- A `Signal{T}` holds one value smaller than an entity, such as a count or a filter, kept in an entity's field or alone in the app (ADR-0046)
+- `signal.get(cx)` in a render records the reader, as `handle.get` does (REQ-CORE-011); `signal.set(ctx, value)` renders every reader again, and setting an equal value renders nothing
+- `signal.peek()` reads without recording; a signal is freed with the entity that made it
+
+### Acceptance criteria
+
+- [ ] Unit test: a view that read a signal renders again when it is set, a view that peeked does not, and setting the same value renders nothing
+- [ ] Unit test: a signal set several times in one update renders its readers once
+
+### Dependencies
+
+- REQ-CORE-011
+
+## REQ-CORE-015: Derived values and effects
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-015 |
+| Priority | Should |
+| Stage | v0.10 |
+| Status | Draft |
+
+### Description
+
+- A `Memo{T}` is a value computed by a method of its entity from signals and entities it reads; it computes again only when one of them changed, and its readers render again only when the result differs
+- An effect is a method of its entity that runs after an update in which something it read changed, for work that is not drawing, such as saving settings or starting a load
+- What a memo or effect reads is recorded as it runs, as a render's reads are, so nothing is listed by hand; methods take the place of closures, which C3 does not have
+- An effect that sets a signal it reads runs again at most once per frame, and a cycle between memos fails with a fault
+
+### Acceptance criteria
+
+- [ ] Unit test: a memo computes once for several reads, again after a signal it read changed, and not after one it no longer reads changed
+- [ ] Unit test: an effect runs after the update that changed what it read, once per update, and not after other updates
+- [ ] Unit test: two memos that read each other fail with a fault instead of looping
+
+### Dependencies
+
+- REQ-CORE-014
+
+## REQ-CORE-016: Watched regions
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-016 |
+| Priority | Could |
+| Stage | v0.10 |
+| Status | Draft |
+
+### Description
+
+- `cx.@watch(style) { ... }` lays out its body as a view of its own: what the body reads renders only the body again, not the view around it
+- The region keeps its place by its position among its siblings, or by a key given to it
+
+### Acceptance criteria
+
+- [ ] Unit test: a signal read only inside a watched region renders the region again and not its view
+- [ ] The bench shows a timer label in a watched region costing no more than the same label in a nested view
+
+### Dependencies
+
+- REQ-CORE-010
+- REQ-CORE-014
+
+## REQ-CORE-017: Resources
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-017 |
+| Priority | Should |
+| Stage | v0.10 |
+| Status | Draft |
+
+### Description
+
+- A `Resource{T}` is a value loaded by work on a worker thread (REQ-CORE-008) and read like a signal: loading, ready with its value, or failed with its fault
+- A resource that reads a signal for its input loads again when that signal changes; a result that comes back after a newer load started is dropped
+- From REQ-FUT-009, the part an app's views need; loading on a coroutine comes with REQ-CORE-018
+
+### Acceptance criteria
+
+- [ ] Unit test: a resource reads loading, then ready with the work's result, or failed with its fault, and its readers render again at each change
+- [ ] Unit test: changing the input signal while a load runs drops the older result
+
+### Dependencies
+
+- REQ-CORE-008
+- REQ-CORE-014
+
+## REQ-CORE-018: Coroutines in an app
+
+| Item | Value |
+|------|-------|
+| ID | REQ-CORE-018 |
+| Priority | Could |
+| Stage | v0.10 |
+| Status | Draft |
+
+### Description
+
+- `cx.go(&Type.method)` runs a method of the entity as a synx coroutine on the main thread (REQ-SYNX-001); it can wait for work on a worker thread, a timer or a child process's output and goes on in a later frame, without blocking the window
+- A coroutine ends when its entity is released; a resource can load on one
+
+### Acceptance criteria
+
+- [ ] Unit test: a coroutine waits for a worker's result and a timer in turn and sets a signal after each, while frames go on
+- [ ] Unit test: releasing the entity ends its coroutine, and nothing it waited for comes back to it
+
+### Dependencies
+
+- REQ-CORE-017
+- REQ-SYNX-001
+- REQ-SYNX-002

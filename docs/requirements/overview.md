@@ -26,6 +26,9 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Building blocks for a text editor, toward a code editor written with qbui (`REQ-EDIT`)
 - What qbed, a code editor written with qbui, finds missing: highlighter state, bundled icons, child processes and file watching, docking by drag, a more readable inspector, a language server client, toasts (`REQ-APP`)
 - Components for an AI agent's chat and for media editors, such as shimmers, a chat transcript, streaming Markdown, scrubbers, a curve editor and a timeline (`REQ-KIT`)
+- Signals, derived values, effects and resources, written with methods in place of closures (`REQ-CORE`, v0.10)
+- Charts (`REQ-KIT`, v0.10)
+- synx, a coroutine library independent of qbui that qbui is the first user of (`REQ-SYNX`)
 - Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
 - C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
 - Platforms: macOS first; Linux and Windows x64 with their native backends (v0.6)
@@ -33,7 +36,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 
 ### Out of scope
 
-Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart widgets, a general async library (coroutines).
+Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload.
 
 ## Requirements
 
@@ -52,6 +55,11 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart wid
 | REQ-CORE-011 | Views render again when what they read changes | Must | v0.2 | Draft |
 | REQ-CORE-012 | Global state | Should | v0.2 | Draft |
 | REQ-CORE-013 | Multiple windows | Should | v0.4 | Draft |
+| REQ-CORE-014 | Signals | Should | v0.10 | Draft |
+| REQ-CORE-015 | Derived values and effects | Should | v0.10 | Draft |
+| REQ-CORE-016 | Watched regions | Could | v0.10 | Draft |
+| REQ-CORE-017 | Resources | Should | v0.10 | Draft |
+| REQ-CORE-018 | Coroutines in an app | Could | v0.10 | Draft |
 | REQ-STYLE-001 | Tailwind-like style properties | Must | v0.1 | Draft |
 | REQ-STYLE-002 | Element tree macros | Must | v0.1 | Draft |
 | REQ-STYLE-003 | Flex layout | Must | v0.1 | Draft |
@@ -156,6 +164,9 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart wid
 | REQ-KIT-014 | Timeline | Should | v0.9 | Draft |
 | REQ-KIT-015 | Level meters and waveforms | Could | v0.9 | Draft |
 | REQ-KIT-016 | Node editor | Could | v0.9 | Draft |
+| REQ-KIT-017 | Charts | Could | v0.10 | Draft |
+| REQ-SYNX-001 | Coroutines | Should | v0.10 | Draft |
+| REQ-SYNX-002 | Waiting | Should | v0.10 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |
@@ -163,8 +174,8 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart wid
 | REQ-FUT-005 | Accessibility | Could | later | Draft |
 | REQ-FUT-006 | Hot reload | Could | later | Draft |
 | REQ-FUT-007 | Bundled icon set (moved to REQ-APP-002) | - | - | Moved |
-| REQ-FUT-008 | Chart widgets | Could | later | Draft |
-| REQ-FUT-009 | General async library (coroutines) | Could | later | Draft |
+| REQ-FUT-008 | Chart widgets (moved to REQ-KIT-017) | - | - | Moved |
+| REQ-FUT-009 | General async library (moved to REQ-SYNX-001, 002) | - | - | Moved |
 | REQ-FUT-010 | Docking by drag (moved to REQ-APP-004) | - | - | Moved |
 
 ## Open questions
