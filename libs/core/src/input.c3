@@ -172,7 +172,9 @@ fn bool App.pointer(&self, Event event) {
 
 <*
  Queue `event` for the pointer handler of its kind: on the element a press was on, until that button goes up (also
- when that element has no handler of this kind); else on the innermost element under the pointer that has one.
+ when that element has no handler of this kind); else on the innermost element under the pointer that has one. A
+ handler that calls `cx.propagate()` passes the event to the next element up with a handler of its kind, such as a
+ middle drag from a canvas's content to the pan and zoom view around it.
 *>
 fn void pointer_to_handlers(App* self, Event event, Element* root, Element* hit) @private {
 	Element* held = self.window.held_key && root ? find_key(root, self.window.held_key) : null;
@@ -185,20 +187,21 @@ fn void pointer_to_handlers(App* self, Event event, Element* root, Element* hit)
 		self.window.held_button = event.button;
 	}
 
-	Element* target = held;
-	if (!target) for (target = hit; target && !pointer_handler(target, event.kind); target = up_to_popup(target));
-	EventHandler* handler = target ? pointer_handler(target, event.kind) : null;
-	if (handler) {
+	Chain chain = { .arena = &self.message_arena };
+	for (Element* e = held ?: hit; e; e = up_to_popup(e)) {
+		EventHandler* handler = pointer_handler(e, event.kind);
+		if (!handler) continue;
 		PointerEvent pointer = {
 			.kind = event.kind,
-			.x = event.x - target.rect.x,
-			.y = event.y - target.rect.y,
+			.x = event.x - e.rect.x,
+			.y = event.y - e.rect.y,
 			.button = event.button,
 			.clicks = event.clicks,
 			.mods = event.mods,
 		};
-		self.messages.push(handler.envelope(&self.message_arena, &pointer));
+		chain.add(handler.envelope(&self.message_arena, &pointer));
 	}
+	if (chain.first) self.messages.push(*chain.first);
 	if (event.kind == POINTER_UP && event.button == self.window.held_button) self.window.held_key = 0;
 }
 
