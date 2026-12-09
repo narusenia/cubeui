@@ -145,6 +145,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Interfaces: `interface Shape { fn double area(); }`, implement with `struct Circle (Shape) { ... }` and mark each implementing method `@dynamic`. Store `&circle` in a `Shape`; never `Shape*`
 - Operators: `fn Vec Vec.add(self, Vec o) @operator(+)`; define `==` and `<`, not `!=`
 - Every function of a generic module is compiled for every instance, used or not: gate the ones that need more of `Type` with `@if($defined(Type.method))`
+- A `return` inside a macro's `$if` does not drop the code after `$endif`, which is still checked: put the other case in `$else` (`examples/errors/macro_ct_if_return.c3`). A pointer type has no `::typeid` literal (`Canvas*::typeid` fails); compare a parameter's `.type.inner == Canvas::typeid`
 - A generic instantiated over a struct inside that struct's own fields (a self handle) must not gate declarations with `@if($defined(Type.method))`: c3c reports "Recursive definition" depending on file order. Put the `$if` inside the function body instead (`examples/errors/generic_if_self_reference.c3`)
 - Generic modules of one name (`gen <Type>` and `gen <Type, Arg>`) share a namespace: the same function name in both `would shadow a previous declaration`
 - `$$LINE` / `$$FILE` in a macro called from another macro are the outermost call's: state keyed by call site needs another tie-breaker

@@ -138,6 +138,7 @@ Type properties (0.8.6): `size`, `alignment`, `name`, `qname`, `cname`, `kind` (
 
 - `$reflect(x)` props: `name`, `qname`, `cname`, `offset`, `alignment`, `size`, `bitoffset`, `bitsize`, `param_struct`, `tags`, `get_tag`. Shortcuts: `@sizeof(x)`, `@alignof(x)`, `@kindof(x)`.
 - `members` / `methods` are compile-time untyped lists: index them or `$foreach` them; they cannot be passed to `printf` whole.
+- Compile-time branches: a `return` inside `$if` leaves the code after `$endif` in place, and c3c still checks it, so an index or type only valid in the other case fails ("An index of '1' is out of range"). Write `$if ... $else ... $endif` or split the cases into macros (`examples/errors/macro_ct_if_return.c3`). To test for a pointer parameter, compare its pointee: `$Typeof(f)::params[0].type.inner == Canvas::typeid`; `Canvas*::typeid` is not an expression.
 - A method's parameter type: `$Typefrom($Typeof(&Foo.update)::params[2].type)`; `params` counts `self`, and `.type` is a typeid. Guard with `$defined(Foo.update)` (`examples/macros/method_param_type.c3`).
 - `$$LINE` and `$$FILE` in a macro are the location of the outermost call: two calls of a call-site macro inside another macro report the same line (`examples/macros/line_in_nested_macros.c3`).
 - A value has no `::`: `p.x::typeid` fails; use `$Typeof(p.x)::typeid`.
