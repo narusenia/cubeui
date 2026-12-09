@@ -21,6 +21,7 @@ struct Quad {
 	float[8] stop_alpha; // 0..1
 	float[8] stop_at;
 	float[4] sides; // boxes: border widths of the top, right, bottom and left; all 0 = params[1] on each
+	float[4] transform; // where the quad shows: p -> [m -n; n m] p + (x, y), as m, n, x, y; all 0 = where it is
 }
 
 // Pack `g` into the quad's gradient fields.
@@ -40,6 +41,41 @@ struct Clip {
 	float[4] radius; // top-left, top-right, bottom-right, bottom-left
 	float fade; // 0 = opaque, 1 = invisible: how far quads inside fade out
 	bool layer; // inside an effect's content, so a nested effect draws its children plainly
+	float[4] transform; // the rotation and scale of the element and its ancestors, as `Quad.transform`; all 0 = none
+}
+
+<* Whether the style turns or scales its element. *>
+fn bool Style.transforms(&self) => self.rotate != 0 || (self.scale != 0 && self.scale != 1);
+
+// The style's rotation and scale around the center of `r`, as `Quad.transform`.
+fn float[4] own_transform(flex::Rect r, Style* s) @private {
+	float k = s.scale ?: 1;
+	float a = s.rotate * (float)math::PI / 180;
+	float m = k * math::cos(a);
+	float n = k * math::sin(a);
+	float ox = r.x + r.w / 2;
+	float oy = r.y + r.h / 2;
+	return { m, n, ox - (m * ox - n * oy), oy - (n * ox + m * oy) };
+}
+
+// `inner` and then `outer`, as one transform; all 0 is none.
+fn float[4] compose(float[4] outer, float[4] inner) @private {
+	if (outer == (float[4]) { }) return inner;
+	float m = outer[0] * inner[0] - outer[1] * inner[1];
+	float n = outer[1] * inner[0] + outer[0] * inner[1];
+	float x = outer[0] * inner[2] - outer[1] * inner[3] + outer[2];
+	float y = outer[1] * inner[2] + outer[0] * inner[3] + outer[3];
+	return { m, n, x, y };
+}
+
+// Where the point `x`, `y` comes from before the element `e` turned and scaled it: the inverse of its own transform.
+fn float[2] untransform(Element* e, float x, float y) @private {
+	float[4] t = own_transform(e.rect, &e.style);
+	float d = t[0] * t[0] + t[1] * t[1];
+	if (d == 0) return { x, y };
+	float px = x - t[2];
+	float py = y - t[3];
+	return { (t[0] * px + t[1] * py) / d, (t[0] * py - t[1] * px) / d };
 }
 
 <*
@@ -78,6 +114,7 @@ fn void draw_list(
 	flex::Rect rect = root.rect;
 	if (s.fade > 0) clip.fade = 1 - (1 - clip.fade) * (1 - math::min(s.fade, 1f));
 	if (clip.fade >= 1) return;
+	if (s.transforms()) clip.transform = compose(clip.transform, own_transform(rect, s));
 	if (s.shadow.color.a) {
 		push_clipped(
 			out,
@@ -250,6 +287,7 @@ fn void push_clipped(List{Quad}* out, Quad quad, Clip clip) @private {
 		quad.clip = c;
 		quad.clip_radius = clip.radius;
 	}
+	quad.transform = clip.transform;
 	if (quad.params[3] == 5) {
 		quad.uv[1] *= 1 - clip.fade; // a custom shader's colors are its parameters, so it fades by itself
 	} else {
@@ -283,14 +321,14 @@ fn float[4] quad_box(Quad* quad) @private {
 // The overlap of `a` and `rect` with corner radius `radius`; an `a` of width 0 means no clip, so `rect` is returned.
 // A corner of the overlap keeps the radius of the clip it comes from; when both have it, the larger one.
 fn Clip intersect(Clip a, flex::Rect rect, float radius) @private {
-	Clip b = { { rect.x, rect.y, rect.w, rect.h }, { radius, radius, radius, radius }, a.fade, a.layer };
+	Clip b = { { rect.x, rect.y, rect.w, rect.h }, { radius, radius, radius, radius }, a.fade, a.layer, a.transform };
 	if (a.rect[2] <= 0) return b;
 	float x = math::max(a.rect[0], b.rect[0]);
 	float y = math::max(a.rect[1], b.rect[1]);
 	float right = math::min(a.rect[0] + a.rect[2], b.rect[0] + b.rect[2]);
 	float bottom = math::min(a.rect[1] + a.rect[3], b.rect[1] + b.rect[3]);
 
-	Clip out = { { x, y, math::max(0f, right - x), math::max(0f, bottom - y) }, { }, a.fade, a.layer };
+	Clip out = { { x, y, math::max(0f, right - x), math::max(0f, bottom - y) }, { }, a.fade, a.layer, a.transform };
 	float[2][4] corners = { { x, y }, { right, y }, { right, bottom }, { x, bottom } };
 	foreach (i, corner : corners) {
 		foreach (clip : (Clip[]) { a, b }) {

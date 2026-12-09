@@ -187,6 +187,18 @@ fn Sx Sx.basis(self, float value) {
 	return self;
 }
 
+<* Sets `rotate`: turns the element and its children clockwise around its center, in degrees. *>
+fn Sx Sx.rotate(self, float degrees) {
+	self.style.rotate = degrees;
+	return self;
+}
+
+<* Sets `scale`: grows or shrinks the element and its children around its center. *>
+fn Sx Sx.scale(self, float value) {
+	self.style.scale = value;
+	return self;
+}
+
 <* Sets `x`: moves the element and its children after layout, without moving anything else. *>
 fn Sx Sx.x(self, float value) {
 	self.style.x = value;

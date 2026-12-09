@@ -9,6 +9,11 @@ fn Element* hit_test(Element* root, float x, float y) => hit_popups(root, x, y) 
 
 // As hit_test, leaving popups out.
 fn Element* hit_tree(Element* e, float x, float y) @private {
+	if (e.style.transforms()) {
+		float[2] at = untransform(e, x, y); // in the element's own place, before it turned and scaled
+		x = at[0];
+		y = at[1];
+	}
 	bool inside = e.rect.contains(x, y);
 	if (!inside && (e.style.clip || e.style.scroll)) return null; // its children are cut to it
 	Element* hit = null;

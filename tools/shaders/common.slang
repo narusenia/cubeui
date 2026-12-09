@@ -38,6 +38,7 @@ struct Quad
     float4 stop_at : STOP_AT;         // where each stop is, 0..1
     float4 stop_at_more : STOP_AT_MORE;
     float4 sides : SIDES;             // boxes: border widths of the top, right, bottom and left; all 0 = params.y on each
+    float4 transform : TRANSFORM;     // p -> [m -n; n m] p + (x, y), as m, n, x, y; all 0 = none
 };
 
 struct Varyings
@@ -89,7 +90,15 @@ Varyings vertex_main(Quad quad, uint vertex_id : SV_VertexID)
         pixel = (corner.x == 0 ? a - d * reach : b + d * reach) + n * reach * (corner.y * 2 - 1);
         half_size = quad.uv.xy;
     }
-    float2 clip = (pixel - viewport.origin) / viewport.size * 2 - 1;
+    // turned and scaled where it shows; `pixel`, which clips and shades it, stays where layout put it
+    float2 shown = pixel;
+    if (any(quad.transform != 0))
+    {
+        float m = quad.transform.x;
+        float n = quad.transform.y;
+        shown = float2(m * pixel.x - n * pixel.y, n * pixel.x + m * pixel.y) + quad.transform.zw;
+    }
+    float2 clip = (shown - viewport.origin) / viewport.size * 2 - 1;
 
     Varyings out;
     out.position = float4(clip.x, -clip.y, 0, 1);

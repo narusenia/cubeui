@@ -752,6 +752,40 @@ fn void a_dashed_border_leaves_gaps_and_an_outline_sits_outside_the_box() {
 	};
 }
 
+// A bar turned a quarter around its center.
+struct Turned {
+	int unused;
+}
+
+fn void Turned.render(&self, Cx* cx) {
+	cx.@div({ .bg = qbui::rgb(0x000000), .flex = COLUMN, .align = CENTER, .justify = CENTER, .w = 60, .h = 60 }) {
+		cx.box({ .w = 40, .h = 10, .bg = qbui::rgb(0xff0000), .rotate = 90 });
+	};
+}
+
+fn void a_turned_element_draws_where_it_turned_to() {
+	Headless target;
+	open_headless(&target, 60, 60, 1)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Turned}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		qbui::layout(root, 60, 60);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		test::@check(pixel_at(pixels, 60, 30, 14)[0] > 200, "the bar stands up through the center");
+		test::@check(pixel_at(pixels, 60, 14, 30)[0] < 60, "and no longer lies across it");
+	};
+}
+
 module qbui_vulkan::reference @feat(LINUX, WIN32);
 import std::io, std::os::env;
 

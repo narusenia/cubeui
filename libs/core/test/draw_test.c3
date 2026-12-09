@@ -116,6 +116,34 @@ fn void a_higher_z_draws_over_later_siblings_and_takes_the_press() {
 	test::@check(qbui::hit_test(&root, 5, 5) == &top);
 }
 
+fn void a_turned_element_shows_and_takes_presses_where_it_turned_to() {
+	// a bar 40 wide and 10 high centered at 30, 30, turned a quarter: it stands 10 wide and 40 high
+	Element child = { .style = { .bg = qbui::rgb(0xff0000) }, .rect = { 20, 25, 20, 10 } };
+	Element bar = {
+		.style = { .bg = qbui::rgb(0xffffff), .rotate = 90 },
+		.rect = { 10, 25, 40, 10 },
+		.first_child = &child
+	};
+	child.parent = &bar;
+	Element root = { .rect = { 0, 0, 60, 60 }, .first_child = &bar };
+	bar.parent = &root;
+
+	test::@check(qbui::hit_test(&root, 30, 12) == &bar, "above the center: in the bar as it stands");
+	test::@check(qbui::hit_test(&root, 14, 30) == &root, "left of the center: where it lay before");
+	test::@check(qbui::hit_test(&root, 30, 25) == &child, "its child turned with it");
+
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(&root, &quads);
+		test::eq(quads.len(), 2);
+		// a quarter turn: m = 0, n = 1, around the center
+		test::eq_approx(quads[0].transform[0], 0f, delta: 1e-5);
+		test::eq_approx(quads[0].transform[1], 1f, delta: 1e-5);
+		test::eq(quads[1].transform, quads[0].transform); // the child's, the same
+	};
+}
+
 fn void invisible_elements_draw_nothing() {
 	Element root = { .rect = { 0, 0, 10, 10 } };
 	@pool() {

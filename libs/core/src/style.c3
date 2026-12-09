@@ -161,6 +161,8 @@ struct Style {
 	float grow;
 	float basis; // the size along the parent's flex axis to start from before growing, over `w` / `h` and the content
 	float x, y; // moves the element and its children after layout, without moving anything else
+	float rotate; // turns the element and its children clockwise around its center, in degrees, after layout
+	float scale; // grows or shrinks the element and its children around its center after layout; 0 = 1
 	Color bg;
 	Gradient bg_gradient; // drawn in place of `bg` when it has a kind
 	float fade; // 0 = opaque, 1 = invisible: how far the element and its children fade, on top of the parent's fade
