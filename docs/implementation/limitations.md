@@ -51,7 +51,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Only rows wrap (`.wrap`), not columns. Rows that do not wrap shrink their children, in proportion to their widths and down to `min_w`; children with a set `w` never shrink, and columns never shrink, so what does not fit overflows (put it in a scroll region). A wrapping row has no `align-content`: its lines stack from the top
 - No auto margins: a box with `.grow = 1` between siblings pushes them apart as `margin: auto` does. Margins do not collapse
 - Scroll regions do not take their content's size (as CSS gives them a minimum size of 0), so they get their size from `w` / `h`, `grow` or stretch; this stands in for shrink
-- A width, height or basis of 0 means "not set", so an explicitly zero-sized element or a basis of 0 cannot be written; children that should end the same size whatever their content take the same small basis, such as 1; an explicit auto value is added when one is needed
+- A width, height or basis of 0 means "not set"; an explicit 0 is written `qbui::ZERO`, negative zero, so a computed size that comes out as -0.0 counts as an explicit 0 too. Other lengths (padding, margins, gaps) have no "not set", so 0 is 0
 
 ## Styles and elements (REQ-STYLE-001, REQ-STYLE-002)
 
