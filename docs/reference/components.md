@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker`, `GradientEditor`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -96,6 +96,22 @@ kit::RangeSlider* r = self.trim.get(cx)!!;   // r.low, r.high
 - A range slider has two thumbs, `low` and `high`, that keep their order: a press takes the nearer thumb (the high one when both are as near and the press is past them) and drags it up to the other at most. The keys move the thumb pressed last (`high_active`), as on a slider. `set(low, high)`, `set_low` and `set_high` set it from code. It draws in the slider's look, with the fill between the thumbs.
 - A knob turns up with a drag up and down with a drag down, `headless::KNOB_TRAVEL` (200) pixels for its whole range and ten times finer with Shift; with `around` it points at the pointer instead. It sweeps three quarters of a circle (`angle()` gives where it points). A double click sets it to `default_value`, its first value unless the app changes it, and the keys move it as on a slider.
 - Both send `on_change` when the user moves them. `headless::@range_track` and `headless::@knob_area` are their outer elements, for a skin of the app's own.
+
+## Color pickers and gradient editors
+
+```c3
+// in main: the picker makes its hex field and scrubbers in the App
+entity::Handle{kit::ColorPicker} picker = entity::create(&app, kit::color_picker(&app, qbui::rgb(0x3e93de), size: 180));
+entity::Handle{kit::GradientEditor} gradient = entity::create(&app, kit::gradient_editor(g, width: 240));
+
+// in render
+self.picker.on_change(cx, cx.handler(&App.picked));   // self.picker.get(cx)!!.color()
+cx.view(self.picker);
+```
+
+- A `ColorPicker` edits a color as hue, saturation, value and alpha (`Hsva`): a drag on the square sets saturation (along x) and value (up), on the strips hue and alpha. Its hex field takes `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa` once what is typed reads as one, and its R, G, B and A scrubbers set the channels; each follows the others. `color()` reads it, and `set(app, color)` sets it from code without a message. A gray keeps the hue it had, and black the saturation, so the marks stay where they were.
+- A `GradientEditor` shows its `gradient` (a core `Gradient`) along a strip with a mark under it for each stop. A click on the strip adds a stop in the color the gradient has there, a drag moves a stop and keeps the stops in order, and a drag off the strip or Delete removes it, while two stay. `selected` is the stop the marks show as selected, `color()` its color and `set_color(c)` colors it, such as from a picker; `on_change` sends when a stop is added, moved, removed or selected.
+- `headless::hsva_of`, `Hsva.color`, `headless::hex_of`, `headless::parse_hex` and `headless::gradient_add_stop`, `gradient_move_stop`, `gradient_remove_stop` and `gradient_color_at` do the work without drawing.
 
 ## Scrubbers
 
@@ -494,7 +510,7 @@ self.volume.on_change(cx, cx.handler(&Main.volume_changed));
 cx.view(self.volume);
 ```
 
-A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock`, `CurveEditor`, `TimelineView`, `RangeSlider` or `Knob`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key or a clip. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `timeline.on_commit`, `timeline.on_seek`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker` or `GradientEditor`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key or a clip. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `timeline.on_commit`, `timeline.on_seek`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
 

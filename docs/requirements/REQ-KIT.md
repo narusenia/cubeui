@@ -254,8 +254,8 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: a drag on the square and strips gives the expected color, and the hex field round-trips it
-- [ ] Unit test: stops are added, moved in order and removed
+- [x] Unit test: a drag on the square and strips gives the expected color, and the hex field round-trips it
+- [x] Unit test: stops are added, moved in order and removed
 - [ ] `examples/motion` edits a layer's color and gradient
 
 ### Dependencies

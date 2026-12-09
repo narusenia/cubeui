@@ -354,6 +354,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A rename's file operations (creating, renaming or deleting files) are left out; only its text edits arrive
 - The server's own requests, such as `workspace/applyEdit` and `workspace/configuration`, are answered with null
 
+## Color picker and gradient editor (REQ-KIT-010)
+
+- The picker is inline; an app that wants it in a popup places its view in one
+- A gradient holds at most four stops (the renderer's `GRADIENT_STOPS`), so the editor adds no more
+- The hue and alpha strips are drawn a pixel column at a time on a canvas, because a gradient cannot hold the hues' seven stops
+
 ## Range sliders and knobs (REQ-KIT-009)
 
 - A range slider's track does not drag the whole range; only the thumbs move
