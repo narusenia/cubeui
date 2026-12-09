@@ -297,7 +297,9 @@ fn void App.frame(&self) {
 	entity::Store* store = &self.entities;
 	bool others_rendered = self.log_changed; // for the inspector
 	self.log_changed = false;
-	foreach (i, &slot : store.slots) {
+	// by index, so a view made during a render, such as a region, renders in the same frame
+	for (sz i = 0; i < store.slots.len(); i++) {
+		entity::Slot* slot = &store.slots[i];
 		if (!slot.live || !(slot.dirty || slot.repaint) || !slot.render) continue;
 		if (!slot.arena) {
 			slot.arena = alloc::new(store.allocator, DynamicArenaAllocator);
