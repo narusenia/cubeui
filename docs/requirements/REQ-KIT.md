@@ -256,7 +256,7 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 - [x] Unit test: a drag on the square and strips gives the expected color, and the hex field round-trips it
 - [x] Unit test: stops are added, moved in order and removed
-- [ ] `examples/motion` edits a layer's color and gradient
+- [x] `examples/motion` edits a layer's color and gradient
 
 ### Dependencies
 
@@ -281,7 +281,7 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 ### Acceptance criteria
 
 - [x] Unit test: the label column's width is shared by every row and changes by a drag
-- [ ] `examples/motion` shows a layer's properties in an inspector
+- [x] `examples/motion` shows a layer's properties in an inspector
 
 ### Dependencies
 
