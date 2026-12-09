@@ -61,8 +61,8 @@ fn Scrubber scrubbers(
 
 <*
  The kit's look of a scrubber: the axes joined in one box with a border, split by lines in the border color, each as
- tall as a text field with its label in the axis's color (the muted text color when it has none) and its number
- centered together, and a border in the focus color on the axis that has the focus.
+ tall as a text field with its icon and label at the left in the axis's color (the muted text color when it has none)
+ and its number centered in the room left, and a border in the focus color on the axis that has the focus.
 *>
 fn ScrubberLook scrubber_look(Theme* t) {
 	return {
@@ -86,6 +86,9 @@ fn ScrubberLook scrubber_look(Theme* t) {
 			.hover = { .bg = t.hover },
 		},
 		.divider = { .w = 1, .bg = t.border },
+		.content = { .flex = ROW, .align = CENTER, .gap = t.space, .grow = 1, .px = t.space * 2 },
+		.tag = { .flex = ROW, .align = CENTER, .gap = t.space / 2 },
+		.number = { .flex = ROW, .justify = CENTER, .grow = 1 },
 		.label = { .color = t.muted, .font_size = t.font_size.sm, .nowrap = true },
 		.value = { .color = t.text, .nowrap = true },
 		.mark = LABEL,
@@ -107,18 +110,25 @@ fn void scrubber_skin(Scrubber* self, Cx* cx) {
 				if (look.mark == BAR) cx.box(
 					{ .w = look.bar, .h = look.field.h, .bg = axis.color.a ? axis.color : t.border }
 				);
-				cx.@div(
-					{ .flex = ROW, .align = CENTER, .justify = CENTER, .gap = t.space / 2, .grow = 1, .px = t.space }
-				) {
+				cx.@div(look.content) {
 					Style label = look.label;
 					if (look.mark == LABEL && axis.color.a) label.color = axis.color;
-					if (!axis.icon.is_empty()) cx.icon(axis.icon, { .w = t.font_size.sm, .color = label.color });
-					if (axis.label.len) cx.text(axis.label, label);
+					if (!axis.icon.is_empty() || axis.label.len) {
+						cx.@div(look.tag) {
+							if (!axis.icon.is_empty()) cx.icon(
+								axis.icon,
+								{ .w = t.font_size.sm, .color = label.color }
+							);
+							if (axis.label.len) cx.text(axis.label, label);
+						};
+					}
 					@pool() {
 						DString shown;
 						shown.tinit();
 						self.write(i, &shown);
-						cx.text(shown.str_view(), look.value);
+						cx.@div(look.number) {
+							cx.text(shown.str_view(), look.value);
+						};
 					};
 				};
 			};

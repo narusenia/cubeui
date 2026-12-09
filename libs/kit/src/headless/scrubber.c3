@@ -83,7 +83,10 @@ struct ScrubberLook {
 	Style row; // the box around the axes, side by side
 	Style field; // one axis, the element that takes the pointer and the focus
 	Style divider; // the line between two axes
+	Style content; // the row inside a field that holds the tag and the number
+	Style tag; // the icon and the label of an axis, together
 	Style label; // an axis's label
+	Style number; // the box around the number, as with `.grow = 1, .justify = CENTER` to center it in the room left
 	Style value; // the number
 	ScrubMark mark; // how each axis shows its color
 	float bar; // the width of a BAR mark, in logical pixels

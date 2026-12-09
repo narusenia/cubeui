@@ -103,7 +103,7 @@ double x = self.position.get(cx)!!.value(0);
 - Values stay within `min` and `max` (unbounded by default) and are rounded to `decimals`. `scrubber.set(value, axis)` sets one from code; `value(axis)` reads it; `write(axis, &out)` appends it as shown. A `format` (`fn void(double value, DString* out)`) shows it another way, such as a time code; typing still takes a number.
 - `on_change` is sent on each step of a drag and `on_commit` once when the drag ends or a typed value or a key's step is taken, so an app can record one undo step for a whole drag; `changed_axis` tells which axis moved.
 - Without relative pointer motion (REQ-INPUT-008, planned) a drag stops at the edge of the screen.
-- `kit::ScrubberLook` (`kit::scrubber_look`): the box around the axes, each axis's field (which also boxes the text field typed in), the `divider` between axes, the label and the number, and `mark`: how an axis shows its color (`LABEL` colors the label, `BAR` draws a bar of `bar` pixels along the axis's left edge, `NONE`). An axis can also have an `icon` before its label: `{ .label = "W", .icon = qbui::icon(Lucide.ARROW_RIGHT) }`.
+- `kit::ScrubberLook` (`kit::scrubber_look`): the box around the axes, each axis's field (which also boxes the text field typed in), the `divider` between axes, the `content` row inside a field, the `tag` that holds an axis's icon and label at its left, the `label`, the `number` box (centered in the room left; `.justify = START` puts it right after the label) and the `value` text, and `mark`: how an axis shows its color (`LABEL` colors the label, `BAR` draws a bar of `bar` pixels along the axis's left edge, `NONE`). An axis can also have an `icon` before its label: `{ .label = "W", .icon = qbui::icon(Lucide.ARROW_RIGHT) }`.
 
 ## Selects
 

@@ -347,7 +347,11 @@ fn void Gallery.show_page(&self, Cx* cx) {
 				kit::Scrubber* p = self.position.get(cx)!!;
 				cx.textf("position %.1f, %.1f, %.1f", p.value(0), p.value(1), p.value(2), style: muted);
 			};
-			@demo(cx, "An axis's own look", "Icons before the labels, and the colors as bars along the axes.") {
+			@demo(
+				cx,
+				"An axis's own look",
+				"Icons before the labels, the colors as bars along the axes, and each number right after its label."
+			) {
 				cx.@div({ .flex = ROW, .w = 280 }) {
 					cx.view(self.frame);
 				};
@@ -592,6 +596,7 @@ fn Gallery new_gallery(App* app) {
 fn kit::ScrubberLook bar_look(Theme* t) {
 	kit::ScrubberLook look = kit::scrubber_look(t);
 	look.mark = BAR;
+	look.number.justify = START; // the number right after the label
 	return look;
 }
 
