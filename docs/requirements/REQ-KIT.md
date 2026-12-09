@@ -358,9 +358,9 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: moving and trimming clips with snapping gives the expected times; clips do not overlap on a track
-- [ ] Unit test: with thousands of clips only the ones in view are rendered
-- [ ] `examples/motion` plays a few layers on a timeline with the curve editor beside it
+- [x] Unit test: moving and trimming clips with snapping gives the expected times; clips do not overlap on a track
+- [x] Unit test: with thousands of clips only the ones in view are rendered
+- [x] `examples/motion` plays a few layers on a timeline with the curve editor beside it
 
 ### Dependencies
 

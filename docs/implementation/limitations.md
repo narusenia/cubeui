@@ -387,6 +387,14 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Ruler ticks are 1, 2 or 5 times a power of ten; a timeline that counts frames or seconds labels its own
 - Content handlers must pass on the presses and moves they do not use with `cx.propagate()` for a middle drag to pan
 
+## Timeline (REQ-KIT-014)
+
+- Clips move in time only, not from one track to another, and the timeline does not add, split or delete clips; the app changes `edit.tracks`
+- The tracks do not scroll: a timeline shows as many as its height holds
+- The playhead is not dragged by its line, only on the ruler; the line takes the presses on the two pixels it covers
+- No undo of its own, as in the curve editor
+- Time codes count whole frames per second; drop-frame rates such as 29.97 are rounded
+
 ## Curve editor (REQ-KIT-013)
 
 - No undo of its own: the app keeps the history from `on_commit`

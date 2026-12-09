@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `Timeline`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -326,6 +326,24 @@ double x = self.curves.get(cx)!!.edit.curves[0].value_at(self.time);
 - `on_change` sends on every step of a drag, and `on_commit` once a change is done: at the end of a drag that changed a key and after an add or a delete, for an undo history. The app reads and changes `edit.curves` itself, and calls `notify` on the handle after a change of its own.
 - `has_playhead` and `playhead` draw a line at a time, as a player sets it. `headless::CurveEdit` holds the curves and the edits without drawing (`select_box`, `press_key`, `move_keys`, `press_handle`, `move_handle`, `add_key`, `delete_selected`), for an editor of another look.
 
+## Timelines
+
+```c3
+// in main: a view that zooms only in time, then the timeline with its tracks, snapping to frames at 30 a second
+kit::Timeline tl = kit::timeline(entity::create(&app, kit::pan_zoom(60, zoom_y: false)), frame: 1.0 / 30);
+tl.edit.add("Title", { .start = 0, .end = 4, .name = "intro", .color = qbui::rgb(0xe5484d) });
+entity::Handle{kit::Timeline} timeline = entity::create(&app, tl);
+
+// in render
+self.timeline.on_seek(cx, cx.handler(&App.seek));                // read edit.playhead
+cx.view(self.timeline);
+```
+
+- A `Track` has a name, `Clip`s in order of time that do not overlap, and `muted` and `locked`, which its header's buttons switch. A clip has a `start` and an `end` in seconds, a name and a color. `track.visible(from, to)` gives the index range of the clips that reach into a span, by halving, so the timeline lays out only the clips in view, and an app finds the clip at a time the same way.
+- The ruler shows time codes (`headless::timecode(seconds, fps)`: `1:05`, or `1:05:12` with frames). A press or a drag on it moves the playhead, as do Left and Right by a frame (Shift: ten) and Home; each move sends `on_seek`. The app moves the playhead while it plays by setting `edit.playhead` and calling `notify` on the handle.
+- A press selects a clip, Shift adds it or takes it out, and a drag moves the selected clips together; within a few pixels of a clip's ends a drag trims it. Moves and trims snap to the playhead and to other clips' edges within 8 pixels, and otherwise to frames, and stop where clips would overlap; a clip stays at least a frame long. A drag from an empty place selects the clips in a box. A locked track's clips are not selected or moved.
+- `on_change` sends on every step of a drag and after a switch, and `on_commit` at the end of a drag that changed a clip and after a switch. `headless::TimelineEdit` holds the tracks and the edits without drawing (`select_box`, `press_clip`, `drag_to`, `seek`), for a timeline of another look.
+
 ## Split panes and docked panels
 
 ```c3
@@ -461,7 +479,7 @@ self.volume.on_change(cx, cx.handler(&Main.volume_changed));
 cx.view(self.volume);
 ```
 
-A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock` or `CurveEditor`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock`, `CurveEditor` or `Timeline`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key or a clip. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `timeline.on_commit`, `timeline.on_seek`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
 
