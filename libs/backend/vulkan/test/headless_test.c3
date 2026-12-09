@@ -703,6 +703,55 @@ fn void a_gradient_reaches_its_eighth_stop() {
 	};
 }
 
+// A dashed border and an outline a gap outside the box.
+struct Dashes {
+	int unused;
+}
+
+fn void Dashes.render(&self, Cx* cx) {
+	cx.@div({ .bg = qbui::rgb(0x000000), .p = 10, .align = START }) {
+		Style box = {
+			.w = 40,
+			.h = 40,
+			.bg = qbui::rgb(0x0000ff),
+			.border = 2,
+			.border_color = qbui::rgb(0xff0000),
+			.dash = 4,
+			.outline = 2,
+			.outline_offset = 2,
+			.outline_color = qbui::rgb(0x00ff00),
+		};
+		cx.box(box);
+	};
+}
+
+fn void a_dashed_border_leaves_gaps_and_an_outline_sits_outside_the_box() {
+	Headless target;
+	open_headless(&target, 60, 60, 1)!!;
+	defer target.close();
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	entity::create{Dashes}(&app, { });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		qbui::layout(root, 60, 60);
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(root, &quads);
+		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
+		// the box spans 10..50; along the top border, a dash for 4 pixels, then a gap of 4
+		test::@check(pixel_at(pixels, 60, 21, 10)[0] > 200, "a dash on the top edge");
+		test::@check(pixel_at(pixels, 60, 25, 10)[2] > 200, "a gap shows the background");
+		// the outline: 2 pixels at 6..8, beyond a gap of 2 at 8..10
+		test::@check(pixel_at(pixels, 60, 30, 7)[1] > 200, "the outline");
+		test::@check(pixel_at(pixels, 60, 30, 9)[1] < 60, "the gap before it");
+	};
+}
+
 module qbui_vulkan::reference @feat(LINUX, WIN32);
 import std::io, std::os::env;
 

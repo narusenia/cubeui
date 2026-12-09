@@ -30,7 +30,7 @@ struct Quad
     float4 uv : UV;
     float4 clip : CLIP;               // x, y, width, height in logical pixels; width 0 = no clip
     float4 clip_radius : CLIP_RADIUS; // corner radii of the clip: top-left, top-right, bottom-right, bottom-left
-    float4 gradient : GRADIENT;       // kind (0 = none, 1 = linear, 2 = radial), angle in radians, number of stops
+    float4 gradient : GRADIENT;       // kind (0 = none, 1 = linear, 2 = radial), angle in radians, number of stops, dash
     float4 stop_rgb : STOP_RGB;       // each stop's color as r + g * 256 + b * 65536: stops 0 to 3
     float4 stop_rgb_more : STOP_RGB_MORE; // stops 4 to 7
     float4 stop_alpha : STOP_ALPHA;   // 0..1

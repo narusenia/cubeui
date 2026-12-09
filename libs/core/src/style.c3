@@ -167,6 +167,10 @@ struct Style {
 	float rounded; // corner radius
 	float border; // border width
 	float border_top, border_right, border_bottom, border_left; // the width of one side, over `border`
+	float dash; // the border, and the outline, drawn in dashes this long with gaps as long; 0 = solid
+	float outline; // a line this wide around the element, outside its box, which takes no room
+	float outline_offset; // the gap between the box and its outline
+	Color outline_color;
 	Color border_color;
 	Shadow shadow;
 	Hover hover;

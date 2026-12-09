@@ -568,7 +568,35 @@ float4 gradient_color_0(const Varyings_0 thread* v_1)
 }
 
 
-#line 4
+#line 8 "tools/shaders/quad.slang"
+bool dash_gap_0(float2 p_1, float2 half_size_2, float dash_0)
+{
+    float _S12 = p_1.y;
+    float _S13 = p_1.x;
+
+#line 11
+    float along_0;
+    if((min(_S12, 2.0f * half_size_2.y - _S12)) < (min(_S13, 2.0f * half_size_2.x - _S13)))
+    {
+
+#line 12
+        along_0 = _S13;
+
+#line 12
+    }
+    else
+    {
+
+#line 12
+        along_0 = _S12;
+
+#line 12
+    }
+    return (fmod(along_0, 2.0f * dash_0)) >= dash_0;
+}
+
+
+#line 4 "tools/shaders/common.slang"
 struct Viewport_0
 {
     float2 size_0;
@@ -591,142 +619,143 @@ struct KernelContext_0
 };
 
 
-#line 6 "tools/shaders/quad.slang"
+#line 16 "tools/shaders/quad.slang"
 float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelContext_0)
 {
 
-#line 6
-    float4 _S12 = v_2->params_0;
+#line 16
+    float4 _S14 = v_2->params_0;
 
-    float _S13 = v_2->params_0.w;
+    float _S15 = v_2->params_0.w;
 
-#line 8
-    if(_S13 == 3.0f)
+#line 18
+    if(_S15 == 3.0f)
     {
         return v_2->background_0;
     }
-    if(_S13 == 4.0f)
+
+#line 20
+    bool _S16;
+
+    if(_S15 == 4.0f)
     {
 
-        float2 _S14 = v_2->segment_0.xy;
+        float2 _S17 = v_2->segment_0.xy;
 
-#line 15
-        float2 pa_0 = v_2->pixel_0 - _S14;
-        float2 ba_0 = v_2->segment_0.zw - _S14;
+#line 25
+        float2 pa_0 = v_2->pixel_0 - _S17;
+        float2 ba_0 = v_2->segment_0.zw - _S17;
 
         float d_0 = length(pa_0 - ba_0 * float2(saturate(dot(pa_0, ba_0) / max(dot(ba_0, ba_0), 9.99999997475242708e-07f))) );
 
-#line 18
-        float2 _S15 = v_2->half_size_1;
+#line 28
+        float2 _S18 = v_2->half_size_1;
 
-        float _S16 = v_2->half_size_1.y;
+        float _S19 = v_2->half_size_1.y;
 
-#line 20
-        bool _S17;
-
-#line 20
-        if(_S16 != 0.0f)
+#line 30
+        if(_S19 != 0.0f)
         {
 
-#line 20
-            _S17 = ((ba_0.x * pa_0.y - ba_0.y * pa_0.x) * _S16) < 0.0f;
+#line 30
+            _S16 = ((ba_0.x * pa_0.y - ba_0.y * pa_0.x) * _S19) < 0.0f;
 
-#line 20
+#line 30
         }
         else
         {
 
-#line 20
-            _S17 = false;
+#line 30
+            _S16 = false;
 
-#line 20
+#line 30
         }
 
-#line 20
-        if(_S17)
+#line 30
+        if(_S16)
         {
             return float4(0.0f, 0.0f, 0.0f, 0.0f);
         }
-        return float4(v_2->background_0.xyz, v_2->background_0.w * saturate((_S15.x - d_0) * kernelContext_0->viewport_0->scale_0 + 0.5f));
+        return float4(v_2->background_0.xyz, v_2->background_0.w * saturate((_S18.x - d_0) * kernelContext_0->viewport_0->scale_0 + 0.5f));
     }
-    if(_S13 == 1.0f)
+    if(_S15 == 1.0f)
     {
         thread float2 size_1;
 
-#line 28
-        thread float _S18 = size_1.x;
+#line 38
+        thread float _S20 = size_1.x;
 
-#line 28
-        thread float _S19 = size_1.y;
+#line 38
+        thread float _S21 = size_1.y;
 
-#line 28
-        texture2d<float, access::sample> _S20 = kernelContext_0->atlas_0;
-        (*((&_S18)) = (_S20).get_width(0)),(*((&_S19)) = (_S20).get_height(0));
+#line 38
+        texture2d<float, access::sample> _S22 = kernelContext_0->atlas_0;
+        (*((&_S20)) = (_S22).get_width(0)),(*((&_S21)) = (_S22).get_height(0));
 
-#line 29
-        size_1.y = _S19;
+#line 39
+        size_1.y = _S21;
 
-#line 29
-        size_1.x = _S18;
+#line 39
+        size_1.x = _S20;
         return float4(v_2->background_0.xyz, v_2->background_0.w * ((kernelContext_0->atlas_0).sample((kernelContext_0->atlas_sampler_0), (v_2->uv_0 / size_1)).x));
     }
 
-#line 30
-    float2 _S21 = v_2->half_size_1;
+#line 40
+    float2 _S23 = v_2->half_size_1;
 
 
-    float _S22 = min(_S12.x, min(v_2->half_size_1.x, v_2->half_size_1.y));
-    float border_0 = _S12.y;
-    float blur_0 = _S12.z;
+    float _S24 = min(_S14.x, min(v_2->half_size_1.x, v_2->half_size_1.y));
+    float border_0 = _S14.y;
+    float blur_0 = _S14.z;
 
-#line 35
-    float2 _S23 = v_2->local_0;
-    float d_1 = rounded_box_0(v_2->local_0, v_2->half_size_1, _S22);
+#line 45
+    float2 _S25 = v_2->local_0;
+    float d_1 = rounded_box_0(v_2->local_0, v_2->half_size_1, _S24);
 
-    if(_S13 == 2.0f)
+    if(_S15 == 2.0f)
     {
         thread float2 size_2;
 
-#line 40
-        thread float _S24 = size_2.x;
+#line 50
+        thread float _S26 = size_2.x;
 
-#line 40
-        thread float _S25 = size_2.y;
+#line 50
+        thread float _S27 = size_2.y;
 
-#line 40
-        texture2d<float, access::sample> _S26 = kernelContext_0->images_0;
-        (*((&_S24)) = (_S26).get_width(0)),(*((&_S25)) = (_S26).get_height(0));
+#line 50
+        texture2d<float, access::sample> _S28 = kernelContext_0->images_0;
+        (*((&_S26)) = (_S28).get_width(0)),(*((&_S27)) = (_S28).get_height(0));
 
-#line 41
-        size_2.y = _S25;
+#line 51
+        size_2.y = _S27;
 
-#line 41
-        size_2.x = _S24;
+#line 51
+        size_2.x = _S26;
 
         float4 texel_0 = ((kernelContext_0->images_0).sample((kernelContext_0->image_sampler_0), (v_2->uv_0 / size_2)));
-        float _S27 = texel_0.w;
+        float _S29 = texel_0.w;
 
-#line 44
+#line 54
         float3 rgb_1;
 
-#line 44
-        if(_S27 > 0.0f)
+#line 54
+        if(_S29 > 0.0f)
         {
 
-#line 44
-            rgb_1 = texel_0.xyz / float3(_S27) ;
+#line 54
+            rgb_1 = texel_0.xyz / float3(_S29) ;
 
-#line 44
+#line 54
         }
         else
         {
 
-#line 44
+#line 54
             rgb_1 = float3(0.0f, 0.0f, 0.0f);
 
-#line 44
+#line 54
         }
-        return float4(rgb_1, _S27 * v_2->background_0.w * saturate(0.5f - d_1 * kernelContext_0->viewport_0->scale_0));
+        return float4(rgb_1, _S29 * v_2->background_0.w * saturate(0.5f - d_1 * kernelContext_0->viewport_0->scale_0));
     }
 
     if(blur_0 > 0.0f)
@@ -737,82 +766,117 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
 
     float coverage_0 = saturate(0.5f - d_1 * kernelContext_0->viewport_0->scale_0);
 
-#line 54
+#line 64
+    float4 _S30 = v_2->gradient_0;
+
+#line 64
     float4 color_1;
     if((v_2->gradient_0.x) > 0.0f)
     {
 
-#line 55
-        float4 _S28 = gradient_color_0(v_2);
+#line 65
+        float4 _S31 = gradient_color_0(v_2);
 
-#line 55
-        color_1 = _S28;
+#line 65
+        color_1 = _S31;
 
-#line 55
+#line 65
     }
     else
     {
 
-#line 55
+#line 65
         color_1 = v_2->background_0;
 
-#line 55
+#line 65
     }
+    float _S32 = _S30.w;
 
-#line 55
-    float4 _S29 = v_2->sides_0;
-    if(any((v_2->sides_0) > (float4(0.0f) )))
+#line 66
+    if(_S32 > 0.0f)
     {
 
+#line 66
+        _S16 = dash_gap_0(_S25 + _S23, _S23, _S32);
 
-        float _S30 = _S29.w;
-
-#line 60
-        float _S31 = _S29.y;
-
-#line 60
-        float _S32 = _S29.x;
-
-#line 60
-        float _S33 = _S29.z;
-
-#line 60
-        float2 _S34 = float2(2.0f) ;
-
-#line 60
-        color_1 = mix(v_2->border_color_0, color_1, float4(saturate(0.5f - rounded_box_0(_S23 - float2(_S30 - _S31, _S32 - _S33) / _S34, max(_S21 - float2(_S30 + _S31, _S32 + _S33) / _S34, float2(0.0f, 0.0f)), max(_S22 - max(max(_S32, _S31), max(_S33, _S30)), 0.0f)) * kernelContext_0->viewport_0->scale_0)) );
-
-#line 56
+#line 66
     }
     else
     {
 
 #line 66
-        if(border_0 > 0.0f)
-        {
+        _S16 = false;
 
 #line 66
-            color_1 = mix(v_2->border_color_0, color_1, float4(saturate(0.5f - (d_1 + border_0) * kernelContext_0->viewport_0->scale_0)) );
-
-#line 66
-        }
-
-#line 56
     }
 
-#line 71
+#line 66
+    if(_S16)
+    {
+    }
+    else
+    {
+
+#line 66
+        float4 _S33 = v_2->sides_0;
+
+
+
+        if(any((v_2->sides_0) > (float4(0.0f) )))
+        {
+
+
+            float _S34 = _S33.w;
+
+#line 74
+            float _S35 = _S33.y;
+
+#line 74
+            float _S36 = _S33.x;
+
+#line 74
+            float _S37 = _S33.z;
+
+#line 74
+            float2 _S38 = float2(2.0f) ;
+
+#line 74
+            color_1 = mix(v_2->border_color_0, color_1, float4(saturate(0.5f - rounded_box_0(_S25 - float2(_S34 - _S35, _S36 - _S37) / _S38, max(_S23 - float2(_S34 + _S35, _S36 + _S37) / _S38, float2(0.0f, 0.0f)), max(_S24 - max(max(_S36, _S35), max(_S37, _S34)), 0.0f)) * kernelContext_0->viewport_0->scale_0)) );
+
+#line 70
+        }
+        else
+        {
+
+#line 80
+            if(border_0 > 0.0f)
+            {
+
+#line 80
+                color_1 = mix(v_2->border_color_0, color_1, float4(saturate(0.5f - (d_1 + border_0) * kernelContext_0->viewport_0->scale_0)) );
+
+#line 80
+            }
+
+#line 70
+        }
+
+#line 66
+    }
+
+#line 85
     return float4(color_1.xyz, color_1.w * coverage_0);
 }
 
 
-#line 71
+#line 85
 struct pixelOutput_0
 {
     float4 output_0 [[color(0)]];
 };
 
 
-#line 71
+#line 85
 struct pixelInput_0
 {
     float2 local_1 [[user(LOCAL)]];
@@ -820,7 +884,7 @@ struct pixelInput_0
     float2 pixel_1 [[user(PIXEL)]];
     [[flat]] float4 clip_1 [[user(CLIP)]];
     [[flat]] float4 clip_radius_1 [[user(CLIP_RADIUS)]];
-    [[flat]] float2 half_size_2 [[user(HALF_SIZE)]];
+    [[flat]] float2 half_size_3 [[user(HALF_SIZE)]];
     [[flat]] float4 background_1 [[user(BACKGROUND)]];
     [[flat]] float4 border_color_1 [[user(BORDER_COLOR)]];
     [[flat]] float4 params_1 [[user(PARAMS)]];
@@ -837,7 +901,7 @@ struct pixelInput_0
 
 
 #line 174 "tools/shaders/common.slang"
-[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S35 [[stage_in]], float4 position_1 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]], texture2d<float, access::sample> atlas_1 [[texture(0)]], sampler atlas_sampler_1 [[sampler(0)]], texture2d<float, access::sample> images_1 [[texture(1)]], sampler image_sampler_1 [[sampler(1)]])
+[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S39 [[stage_in]], float4 position_1 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]], texture2d<float, access::sample> atlas_1 [[texture(0)]], sampler atlas_sampler_1 [[sampler(0)]], texture2d<float, access::sample> images_1 [[texture(1)]], sampler image_sampler_1 [[sampler(1)]])
 {
 
 #line 174
@@ -859,20 +923,20 @@ struct pixelInput_0
     (&kernelContext_1)->image_sampler_0 = image_sampler_1;
 
 #line 174
-    bool _S36;
+    bool _S40;
 
-    if((_S35.clip_1.z) > 0.0f)
+    if((_S39.clip_1.z) > 0.0f)
     {
 
 #line 176
-        float2 _S37 = _S35.clip_1.xy;
+        float2 _S41 = _S39.clip_1.xy;
 
 #line 176
-        if(any((_S35.pixel_1) < _S37))
+        if(any((_S39.pixel_1) < _S41))
         {
 
 #line 176
-            _S36 = true;
+            _S40 = true;
 
 #line 176
         }
@@ -880,7 +944,7 @@ struct pixelInput_0
         {
 
 #line 176
-            _S36 = any((_S35.pixel_1) >= (_S37 + _S35.clip_1.zw));
+            _S40 = any((_S39.pixel_1) >= (_S41 + _S39.clip_1.zw));
 
 #line 176
         }
@@ -891,13 +955,13 @@ struct pixelInput_0
     {
 
 #line 176
-        _S36 = false;
+        _S40 = false;
 
 #line 176
     }
 
 #line 176
-    if(_S36)
+    if(_S40)
     {
         discard_fragment();
 
@@ -905,87 +969,87 @@ struct pixelInput_0
     }
 
 #line 176
-    thread Varyings_0 _S38;
+    thread Varyings_0 _S42;
 
 #line 176
-    (&_S38)->position_0 = position_1;
+    (&_S42)->position_0 = position_1;
 
 #line 176
-    (&_S38)->local_0 = _S35.local_1;
+    (&_S42)->local_0 = _S39.local_1;
 
 #line 176
-    (&_S38)->uv_0 = _S35.uv_1;
+    (&_S42)->uv_0 = _S39.uv_1;
 
 #line 176
-    (&_S38)->pixel_0 = _S35.pixel_1;
+    (&_S42)->pixel_0 = _S39.pixel_1;
 
 #line 176
-    (&_S38)->clip_0 = _S35.clip_1;
+    (&_S42)->clip_0 = _S39.clip_1;
 
 #line 176
-    (&_S38)->clip_radius_0 = _S35.clip_radius_1;
+    (&_S42)->clip_radius_0 = _S39.clip_radius_1;
 
 #line 176
-    (&_S38)->half_size_1 = _S35.half_size_2;
+    (&_S42)->half_size_1 = _S39.half_size_3;
 
 #line 176
-    (&_S38)->background_0 = _S35.background_1;
+    (&_S42)->background_0 = _S39.background_1;
 
 #line 176
-    (&_S38)->border_color_0 = _S35.border_color_1;
+    (&_S42)->border_color_0 = _S39.border_color_1;
 
 #line 176
-    (&_S38)->params_0 = _S35.params_1;
+    (&_S42)->params_0 = _S39.params_1;
 
 #line 176
-    (&_S38)->segment_0 = _S35.segment_1;
+    (&_S42)->segment_0 = _S39.segment_1;
 
 #line 176
-    (&_S38)->gradient_0 = _S35.gradient_1;
+    (&_S42)->gradient_0 = _S39.gradient_1;
 
 #line 176
-    (&_S38)->stop_rgb_0 = _S35.stop_rgb_1;
+    (&_S42)->stop_rgb_0 = _S39.stop_rgb_1;
 
 #line 176
-    (&_S38)->stop_rgb_more_0 = _S35.stop_rgb_more_1;
+    (&_S42)->stop_rgb_more_0 = _S39.stop_rgb_more_1;
 
 #line 176
-    (&_S38)->stop_alpha_0 = _S35.stop_alpha_1;
+    (&_S42)->stop_alpha_0 = _S39.stop_alpha_1;
 
 #line 176
-    (&_S38)->stop_alpha_more_0 = _S35.stop_alpha_more_1;
+    (&_S42)->stop_alpha_more_0 = _S39.stop_alpha_more_1;
 
 #line 176
-    (&_S38)->stop_at_0 = _S35.stop_at_1;
+    (&_S42)->stop_at_0 = _S39.stop_at_1;
 
 #line 176
-    (&_S38)->stop_at_more_0 = _S35.stop_at_more_1;
+    (&_S42)->stop_at_more_0 = _S39.stop_at_more_1;
 
 #line 176
-    (&_S38)->sides_0 = _S35.sides_1;
+    (&_S42)->sides_0 = _S39.sides_1;
 
 #line 176
-    float4 _S39 = shade_0(&_S38, &kernelContext_1);
+    float4 _S43 = shade_0(&_S42, &kernelContext_1);
 
 #line 181
-    thread float4 color_2 = _S39;
-    if(any((_S35.clip_radius_1) > (float4(0.0f) )))
+    thread float4 color_2 = _S43;
+    if(any((_S39.clip_radius_1) > (float4(0.0f) )))
     {
 
-        float2 half_clip_0 = _S35.clip_1.zw / float2(2.0f) ;
-        float2 p_1 = _S35.pixel_1 - (_S35.clip_1.xy + half_clip_0);
+        float2 half_clip_0 = _S39.clip_1.zw / float2(2.0f) ;
+        float2 p_2 = _S39.pixel_1 - (_S39.clip_1.xy + half_clip_0);
 
 #line 186
         float radius_1;
-        if((p_1.x) < 0.0f)
+        if((p_2.x) < 0.0f)
         {
 
 #line 187
-            if((p_1.y) < 0.0f)
+            if((p_2.y) < 0.0f)
             {
 
 #line 187
-                radius_1 = _S35.clip_radius_1.x;
+                radius_1 = _S39.clip_radius_1.x;
 
 #line 187
             }
@@ -993,7 +1057,7 @@ struct pixelInput_0
             {
 
 #line 187
-                radius_1 = _S35.clip_radius_1.w;
+                radius_1 = _S39.clip_radius_1.w;
 
 #line 187
             }
@@ -1004,11 +1068,11 @@ struct pixelInput_0
         {
 
 #line 188
-            if((p_1.y) < 0.0f)
+            if((p_2.y) < 0.0f)
             {
 
 #line 188
-                radius_1 = _S35.clip_radius_1.y;
+                radius_1 = _S39.clip_radius_1.y;
 
 #line 188
             }
@@ -1016,7 +1080,7 @@ struct pixelInput_0
             {
 
 #line 188
-                radius_1 = _S35.clip_radius_1.z;
+                radius_1 = _S39.clip_radius_1.z;
 
 #line 188
             }
@@ -1025,16 +1089,16 @@ struct pixelInput_0
         }
 
 
-        color_2.w = color_2.w * saturate(0.5f - rounded_box_0(p_1, half_clip_0, min(radius_1, min(half_clip_0.x, half_clip_0.y))) * (&kernelContext_1)->viewport_0->scale_0);
+        color_2.w = color_2.w * saturate(0.5f - rounded_box_0(p_2, half_clip_0, min(radius_1, min(half_clip_0.x, half_clip_0.y))) * (&kernelContext_1)->viewport_0->scale_0);
 
 #line 182
     }
 
 #line 182
-    pixelOutput_0 _S40 = { color_2 };
+    pixelOutput_0 _S44 = { color_2 };
 
 #line 192
-    return _S40;
+    return _S44;
 }
 
 `;

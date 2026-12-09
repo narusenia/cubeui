@@ -3,6 +3,16 @@
 
 #include "common.slang"
 
+// Whether `p`, from the box's top-left corner, falls in a gap between dashes `dash` long, measured along the nearest
+// edge: across the box on the top and bottom, down it on the left and right.
+bool dash_gap(float2 p, float2 half_size, float dash)
+{
+    float across = min(p.y, 2 * half_size.y - p.y);
+    float down = min(p.x, 2 * half_size.x - p.x);
+    float along = across < down ? p.x : p.y;
+    return fmod(along, 2 * dash) >= dash;
+}
+
 float4 shade(Varyings v)
 {
     if (v.params.w == 3)
@@ -53,7 +63,11 @@ float4 shade(Varyings v)
 
     float coverage = saturate(0.5 - d * viewport.scale);
     float4 color = v.gradient.x > 0 ? gradient_color(v) : v.background;
-    if (any(v.sides > 0))
+    if (v.gradient.w > 0 && dash_gap(v.local + v.half_size, v.half_size, v.gradient.w))
+    {
+        // a gap between dashes: no border here
+    }
+    else if (any(v.sides > 0))
     {
         // the room inside borders of their own width on each side, its corners rounded by what the widest leaves
         float4 s = v.sides; // top, right, bottom, left

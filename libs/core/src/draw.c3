@@ -16,7 +16,7 @@ struct Quad {
 	float[4] uv;
 	float[4] clip; // x, y, width, height in logical pixels that the quad is cut to; width 0 = no clip
 	float[4] clip_radius; // corner radii of `clip`: top-left, top-right, bottom-right, bottom-left
-	float[4] gradient; // GradientKind (0 = none), the angle in radians, the number of stops, unused
+	float[4] gradient; // GradientKind (0 = none), the angle in radians, the number of stops, the border's dash length
 	float[8] stop_rgb; // each stop's color as r + g * 256 + b * 65536, which a float holds exactly
 	float[8] stop_alpha; // 0..1
 	float[8] stop_at;
@@ -101,6 +101,17 @@ fn void draw_list(
 			.sides = uniform ? { 0, 0, 0, 0 } : sides,
 		};
 		if (s.bg_gradient.kind) put_gradient(&q, &s.bg_gradient);
+		q.gradient[3] = s.dash;
+		push_clipped(out, q, clip);
+	}
+	if (s.outline > 0 && s.outline_color.a) {
+		float reach = s.outline_offset + s.outline;
+		Quad q = {
+			.bounds = { rect.x - reach, rect.y - reach, rect.w + reach * 2, rect.h + reach * 2 },
+			.border_color = to_float(s.outline_color),
+			.params = { s.rounded > 0 ? s.rounded + reach : 0, s.outline, 0, 0 },
+			.gradient = { 0, 0, 0, s.dash },
+		};
 		push_clipped(out, q, clip);
 	}
 

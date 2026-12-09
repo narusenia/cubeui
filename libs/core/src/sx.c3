@@ -229,6 +229,30 @@ fn Sx Sx.border(self, float value) {
 	return self;
 }
 
+<* Sets `dash`: the border and the outline drawn in dashes this long, with gaps as long. *>
+fn Sx Sx.dash(self, float value) {
+	self.style.dash = value;
+	return self;
+}
+
+<* Sets `outline`: the width of a line around the element, outside its box. *>
+fn Sx Sx.outline(self, float value) {
+	self.style.outline = value;
+	return self;
+}
+
+<* Sets `outline_offset`: the gap between the box and its outline. *>
+fn Sx Sx.outline_offset(self, float value) {
+	self.style.outline_offset = value;
+	return self;
+}
+
+<* Sets `outline_color`. *>
+fn Sx Sx.outline_color(self, Color value) {
+	self.style.outline_color = value;
+	return self;
+}
+
 <* Sets `border_top`: the top border's width, over `border`. *>
 fn Sx Sx.border_top(self, float value) {
 	self.style.border_top = value;
