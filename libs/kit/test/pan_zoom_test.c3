@@ -41,7 +41,7 @@ fn void zooming_keeps_the_point_under_the_pointer_and_stays_within_the_limits() 
 
 fn void panning_and_fitting_give_the_expected_offset_and_scale() {
 	headless::PanZoom v = headless::pan_zoom(1, flip_y: true);
-	v.size = { 400, 300, false };
+	v.size = { .w = 400, .h = 300 };
 	v.x.pan(50); // the content moves right: what was at 0 is at 50
 	test::eq(v.x.to_view(0), 50.0);
 	v.y.pan(30); // down
