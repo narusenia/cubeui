@@ -280,7 +280,7 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: the label column's width is shared by every row and changes by a drag
+- [x] Unit test: the label column's width is shared by every row and changes by a drag
 - [ ] `examples/motion` shows a layer's properties in an inspector
 
 ### Dependencies

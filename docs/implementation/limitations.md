@@ -354,6 +354,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A rename's file operations (creating, renaming or deleting files) are left out; only its text edits arrive
 - The server's own requests, such as `workspace/applyEdit` and `workspace/configuration`, are answered with null
 
+## Property inspector (REQ-KIT-011)
+
+- Group indices of 64 and more cannot be closed
+- No headless variant: the inspector is drawn in the kit's look, and an app of its own look lays out its rows itself
+
 ## Color picker and gradient editor (REQ-KIT-010)
 
 - The picker is inline; an app that wants it in a popup places its view in one

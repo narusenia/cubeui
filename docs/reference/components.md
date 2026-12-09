@@ -375,6 +375,23 @@ cx.view(self.timeline);
 - A press selects a clip, Shift adds it or takes it out, and a drag moves the selected clips together; within a few pixels of a clip's ends a drag trims it. Moves and trims snap to the playhead and to other clips' edges within 8 pixels, and otherwise to frames, and stop where clips would overlap; a clip stays at least a frame long. A drag from an empty place selects the clips in a box. A locked track's clips are not selected or moved.
 - `on_change` sends on every step of a drag and after a switch, and `on_commit` at the end of a drag that changed a clip and after a switch. `headless::TimelineEdit` holds the tracks and the edits without drawing (`select_box`, `press_clip`, `drag_to`, `seek`), for a timeline of another look.
 
+## Property inspectors
+
+```c3
+// field: entity::Handle{kit::PropertyInspector} props = entity::create(&app, kit::property_inspector(120));
+kit::@property_inspector(cx, self.props, { .w = 320 }) {
+	kit::@property_group(cx, self.props, 0, "Transform") {
+		kit::@property_row(cx, self.props, "X", self.keyed(X) ? ON : OFF, cx.on_click(&App.toggle_key, X)) {
+			cx.view(self.x);                       // any editor: a scrubber, a check box, a select, a text field
+		};
+	};
+};
+```
+
+- Every row of an inspector shares its label column's width (`label_width`); a drag on the line after any label changes it, between `min_label` and `max_label`, and sends `on_change`.
+- `@property_group` is a collapsible section (as `@collapsible`) whose open state the inspector keeps, by the group's index.
+- A row with a `KeyState` other than `NONE` has a keyframe button at its end: a filled diamond for `ON`, a key at the current time, and an outline for `OFF`, an animated property without one; it sends `on_key`.
+
 ## Split panes and docked panels
 
 ```c3
