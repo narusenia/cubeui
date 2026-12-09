@@ -60,9 +60,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 
 ## Drawing (REQ-GFX-002, REQ-GFX-004)
 
-- Scroll regions and `clip` cut to a rounded rect; `fade` dims a subtree, but there are no transforms
+- Scroll regions and `clip` cut to a rounded rect; `fade` dims a subtree
+- `rotate` and `scale` turn and scale only by drawing: clips are applied where elements were laid out, so a clip outside a turned element cuts it as if it had not turned; pointer handlers get positions before the turn; text and icons are drawn at their laid-out size and stretched, so scaled-up text is soft; transitions do not move them; and they cannot skew
 - Gradients have at most eight stops, interpolated in sRGB (premultiplied); a transition between gradients of different kinds or stop counts jumps
 - Shadows fade with a smoothstep over the blur radius, not a true Gaussian
+- A quad reaches the shader as 16 vertex attributes of four floats, the most Vulkan promises everywhere: a new per-quad field needs another packed in or quads read from a storage buffer
 - Shaders are generated as MSL for Metal and SPIR-V for Vulkan; no DXIL, as Windows draws through Vulkan
 - Reference images are binary PPM without alpha, compared with a tolerance of 2 per channel
 
