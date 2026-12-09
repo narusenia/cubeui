@@ -125,12 +125,40 @@ fn void draw_list(
 		child_clip.fade = 0; // the effect quad fades the whole content once
 		child_clip.layer = true;
 	}
-	for (Element* c = root.first_child; c; c = c.next) {
-		if (!c.popup) draw_list(c, out, hovered, fonts, scale, child_clip, pressed, drop, focused);
+	// siblings in order of `z`, those of one `z` in tree order
+	bool layered = false;
+	for (Element* c = root.first_child; c; c = c.next) layered = layered || c.style.z != 0;
+	short low = 0;
+	short high = 0;
+	if (layered) for (Element* c = root.first_child; c; c = c.next) {
+		low = math::min(low, c.style.z);
+		high = math::max(high, c.style.z);
+	}
+	for (int z = low; z <= high; z = next_z(root, (short)z)) {
+		for (Element* c = root.first_child; c; c = c.next) {
+			if (!c.popup && c.style.z == z) draw_list(
+				c,
+				out,
+				hovered,
+				fonts,
+				scale,
+				child_clip,
+				pressed,
+				drop,
+				focused
+			);
+		}
 	}
 	if (s.scroll) push_scroll_bars(root, out, child_clip);
 	if (layer) push_layer_end(root, out, clip);
 	if (!root.parent) draw_popups(root, out, hovered, fonts, scale, pressed, drop, focused, clip.fade);
+}
+
+// The lowest `z` among the children of `e` above `z`, or past the highest when there is none.
+fn int next_z(Element* e, short z) @private {
+	int next = int::max;
+	for (Element* c = e.first_child; c; c = c.next) if (c.style.z > z && c.style.z < next) next = c.style.z;
+	return next;
 }
 
 <* Default width of a scroll bar thumb, in logical pixels. *>

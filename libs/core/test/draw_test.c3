@@ -95,6 +95,27 @@ fn void a_bordered_clip_cuts_children_inside_its_border() {
 	};
 }
 
+fn void a_higher_z_draws_over_later_siblings_and_takes_the_press() {
+	Element top = { .style = { .bg = qbui::rgb(0x0000ff), .z = 1 }, .rect = { 0, 0, 20, 20 } };
+	Element under = { .style = { .bg = qbui::rgb(0xff0000) }, .rect = { 0, 0, 20, 20 } };
+	Element low = { .style = { .bg = qbui::rgb(0x00ff00), .z = -1 }, .rect = { 0, 0, 20, 20 } };
+	top.next = &under;
+	under.next = &low;
+	Element root = { .rect = { 0, 0, 20, 20 }, .first_child = &top };
+	top.parent = under.parent = low.parent = &root;
+
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(&root, &quads);
+		test::eq(quads.len(), 3);
+		test::eq(quads[0].background[1], 1f); // green, z -1, first
+		test::eq(quads[1].background[0], 1f); // red, z 0
+		test::eq(quads[2].background[2], 1f); // blue, z 1, last
+	};
+	test::@check(qbui::hit_test(&root, 5, 5) == &top);
+}
+
 fn void invisible_elements_draw_nothing() {
 	Element root = { .rect = { 0, 0, 10, 10 } };
 	@pool() {

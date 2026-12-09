@@ -12,10 +12,13 @@ fn Element* hit_tree(Element* e, float x, float y) @private {
 	bool inside = e.rect.contains(x, y);
 	if (!inside && (e.style.clip || e.style.scroll)) return null; // its children are cut to it
 	Element* hit = null;
+	int hit_z = short::min;
 	for (Element* c = e.first_child; c; c = c.next) {
-		if (c.popup) continue;
+		if (c.popup || c.style.z < hit_z) continue;
 		Element* child_hit = hit_tree(c, x, y);
-		if (child_hit) hit = child_hit; // later siblings are drawn on top
+		if (!child_hit) continue;
+		hit = child_hit; // drawn on top: a higher `z`, or a later sibling of the same
+		hit_z = c.style.z;
 	}
 	return hit ? hit : inside ? e : null;
 }

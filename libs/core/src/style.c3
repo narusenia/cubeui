@@ -185,6 +185,7 @@ struct Style {
 	float line_height; // multiple of the font size; zero = inherited, else the font's own
 	bool nowrap; // text: one line that never wraps, its spaces counted in its width
 	bool overlay; // takes no room along the parent's flex axis: the next sibling starts where it does, under it
+	short z; // drawn over siblings of a lower `z`, and pressed before them; those of one `z` in tree order
 	bool ellipsis; // text: one line, no wider than its parent allows, cut with "…" where it does not fit
 	ushort max_lines; // wrapped text: at most this many lines, the last cut with "…" when there is more; 0 = all
 	bool clip; // cuts the children to the element's rounded rect, as a scroll region does, without scrolling

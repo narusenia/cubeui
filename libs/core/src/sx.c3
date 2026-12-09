@@ -349,6 +349,12 @@ fn Sx Sx.nowrap(self, bool on = true) {
 	return self;
 }
 
+<* Sets `z`: drawn over siblings of a lower `z`, and pressed before them. *>
+fn Sx Sx.z(self, short value) {
+	self.style.z = value;
+	return self;
+}
+
 <* Sets `overlay`: takes no room along the parent's flex axis: the next sibling starts where it does, under it. *>
 fn Sx Sx.overlay(self, bool on = true) {
 	self.style.overlay = on;
