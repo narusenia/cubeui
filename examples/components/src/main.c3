@@ -1,5 +1,5 @@
 module components;
-import qbui, qbui::kit, qbui::kit::headless, qbui::entity;
+import qbui, qbui::kit, qbui::kit::headless, qbui::entity, std::math;
 
 const String[*] SIZES = { "Small", "Medium", "Large" };
 const String[*] FRUITS = { "Apple", "Banana", "Cherry", "Grape", "Lemon", "Mango", "Orange", "Peach", "Pear", "Plum" };
@@ -19,7 +19,8 @@ struct Gallery {
 	bool notify;
 	usz tab;
 	bool confirming;
-	Scroll page;
+	Page page; // shown beside the sidebar
+	Scroll scroll; // of the page
 	entity::Handle{kit::Slider} volume;
 	entity::Handle{kit::Select} color;
 	entity::Handle{kit::ListBox} fruit;
@@ -35,6 +36,10 @@ struct Gallery {
 	entity::Handle{kit::Toaster} toaster;
 	ulong building; // the loading toast, until its work is done
 	int undone;
+	entity::Handle{kit::Scrubber} opacity;
+	entity::Handle{kit::Scrubber} rotation;
+	entity::Handle{kit::Scrubber} time;
+	entity::Handle{kit::Scrubber} position;
 }
 
 // What the gallery's timers tell it.
@@ -143,11 +148,81 @@ fn void Gallery.context_menu(&self, Cx* cx) {
 
 fn void Gallery.toggle_theme(&self, Cx* cx) => cx.set_theme(cx.theme().dark ? qbui::LIGHT : qbui::DARK);
 
-macro void @section(Cx* cx, String title; @body()) {
+// The gallery's pages, one for each kind of component, chosen in the sidebar.
+enum Page : (String title, String note, Lucide icon) {
+	BUTTONS { "Buttons", "Kinds of button, enabled and disabled.", MOUSE_POINTER_CLICK },
+	CHOICES { "Choices", "Check boxes, a switch and radio buttons.", CHECK },
+	INPUTS { "Inputs", "A text field and a select.", TYPE },
+	NUMBERS { "Numbers", "A slider, and scrubbers that change numbers when dragged sideways.", HASH },
+	LISTS { "Lists and tabs", "A list box chosen from with the keys, and tabs.", LIST },
+	OVERLAYS { "Tooltips and dialogs", "Popups over the page.", INFO },
+	TOASTS { "Toasts", "Short notifications stacked in a corner.", CIRCLE_CHECK },
+	MENUS { "Menus", "The menu bar and a context menu.", MENU },
+	LAYOUT { "Split and panel", "Panes resized by dragging, and a docked panel.", PANEL_BOTTOM },
+	EDITOR { "Editor", "A code editor with word completion.", FILE_CODE },
+	ICONS { "Icons", "The Lucide icons bundled with qbui.", BOX },
+	OWN_LOOK { "Your own look", "The kit's behavior in a look of the app's own, with kit::headless.", PENCIL },
+}
+
+fn void Gallery.open_page(&self, Cx* cx, Page page) => self.page = page;
+
+// One demo on a page: a card with the component's name, a line on what to try, and the component.
+macro void @demo(Cx* cx, String title, String note; @body()) {
 	Theme* t = cx.theme();
-	cx.@div({ .flex = COLUMN, .gap = t.space * 2 }) {
-		cx.text(title, { .font_size = t.font_size.lg, .color = t.text });
-		@body();
+	Style card = {
+		.flex = COLUMN,
+		.border = 1,
+		.border_color = t.border,
+		.rounded = t.radius.lg,
+	};
+	cx.@div(card) {
+		cx.@div({ .flex = COLUMN, .gap = t.space / 2, .px = t.space * 4, .py = t.space * 3 }) {
+			cx.text(title, { .color = t.text });
+			cx.text(note, { .color = t.muted, .font_size = t.font_size.sm });
+		};
+		cx.box({ .h = 1, .bg = t.border });
+		cx.@div({ .flex = COLUMN, .gap = t.space * 3, .p = t.space * 4, .align = START }) {
+			@body();
+		};
+	};
+}
+
+// The list of pages on the left, with the theme switch at its foot.
+fn void Gallery.sidebar(&self, Cx* cx) {
+	Theme* t = cx.theme();
+	Style side = {
+		.flex = COLUMN,
+		.w = 210,
+		.gap = 2,
+		.p = t.space * 2,
+		.bg = t.surface,
+	};
+	cx.@div(side) {
+		cx.text("components", { .font_size = t.font_size.lg, .color = t.text, .px = t.space * 2, .py = t.space * 2 });
+		foreach (page : Page::values) {
+			bool current = page == self.page;
+			Style row = {
+				.flex = ROW,
+				.align = CENTER,
+				.gap = t.space * 2,
+				.px = t.space * 2,
+				.h = 30,
+				.rounded = t.radius.md,
+				.bg = current ? t.hover : { },
+				.hover = { .bg = t.hover },
+				.focused = { .border_color = t.focus },
+				.border = 1,
+				.border_color = { },
+				.cursor = POINTER,
+			};
+			headless::@button(cx, row, cx.on_click(&Gallery.open_page, page)) {
+				Color color = current ? t.text : t.muted;
+				cx.icon(page.icon, { .w = 16, .color = color });
+				cx.text(page.title, { .color = color, .nowrap = true });
+			};
+		}
+		cx.box({ .grow = 1 });
+		kit::button(cx, t.dark ? "Light theme" : "Dark theme", cx.on_click(&Gallery.toggle_theme), GHOST);
 	};
 }
 
@@ -172,74 +247,193 @@ fn void Gallery.render(&self, Cx* cx) {
 	cx.set_menu_bar({ { .label = "File", .items = file }, { .label = "View", .items = view } });
 	cx.@div({ .flex = COLUMN, .grow = 1, .bg = t.background }) {
 		cx.view(self.bar);
-		cx.@div({ .flex = COLUMN, .grow = 1, .gap = t.space * 6, .p = t.space * 6, .scroll = &self.page }) {
-			cx.@div({ .flex = ROW, .align = CENTER, .gap = t.space * 2 }) {
-				cx.text("components", { .font_size = t.font_size.lg * 1.5f, .color = t.text, .grow = 1 });
-				kit::button(cx, t.dark ? "Light theme" : "Dark theme", cx.on_click(&Gallery.toggle_theme), GHOST);
+		cx.@div({ .flex = ROW, .grow = 1 }) {
+			self.sidebar(cx);
+			cx.box({ .w = 1, .bg = t.border });
+			Style content = { .flex = COLUMN, .grow = 1, .gap = t.space * 4, .p = t.space * 8, .scroll = &self.scroll };
+			cx.@div(content) {
+				cx.@div({ .flex = COLUMN, .gap = t.space }) {
+					cx.text(self.page.title, { .font_size = t.font_size.lg * 1.5f, .color = t.text });
+					cx.text(self.page.note, { .color = t.muted });
+				};
+				self.show_page(cx);
 			};
-			@section(cx, "Buttons") {
-				cx.@div({ .flex = ROW, .gap = t.space * 2, .align = CENTER }) {
+		};
+		if (self.confirming) {
+			kit::@dialog(cx, "Delete the file?", cx.on_click(&Gallery.cancel)) {
+				cx.text("It cannot be brought back.", { .color = t.muted });
+				cx.@div({ .flex = ROW, .gap = t.space * 2, .justify = END }) {
+					kit::button(cx, "Cancel", cx.on_click(&Gallery.cancel));
+					kit::button(cx, "Delete", cx.on_click(&Gallery.cancel), DANGER);
+				};
+			};
+		}
+		kit::ToastLook look = kit::toast_look(t);
+		kit::@toasts(cx, self.toaster ; kit::Toast* toast) {
+			if (toast.custom) {
+				upload_toast(cx, toast);
+			} else {
+				kit::toast_card(cx, self.toaster, toast, look);
+			}
+		};
+	};
+}
+
+fn void Gallery.show_page(&self, Cx* cx) {
+	Theme* t = cx.theme();
+	Style muted = { .color = t.muted };
+	Style row = { .flex = ROW, .wrap = true, .gap = t.space * 2, .align = CENTER };
+	switch (self.page) {
+		case BUTTONS:
+			@demo(cx, "Button", "Primary for the main action, Danger for one that destroys, Ghost for a quiet one.") {
+				cx.@div(row) {
 					kit::button(cx, "Default", cx.on_click(&Gallery.click));
 					kit::button(cx, "Primary", cx.on_click(&Gallery.click), PRIMARY);
 					kit::button(cx, "Danger", cx.on_click(&Gallery.click), DANGER);
 					kit::button(cx, "Ghost", cx.on_click(&Gallery.click), GHOST);
 					kit::button(cx, "Disabled", cx.on_click(&Gallery.click), disabled: true);
-					cx.textf("clicked %d times", self.clicks, style: { .color = t.muted });
+				};
+				cx.textf("clicked %d times", self.clicks, style: muted);
+			};
+		case CHOICES:
+			@demo(cx, "Check box and switch", "Click them, or Tab to one and press Space.") {
+				kit::checkbox(
+					cx,
+					"Show line numbers",
+					self.checked,
+					cx.on_click(fn void (Gallery* g, Cx* c) => g.checked = !g.checked)
+				);
+				kit::checkbox(cx, "Disabled", true, cx.on_click(&Gallery.check), disabled: true);
+				kit::toggle_switch(cx, "Notifications", self.notify, cx.on_click(&Gallery.toggle_notify));
+			};
+			@demo(cx, "Radio group", "One of several; the arrow keys move the choice.") {
+				kit::@radio_group(cx, SIZES[..], self.size, &Gallery.choose_size);
+			};
+		case INPUTS:
+			@demo(cx, "Text field", "Typing, selection, undo and the input method.") {
+				cx.view(self.name);
+			};
+			@demo(cx, "Select", "A button that opens a list; Up and Down step while it is closed.") {
+				cx.view(self.color);
+			};
+		case NUMBERS:
+			@demo(cx, "Slider", "Drag the thumb, or use the arrow keys, Home and End.") {
+				cx.view(self.volume);
+				cx.textf("volume %.0f", self.volume.get(cx)!!.value, style: muted);
+			};
+			@demo(cx, "Scrubber", "Drag sideways: Shift is finer and Alt coarser. Click or Enter to type a value.") {
+				cx.@div({ .flex = ROW, .gap = t.space * 3, .w = 420 }) {
+					cx.view(self.opacity);
+					cx.view(self.rotation);
+					cx.view(self.time);
 				};
 			};
-			@section(cx, "Choices") {
-				cx.@div({ .flex = ROW, .gap = t.space * 8, .align = START }) {
-					cx.@div({ .flex = COLUMN, .gap = t.space * 2 }) {
-						kit::checkbox(
-							cx,
-							"Show line numbers",
-							self.checked,
-							cx.on_click(fn void (Gallery* g, Cx* c) => g.checked = !g.checked)
-						);
-						kit::checkbox(cx, "Disabled", true, cx.on_click(&Gallery.check), disabled: true);
-						kit::toggle_switch(cx, "Notifications", self.notify, cx.on_click(&Gallery.toggle_notify));
-					};
-					kit::@radio_group(cx, SIZES[..], self.size, &Gallery.choose_size);
+			@demo(cx, "Scrubbers of a vector", "Each axis drags and types alone; Tab goes on to the next axis.") {
+				cx.@div({ .flex = ROW, .w = 420 }) {
+					cx.view(self.position);
 				};
+				kit::Scrubber* p = self.position.get(cx)!!;
+				cx.textf("position %.1f, %.1f, %.1f", p.value(0), p.value(1), p.value(2), style: muted);
 			};
-			@section(cx, "Values") {
-				cx.@div({ .flex = ROW, .gap = t.space * 6, .align = START }) {
-					cx.@div({ .flex = COLUMN, .gap = t.space * 2 }) {
-						cx.view(self.volume);
-						cx.textf("volume %.0f", self.volume.get(cx)!!.value, style: { .color = t.muted });
-						cx.view(self.color);
-						cx.view(self.name);
-					};
-					cx.view(self.fruit);
-				};
+		case LISTS:
+			@demo(cx, "List box", "Click a row, or move with the arrow keys and Page Up and Down.") {
+				cx.view(self.fruit);
 			};
-			@section(cx, "Tabs") {
+			@demo(cx, "Tabs", "The underlined tab is the page shown.") {
 				kit::@tabs(cx, TABS[..], self.tab, &Gallery.show);
-				cx.textf("The %s page", TABS[self.tab], style: { .color = t.muted });
+				cx.textf("The %s page", TABS[self.tab], style: muted);
 			};
-			@section(cx, "Tooltips and dialogs") {
-				cx.@div({ .flex = ROW, .gap = t.space * 2 }) {
-					kit::@tooltip(cx, "Deletes nothing: this is a gallery") {
-						kit::button(cx, "Delete…", cx.on_click(&Gallery.confirm), DANGER);
-					};
+		case OVERLAYS:
+			@demo(cx, "Tooltip and dialog", "Rest the pointer on the button for its tooltip; press it for a dialog.") {
+				kit::@tooltip(cx, "Deletes nothing: this is a gallery") {
+					kit::button(cx, "Delete…", cx.on_click(&Gallery.confirm), DANGER);
 				};
 			};
-			@section(cx, "Toasts") {
-				cx.@div({ .flex = ROW, .wrap = true, .gap = t.space * 2, .align = CENTER }) {
+		case TOASTS:
+			@demo(cx, "Kinds", "Each goes after a few seconds; the pointer over the stack holds them.") {
+				cx.@div(row) {
 					kit::button(cx, "Default", cx.on_click(&Gallery.toast));
 					kit::button(cx, "Success", cx.on_click(&Gallery.toast_kind, (usz)1));
 					kit::button(cx, "Info", cx.on_click(&Gallery.toast_kind, (usz)2));
 					kit::button(cx, "Warning", cx.on_click(&Gallery.toast_kind, (usz)3));
 					kit::button(cx, "Error", cx.on_click(&Gallery.toast_kind, (usz)4));
+				};
+			};
+			@demo(
+				cx,
+				"With more",
+				"An action button, a loading toast that turns into success, and content of your own."
+			) {
+				cx.@div(row) {
 					kit::button(cx, "Action", cx.on_click(&Gallery.toast_action));
 					kit::button(cx, "Loading", cx.on_click(&Gallery.toast_loading));
 					kit::button(cx, "Until closed", cx.on_click(&Gallery.toast_kept));
 					kit::button(cx, "Custom", cx.on_click(&Gallery.toast_custom));
-					cx.textf("undone %d times", self.undone, style: { .color = t.muted });
+				};
+				cx.textf("undone %d times", self.undone, style: muted);
+			};
+		case MENUS:
+			@demo(cx, "Context menu", "Right-click the box. The menu bar is at the top of the window or the screen.") {
+				Style area = {
+					.w = 360,
+					.h = 90,
+					.border = 1,
+					.border_color = t.border,
+					.rounded = t.radius.md,
+					.align = CENTER,
+					.justify = CENTER,
+				};
+				cx.@div(area, cx.on_right_click(&Gallery.context_menu)) {
+					cx.text("Right-click here", muted);
+				};
+				kit::checkbox(
+					cx,
+					"Context menus in the app's own look, also where the OS has them",
+					cx.menus().draw_context,
+					cx.on_click(&Gallery.toggle_own_menus)
+				);
+				cx.text(self.last_command.len ? self.last_command : "Nothing chosen yet", muted);
+			};
+		case LAYOUT:
+			@demo(
+				cx,
+				"Split with a docked panel",
+				"Drag the line between the panes; View > Panel opens the panel again."
+			) {
+				kit::@split(
+					cx,
+					self.split,
+					{ .w = 520, .h = 220, .p = 1, .border = 1, .border_color = t.border } ; int pane
+				) {
+					if (pane == 0) {
+						cx.text("The main pane.", { .p = t.space * 2, .color = t.muted });
+					} else {
+						kit::@panel(cx, self.split, PANEL_TABS[..], self.panel_tab, &Gallery.show_panel_tab) {
+							cx.text(
+								self.panel_tab == 0 ? "Nothing yet." : "No problems.",
+								{ .p = t.space * 2, .color = t.muted }
+							);
+						};
+					}
 				};
 			};
-			@section(cx, "Your own look, with kit::headless") {
-				cx.@div({ .flex = ROW, .gap = t.space * 4, .align = CENTER }) {
+		case EDITOR:
+			@demo(cx, "Editor", "Type a word that is already in the text, such as \"gal\", for completions.") {
+				cx.@div({ .flex = COLUMN, .w = 560, .h = 220, .p = 1, .border = 1, .border_color = t.border }) {
+					cx.view(self.code);
+				};
+			};
+		case ICONS:
+			foreach (float size : { 16, 24 }) {
+				@demo(cx, size == 16 ? "16 pixels" : "24 pixels", "Drawn as paths, in any color.") {
+					cx.@div({ .flex = ROW, .wrap = true, .gap = t.space * 3, .align = CENTER, .w = 560 }) {
+						foreach (icon : Lucide::values) cx.icon(icon, { .w = size, .color = t.text });
+					};
+				};
+			}
+		case OWN_LOOK:
+			@demo(cx, "A button and a switch", "headless::@button and headless::@toggle with styles of the app.") {
+				cx.@div(row) {
 					Style own = {
 						.px = 14,
 						.py = 6,
@@ -265,79 +459,18 @@ fn void Gallery.render(&self, Cx* cx) {
 					headless::@toggle(cx, pill, self.pill, cx.on_click(&Gallery.flip_pill) ; bool on) {
 						cx.box({ .w = 18, .h = 18, .x = on ? 20 : 0, .rounded = 9, .bg = qbui::rgb(0xffffff) });
 					};
-					cx.view(self.level);
 				};
 			};
-			@section(cx, "Menus") {
-				cx.@div(
-					{
-						.p = t.space * 4,
-						.border = 1,
-						.border_color = t.border,
-						.rounded = t.radius.md,
-						.align = CENTER,
-						.justify = CENTER,
-					},
-					cx.on_right_click(&Gallery.context_menu)
-				) {
-					cx.text("Right-click here for a context menu", { .color = t.muted });
-				};
-				kit::checkbox(
-					cx,
-					"Context menus in the app's own look, also where the OS has them",
-					cx.menus().draw_context,
-					cx.on_click(&Gallery.toggle_own_menus)
-				);
-				cx.text(
-					self.last_command.len ? self.last_command : "Choose an item from the menu bar or the context menu",
-					{ .color = t.muted }
-				);
+			@demo(cx, "A slider", "headless::Slider with a skin of the app's own: bars lit up to the value.") {
+				cx.view(self.level);
 			};
-			@section(cx, "Icons") {
-				foreach (float size : { 16, 24 }) {
-					cx.@div({ .flex = ROW, .wrap = true, .gap = t.space * 3, .align = CENTER }) {
-						foreach (icon : Lucide::values) cx.icon(icon, { .w = size, .color = t.text });
-					};
-				}
-			};
-			@section(cx, "Split and panel") {
-				kit::@split(cx, self.split, { .h = 200, .p = 1, .border = 1, .border_color = t.border } ; int pane) {
-					if (pane == 0) {
-						cx.text("Drag the splitter below; View > Panel opens the panel again.", { .p = t.space * 2 });
-					} else {
-						kit::@panel(cx, self.split, PANEL_TABS[..], self.panel_tab, &Gallery.show_panel_tab) {
-							cx.text(
-								self.panel_tab == 0 ? "Nothing yet." : "No problems.",
-								{ .p = t.space * 2, .color = t.muted }
-							);
-						};
-					}
-				};
-			};
-			@section(cx, "Editor and completion") {
-				cx.@div({ .flex = COLUMN, .h = 160, .p = 1, .border = 1, .border_color = t.border }) {
-					cx.view(self.code);
-				};
-			};
-			if (self.confirming) {
-				kit::@dialog(cx, "Delete the file?", cx.on_click(&Gallery.cancel)) {
-					cx.text("It cannot be brought back.", { .color = t.muted });
-					cx.@div({ .flex = ROW, .gap = t.space * 2, .justify = END }) {
-						kit::button(cx, "Cancel", cx.on_click(&Gallery.cancel));
-						kit::button(cx, "Delete", cx.on_click(&Gallery.cancel), DANGER);
-					};
-				};
-			}
-		};
-		kit::ToastLook look = kit::toast_look(t);
-		kit::@toasts(cx, self.toaster ; kit::Toast* toast) {
-			if (toast.custom) {
-				upload_toast(cx, toast);
-			} else {
-				kit::toast_card(cx, self.toaster, toast, look);
-			}
-		};
-	};
+	}
+}
+
+// A time in seconds as a time code at 24 frames a second, as video editors show it.
+fn void timecode(double seconds, DString* out) {
+	long frames = (long)math::round(seconds * 24);
+	out.appendf("%02d:%02d:%02d", frames / (24 * 60), frames / 24 % 60, frames % 24);
 }
 
 // The gallery's components, created as entities of `app`.
@@ -346,6 +479,13 @@ fn Gallery new_gallery(App* app) {
 	level.skin = &bars;
 	kit::Editor code = kit::editor(SNIPPET);
 	code.complete_words = true;
+	kit::Scrubber time = kit::scrubber(72.5, step: 1.0 / 24, decimals: 3, min: 0);
+	time.format = &timecode;
+	kit::ScrubAxis[*] axes = {
+		{ .value = 120, .label = "X", .color = { 0xe5, 0x48, 0x4d, 255 } },
+		{ .value = -40, .label = "Y", .color = { 0x46, 0xa7, 0x58, 255 } },
+		{ .value = 0, .label = "Z", .color = { 0x3e, 0x7b, 0xfa, 255 } },
+	};
 	return {
 		.volume = entity::create(app, kit::slider(40, 0, 100, 1)),
 		.color = entity::create(app, kit::select({ "Red", "Green", "Blue" })),
@@ -356,6 +496,10 @@ fn Gallery new_gallery(App* app) {
 		.code = entity::create(app, code),
 		.level = entity::create(app, level),
 		.toaster = entity::create(app, kit::toaster()),
+		.opacity = entity::create(app, kit::scrubber(80, unit: "%", min: 0, max: 100)),
+		.rotation = entity::create(app, kit::scrubber(45, step: 0.5, decimals: 1, unit: "°")),
+		.time = entity::create(app, time),
+		.position = entity::create(app, kit::scrubbers(axes[..], step: 0.5, decimals: 1, unit: "px")),
 	};
 }
 
@@ -364,7 +508,7 @@ fn int main() {
 	app.init(mem);
 	defer app.free();
 	Gallery gallery = new_gallery(&app);
-	if (catch app.open_window({ .title = "components", .width = 760, .height = 760 }, gallery)) return 1;
+	if (catch app.open_window({ .title = "components", .width = 980, .height = 720 }, gallery)) return 1;
 	app.run();
 	return 0;
 }
