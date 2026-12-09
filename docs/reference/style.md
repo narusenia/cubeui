@@ -29,6 +29,7 @@ cx.@div(qbui::sx().col().center().grow(1).p(16).rounded(4).bg(qbui::rgb(0x1a1a1a
 | `flex` | `Direction` | How children are placed: `ROW` (default) or `COLUMN` |
 | `wrap` | `bool` | A row puts the children that do not fit on further lines, `gap` apart; each line justifies, grows and aligns its children on its own |
 | `align` | `Align` | Where children sit across the main axis: `STRETCH` (default: they fill it), `START`, `CENTER`, `END` |
+| `self_align` | `SelfAlign` | Where this element sits across its parent's main axis, over the parent's `align`: `PARENT` (default), `STRETCH`, `START`, `CENTER`, `END` |
 | `justify` | `Justify` | Where children sit along the main axis: `START` (default), `CENTER`, `END`, `SPACE_BETWEEN`. Ignored while a child grows |
 | `gap` | `float` | Space between children |
 | `p`, `px`, `py` | `float` | Padding on all sides; `px` (left and right) and `py` (top and bottom) override `p` |
@@ -49,13 +50,14 @@ cx.@div(qbui::sx().col().center().grow(1).p(16).rounded(4).bg(qbui::rgb(0x1a1a1a
 | `bg_gradient` | `Gradient` | Background drawn instead of `bg`: `qbui::linear_gradient(angle, stops)` (degrees, 0 = bottom to top, 90 = left to right, as in CSS) or `qbui::radial_gradient(stops)` (center outward to the edges); `stops` is a slice of `GradientStop { color, at }` with `at` from 0 to 1, at most `GRADIENT_STOPS` (4). Rounded corners and the border clip it, and transitions move its angle and stops when both gradients have the same kind and number of stops |
 | `rounded` | `float` | Corner radius |
 | `border` | `float` | Border width, drawn inside the element; the children are laid out inside it, as if it were added to the padding |
+| `border_top`, `border_right`, `border_bottom`, `border_left` | `float` | The width of one side, over `border`; `.border_bottom = 1` alone draws a line under the element |
 | `border_color` | `Color` | Border color |
 | `shadow` | `Shadow` | Drop shadow: `{ .x, .y, .blur, .color }` |
 | `fade` | `float` | 0 = opaque, 1 = invisible: how far the element and its children fade, on top of their ancestors' fade |
 | `hover` | `Hover` | Colors while the pointer is over the element: `{ .bg, .border_color }` |
 | `pressed` | `Hover` | Colors while the left button holds the element down to click it |
 | `drop_over` | `Hover` | Colors while a dragged value its `on_drop` takes is over it (see [Input](input.md#drag-and-drop)) |
-| `measure` | `Measure*` | Where layout writes the element's size (`w`, `h`), for a component that sizes its parts by the room it got; the entity renders again when it changes. The entity keeps it, like a `Scroll` |
+| `measure` | `Measure*` | Where layout writes the element's size (`w`, `h`) and its top-left corner in the window (`x`, `y`, after moves and scrolling), for a component that sizes its parts by the room it got or draws between them; the entity renders again when the size changes, not the place. The entity keeps it, like a `Scroll` |
 | `focused` | `Hover` | Colors while the element has the keyboard focus, over the hover and pressed ones; with a `border`, a focus ring |
 | `clip` | `bool` | Cuts the children to the element's rounded rect |
 | `transition` | `Transition` | Moves colors, fade and (with `.layout`) position and size to new values over time (see [Animation](animation.md#style-transitions)) |

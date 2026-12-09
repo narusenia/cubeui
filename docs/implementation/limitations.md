@@ -187,7 +187,6 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - No rubber band at the ends: the backends do not read whether the fingers are down (the scroll phase) yet
 - A wheel event goes to the innermost region under the pointer that can still move that way
 - `Scroll.max_x` / `max_y` are set by layout after render, so render sees the values of the last frame
-- A scroll region clips its children to its outer edge with its corner radius, not to the inside of its border
 - Every scroll event renders the entity that made the region again, even when its render does not read the position
 
 ## Keyboard (REQ-INPUT-003)
