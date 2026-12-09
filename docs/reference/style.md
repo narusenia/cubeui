@@ -40,6 +40,7 @@ cx.@div(qbui::sx().col().center().grow(1).p(16).rounded(4).bg(qbui::rgb(0x1a1a1a
 | `grow` | `float` | Share of the room left along the parent's main axis; `.grow = 1` fills it |
 | `basis` | `float` | The size along the parent's main axis to start from before growing and shrinking, over `w` / `h` and the content; 0 = not set |
 | `overlay` | `bool` | Takes no room along the parent's main axis: the next sibling starts where it does, under it. For badges and layers |
+| `z` | `short` | Drawn over siblings of a lower `z` and pressed before them; siblings of one `z` keep tree order, later on top. Only among siblings, not across the tree |
 | `x`, `y` | `float` | Moves the element and its children after layout, without moving anything else |
 
 ### Paint
