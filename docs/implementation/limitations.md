@@ -61,7 +61,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Drawing (REQ-GFX-002, REQ-GFX-004)
 
 - Scroll regions and `clip` cut to a rounded rect; `fade` dims a subtree, but there are no transforms
-- Gradients have at most four stops, interpolated in sRGB (premultiplied); a transition between gradients of different kinds or stop counts jumps
+- Gradients have at most eight stops, interpolated in sRGB (premultiplied); a transition between gradients of different kinds or stop counts jumps
 - Shadows fade with a smoothstep over the blur radius, not a true Gaussian
 - Shaders are generated as MSL for Metal and SPIR-V for Vulkan; no DXIL, as Windows draws through Vulkan
 - Reference images are binary PPM without alpha, compared with a tolerance of 2 per channel
@@ -367,7 +367,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 ## Color picker and gradient editor (REQ-KIT-010)
 
 - The picker is inline; an app that wants it in a popup places its view in one
-- A gradient holds at most four stops (the renderer's `GRADIENT_STOPS`), so the editor adds no more
+- A gradient holds at most eight stops (the renderer's `GRADIENT_STOPS`), so the editor adds no more
 - The hue and alpha strips are drawn a pixel column at a time on a canvas, because a gradient cannot hold the hues' seven stops
 
 ## Range sliders and knobs (REQ-KIT-009)

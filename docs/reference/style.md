@@ -48,7 +48,7 @@ cx.@div(qbui::sx().col().center().grow(1).p(16).rounded(4).bg(qbui::rgb(0x1a1a1a
 | Field | Type | Meaning |
 |---|---|---|
 | `bg` | `Color` | Background color |
-| `bg_gradient` | `Gradient` | Background drawn instead of `bg`: `qbui::linear_gradient(angle, stops)` (degrees, 0 = bottom to top, 90 = left to right, as in CSS) or `qbui::radial_gradient(stops)` (center outward to the edges); `stops` is a slice of `GradientStop { color, at }` with `at` from 0 to 1, at most `GRADIENT_STOPS` (4). Rounded corners and the border clip it, and transitions move its angle and stops when both gradients have the same kind and number of stops |
+| `bg_gradient` | `Gradient` | Background drawn instead of `bg`: `qbui::linear_gradient(angle, stops)` (degrees, 0 = bottom to top, 90 = left to right, as in CSS) or `qbui::radial_gradient(stops)` (center outward to the edges); `stops` is a slice of `GradientStop { color, at }` with `at` from 0 to 1, at most `GRADIENT_STOPS` (8). Rounded corners and the border clip it, and transitions move its angle and stops when both gradients have the same kind and number of stops |
 | `rounded` | `float` | Corner radius |
 | `border` | `float` | Border width, drawn inside the element; the children are laid out inside it, as if it were added to the padding |
 | `border_top`, `border_right`, `border_bottom`, `border_left` | `float` | The width of one side, over `border`; `.border_bottom = 1` alone draws a line under the element |
