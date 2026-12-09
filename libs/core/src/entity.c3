@@ -31,6 +31,7 @@ struct Slot {
 	uint mounted; // App.link_pass when another view's tree places this one
 	uint linked; // App.link_pass when its tree was linked into the window's tree
 	List{ulong} reads; // entities its last render read, as index << 32 | generation
+	ulong owner; // the entity it is released with, as index << 32 | generation; 0 = none
 	String name; // the type's name
 	DescribeFn describe; // writes the fields; null in release builds
 }
@@ -85,11 +86,19 @@ fn Slot*? Store.slot(&self, uint index, uint generation, typeid type) {
 <* Free the entity at `index` and its element arena, and mark the slot free for reuse. *>
 fn void Store.remove(&self, uint index) {
 	Slot* slot = &self.slots[index];
+	ulong key = (ulong)index << 32 | slot.generation;
 	self.drop(slot);
 	slot.live = false;
 	slot.generation++; // handles to the old entity no longer match
 	self.released = true;
 	self.free_slots.push(index);
+	// what it owns goes with it, such as its signals
+	foreach (i, &owned : self.slots) if (owned.live && owned.owner == key) self.remove((uint)i);
+}
+
+<* Release the entity at `index` with the live entity at `owner` (its generation now). *>
+fn void Store.own(&self, uint index, uint owner) {
+	self.slots[index].owner = (ulong)owner << 32 | self.slots[owner].generation;
 }
 
 <* Call the stop method of every live entity that has one. *>
