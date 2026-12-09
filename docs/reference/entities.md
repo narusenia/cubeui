@@ -325,7 +325,8 @@ fn void Cart.render(&self, Cx* cx) {
 | `cx.effect(&Type.method)` | Runs `fn void Type.method(&self, Cx* cx)` in the next frame, then after each frame in which something it read changed, once a frame. Calling it again, as each render does, changes nothing |
 
 - What a memo or effect reads is recorded while it runs, as a render's reads are; nothing is listed by hand, and what it stops reading stops running it.
-- Memos and effects belong to the entity of the Cx and go with it. They are found again by their method, so call `cx.memo` with the same method from a render, a handler, another memo or an effect.
+- Memos and effects belong to the entity of the Cx and go with it. They are found again by their method, so call `cx.memo` with the same method from a render, a handler, another memo or an effect. Read in a handler after a signal it reads was set, a memo computes again then.
+- A memo's value is kept between frames: one that points at memory, such as a `String`, must point at memory that lives as long, not at `tmem`, which goes when the computation ends.
 - A memo's method must not draw; an effect that sets a signal makes its readers render in the same frame.
 - Memos that read each other compute at most 16 times a frame: the cycle is reported once on standard error and the memo keeps its last value.
 
@@ -345,7 +346,7 @@ fn void Clock.render(&self, Cx* cx) {
 ```
 
 - `cx.region(&Type.method, style)` draws `fn void Type.method(&self, Cx* cx)` in a box of `style`. It is made the first time and kept with the entity, found again by its method, so one method gives one region per entity.
-- It renders whenever its entity renders, and alone when only what the method read changed. Handlers in it, such as `cx.on_click(&Clock.reset)`, reach the entity.
+- It renders whenever its entity renders, and alone when only what the method read changed. Handlers in it, such as `cx.on_click(&Clock.reset)`, reach the entity; `cx.notify()` and animations in it (`cx.tween`, `kit::spinner`) render only the region.
 
 ### Resources
 
@@ -369,7 +370,8 @@ fn void Doc.render(&self, Cx* cx) {
 
 - `cx.resource(&Type.input, &work)` takes `fn Input Type.input(&self, Cx* cx)` and `fn Value? work(Input)`. It returns the value, `qbui::LOADING` while a load runs, or the fault `work` returned; read in a render, the view renders again when that changes.
 - It loads the first time and again when the input method gives another value (compared as `signal.set` compares) because something it read changed. A result that comes back after a newer load started is dropped, so the value always matches the latest input.
-- `work` runs as `spawn`'s work does: it gets a copy of the input and must not touch the App; a `String` input points at text the entity keeps, so keep it unchanged while it loads.
+- `work` runs as `spawn`'s work does: it gets a copy of the input and must not touch the App; a `String` input points at text the entity keeps, so keep it unchanged, and the entity alive, while it loads; an input in `tmem` goes before the load ends.
+- An entity can have several resources of one input method, one for each `work`.
 - The resource belongs to the entity and is found again by its input method.
 
 ## Nested views
