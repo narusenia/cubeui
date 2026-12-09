@@ -164,3 +164,29 @@ fn void arrow_keys_step_the_focused_axis_and_enter_opens_typing() {
 	app.press("enter");
 	test::eq(s.editing, 0);
 }
+
+fn void the_axes_share_the_row_equally_whatever_their_numbers() {
+	App app;
+	defer app.free();
+	entity::Handle{Holder} h = @open(
+		&app,
+		kit::scrubbers(
+			{ { .value = 1, .label = "X" }, { .value = 1234567, .label = "Y" }, { .value = 3, .label = "Z" } }
+		)
+	);
+	float[3] widths;
+	foreach (i, label : (String[3]) { "X", "Y", "Z" }) {
+		// the label's tag, in the content, in the axis's field
+		widths[i] = qbui::find_text(app.root_tree(), label).parent.parent.parent.rect.w;
+	}
+	test::eq_approx(widths[0], widths[1], delta: 0.01f);
+	test::eq_approx(widths[1], widths[2], delta: 0.01f);
+	float row = qbui::find_text(app.root_tree(), "X").parent.parent.parent.parent.rect.w;
+	float share = (row - 4) / 3; // the row's border and the two lines between axes
+	test::eq_approx(widths[0], share, delta: 0.01f);
+
+	h.get(&app)!!.scrubber.get(&app)!!.set(1, 1); // a short number keeps the same widths
+	h.get(&app)!!.scrubber.notify(&app);
+	app.step();
+	test::eq_approx(qbui::find_text(app.root_tree(), "Y").parent.parent.parent.rect.w, widths[1], delta: 0.01f);
+}

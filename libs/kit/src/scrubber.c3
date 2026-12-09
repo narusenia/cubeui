@@ -103,12 +103,20 @@ fn void scrubber_skin(Scrubber* self, Cx* cx) {
 	Style row = look.row;
 	row.w = self.width;
 	row.grow = self.width ? 0 : 1;
+	// every axis as wide as the others whatever its number: they start from the same width and grow by equal shares,
+	// where their own widths would make a longer number's axis wider
+	Style field = look.field;
+	if (field.grow > 0 && !field.w) {
+		field.w = 1;
+		field.min_w = field.min_w ?: t.font_size.md * 3; // not crushed in a parent as narrow as its content
+		field.clip = true;
+	}
 	cx.@div(row) {
 		foreach (i, axis : self.axes) {
 			if (i) cx.box(look.divider);
-			headless::@scrub_axis(cx, self, (int)i, look.field) {
+			headless::@scrub_axis(cx, self, (int)i, field) {
 				if (look.mark == BAR) cx.box(
-					{ .w = look.bar, .h = look.field.h, .bg = axis.color.a ? axis.color : t.border }
+					{ .w = look.bar, .h = field.h, .bg = axis.color.a ? axis.color : t.border }
 				);
 				cx.@div(look.content) {
 					Style label = look.label;
