@@ -372,3 +372,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Strong and emphasis look different only with the bold and italic fonts of `kit::MarkdownLook`
 - Setext headings, HTML, reference links, images and lists continued across blank lines are not read (ADR-0044)
 - An unclosed `**` or `` ` `` shows as typed until it closes; only code fences show closed while they stream
+
+## Diffs (REQ-KIT-008)
+
+- A diff view draws every line it shows, without virtualization; a diff of thousands of lines is slow to render
+- Lines do not wrap and have no horizontal scroll: a long line is cut at the edge
+- The change inside a replaced line is one span between the common start and end of the pair, not a diff by words
+- A hunk cannot be decided again once accepted or rejected, and its lines cannot be edited in place

@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -278,6 +278,21 @@ kit::@markdown(cx, &self.doc, { .mono = self.mono, .bold = self.bold }; sz block
 - `kit::@markdown` draws the blocks in a column. The body draws the right end of each code block's header, such as a copy button (`cx.copy(doc.blocks[block].content.text)`); leave it empty for none. A fence that has not closed yet is drawn as code.
 - `kit::MarkdownLook` gives the fonts for code (`mono`), strong text and table headers (`bold`) and emphasis (`italic`), and a `highlight` for code blocks (`fn void(void* data, String lang, String code, List{TextRun}* runs)`). Without a bold font, strong text takes the text color. `kit::markdown_runs(&block.content, &look, theme)` gives the runs of one block's text for a view of the app's own.
 
+## Diffs
+
+```c3
+entity::Handle{kit::DiffView} edit = entity::create(cx, kit::diff_view(old, new, side_by_side: false, context: 3, font: self.mono));
+// in render
+edit.on_decide(cx, cx.handler(&Chat.decided));      // read `decided` and `diff.hunks[decided].state`
+cx.view(edit);
+// once the changes are decided
+String text = edit.get(cx)!!.diff.merged(mem);     // accepted hunks' new lines, the old lines of the rest
+```
+
+- `headless::diff_texts(old, new)` compares two texts by lines with Myers's algorithm and gives a `TextDiff`: every line in order (`SAME`, `REMOVED` or `ADDED`, with its numbers in both texts), and the `hunks`, runs of changed lines, removed before added. In a replaced line the part that differs from its pair (between what the two start and end with alike) is `mark_start` to `mark_end`.
+- `kit::diff_view` shows a diff in one column, or the old text beside the new with `side_by_side`. Each hunk has a header with its size and Reject and Accept; the choice is kept in the hunk's `state` and sent to `on_decide`. Unchanged runs keep `context` lines next to each hunk and fold the rest into a line that opens them.
+- `TextDiff.merged(allocator)` gives the text with the new lines of accepted hunks and the old lines of the others, for writing the result.
+
 ## Split panes and docked panels
 
 ```c3
@@ -413,7 +428,7 @@ self.volume.on_change(cx, cx.handler(&Main.volume_changed));
 cx.view(self.volume);
 ```
 
-A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette` or `Dock`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active. The other notifications take the same form: `scrubber.on_commit`, `palette.on_dismiss`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette` or `Dock`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active. The other notifications take the same form: `scrubber.on_commit`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
 

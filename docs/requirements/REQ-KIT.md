@@ -157,7 +157,7 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 ### Acceptance criteria
 
 - [x] Unit test: each state shows its mark; a running card animates and a finished one does not
-- [ ] `examples/agent_chat` shows calls that succeed, fail and wait for permission
+- [x] `examples/agent_chat` shows calls that succeed, fail and wait for permission
 
 ### Dependencies
 
@@ -208,8 +208,8 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: the diff of two texts gives the expected hunks, and accepting or rejecting a hunk sends its message
-- [ ] `examples/agent_chat` shows an edit proposed by the scripted agent
+- [x] Unit test: the diff of two texts gives the expected hunks, and accepting or rejecting a hunk sends its message
+- [x] `examples/agent_chat` shows an edit proposed by the scripted agent
 
 ### Dependencies
 
