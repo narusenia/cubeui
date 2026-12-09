@@ -78,7 +78,7 @@ The repository is a [c3ro](https://github.com/narusenia/c3ro) workspace:
 | `examples/editor/` | A code editor with several carets, menus, a context menu, file dialogs and a question before closing with unsaved changes: `c3ro run -p editor` |
 | `examples/components/` | Every component of the kit, from buttons to the editor, one page for each kind, in light and dark themes: `c3ro run -p components` |
 | `examples/agent_chat/` | A chat with a scripted agent: a transcript that follows the reply, a prompt, reasoning, a tool call and streamed text: `c3ro run -p agent_chat` |
-| `examples/motion/` | Balls on a timeline that bounce along curves to edit in a curve editor while they play: `c3ro run -p motion` |
+| `examples/motion/` | Balls on a timeline that bounce along curves to edit in a curve editor, with an inspector, a color picker, a gradient backdrop and an audio track on a level meter: `c3ro run -p motion` |
 
 The first build clones HarfBuzz and builds it with CMake (`tools/recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `test/fonts/` (used by the tests and some examples), so they need `cmake`, a C compiler (MSVC on Windows) and network access. On Linux the backend opens libX11, the Vulkan loader, fontconfig and FreeType at run time; on Windows it needs the Vulkan runtime (`vulkan-1.dll`), which GPU drivers install.
 

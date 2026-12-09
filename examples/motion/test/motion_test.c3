@@ -45,7 +45,7 @@ fn void each_layer_bounces_along_the_curves_from_the_start_of_its_clip() {
 	app.set_time((Duration)0);
 	entity::Handle{Motion} h = entity::create(&app, motion::new_motion(&app));
 	app.set_root(h);
-	app.step(1040, 640);
+	app.step(1360, 720);
 	Motion* m = h.get(&app)!!;
 	kit::CurveEdit* curves = &m.editor.get(&app)!!.edit;
 	kit::TimelineView* tl = m.timeline.get(&app)!!;
@@ -79,4 +79,46 @@ fn void each_layer_bounces_along_the_curves_from_the_start_of_its_clip() {
 	stage = find_size(app.root_tree(), motion::STAGE_W, motion::STAGE_H);
 	test::eq(balls(stage), 1);
 	test::@check(ball_shown(stage, motion::ball_at(curves, paused - 1.5)), "the blue ball, moved");
+}
+
+fn void the_inspector_keys_recolors_and_paints_the_backdrop_and_the_meter_hears_a_landing() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	app.set_time((Duration)0);
+	entity::Handle{Motion} h = entity::create(&app, motion::new_motion(&app));
+	app.set_root(h);
+	app.step(1360, 720);
+	Motion* m = h.get(&app)!!;
+	kit::CurveEdit* curves = &m.editor.get(&app)!!.edit;
+	kit::TimelineEdit* clips = &m.timeline.get(&app)!!.edit;
+	test::@check(qbui::find_text(app.root_tree(), "Red ball") != null, "the red layer is inspected");
+
+	// at 0 s both curves have a key: the X row's button deletes it
+	sz before = curves.curves[0].keys.len();
+	Element* x = qbui::find_text(app.root_tree(), "X");
+	Element* row = x.parent.parent;
+	app.click_element(row.last_child);
+	app.step();
+	test::eq(curves.curves[0].keys.len(), before - 1);
+
+	// a drag on the picker's square colors the red ball's clip
+	Element* square = find_size(app.root_tree(), 130, 130);
+	app.click(square.rect.x + 120, square.rect.y + 10);
+	app.step();
+	test::eq(clips.tracks[0].clips[0].color, m.picker.get(&app)!!.color());
+
+	// a click on the backdrop's strip adds a stop to the stage's gradient
+	Element* strip = find_size(app.root_tree(), 148, kit::GRADIENT_STRIP_H);
+	app.click(strip.rect.x + 74, strip.rect.y + 10);
+	app.step();
+	Element* stage = find_size(app.root_tree(), motion::STAGE_W, motion::STAGE_H);
+	test::eq(stage.style.bg_gradient.count, 3);
+
+	// just after the first landing at 0.7 s the meter is loud
+	app.click_element(qbui::find_text(app.root_tree(), "Play"));
+	app.step();
+	@run_to(&app, (Duration)0, 750 * time::MS);
+	test::@check(m.meter.level > -20, "the meter hears the thud: %f dBFS", m.meter.level);
 }
