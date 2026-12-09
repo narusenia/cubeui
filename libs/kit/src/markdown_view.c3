@@ -122,6 +122,10 @@ fn float[] column_widths(Cx* cx, markdown::Block* b, MarkdownLook* look, float p
 		int c = (int)(i % b.columns);
 		Style text = { .nowrap = true };
 		if (i < b.columns) text.font = look.bold;
+		// shortcut: a cell with code is measured all in the monospace font, which is wider; measure by runs if it is too wide
+		foreach (span : cell.spans) {
+			if (span.kind == CODE && look.mono) text.font = look.mono;
+		}
 		foreach (line : cx.layout_text(cell.text, float::inf, text).lines) {
 			widths[c] = math::max(widths[c], line.width + pad);
 		}
