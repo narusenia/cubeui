@@ -47,6 +47,7 @@ struct Gallery {
 	entity::Handle{kit::Scrubber} position;
 	entity::Handle{kit::Scrubber} frame;
 	entity::Handle{kit::PanZoom} graph;
+	entity::Handle{kit::NodeEditor} nodes;
 	entity::Handle{kit::Scrubber} progress;
 	bool reasoning_open;
 	Measure reasoning;
@@ -179,6 +180,7 @@ enum Page : (String title, String note, Lucide icon) {
 	LAYOUT { "Split and panel", "Panes resized by dragging, and a docked panel.", PANEL_BOTTOM },
 	EDITOR { "Editor", "A code editor with word completion.", FILE_CODE },
 	COLORS { "Colors", "A color picker, and a gradient whose stops it colors.", EYE },
+	NODES { "Nodes", "Nodes linked by wires, in a view that pans and zooms.", GIT_BRANCH },
 	PAN_ZOOM { "Pan and zoom", "A graph the wheel zooms and a middle drag, or Space and a drag, pans.", SEARCH },
 	ICONS { "Icons", "The Lucide icons bundled with qbui.", BOX },
 	OWN_LOOK { "Your own look", "The kit's behavior in a look of the app's own, with kit::headless.", PENCIL },
@@ -565,6 +567,26 @@ fn void Gallery.show_page(&self, Cx* cx) {
 					};
 				};
 			};
+		case NODES:
+			@demo(
+				cx,
+				"A node editor",
+				"Drag a node to move it, or from a port to another to link them; drag from an input to move its link. "
+					"Drag a box to select, press Delete to remove."
+			) {
+				cx.@div(
+					{
+						.flex = COLUMN,
+						.w = 640,
+						.h = 340,
+						.border = 1,
+						.border_color = t.border,
+						.rounded = t.radius.md
+					}
+				) {
+					cx.view(self.nodes);
+				};
+			};
 		case PAN_ZOOM:
 			@demo(cx, "A graph", "x zooms alone with the view's zoom_y off; y grows up. Press F to fit the curve.") {
 				cx.@div({ .flex = COLUMN }, cx.on_key("f", &Gallery.fit_graph)) {
@@ -644,6 +666,13 @@ fn Gallery new_gallery(App* app) {
 	graph.x.offset = -4.5; // 0, 0 near the middle of the view
 	graph.y.offset = 2.3;
 	kit::Scrubber frame = kit::scrubbers(sides[..], unit: "px", min: 1);
+	kit::NodeEditor nodes = kit::node_editor(entity::create(app, kit::pan_zoom(min_scale: 0.5, max_scale: 2)));
+	int noise = nodes.graph.add("Noise", 20, 30, outputs: { "value" });
+	int color = nodes.graph.add("Color", 20, 160, outputs: { "color" });
+	int mix = nodes.graph.add("Mix", 240, 70, { "a", "b", "amount" }, { "color" });
+	nodes.graph.add("Output", 450, 90, { "color" });
+	nodes.graph.connect(noise, 0, mix, 2);
+	nodes.graph.connect(color, 0, mix, 0);
 	frame.look_of = &bar_look;
 	return {
 		.volume = entity::create(app, kit::slider(40, 0, 100, 1)),
@@ -669,6 +698,7 @@ fn Gallery new_gallery(App* app) {
 		.position = entity::create(app, kit::scrubbers(axes[..], step: 0.5, decimals: 1, unit: "px")),
 		.frame = entity::create(app, frame),
 		.graph = entity::create(app, graph),
+		.nodes = entity::create(app, nodes),
 		.progress = entity::create(app, kit::scrubber(60, unit: "%", min: 0, max: 100)),
 	};
 }
