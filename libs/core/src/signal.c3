@@ -47,6 +47,12 @@ macro void Signal.set(self, ctx, Type value) {
 	self.cell().notify(ctx);
 }
 
+<*
+ Render the views that read the signal again, as `set` does, after what its value points to changed in place, such as
+ the numbers of a slice it holds. `ctx` is the App or a Cx.
+*>
+macro void Signal.notify(self, ctx) => self.cell().notify(ctx);
+
 <* Whether `a` and `b` are the same value: by `==` where the type has it, by contents for slices, else byte for byte. *>
 macro bool same(Type a, Type b) {
 	$switch:
