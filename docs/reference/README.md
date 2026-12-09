@@ -10,9 +10,9 @@ This reference is for people who build applications with qbui. It explains every
 | [Styles and layout](style.md) | Every `Style` field, colors, flex layout, scrolling, shared styles |
 | [Animation](animation.md) | `cx.tween`, `cx.spring`, tweens and springs in fields, timelines, easing, style transitions |
 | [Icons and canvases](drawing.md) | `cx.icon` with SVG icons and icon enums, `cx.canvas` with paths, fills and strokes |
-| [Components](components.md) | The kit: buttons, checkboxes, radio groups, switches, tabs, sliders, selects, list boxes, tooltips, dialogs, a language server client |
+| [Components](components.md) | The kit: buttons, checkboxes, radio groups, switches, tabs, sliders, knobs, scrubbers, color pickers, selects, list boxes, tooltips, dialogs, toasts; chat transcripts, prompt input, tool calls, Markdown and diffs for agents; curves, timelines, meters, node editors and property inspectors for media; split panes, docks, a file tree, a command palette, a language server client; and `kit::headless`, to draw them your own way |
 | [Themes](themes.md) | Theme tokens, light and dark themes, following the system appearance |
-| [Input](input.md) | Pointer, keyboard, focus, key bindings, scrolling, cursors, the clipboard |
+| [Input](input.md) | Pointer, keyboard, focus, key bindings, pointer capture, scrolling, cursors, the clipboard |
 | [Apps, windows and tools](app.md) | `App`, windows, fonts, images, testing without a window, debugging tools |
 
 The code in this reference is C3 for c3c 0.8. Names without a module prefix are in the `qbui` module (`import qbui;` brings in its submodules too, such as `qbui::entity` and `qbui::ease`).

@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker`, `GradientEditor`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker`, `GradientEditor`, `NodeEditor`, `FileTree`, `CommandPalette`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -27,7 +27,8 @@ kit::@dock(cx, self.dock, look_of: &dense_dock ; String id) { ... }; // a macro
 
 | Component | Look | Given as |
 |---|---|---|
-| `Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette` | `SliderLook`, `ScrubberLook`, `SelectLook`, ... from `slider_look`, `select_look`, ... | `look_of` field |
+| `Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`, `PromptInput` | `SliderLook`, `ScrubberLook`, `SelectLook`, ... from `slider_look`, `select_look`, ... | `look_of` field |
+| `@dialog`, `confirm_dialog` | `DialogLook` from `dialog_look` | `look_of:` argument, `Confirm.look_of` |
 | `TextField`, `Editor` | `TextLook` (zero fields keep the theme's) | `look_of` field |
 | `@tab_strip`, `@dock`, `title_bar`, `toasts` | `TabStripLook`, `DockLook`, `TitleBarLook`, `ToastLook` from `tab_strip_look`, ... | `look_of:` argument |
 
@@ -419,6 +420,7 @@ self.nodes = entity::create(app, nodes);
 - A `NodeGraph` (`kit::headless`) holds the nodes, each with a title, named inputs and outputs and a place in content units, and the links from an output to an input. An output feeds any number of inputs, an input takes one link (`connect` replaces the old one), and `connect` refuses a link that would close a loop. `delete_selected` removes nodes with their links and renumbers the rest.
 - `kit::node_editor` draws it in a pan and zoom view whose zoom scales the nodes: a press selects a node (Shift adds), a drag moves the selection, a drag from a port draws a wire to the port of the other kind it is dropped on, a drag from a linked input moves its link, a drag from an empty place selects in a box, and Delete or Backspace deletes. `on_change` comes on every step, `on_commit` when a change is done.
 - The skin records where it laid out each node (`box`) and port (`ports`) in a `Measure`, so wires are drawn between the ports' real places and a skin of the app's own can do the same.
+- A drawing of the app's own moves the graph with its methods: `select(node, add)`, `select_none`, `select_box(x0, y0, x1, y1, add)` over the measured boxes, `move_selected(dx, dy)` in content units, `raise(node)`, which draws it last and returns its new index, and for wires `start_wire(node, port, output, x, y)` on a press on a port, `wire_x`, `wire_y` moved with the pointer, and `end_wire(x, y, reach)` on the release, which links to the port of the other kind within `reach` (`port_near` finds it) and tells whether it did. `port_at` gives a port's `Measure`, `link_into` the link into an input, and `disconnect` removes it.
 
 ## Split panes and docked panels
 
@@ -611,7 +613,7 @@ foreach (i, label : SIZES) {
 - Without state as well: `@tab_strip`, whose body draws each tab's content, and `@title_bar`, whose body draws its content, each with a look of the app's own (`TabStripLook`, `TitleBarLook`).
 - Property inspectors: `headless::PropertyInspector` keeps the label column's width and the closed groups; an app lays out rows of its own look with `@label_divider(cx, handle, style) { ... }`, the line after a label that drags the width. Node graphs: `headless::NodeGraph` keeps the nodes, links, selection and drags that `kit::NodeEditor` draws.
 - Toasts: `headless::Toaster` keeps the toasts (`toaster`, and the handle's `show`, `update`, `dismiss` and `dismiss_all`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
-- Components with state (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
+- Components with state (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`, `RangeSlider`, `Knob`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
 
 ```c3
 fn void bars(headless::Slider* self, Cx* cx) {
@@ -631,6 +633,8 @@ level.skin = &bars;
 | `Select` | `@select_button`, and while `open`, `@select_list` holding an `@option` for each option |
 | `ListBox` | `@list_box` holding an `@list_row` for each row in view |
 | `Split` | `@splitter` (the panes are laid out by `@split`) |
+| `RangeSlider` | `@range_track` (the body gets where the low and high thumbs are) |
+| `Knob` | `@knob_area` (the body draws the knob; `angle()` gives where it points) |
 | `Dock` | a `DockLook` given to `@dock` |
 | `MenuBar` | `@menu_title`, `@menu_popup`, `@menu_item` |
 | `FileTree` | `@file_tree_list` holding an `@file_tree_row` for each row in view (the body gets the row and whether it is the active file; the row takes clicks and right clicks) |
