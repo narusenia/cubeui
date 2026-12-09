@@ -48,6 +48,11 @@ struct Gallery {
 	entity::Handle{kit::Scrubber} frame;
 	entity::Handle{kit::PanZoom} graph;
 	entity::Handle{kit::NodeEditor} nodes;
+	entity::Handle{kit::Chart} visits;
+	entity::Handle{kit::Chart} sales;
+	entity::Handle{kit::Chart} share;
+	entity::Handle{kit::Chart} live;
+	Signal{kit::ChartSeries[]} live_data;
 	entity::Handle{kit::Scrubber} progress;
 	bool reasoning_open;
 	Measure reasoning;
@@ -181,9 +186,43 @@ enum Page : (String title, String note, Lucide icon) {
 	EDITOR { "Editor", "A code editor with word completion.", FILE_CODE },
 	COLORS { "Colors", "A color picker, and a gradient whose stops it colors.", EYE },
 	NODES { "Nodes", "Nodes linked by wires, in a view that pans and zooms.", GIT_BRANCH },
+	CHARTS {
+		"Charts",
+		"Lines, areas, bars and a pie; the pointer shows the values, and a signal redraws one.",
+		SQUARE_FUNCTION
+	},
 	PAN_ZOOM { "Pan and zoom", "A graph the wheel zooms and a middle drag, or Space and a drag, pans.", SEARCH },
 	ICONS { "Icons", "The Lucide icons bundled with qbui.", BOX },
 	OWN_LOOK { "Your own look", "The kit's behavior in a look of the app's own, with kit::headless.", PENCIL },
+}
+
+String[12] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+double[12] visits_web = { 42, 48, 61, 58, 72, 90, 104, 98, 83, 70, 55, 63 };
+double[12] visits_app = { 20, 26, 30, 41, 44, 52, 61, 66, 70, 74, 81, 90 };
+kit::ChartSeries[2] visits_series = {
+	{ .name = "Web", .values = &visits_web },
+	{ .name = "App", .values = &visits_app }
+};
+String[4] quarters = { "Q1", "Q2", "Q3", "Q4" };
+String[4] regions = { "North", "East", "South", "West" };
+double[4] sales_east = { 120, 150, 170, 140 };
+double[4] sales_west = { 90, 110, 160, 180 };
+kit::ChartSeries[2] sales_series = {
+	{ .name = "East", .values = &sales_east },
+	{ .name = "West", .values = &sales_west }
+};
+double[4] share_values = { 45, 25, 20, 10 };
+kit::ChartSeries[1] share_series = { { .name = "Share", .values = &share_values } };
+double[12] live_values = { 5, 8, 6, 9, 12, 10, 14, 11, 15, 13, 17, 16 };
+kit::ChartSeries[1] live_series = { { .name = "Load", .values = &live_values } };
+uint shuffle_seed = 7;
+
+fn void Gallery.shuffle(&self, Cx* cx) {
+	foreach (&v : live_values) {
+		shuffle_seed = shuffle_seed * 1103515245 + 12345;
+		*v = (double)((shuffle_seed >> 16) % 20 + 2);
+	}
+	self.live_data.notify(cx); // changed in place: set would find the same slice
 }
 
 fn void Gallery.picked(&self, Cx* cx) {
@@ -587,6 +626,32 @@ fn void Gallery.show_page(&self, Cx* cx) {
 					cx.view(self.nodes);
 				};
 			};
+		case CHARTS:
+			@demo(cx, "Lines and areas", "Two series; the pointer shows the values of a month.") {
+				cx.@div({ .w = 560 }) {
+					cx.view(self.visits);
+				};
+			};
+			@demo(cx, "Bars and a pie", "Bars side by side for each quarter, and the share of each region.") {
+				cx.@div({ .flex = ROW, .gap = t.space * 4, .w = 640 }) {
+					cx.@div({ .grow = 1 }) {
+						cx.view(self.sales);
+					};
+					cx.@div({ .w = 220 }) {
+						cx.view(self.share);
+					};
+				};
+			};
+			@demo(cx, "Following a signal", "The chart reads a signal; Shuffle changes the numbers and notifies it.") {
+				cx.@div({ .flex = COLUMN, .gap = t.space * 2, .w = 560 }) {
+					cx.view(self.live);
+					cx.@div({ .flex = ROW, .gap = t.space * 2, .align = CENTER }) {
+						kit::button(cx, "Shuffle", cx.on_click(&Gallery.shuffle));
+						cx.text("A sparkline:", { .color = t.muted });
+						kit::sparkline(cx, live_values[..]);
+					};
+				};
+			};
 		case PAN_ZOOM:
 			@demo(cx, "A graph", "x zooms alone with the view's zoom_y off; y grows up. Press F to fit the curve.") {
 				cx.@div({ .flex = COLUMN }, cx.on_key("f", &Gallery.fit_graph)) {
@@ -674,6 +739,8 @@ fn Gallery new_gallery(App* app) {
 	nodes.graph.connect(noise, 0, mix, 2);
 	nodes.graph.connect(color, 0, mix, 0);
 	frame.look_of = &bar_look;
+	kit::Chart live = kit::chart(BAR, labels: months[..], height: 160);
+	live.source = qbui::signal(app, (kit::ChartSeries[])live_series[..]);
 	return {
 		.volume = entity::create(app, kit::slider(40, 0, 100, 1)),
 		.trim = entity::create(app, kit::range_slider(20, 80, 0, 100, 1, width: 240)),
@@ -699,6 +766,11 @@ fn Gallery new_gallery(App* app) {
 		.frame = entity::create(app, frame),
 		.graph = entity::create(app, graph),
 		.nodes = entity::create(app, nodes),
+		.visits = entity::create(app, kit::chart(AREA, visits_series[..], months[..])),
+		.sales = entity::create(app, kit::chart(BAR, sales_series[..], quarters[..])),
+		.share = entity::create(app, kit::chart(PIE, share_series[..], regions[..])),
+		.live = entity::create(app, live),
+		.live_data = live.source,
 		.progress = entity::create(app, kit::scrubber(60, unit: "%", min: 0, max: 100)),
 	};
 }
