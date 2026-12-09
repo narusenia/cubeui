@@ -269,6 +269,35 @@ qbui::set_global(cx, (Settings) { .step = 10 });
 | `cx.global(Type)` | The global as `Type*?`, or `NO_GLOBAL` |
 | `qbui::global_handle(ctx, Type)` | Its handle, to send it messages, or `NO_GLOBAL` |
 
+## Signals
+
+A signal holds one value that views read like an entity: a render that reads it renders again when it is set to a different value. It suits values smaller than an entity of their own, such as a count, a filter or a selection.
+
+```c3
+struct Counter {
+	Signal{int} count;
+}
+
+// made with the App, it lives as long as the App; made in a Cx, as long as that entity
+entity::Handle{Counter} h = entity::create(&app, (Counter) { .count = qbui::signal(&app, 0) });
+
+fn void Counter.render(&self, Cx* cx) {
+	cx.textf("%d", self.count.get(cx)); // renders again when count is set to another value
+	kit::@button(cx, "Add", cx.on_click(&Counter.add));
+}
+
+fn void Counter.add(&self, Cx* cx) => self.count.set(cx, self.count.peek(cx) + 1);
+```
+
+| Call | What it does |
+|---|---|
+| `qbui::signal(ctx, value)` | A `Signal` of `value`'s type (`0` makes a `Signal{int}`, `0.5f` a `Signal{float}`). Made in a Cx, it is released with that entity; made with the App, with the App |
+| `signal.get(ctx)` | The value; read in a render, the view renders again when the signal is set to another value. Reading a released signal stops the program |
+| `signal.peek(ctx)` | The value, without following it |
+| `signal.set(ctx, value)` | Sets the value; its readers render once on the next frame however many times it is set. The same value (by `==`, by contents for slices such as `String`, else byte for byte) does nothing |
+
+A signal holds its value by copy: a `String` in it is not copied or freed by the signal, so keep the text alive while the signal holds it.
+
 ## Nested views
 
 A view can place another view in its tree with `cx.view(handle)`. The placed view renders on its own: when only it changes, only it renders again.

@@ -318,8 +318,9 @@
 
 ### Acceptance criteria
 
-- [ ] Unit test: a view that read a signal renders again when it is set, a view that peeked does not, and setting the same value renders nothing
-- [ ] Unit test: a signal set several times in one update renders its readers once
+- [x] Unit test: a view that read a signal renders again when it is set, a view that peeked does not, and setting the same value renders nothing
+- [x] Unit test: a signal set several times in one update renders its readers once
+- [x] Unit test: a signal made in an entity is released with it
 
 ### Dependencies
 

@@ -5,7 +5,7 @@ This reference is for people who build applications with qbui. It explains every
 | Page | What it covers |
 |---|---|
 | [Getting started](#getting-started) (this page) | A first app, and how an app runs |
-| [Entities and events](entities.md) | State, rendering, handlers, messages, timers, background tasks, globals, nested views |
+| [Entities and events](entities.md) | State, rendering, handlers, messages, timers, background tasks, globals, signals, nested views |
 | [Elements](elements.md) | `div`, `box`, `text`, `textf`, `image`, `view`, text fields, and event handlers on elements |
 | [Styles and layout](style.md) | Every `Style` field, colors, flex layout, scrolling, shared styles |
 | [Animation](animation.md) | `cx.tween`, `cx.spring`, tweens and springs in fields, timelines, easing, style transitions |
