@@ -5,7 +5,7 @@
     { "name": "flex", "source": "path", "location": "libs/flex", "requested-by": [ "core", "qbui_core" ] },
     { "name": "harfbuzz", "source": "git", "location": "https://github.com/harfbuzz/harfbuzz.git", "request": "tag:15.2.0", "commit": "ed51d202cfd0c29372d3ee056eb0dc715688a410", "recipe": "53f4e2f3e99578264588ac26e51ad052ff7c5393ae4d7b8afa3fdae10f891113", "requested-by": [ "text" ] },
     { "name": "markdown", "source": "path", "location": "libs/markdown", "requested-by": [ "kit", "qbui_kit" ] },
-    { "name": "qbui", "source": "path", "location": "libs/qbui", "requested-by": [ "agent_chat", "anim", "chart", "components", "counter", "dnd", "editor", "frameless", "hello", "image", "input", "release", "scroll", "shader", "style", "tasks", "text_demo", "views" ] },
+    { "name": "qbui", "source": "path", "location": "libs/qbui", "requested-by": [ "agent_chat", "anim", "chart", "components", "counter", "dnd", "editor", "frameless", "hello", "image", "input", "motion", "release", "scroll", "shader", "style", "tasks", "text_demo", "views" ] },
     { "name": "qbui_core", "source": "path", "location": "libs/core", "requested-by": [ "bench", "kit", "linux", "macos", "qbui", "qbui_kit", "qbui_linux", "qbui_macos", "qbui_vulkan", "qbui_windows", "vulkan", "windows" ] },
     { "name": "qbui_kit", "source": "path", "location": "libs/kit", "requested-by": [ "qbui" ] },
     { "name": "qbui_linux", "source": "path", "location": "libs/backend/linux", "requested-by": [ "qbui" ] },

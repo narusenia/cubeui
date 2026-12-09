@@ -1,0 +1,14 @@
+{
+  "dependencies": [ "flex", "harfbuzz", "markdown", "qbui", "qbui_core", "qbui_kit", "qbui_lucide", "qbui_macos", "rope", "text" ],
+  "dependency-search-paths": [ "../../.c3ro/deps" ],
+  "langrev": "1",
+  "version": "0.5.0",
+  "sources": [ "src/**" ],
+  "test-sources": [ "test/**" ],
+  "output": "build",
+  "targets": {
+    "motion": { "type": "executable" },
+    "motion_test": { "type": "test", "features": [ "VMEM_TEMP" ] }
+  },
+  "opt": "O0"
+}
