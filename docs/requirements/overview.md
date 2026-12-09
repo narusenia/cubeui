@@ -25,6 +25,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Debugging and inspection (`REQ-DBG`)
 - Building blocks for a text editor, toward a code editor written with qbui (`REQ-EDIT`)
 - What qbed, a code editor written with qbui, finds missing: highlighter state, bundled icons, child processes and file watching, docking by drag, a more readable inspector, a language server client, toasts (`REQ-APP`)
+- Components for an AI agent's chat and for media editors, such as shimmers, a chat transcript, streaming Markdown, scrubbers, a curve editor and a timeline (`REQ-KIT`)
 - Workspace, tasks, tests, CI, distribution, documentation (`REQ-OPS`)
 - C3 language version: c3c 0.8.x (0.8.6 pinned in `mise.toml`)
 - Platforms: macOS first; Linux and Windows x64 with their native backends (v0.6)
@@ -73,6 +74,7 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart wid
 | REQ-INPUT-005 | Shortcuts | Should | v0.2 | Draft |
 | REQ-INPUT-006 | Drag and drop | Should | v0.4 | Draft |
 | REQ-INPUT-007 | Element handlers for every kind of input | Should | v0.4 | Draft |
+| REQ-INPUT-008 | Relative pointer motion while dragging | Should | v0.9 | Draft |
 | REQ-GFX-001 | Platform interface | Must | v0.1 | Draft |
 | REQ-GFX-002 | Renderer interface | Must | v0.1 | Draft |
 | REQ-GFX-003 | SDL3 backend | Must | v0.1 | Removed in v0.6 |
@@ -138,6 +140,21 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart wid
 | REQ-APP-005 | Inspector as readable as a browser's | Should | v0.8 | Draft |
 | REQ-APP-006 | Language server client | Should | v0.8 | Draft |
 | REQ-APP-007 | Toasts | Should | v0.8 | Draft |
+| REQ-KIT-001 | Loading indicators: shimmer, skeleton, spinner and progress | Must | v0.9 | Draft |
+| REQ-KIT-002 | Collapsible sections | Must | v0.9 | Draft |
+| REQ-KIT-003 | Scrubbers: numbers changed by dragging, for one value and for several axes | Must | v0.9 | Draft |
+| REQ-KIT-004 | Chat transcript | Must | v0.9 | Draft |
+| REQ-KIT-005 | Prompt input | Must | v0.9 | Draft |
+| REQ-KIT-006 | Tool call cards | Should | v0.9 | Draft |
+| REQ-KIT-007 | Markdown that can stream | Should | v0.9 | Draft |
+| REQ-KIT-008 | Diff view | Should | v0.9 | Draft |
+| REQ-KIT-009 | Range sliders and knobs | Should | v0.9 | Draft |
+| REQ-KIT-010 | Color picker and gradient editor | Should | v0.9 | Draft |
+| REQ-KIT-011 | Property inspector | Should | v0.9 | Draft |
+| REQ-KIT-012 | Pan and zoom view | Must | v0.9 | Draft |
+| REQ-KIT-013 | Curve editor | Should | v0.9 | Draft |
+| REQ-KIT-014 | Timeline | Should | v0.9 | Draft |
+| REQ-KIT-015 | Level meters and waveforms | Could | v0.9 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |

@@ -168,3 +168,30 @@
 - REQ-INPUT-001
 - REQ-INPUT-003
 - REQ-CORE-004
+
+## REQ-INPUT-008: Relative pointer motion while dragging
+
+| Item | Value |
+|------|-------|
+| ID | REQ-INPUT-008 |
+| Priority | Should |
+| Stage | v0.9 |
+| Status | Draft |
+
+### Description
+
+- A drag can ask to hide the pointer and get its motion as deltas, so it goes on past the edge of the screen, as scrubbers and knobs do in media apps (REQ-KIT-003)
+- When the drag ends the pointer shows again where the drag started
+- On macOS, Linux (X11) and Windows
+
+### Acceptance criteria
+
+- [ ] Unit test with the stub backend: a drag in relative mode gets deltas and the pointer is hidden, then shown at its start when the drag ends
+- [ ] Checked by hand on each OS: a scrubber dragged past the edge of the screen keeps changing its value
+
+### Dependencies
+
+- REQ-INPUT-007
+- REQ-GFX-007
+- REQ-GFX-008
+- REQ-GFX-009
