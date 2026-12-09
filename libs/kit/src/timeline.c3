@@ -112,11 +112,13 @@ fn void timeline_press(TimelineView* self, PanZoom* v, PointerEvent e) @private 
 		double margin = CLIP_EDGE / v.x.scale;
 		double time = v.x.to_content(e.x);
 		sz[2] near = t.visible(time - margin, time + margin);
-		for (sz i = near[0]; i < near[1]; i++) {
+		// the clip under the pointer first, then the ends just outside clips, so a clip after another can be trimmed
+		for (int pass = 0; pass < 2; pass++) for (sz i = near[0]; i < near[1]; i++) {
 			TimelineClip* c = &t.clips[i];
 			float start = (float)v.x.to_view(c.start);
 			float end = (float)v.x.to_view(c.end);
 			if (e.x < start - CLIP_EDGE || e.x > end + CLIP_EDGE) continue;
+			if (pass == 0 && (e.x < start || e.x > end)) continue;
 			headless::TimelineDrag drag = MOVE;
 			if (end - start > CLIP_EDGE * 3) {
 				if (e.x <= start + CLIP_EDGE) drag = TRIM_START;
