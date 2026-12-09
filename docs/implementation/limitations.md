@@ -120,6 +120,7 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A tooltip also shows when the focus comes into its element by a press, not only by Tab
 - A select's options are one line each, and its list may be wider than the window
 - A slider or list box of width 0 grows with `grow` to fill its parent; in a column that is its height, so give it a width or wrap it in a row
+- A dialog does not close when its scrim is pressed: a press on the panel would reach the scrim too; the app adds a close button or uses Escape
 
 ## Completion and syntax colors in the code editor
 

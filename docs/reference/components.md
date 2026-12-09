@@ -180,9 +180,9 @@ if (self.confirming) {
 }
 ```
 
-A dialog shows its title and body in a panel in the middle of the window. The rest of the window is dimmed and takes no presses while it shows; Escape sends the message given to it. The app shows it while its own state says so.
+A dialog shows its title and body in a panel in the middle of the window. The rest of the window is dimmed and takes no presses while it shows; Escape sends the message given to it, and Enter the `on_confirm` one, unless a focused button or field inside takes it. The app shows it while its own state says so. Its look comes from `look_of` (a `DialogLook` of the scrim, panel and title, from `kit::dialog_look` by default); a dialog of the app's own look calls `headless::@dialog_area(cx, on_close, on_confirm, scrim, panel) { ... }`, which keeps the behavior.
 
-`kit::confirm_dialog(cx, { .title = "Save changes?", .confirm = "Save", .discard = "Don't Save", .on_confirm = ..., .on_cancel = ..., .on_discard = ... })` is a dialog of that kind with its buttons: the primary one and Cancel on the right, a danger one on the far left when `discard` is set.
+`kit::confirm_dialog(cx, { .title = "Save changes?", .confirm = "Save", .discard = "Don't Save", .on_confirm = ..., .on_cancel = ..., .on_discard = ... })` is a dialog of that kind with its buttons: the primary one and Cancel on the right, a danger one on the far left when `discard` is set. Enter confirms, and `look_of` changes its look.
 
 ## Toasts
 
@@ -606,7 +606,7 @@ foreach (i, label : SIZES) {
 }
 ```
 
-- Controls without state: `@button`, `@toggle` (checkboxes and switches), `@radio`, `@tab`; `@tooltip_area`, whose body gets whether the tooltip shows and draws it in a `cx.@popup`; `@modal`, the scrim of a dialog.
+- Controls without state: `@button`, `@toggle` (checkboxes and switches), `@radio`, `@tab`; `@tooltip_area`, whose body gets whether the tooltip shows and draws it in a `cx.@popup`; `@modal`, the scrim of a dialog, and `@dialog_area`, a dialog's scrim and panel with Escape and Enter.
 - Without state as well: `@tab_strip`, whose body draws each tab's content, and `@title_bar`, whose body draws its content, each with a look of the app's own (`TabStripLook`, `TitleBarLook`).
 - Toasts: `headless::Toaster` keeps the toasts (`toaster`, and the handle's `show`, `update`, `dismiss` and `dismiss_all`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
 - Components with state (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
