@@ -103,11 +103,11 @@ fn void scrubber_skin(Scrubber* self, Cx* cx) {
 	Style row = look.row;
 	row.w = self.width;
 	row.grow = self.width ? 0 : 1;
-	// every axis as wide as the others whatever its number: they start from the same width and grow by equal shares,
+	// every axis as wide as the others whatever its number: they start from the same basis and grow by equal shares,
 	// where their own widths would make a longer number's axis wider
 	Style field = look.field;
-	if (field.grow > 0 && !field.w) {
-		field.w = 1;
+	if (field.grow > 0 && !field.basis) {
+		field.basis = 1;
 		field.min_w = field.min_w ?: t.font_size.md * 3; // not crushed in a parent as narrow as its content
 		field.clip = true;
 	}
