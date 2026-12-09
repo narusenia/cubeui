@@ -793,20 +793,23 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
     }
 
     float coverage_0 = saturate(0.5f - d_1 * kernelContext_0->viewport_0->scale_0);
+    thread float4 color_1;
 
-#line 64
+#line 65
     float4 _S30 = v_2->gradient_0;
 
-#line 64
-    float4 color_1;
+#line 65
+    float4 _S31;
+
+#line 65
     if((v_2->gradient_0.x) > 0.0f)
     {
 
 #line 65
-        float4 _S31 = gradient_color_0(v_2);
+        float4 _S32 = gradient_color_0(v_2);
 
 #line 65
-        color_1 = _S31;
+        _S31 = _S32;
 
 #line 65
     }
@@ -814,18 +817,21 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
     {
 
 #line 65
-        color_1 = v_2->background_0;
+        _S31 = v_2->background_0;
 
 #line 65
     }
-    float _S32 = _S30.w;
+
+#line 65
+    color_1 = _S31;
+    float _S33 = _S30.w;
 
 #line 66
-    if(_S32 > 0.0f)
+    if(_S33 > 0.0f)
     {
 
 #line 66
-        _S16 = dash_gap_0(_S25 + _S23, _S23, _S32);
+        _S16 = dash_gap_0(_S25 + _S23, _S23, _S33);
 
 #line 66
     }
@@ -846,7 +852,7 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
     {
 
 #line 66
-        float4 _S33 = v_2->sides_0;
+        float4 _S34 = v_2->sides_0;
 
 
 
@@ -854,36 +860,52 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
         {
 
 
-            float _S34 = _S33.w;
+            float _S35 = _S34.w;
 
 #line 74
-            float _S35 = _S33.y;
+            float _S36 = _S34.y;
 
 #line 74
-            float _S36 = _S33.x;
+            float _S37 = _S34.x;
 
 #line 74
-            float _S37 = _S33.z;
+            float _S38 = _S34.z;
 
 #line 74
-            float2 _S38 = float2(2.0f) ;
+            float2 _S39 = float2(2.0f) ;
 
-#line 74
-            color_1 = mix(v_2->border_color_0, color_1, float4(saturate(0.5f - rounded_box_0(_S25 - float2(_S34 - _S35, _S36 - _S37) / _S38, max(_S23 - float2(_S34 + _S35, _S36 + _S37) / _S38, float2(0.0f, 0.0f)), max(_S24 - max(max(_S36, _S35), max(_S37, _S34)), 0.0f)) * kernelContext_0->viewport_0->scale_0)) );
+
+            float inside_border_0 = saturate(0.5f - rounded_box_0(_S25 - float2(_S35 - _S36, _S37 - _S38) / _S39, max(_S23 - float2(_S35 + _S36, _S37 + _S38) / _S39, float2(0.0f, 0.0f)), max(_S24 - max(max(_S37, _S36), max(_S38, _S35)), 0.0f)) * kernelContext_0->viewport_0->scale_0);
+            if((color_1.w) == 0.0f)
+            {
+
+#line 78
+                color_1.xyz = v_2->border_color_0.xyz;
+
+#line 78
+            }
+            color_1 = mix(v_2->border_color_0, color_1, float4(inside_border_0) );
 
 #line 70
         }
         else
         {
 
-#line 80
+#line 81
             if(border_0 > 0.0f)
             {
+                float inside_border_1 = saturate(0.5f - (d_1 + border_0) * kernelContext_0->viewport_0->scale_0);
+                if((color_1.w) == 0.0f)
+                {
 
-#line 80
-                color_1 = mix(v_2->border_color_0, color_1, float4(saturate(0.5f - (d_1 + border_0) * kernelContext_0->viewport_0->scale_0)) );
+#line 84
+                    color_1.xyz = v_2->border_color_0.xyz;
 
-#line 80
+#line 84
+                }
+                color_1 = mix(v_2->border_color_0, color_1, float4(inside_border_1) );
+
+#line 81
             }
 
 #line 70
@@ -892,19 +914,19 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
 #line 66
     }
 
-#line 85
+#line 87
     return float4(color_1.xyz, color_1.w * coverage_0);
 }
 
 
-#line 85
+#line 87
 struct pixelOutput_0
 {
     float4 output_0 [[color(0)]];
 };
 
 
-#line 85
+#line 87
 struct pixelInput_0
 {
     float2 local_1 [[user(LOCAL)]];
@@ -929,7 +951,7 @@ struct pixelInput_0
 
 
 #line 183 "tools/shaders/common.slang"
-[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S39 [[stage_in]], float4 position_1 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]], texture2d<float, access::sample> atlas_1 [[texture(0)]], sampler atlas_sampler_1 [[sampler(0)]], texture2d<float, access::sample> images_1 [[texture(1)]], sampler image_sampler_1 [[sampler(1)]])
+[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S40 [[stage_in]], float4 position_1 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]], texture2d<float, access::sample> atlas_1 [[texture(0)]], sampler atlas_sampler_1 [[sampler(0)]], texture2d<float, access::sample> images_1 [[texture(1)]], sampler image_sampler_1 [[sampler(1)]])
 {
 
 #line 183
@@ -951,20 +973,20 @@ struct pixelInput_0
     (&kernelContext_1)->image_sampler_0 = image_sampler_1;
 
 #line 183
-    bool _S40;
+    bool _S41;
 
-    if((_S39.clip_1.z) > 0.0f)
+    if((_S40.clip_1.z) > 0.0f)
     {
 
 #line 185
-        float2 _S41 = _S39.clip_1.xy;
+        float2 _S42 = _S40.clip_1.xy;
 
 #line 185
-        if(any((_S39.pixel_1) < _S41))
+        if(any((_S40.pixel_1) < _S42))
         {
 
 #line 185
-            _S40 = true;
+            _S41 = true;
 
 #line 185
         }
@@ -972,7 +994,7 @@ struct pixelInput_0
         {
 
 #line 185
-            _S40 = any((_S39.pixel_1) >= (_S41 + _S39.clip_1.zw));
+            _S41 = any((_S40.pixel_1) >= (_S42 + _S40.clip_1.zw));
 
 #line 185
         }
@@ -983,13 +1005,13 @@ struct pixelInput_0
     {
 
 #line 185
-        _S40 = false;
+        _S41 = false;
 
 #line 185
     }
 
 #line 185
-    if(_S40)
+    if(_S41)
     {
         discard_fragment();
 
@@ -997,75 +1019,75 @@ struct pixelInput_0
     }
 
 #line 185
-    thread Varyings_0 _S42;
+    thread Varyings_0 _S43;
 
 #line 185
-    (&_S42)->position_0 = position_1;
+    (&_S43)->position_0 = position_1;
 
 #line 185
-    (&_S42)->local_0 = _S39.local_1;
+    (&_S43)->local_0 = _S40.local_1;
 
 #line 185
-    (&_S42)->uv_0 = _S39.uv_1;
+    (&_S43)->uv_0 = _S40.uv_1;
 
 #line 185
-    (&_S42)->pixel_0 = _S39.pixel_1;
+    (&_S43)->pixel_0 = _S40.pixel_1;
 
 #line 185
-    (&_S42)->clip_0 = _S39.clip_1;
+    (&_S43)->clip_0 = _S40.clip_1;
 
 #line 185
-    (&_S42)->clip_radius_0 = _S39.clip_radius_1;
+    (&_S43)->clip_radius_0 = _S40.clip_radius_1;
 
 #line 185
-    (&_S42)->half_size_1 = _S39.half_size_3;
+    (&_S43)->half_size_1 = _S40.half_size_3;
 
 #line 185
-    (&_S42)->background_0 = _S39.background_1;
+    (&_S43)->background_0 = _S40.background_1;
 
 #line 185
-    (&_S42)->border_color_0 = _S39.border_color_1;
+    (&_S43)->border_color_0 = _S40.border_color_1;
 
 #line 185
-    (&_S42)->params_0 = _S39.params_1;
+    (&_S43)->params_0 = _S40.params_1;
 
 #line 185
-    (&_S42)->segment_0 = _S39.segment_1;
+    (&_S43)->segment_0 = _S40.segment_1;
 
 #line 185
-    (&_S42)->gradient_0 = _S39.gradient_1;
+    (&_S43)->gradient_0 = _S40.gradient_1;
 
 #line 185
-    (&_S42)->stop_rgb_0 = _S39.stop_rgb_1;
+    (&_S43)->stop_rgb_0 = _S40.stop_rgb_1;
 
 #line 185
-    (&_S42)->stop_rgb_more_0 = _S39.stop_rgb_more_1;
+    (&_S43)->stop_rgb_more_0 = _S40.stop_rgb_more_1;
 
 #line 185
-    (&_S42)->stop_alpha_0 = _S39.stop_alpha_1;
+    (&_S43)->stop_alpha_0 = _S40.stop_alpha_1;
 
 #line 185
-    (&_S42)->stop_alpha_more_0 = _S39.stop_alpha_more_1;
+    (&_S43)->stop_alpha_more_0 = _S40.stop_alpha_more_1;
 
 #line 185
-    (&_S42)->stop_at_0 = _S39.stop_at_1;
+    (&_S43)->stop_at_0 = _S40.stop_at_1;
 
 #line 185
-    (&_S42)->stop_at_more_0 = _S39.stop_at_more_1;
+    (&_S43)->stop_at_more_0 = _S40.stop_at_more_1;
 
 #line 185
-    (&_S42)->sides_0 = _S39.sides_1;
+    (&_S43)->sides_0 = _S40.sides_1;
 
 #line 185
-    float4 _S43 = shade_0(&_S42, &kernelContext_1);
+    float4 _S44 = shade_0(&_S43, &kernelContext_1);
 
 #line 190
-    thread float4 color_2 = _S43;
-    if(any((_S39.clip_radius_1) > (float4(0.0f) )))
+    thread float4 color_2 = _S44;
+    if(any((_S40.clip_radius_1) > (float4(0.0f) )))
     {
 
-        float2 half_clip_0 = _S39.clip_1.zw / float2(2.0f) ;
-        float2 p_2 = _S39.pixel_1 - (_S39.clip_1.xy + half_clip_0);
+        float2 half_clip_0 = _S40.clip_1.zw / float2(2.0f) ;
+        float2 p_2 = _S40.pixel_1 - (_S40.clip_1.xy + half_clip_0);
 
 #line 195
         float radius_1;
@@ -1077,7 +1099,7 @@ struct pixelInput_0
             {
 
 #line 196
-                radius_1 = _S39.clip_radius_1.x;
+                radius_1 = _S40.clip_radius_1.x;
 
 #line 196
             }
@@ -1085,7 +1107,7 @@ struct pixelInput_0
             {
 
 #line 196
-                radius_1 = _S39.clip_radius_1.w;
+                radius_1 = _S40.clip_radius_1.w;
 
 #line 196
             }
@@ -1100,7 +1122,7 @@ struct pixelInput_0
             {
 
 #line 197
-                radius_1 = _S39.clip_radius_1.y;
+                radius_1 = _S40.clip_radius_1.y;
 
 #line 197
             }
@@ -1108,7 +1130,7 @@ struct pixelInput_0
             {
 
 #line 197
-                radius_1 = _S39.clip_radius_1.z;
+                radius_1 = _S40.clip_radius_1.z;
 
 #line 197
             }
@@ -1123,10 +1145,10 @@ struct pixelInput_0
     }
 
 #line 191
-    pixelOutput_0 _S44 = { color_2 };
+    pixelOutput_0 _S45 = { color_2 };
 
 #line 201
-    return _S44;
+    return _S45;
 }
 
 `;

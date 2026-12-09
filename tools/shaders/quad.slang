@@ -75,11 +75,13 @@ float4 shade(Varyings v)
         float2 inner = max(v.half_size - float2(s.w + s.y, s.x + s.z) / 2, float2(0, 0));
         float inner_radius = max(radius - max(max(s.x, s.y), max(s.z, s.w)), 0);
         float inside_border = saturate(0.5 - rounded_box(v.local - offset, inner, inner_radius) * viewport.scale);
+        if (color.a == 0) color.rgb = v.border_color.rgb; // no background: its edge must not darken toward black
         color = lerp(v.border_color, color, inside_border);
     }
     else if (border > 0)
     {
         float inside_border = saturate(0.5 - (d + border) * viewport.scale);
+        if (color.a == 0) color.rgb = v.border_color.rgb;
         color = lerp(v.border_color, color, inside_border);
     }
     return float4(color.rgb, color.a * coverage);
