@@ -232,7 +232,7 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: the thumbs keep their order and the range's bounds; a knob's drag and keys change it, and a double click resets it
+- [x] Unit test: the thumbs keep their order and the range's bounds; a knob's drag and keys change it, and a double click resets it
 
 ### Dependencies
 

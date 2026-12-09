@@ -354,6 +354,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A rename's file operations (creating, renaming or deleting files) are left out; only its text edits arrive
 - The server's own requests, such as `workspace/applyEdit` and `workspace/configuration`, are answered with null
 
+## Range sliders and knobs (REQ-KIT-009)
+
+- A range slider's track does not drag the whole range; only the thumbs move
+- A knob turned around has a gap at the bottom: a pointer there turns it to the nearer end
+- A knob drag uses the pointer's position, so it stops at the screen's edge; it waits for relative pointer motion
+
 ## Scrubbers (REQ-KIT-003)
 
 - A drag stops changing the value when the pointer reaches the edge of the screen, until relative pointer motion (REQ-INPUT-008) hides the pointer and reports deltas

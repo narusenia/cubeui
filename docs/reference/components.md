@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -81,6 +81,21 @@ cx.textf("volume %.0f", self.volume.get(cx)!!.value);
 - Dragging the thumb or pressing the track sets the value; Left and Down, Right and Up move it by `step` (a hundredth of the range when 0), Home and End to its ends.
 - `slider.set(value)` sets it from code, kept within the bounds and on a step.
 - `kit::SliderLook` (`kit::slider_look`): the track, the rail, the fill up to the thumb and the thumb, sized from the slider.
+
+## Range sliders and knobs
+
+```c3
+entity::Handle{kit::RangeSlider} trim = entity::create(&app, kit::range_slider(20, 80, 0, 100, step: 1, width: 240));
+entity::Handle{kit::Knob} gain = entity::create(&app, kit::knob(0, -24, 24, step: 0.1));        // a double click sets 0 again
+entity::Handle{kit::Knob} pan = entity::create(&app, kit::knob(0, -1, 1, step: 0.01, around: true));
+// in render
+cx.view(self.trim);
+kit::RangeSlider* r = self.trim.get(cx)!!;   // r.low, r.high
+```
+
+- A range slider has two thumbs, `low` and `high`, that keep their order: a press takes the nearer thumb (the high one when both are as near and the press is past them) and drags it up to the other at most. The keys move the thumb pressed last (`high_active`), as on a slider. `set(low, high)`, `set_low` and `set_high` set it from code. It draws in the slider's look, with the fill between the thumbs.
+- A knob turns up with a drag up and down with a drag down, `headless::KNOB_TRAVEL` (200) pixels for its whole range and ten times finer with Shift; with `around` it points at the pointer instead. It sweeps three quarters of a circle (`angle()` gives where it points). A double click sets it to `default_value`, its first value unless the app changes it, and the keys move it as on a slider.
+- Both send `on_change` when the user moves them. `headless::@range_track` and `headless::@knob_area` are their outer elements, for a skin of the app's own.
 
 ## Scrubbers
 
@@ -479,7 +494,7 @@ self.volume.on_change(cx, cx.handler(&Main.volume_changed));
 cx.view(self.volume);
 ```
 
-A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock`, `CurveEditor` or `TimelineView`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key or a clip. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `timeline.on_commit`, `timeline.on_seek`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock`, `CurveEditor`, `TimelineView`, `RangeSlider` or `Knob`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key or a clip. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `timeline.on_commit`, `timeline.on_seek`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
 
