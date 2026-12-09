@@ -353,3 +353,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Code actions that only run a command on the server, or that need `codeAction/resolve` for their edit, are left out; there is no `workspace/executeCommand`
 - A rename's file operations (creating, renaming or deleting files) are left out; only its text edits arrive
 - The server's own requests, such as `workspace/applyEdit` and `workspace/configuration`, are answered with null
+
+## Scrubbers (REQ-KIT-003)
+
+- A drag stops changing the value when the pointer reaches the edge of the screen, until relative pointer motion (REQ-INPUT-008) hides the pointer and reports deltas
+- `min`, `max`, `step` and `decimals` are the same for every axis of a vector scrubber; an app that needs other bounds per axis uses one scrubber for each
+- Typing takes a plain number, with or without the unit; a `format` such as a time code is shown but not read back

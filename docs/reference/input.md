@@ -103,7 +103,7 @@ One element has the focus; key and text events start there.
 
 - Pressing an element with `.focusable = true` gives it the focus; pressing elsewhere takes it away.
 - Tab moves the focus to the next focusable element in tree order, Shift+Tab to the previous one, wrapping around. Two fields of one entity are two stops.
-- From code: `cx.focus(handle)` (the entity's first focusable element), `cx.blur()`, and `cx.has_focus()` (is the focused element one of the entity being rendered?). Gaining or losing the focus renders the entity again, so `render` can draw a focus ring.
+- From code: `cx.focus(handle)` (the entity's first focusable element), `cx.focus_self()` (the same for the entity being rendered or updated, such as when a text field it opened closes), `cx.blur()`, and `cx.has_focus()` (is the focused element one of the entity being rendered?). Gaining or losing the focus renders the entity again, so `render` can draw a focus ring.
 - Of another entity: `cx.focused(handle)`, `app.focused(handle)` or `handle.focused(ctx)` tell whether one of its elements has the focus in any window; `handle.focus(ctx)` and `app.focus(handle)` give it the focus, as `cx.focus` does. Apps need not read the window's focus fields.
 - The focus stays with its entity when the elements above the focused one change, such as a sibling panel of a dock that hides, or a split that turns: when the focused element is not found again, the entity's first focusable element takes the focus.
 - `cx.on_focus(...)` and `cx.on_blur(...)` on an element run when it or an element inside it takes or loses the focus; they take the three forms of `on_click`.

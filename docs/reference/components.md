@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -27,7 +27,7 @@ kit::@dock(cx, self.dock, look_of: &dense_dock ; String id) { ... }; // a macro
 
 | Component | Look | Given as |
 |---|---|---|
-| `Slider`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette` | `SliderLook`, `SelectLook`, ... from `slider_look`, `select_look`, ... | `look_of` field |
+| `Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette` | `SliderLook`, `ScrubberLook`, `SelectLook`, ... from `slider_look`, `select_look`, ... | `look_of` field |
 | `TextField`, `Editor` | `TextLook` (zero fields keep the theme's) | `look_of` field |
 | `@tab_strip`, `@dock`, `title_bar`, `toasts` | `TabStripLook`, `DockLook`, `TitleBarLook`, `ToastLook` from `tab_strip_look`, ... | `look_of:` argument |
 
@@ -81,6 +81,29 @@ cx.textf("volume %.0f", self.volume.get(cx)!!.value);
 - Dragging the thumb or pressing the track sets the value; Left and Down, Right and Up move it by `step` (a hundredth of the range when 0), Home and End to its ends.
 - `slider.set(value)` sets it from code, kept within the bounds and on a step.
 - `kit::SliderLook` (`kit::slider_look`): the track, the rail, the fill up to the thumb and the thumb, sized from the slider.
+
+## Scrubbers
+
+Numbers changed by dragging sideways, as media apps edit properties: one value, or a row of them for the axes of a vector.
+
+```c3
+entity::Handle{kit::Scrubber} opacity = entity::create(&app, kit::scrubber(80, unit: "%", min: 0, max: 100));
+entity::Handle{kit::Scrubber} position = entity::create(&app, kit::scrubbers({
+	{ .value = 120, .label = "X", .color = RED },
+	{ .value = -40, .label = "Y", .color = GREEN },
+	{ .value = 0, .label = "Z", .color = BLUE },
+}, step: 0.5, decimals: 1, unit: "px"));
+// in render
+cx.view(self.position);
+double x = self.position.get(cx)!!.value(0);
+```
+
+- A drag moves the value by `step` per logical pixel, with Shift ten times finer and Alt ten times coarser; a press that moves less than `SCRUB_THRESHOLD` (3) pixels is a click. Up and Down move the focused axis by a step, with the same modifiers.
+- A click or Enter opens a text field over the axis, its number selected: Enter or leaving the field takes a number (the unit may be typed after it), Escape keeps the old value, and Tab and Shift+Tab go on to the next or previous axis.
+- Values stay within `min` and `max` (unbounded by default) and are rounded to `decimals`. `scrubber.set(value, axis)` sets one from code; `value(axis)` reads it; `write(axis, &out)` appends it as shown. A `format` (`fn void(double value, DString* out)`) shows it another way, such as a time code; typing still takes a number.
+- `on_change` is sent on each step of a drag and `on_commit` once when the drag ends or a typed value or a key's step is taken, so an app can record one undo step for a whole drag; `changed_axis` tells which axis moved.
+- Without relative pointer motion (REQ-INPUT-008, planned) a drag stops at the edge of the screen.
+- `kit::ScrubberLook` (`kit::scrubber_look`): the row of axes, each axis's field (which also boxes the text field typed in), the label and the number.
 
 ## Selects
 
@@ -302,7 +325,7 @@ self.volume.on_change(cx, cx.handler(&Main.volume_changed));
 cx.view(self.volume);
 ```
 
-A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette` or `Dock`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active. The other notifications take the same form: `palette.on_dismiss`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette` or `Dock`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active. The other notifications take the same form: `scrubber.on_commit`, `palette.on_dismiss`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.@change(cx; e) { e.wrap = !e.wrap; };` (the body's parameter type may be left out).
 
@@ -357,7 +380,7 @@ foreach (i, label : SIZES) {
 - Controls without state: `@button`, `@toggle` (checkboxes and switches), `@radio`, `@tab`; `@tooltip_area`, whose body gets whether the tooltip shows and draws it in a `cx.@popup`; `@modal`, the scrim of a dialog.
 - Without state as well: `@tab_strip`, whose body draws each tab's content, and `@title_bar`, whose body draws its content, each with a look of the app's own (`TabStripLook`, `TitleBarLook`).
 - Toasts: `headless::Toaster` keeps the toasts (`toaster`, and the handle's `show`, `update`, `dismiss` and `dismiss_all`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
-- Components with state (`Slider`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
+- Components with state (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
 
 ```c3
 fn void bars(headless::Slider* self, Cx* cx) {
@@ -372,6 +395,7 @@ level.skin = &bars;
 | Component | Macros for its skin |
 |---|---|
 | `Slider` | `@slider_track` (the body gets where the thumb is; `slider.thumb` is its width for the pointer) |
+| `Scrubber` | an `@scrub_axis` for each axis (it holds the text field while the axis is typed in; the body draws the label and `write(axis, &out)`) |
 | `Select` | `@select_button`, and while `open`, `@select_list` holding an `@option` for each option |
 | `ListBox` | `@list_box` holding an `@list_row` for each row in view |
 | `Split` | `@splitter` (the panes are laid out by `@split`) |

@@ -75,9 +75,9 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: a drag of n pixels changes the value by n steps, finer with Shift and coarser with Alt, clamped to the range
-- [ ] Unit test: a click opens typing; Enter takes a valid number and Escape restores the old value
-- [ ] Unit test: an n-axis scrubber with three axes changes only the dragged axis, Tab moves between them, and the end of a drag is sent once
+- [x] Unit test: a drag of n pixels changes the value by n steps, finer with Shift and coarser with Alt, clamped to the range
+- [x] Unit test: a click opens typing; Enter takes a valid number and Escape restores the old value
+- [x] Unit test: an n-axis scrubber with three axes changes only the dragged axis, Tab moves between them, and the end of a drag is sent once
 - [ ] `examples/motion` edits a position (X, Y, Z), a rotation and an opacity with scrubbers
 
 ### Dependencies
