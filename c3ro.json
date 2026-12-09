@@ -1,6 +1,6 @@
 {
   "c3c": "0.8.6",
-  "workspace": { "members": [ "libs/flex", "libs/text", "libs/rope", "libs/lucide", "libs/core", "libs/kit", "libs/backend/macos", "libs/backend/vulkan", "libs/backend/linux", "libs/backend/windows", "libs/qbui", "examples/*", "test/bench", "test/release" ] },
+  "workspace": { "members": [ "libs/flex", "libs/text", "libs/rope", "libs/markdown", "libs/lucide", "libs/core", "libs/kit", "libs/backend/macos", "libs/backend/vulkan", "libs/backend/linux", "libs/backend/windows", "libs/qbui", "examples/*", "test/bench", "test/release" ] },
   "fmt": { "max_line_length": 120, "brace_style": "K&R", "else_on_newline": false, "align_assignments": false },
   "dependencies": {}
 }
