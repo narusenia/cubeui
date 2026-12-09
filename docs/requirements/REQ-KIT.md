@@ -306,8 +306,8 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: zooming around a point keeps that point under the pointer; panning and fitting give the expected offset and scale
-- [ ] Unit test: the conversion round-trips, and ruler ticks keep a readable spacing at each scale
+- [x] Unit test: zooming around a point keeps that point under the pointer; panning and fitting give the expected offset and scale
+- [x] Unit test: the conversion round-trips, and ruler ticks keep a readable spacing at each scale
 
 ### Dependencies
 

@@ -129,6 +129,7 @@ fn void Slider.drag(&self, Cx* cx, PointerEvent event) {
 - The element a button goes down on (the innermost one under the pointer with any pointer handler) gets the moves and the release that follow, also outside it, until that button goes up.
 - Without a press, a move goes to the innermost element under the pointer that has `on_pointer_move`.
 - `x` and `y` are measured from the element's top-left corner.
+- A pointer handler that calls `cx.propagate()` passes the event to the next element up with a handler of its kind, measured from that element's corner. Content inside a pan and zoom view passes on the presses and moves it does not use, so that a middle drag pans.
 - With a handle first, the method is another entity's, as with `on_click`: `cx.on_pointer_down(self.dock, &Dock.drag, i)`. Every handler that gets an event (`on_hover`, the pointer, scroll, key and text handlers, `on_drop`) takes this form, so a component's macro can lay out elements in the app's render that its own entity answers.
 
 ```c3

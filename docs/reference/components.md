@@ -293,6 +293,20 @@ String text = edit.get(cx)!!.diff.merged(mem);     // accepted hunks' new lines,
 - `kit::diff_view` shows a diff in one column, or the old text beside the new with `side_by_side`. Each hunk has a header with its size and Reject and Accept; the choice is kept in the hunk's `state` and sent to `on_decide`. Unchanged runs keep `context` lines next to each hunk and fold the rest into a line that opens them.
 - `TextDiff.merged(allocator)` gives the text with the new lines of accepted hunks and the old lines of the others, for writing the result.
 
+## Pan and zoom views
+
+```c3
+// fields: entity::Handle{kit::PanZoom} graph = entity::create(&app, kit::pan_zoom(60, flip_y: true, zoom_y: false));
+kit::@pan_zoom(cx, self.graph, { .w = 560, .h = 300 }; kit::PanZoom* v) {
+	cx.canvas({ .grow = 1 }, &draw_graph, (Graph) { v.x, v.y });   // draw with v.x.to_view, v.y.to_view
+};
+self.graph.get(cx)!!.fit(0, -1, 10, 1, margin: 16);                 // show a content rectangle
+```
+
+- A `PanZoom` has an axis for x and one for y (`ViewAxis`): its `scale` (view pixels per content unit), its `offset` (the content value at the view's left or top edge), limits, whether the wheel zooms it (`zoom_x`, `zoom_y`) and, for y, whether values grow up (`flip_y`). `to_view` and `to_content` convert, `zoom_at` scales keeping a point in place, `pan` moves, `fit` shows a range and `visible` gives the range in view to draw.
+- The wheel zooms around the pointer; a middle drag, or a left drag while Space is held and the view has the focus, pans. The content's pointer handlers get the other presses and pass on (`cx.propagate()`) those they do not use.
+- `kit::@pan_zoom` adds rulers along the top and left edges (`rulers: false` for none), and `headless::@pan_zoom` is the region alone. `headless::@ticks(&v.x, size, spacing; double value, double at)` runs for each tick at least `spacing` pixels apart, at 1, 2 or 5 times a power of ten, for grid lines; `headless::tick_decimals(step)` gives the decimals its labels need.
+
 ## Split panes and docked panels
 
 ```c3

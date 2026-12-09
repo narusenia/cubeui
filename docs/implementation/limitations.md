@@ -379,3 +379,10 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - Lines do not wrap and have no horizontal scroll: a long line is cut at the edge
 - The change inside a replaced line is one span between the common start and end of the pair, not a diff by words
 - A hunk cannot be decided again once accepted or rejected, and its lines cannot be edited in place
+
+## Pan and zoom (REQ-KIT-012)
+
+- The wheel always zooms: a trackpad's two-finger scroll zooms y and x instead of panning, and pinching is not read
+- Scroll events carry no modifiers, so a modifier cannot choose the axis the wheel zooms; `zoom_x` and `zoom_y` choose it
+- Ruler ticks are 1, 2 or 5 times a power of ten; a timeline that counts frames or seconds labels its own
+- Content handlers must pass on the presses and moves they do not use with `cx.propagate()` for a middle drag to pan
