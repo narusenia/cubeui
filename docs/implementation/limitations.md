@@ -359,3 +359,9 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A drag stops changing the value when the pointer reaches the edge of the screen, until relative pointer motion (REQ-INPUT-008) hides the pointer and reports deltas
 - `min`, `max`, `step` and `decimals` are the same for every axis of a vector scrubber; an app that needs other bounds per axis uses one scrubber for each
 - Typing takes a plain number, with or without the unit; a `format` such as a time code is shown but not read back
+
+## Chat transcripts and prompts (REQ-KIT-004, REQ-KIT-005)
+
+- Messages not yet shown count as the estimate given to `kit::transcript`; when they are measured as they scroll into view, the content above can move by the difference while scrolling up
+- A transcript keeps a height for each message and rebuilds them when the count changes, which costs time in proportion to the messages, once per new message
+- The prompt does not show a focus ring around its box, only the caret in its field

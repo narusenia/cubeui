@@ -76,7 +76,8 @@ The repository is a [c3ro](https://github.com/narusenia/c3ro) workspace:
 | `examples/dnd/` | Cards dragged between columns that light up when they can take them, and files dropped from the file manager: `c3ro run -p dnd` |
 | `examples/chart/` | A line chart drawn by a canvas element, with a reference image test: `c3ro run -p chart` |
 | `examples/editor/` | A code editor with several carets, menus, a context menu, file dialogs and a question before closing with unsaved changes: `c3ro run -p editor` |
-| `examples/components/` | Every component of the kit, from buttons to the editor, in light and dark themes: `c3ro run -p components` |
+| `examples/components/` | Every component of the kit, from buttons to the editor, one page for each kind, in light and dark themes: `c3ro run -p components` |
+| `examples/agent_chat/` | A chat with a scripted agent: a transcript that follows the reply, a prompt, reasoning, a tool call and streamed text: `c3ro run -p agent_chat` |
 
 The first build clones HarfBuzz and builds it with CMake (`tools/recipes/`), and the first `mise run test` downloads the Noto Sans JP font (SIL OFL) into `test/fonts/` (used by the tests and some examples), so they need `cmake`, a C compiler (MSVC on Windows) and network access. On Linux the backend opens libX11, the Vulkan loader, fontconfig and FreeType at run time; on Windows it needs the Vulkan runtime (`vulkan-1.dll`), which GPU drivers install.
 

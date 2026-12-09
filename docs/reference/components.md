@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`) are entities: make one, create it with `entity::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -220,6 +220,48 @@ kit::@collapsible(cx, "Thought for 4 seconds", self.reasoning_open, cx.on_click(
 - A header with a chevron and the title opens and closes the body by a click, Enter or Space, through the app's handler, which flips the app's `open`. Closed content is not rendered.
 - With a `Measure` the app keeps for it, the body's height moves over `headless::COLLAPSE_TIME` (200 milliseconds) as it opens and closes; at rest it takes the content's height, so content that grows while open, such as streamed text, is not cut. Without one it opens at once.
 - `headless::@collapse(cx, open, &measure) { ... }` is the moving content alone, under a header of the app's own.
+
+## Chat transcripts
+
+```c3
+entity::Handle{kit::Transcript} transcript = entity::create(&app, kit::transcript(60)); // estimated message height
+// in render
+kit::@transcript(cx, self.transcript, self.messages.len(), { .px = 24 }; sz row) {
+	self.message(cx, row);
+};
+```
+
+- Messages render at their natural height; only those in view are rendered, and their heights are measured as they show, with the estimate standing in for the rest. The region grows to fill its parent unless the style sets `h`.
+- It follows the end: content added to the last message, or new messages, keep the view at the end. Scrolling up stops it and shows a "Latest" button over the foot, which goes back to the end (`transcript.jump_to_end`); scrolling back to the end follows again. `following` tells which.
+- `headless::@transcript` is the same without the button. The transcript is an entity that is not placed with `cx.view`: the app lays it out in its own render, which renders again when it changes.
+
+## Prompt input
+
+```c3
+entity::Handle{kit::PromptInput} prompt = entity::create(&app, kit::prompt_input(&app, "Ask anything", max_lines: 8));
+// in render
+self.prompt.on_submit(cx, cx.handler(&Chat.sent));   // read prompt.sent and prompt.sent_attachments
+self.prompt.on_stop(cx, cx.handler(&Chat.stop));
+cx.view(self.prompt);
+```
+
+- An editor without line numbers in a box with a send button: Enter sends, Shift+Enter starts a new line, and Enter while an input method composes finishes the composition. It grows with its lines up to `max_lines`, then scrolls; `placeholder` shows while it is empty.
+- A send moves the text and the attachments to `sent` and `sent_attachments` and empties the field; there is nothing to send without text or an attachment.
+- Files dropped on it are attachments, shown as chips whose button removes them; `prompt.attach(path)` adds one from code.
+- While the app sets `running`, the send button is a stop button that sends `on_stop`, and Enter does not send.
+
+## Tool calls
+
+```c3
+kit::ToolCall call = { "read_file", "README.md", RUNNING, 0 };   // name, summary, state, time taken
+kit::@tool_call(cx, call, self.open, cx.on_click(&Chat.toggle_tool), &self.tool_measure) {
+	cx.text(arguments);
+	cx.text(result);
+};
+```
+
+- The header shows a mark of the state (`WAITING` a clock, `RUNNING` a spinner with the name shimmering, `DONE` a check, `FAILED` a cross), the name, the summary and, once finished, the time taken. Clicking it sends the handler, which flips the app's `open`; the body shows under it, moving as with collapsible sections.
+- A waiting call can carry buttons to allow or deny it in its body.
 
 ## Split panes and docked panels
 

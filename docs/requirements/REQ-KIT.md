@@ -103,9 +103,9 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: content added at the end keeps the view at the end; after scrolling up it does not, and the button returns to the end
-- [ ] Unit test: with a thousand messages only the ones in view are rendered
-- [ ] `examples/agent_chat` streams a scripted reply into the transcript
+- [x] Unit test: content added at the end keeps the view at the end; after scrolling up it does not, and the button returns to the end
+- [x] Unit test: with a thousand messages only the ones in view are rendered
+- [x] `examples/agent_chat` streams a scripted reply into the transcript
 
 ### Dependencies
 
@@ -130,9 +130,9 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: Enter sends and clears; Shift+Enter and Enter while composing add a line or finish the composition
-- [ ] Unit test: the field grows by line up to its limit
-- [ ] Unit test: a dropped file becomes a chip and its close button removes it
+- [x] Unit test: Enter sends and clears; Shift+Enter and Enter while composing add a line or finish the composition
+- [x] Unit test: the field grows by line up to its limit
+- [x] Unit test: a dropped file becomes a chip and its close button removes it
 
 ### Dependencies
 
@@ -156,7 +156,7 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 ### Acceptance criteria
 
-- [ ] Unit test: each state shows its mark; a running card animates and a finished one does not
+- [x] Unit test: each state shows its mark; a running card animates and a finished one does not
 - [ ] `examples/agent_chat` shows calls that succeed, fail and wait for permission
 
 ### Dependencies
