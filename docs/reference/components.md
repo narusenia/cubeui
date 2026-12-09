@@ -280,6 +280,7 @@ cx.view(self.prompt);
 - A send moves the text and the attachments to `sent` and `sent_attachments` and empties the field; there is nothing to send without text or an attachment.
 - Files dropped on it are attachments, shown as chips whose button removes them; `prompt.attach(path)` adds one from code.
 - While the app sets `running`, the send button is a stop button that sends `on_stop`, and Enter does not send.
+- `look_of` changes the box, the chips and the placeholder (`kit::prompt_input_look`). A `skin` of the app's own draws the whole prompt: it lays out `kit::@prompt_box(cx, style) { ... }`, which sends on Enter, takes dropped files and focuses the field when pressed, and `kit::prompt_field(cx, self, placeholder)`, the field that grows with its lines; its buttons send `cx.on_click(&PromptInput.submit)`, `&PromptInput.stop` and `&PromptInput.remove_attachment`.
 
 ## Tool calls
 
