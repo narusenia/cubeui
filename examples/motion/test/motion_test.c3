@@ -1,5 +1,5 @@
 module motion::motion_test;
-import qbui;
+import qbui, std::math;
 
 // The first element `w` by `h` pixels, depth first.
 fn Element* find_size(Element* e, float w, float h) {
@@ -11,10 +11,33 @@ fn Element* find_size(Element* e, float w, float h) {
 	return null;
 }
 
+// Whether `stage` shows a ball at `at`, its x and its height above the floor.
+fn bool ball_shown(Element* stage, double[2] at) {
+	for (Element* c = stage.first_child; c; c = c.next) {
+		double x = (double)(c.rect.x - stage.rect.x);
+		double height = (double)(stage.rect.y + motion::STAGE_H - motion::BALL - c.rect.y);
+		if (math::abs(x - at[0]) < 0.01 && math::abs(height - at[1]) < 0.01) return true;
+	}
+	return false;
+}
+
+fn int balls(Element* stage) {
+	int n = 0;
+	for (Element* c = stage.first_child; c; c = c.next) n++;
+	return n;
+}
+
 module motion::motion_test @test;
 import motion, qbui, qbui::kit, qbui::entity, std::time, std::math;
 
-fn void playing_moves_the_ball_along_the_curves_and_an_edit_moves_it_at_once() {
+macro void @run_to(App* app, Duration from, Duration until) {
+	for (Duration at = from; at <= until; at += 16 * time::MS) {
+		app.set_time(at);
+		app.step();
+	}
+}
+
+fn void each_layer_bounces_along_the_curves_from_the_start_of_its_clip() {
 	App app;
 	app.init(mem);
 	defer app.free();
@@ -22,40 +45,38 @@ fn void playing_moves_the_ball_along_the_curves_and_an_edit_moves_it_at_once() {
 	app.set_time((Duration)0);
 	entity::Handle{Motion} h = entity::create(&app, motion::new_motion(&app));
 	app.set_root(h);
-	app.step(760, 680);
+	app.step(1040, 640);
 	Motion* m = h.get(&app)!!;
+	kit::CurveEdit* curves = &m.editor.get(&app)!!.edit;
+	kit::Timeline* tl = m.timeline.get(&app)!!;
 
 	app.click_element(qbui::find_text(app.root_tree(), "Play"));
 	app.step();
-	test::@check(m.playing);
-	for (Duration at = (Duration)0; at <= time::SEC; at += 16 * time::MS) {
-		app.set_time(at);
-		app.step();
-	}
-	test::@check(math::abs(m.time - 1) < 0.02, "%f seconds in", m.time);
-	kit::CurveEditor* editor = m.editor.get(&app)!!;
-	test::eq(editor.playhead, m.time);
+	@run_to(&app, (Duration)0, 2 * time::SEC);
+	test::@check(math::abs(m.time - 2) < 0.02, "%f seconds in", m.time);
+	test::eq(tl.edit.playhead, m.time);
+	test::eq(m.editor.get(&app)!!.playhead, m.time); // in the time of the red clip, which starts at 0
 
-	// the ball is where the curves say
+	// the red ball since 0 and the blue one since 1.5; the green one starts at 3.5
 	Element* stage = find_size(app.root_tree(), motion::STAGE_W, motion::STAGE_H);
-	Element* ball = find_size(stage, motion::BALL, motion::BALL);
-	double[2] at = motion::ball_at(&editor.edit, m.time);
-	test::eq_approx((double)(ball.rect.x - stage.rect.x), at[0], delta: 0.01);
-	test::eq_approx((double)(stage.rect.y + motion::STAGE_H - motion::BALL - ball.rect.y), at[1], delta: 0.01);
+	test::eq(balls(stage), 2);
+	test::@check(ball_shown(stage, motion::ball_at(curves, m.time)), "the red ball");
+	test::@check(ball_shown(stage, motion::ball_at(curves, m.time - 1.5)), "the blue ball");
 
 	app.click_element(qbui::find_text(app.root_tree(), "Pause"));
 	app.step();
-	test::@check(!m.playing);
 	double paused = m.time;
-	app.set_time(2 * time::SEC);
+	app.set_time(3 * time::SEC);
 	app.step();
 	test::eq(m.time, paused);
 
-	// an edit in the curve editor moves the ball while paused
-	editor.edit.curves[0].keys[0].value = 100;
+	// muting the red track hides its ball; an edit of the curves moves the blue one at once
+	tl.edit.tracks[0].muted = true;
+	m.timeline.notify(&app);
+	curves.curves[0].keys[0].value = 100;
 	m.editor.notify(&app);
 	app.step();
-	ball = find_size(stage, motion::BALL, motion::BALL);
-	test::eq_approx((double)(ball.rect.x - stage.rect.x), motion::ball_at(&editor.edit, paused)[0], delta: 0.01);
-	test::@check((double)(ball.rect.x - stage.rect.x) > at[0] + 10, "the ball moved right");
+	stage = find_size(app.root_tree(), motion::STAGE_W, motion::STAGE_H);
+	test::eq(balls(stage), 1);
+	test::@check(ball_shown(stage, motion::ball_at(curves, paused - 1.5)), "the blue ball, moved");
 }
