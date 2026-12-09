@@ -143,6 +143,17 @@ module qbui;
 excuse STALE_HANDLE;
 // c3fmt on
 
+<*
+ Copy `value` into the App as a new entity owned by the entity of this context, as `create` does, and return its
+ handle: it is released with that entity, as its signals are: `self.slider = cx.own(kit::slider(40, 0, 100, 1));`.
+ For entities made in a handler, which would otherwise live until the App ends.
+*>
+macro Cx.own(&self, value) {
+	Handle{$Typeof(value)} h = qbui::create{$Typeof(value)}(self, value);
+	self.app.entities.own(h.index, self.entity);
+	return h;
+}
+
 module qbui <Type>;
 import qbui::message, qbui::event_handler, std::time, std::thread, std::io;
 

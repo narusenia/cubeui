@@ -187,7 +187,7 @@ fn void Chat.update(&self, Cx* cx, AgentMsg msg) {
 			self.timer = (TimerId)0;
 			reply.stage = FINISHED;
 			reply.proposed = true;
-			reply.edit = qbui::create(cx, kit::diff_view(EDIT_BEFORE, EDIT_AFTER, context: 2, font: self.mono));
+			reply.edit = cx.own(kit::diff_view(EDIT_BEFORE, EDIT_AFTER, context: 2, font: self.mono));
 			reply.edit_open = true;
 			self.set_running(cx, false);
 	}
