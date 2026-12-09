@@ -15,7 +15,7 @@ This reference is for people who build applications with qbui. It explains every
 | [Input](input.md) | Pointer, keyboard, focus, key bindings, pointer capture, scrolling, cursors, the clipboard |
 | [Apps, windows and tools](app.md) | `App`, windows, fonts, images, testing without a window, debugging tools |
 
-The code in this reference is C3 for c3c 0.8. Names without a module prefix are in the `qbui` module (`import qbui;` brings in its submodules too, such as `qbui::entity` and `qbui::ease`).
+The code in this reference is C3 for c3c 0.8. Names without a module prefix are in the `qbui` module (`import qbui;` brings in its submodules too, such as `qbui::ease`).
 
 ## Getting started
 
