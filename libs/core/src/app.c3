@@ -707,8 +707,8 @@ fn void Cx.repaint(&self) {
 <* Render the entity of this context again on the next frame; in a region's render, only the region. *>
 fn void Cx.notify(&self) => self.app.entities.slots[self.drawing()].dirty = true;
 
-// The view this context renders: the region being rendered, else its entity.
-fn uint Cx.drawing(&self) @private {
+<* The slot of the view this context renders: the region being rendered, else its entity. *>
+fn uint Cx.drawing(&self) {
 	uint reader = self.reader();
 	return self.app.entities.slots[reader].render ? reader : self.entity;
 }
