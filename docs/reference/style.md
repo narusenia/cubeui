@@ -54,6 +54,7 @@ cx.@div(qbui::sx().col().center().grow(1).p(16).rounded(4).bg(qbui::rgb(0x1a1a1a
 | `rounded` | `float` | Corner radius |
 | `border` | `float` | Border width, drawn inside the element; the children are laid out inside it, as if it were added to the padding |
 | `border_top`, `border_right`, `border_bottom`, `border_left` | `float` | The width of one side, over `border`; `.border_bottom = 1` alone draws a line under the element |
+| `border_at` | `BorderAt` | Where the border lies: `INSIDE` the box (the default), taking room from the content; `CENTER`, across the box's edge, taking room for its inner half; `OUTSIDE`, around the box, taking no room, so changing its width never moves the content. The background stays within the box |
 | `dash` | `float` | Draws the border and the outline in dashes this long, with gaps as long, measured along each edge; 0 = solid |
 | `outline`, `outline_color`, `outline_offset` | `float`, `Color`, `float` | A line `outline` wide around the element, `outline_offset` outside its box, rounded with it; it takes no room and is not cut by the element's own `clip` |
 | `border_color` | `Color` | Border color |
