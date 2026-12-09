@@ -10,7 +10,7 @@
 | v0.6 | Linux and Windows native, on one Vulkan renderer: REQ-GFX-008, REQ-GFX-009, REQ-TEXT-008, REQ-TEXT-009 | Every test passes in Linux and Windows CI, and the examples run on both without SDL3 |
 | v0.7 | Building blocks for a text editor, shader effects, richer styles and the basic components: REQ-EDIT-001 to 017 | `examples/editor` edits files with syntax colors, several carets, completion popups, menus, file dialogs and resizable docked panels, and a gallery shows the components |
 | v0.8 | Dogfooding with qbed, a code editor written with qbui in its own repository: REQ-APP-001 to 007, and what qbed finds next | qbed edits qbui and itself with a file tree, tabs, a command palette, file search, syntax colors from tree-sitter and a C3 language server, on macOS, Linux and Windows |
-| v0.9 | Components for an AI agent's chat and for media editors, each headless with a skin: REQ-KIT-001 to 015, REQ-INPUT-008 | `examples/agent_chat` streams a scripted agent's reply with reasoning, tool calls, Markdown and a proposed edit, and `examples/motion` animates layers with scrubbers, a curve editor and a timeline, on macOS, Linux and Windows |
+| v0.9 | Components for an AI agent's chat and for media editors, each headless with a skin: REQ-KIT-001 to 016, REQ-INPUT-008 | `examples/agent_chat` streams a scripted agent's reply with reasoning, tool calls, Markdown and a proposed edit, and `examples/motion` animates layers with scrubbers, a curve editor and a timeline, on macOS, Linux and Windows |
 | Later | REQ-FUT-001, 002, 005, 006, 008, 009 | Decided when work starts |
 
 ## Notes

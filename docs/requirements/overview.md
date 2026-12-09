@@ -155,6 +155,7 @@ Planned for later (`REQ-FUT`): mobile, Web, accessibility, hot reload, chart wid
 | REQ-KIT-013 | Curve editor | Should | v0.9 | Draft |
 | REQ-KIT-014 | Timeline | Should | v0.9 | Draft |
 | REQ-KIT-015 | Level meters and waveforms | Could | v0.9 | Draft |
+| REQ-KIT-016 | Node editor | Could | v0.9 | Draft |
 | REQ-FUT-001 | Mobile (iOS, Android) | Could | later | Draft |
 | REQ-FUT-002 | Web (WASM, WebGPU) | Could | later | Draft |
 | REQ-FUT-003 | Widget library (moved to REQ-EDIT-015) | - | - | Moved |

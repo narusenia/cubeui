@@ -404,6 +404,21 @@ kit::waveform(cx, self.samples[..], per_pixel: 48000 / pixels_a_second, style: {
 - A `LevelMeter` holds a level in dBFS and its peak, which rises at once and falls to the level after `hold`. It shows `floor` to 0 dBFS in green, yellow from `yellow` and red from `red`, dim above the level, with a line at the peak; `zone` and `fraction` give where a level lies.
 - `kit::waveform` draws samples of -1 to 1 as a line for each pixel column from its lowest to its highest sample (`headless::reduce_waveform`), only for the columns in view. A timeline's clip with `samples` and a `sample_rate` draws them behind its name, from the clip's start, at the timeline's zoom.
 
+## Node editors
+
+```c3
+kit::NodeEditor nodes = kit::node_editor(entity::create(app, kit::pan_zoom(min_scale: 0.5, max_scale: 2)));
+int noise = nodes.graph.add("Noise", 20, 30, outputs: { "value" });
+int mix = nodes.graph.add("Mix", 240, 70, { "a", "b", "amount" }, { "color" });
+nodes.graph.connect(noise, 0, mix, 2);
+self.nodes = entity::create(app, nodes);
+// render: cx.view(self.nodes); self.nodes.on_commit(cx, cx.handler(&App.graph_changed));
+```
+
+- A `NodeGraph` (`kit::headless`) holds the nodes, each with a title, named inputs and outputs and a place in content units, and the links from an output to an input. An output feeds any number of inputs, an input takes one link (`connect` replaces the old one), and `connect` refuses a link that would close a loop. `delete_selected` removes nodes with their links and renumbers the rest.
+- `kit::node_editor` draws it in a pan and zoom view whose zoom scales the nodes: a press selects a node (Shift adds), a drag moves the selection, a drag from a port draws a wire to the port of the other kind it is dropped on, a drag from a linked input moves its link, a drag from an empty place selects in a box, and Delete or Backspace deletes. `on_change` comes on every step, `on_commit` when a change is done.
+- The skin records where it laid out each node (`box`) and port (`ports`) in a `Measure`, so wires are drawn between the ports' real places and a skin of the app's own can do the same.
+
 ## Split panes and docked panels
 
 ```c3

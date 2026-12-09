@@ -388,3 +388,29 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 
 - REQ-GFX-012
 - REQ-KIT-012
+
+## REQ-KIT-016: Node editor
+
+| Item | Value |
+|------|-------|
+| ID | REQ-KIT-016 |
+| Priority | Could |
+| Stage | v0.9 |
+| Status | Draft |
+
+### Description
+
+- Nodes with named inputs and outputs, placed in a pan and zoom view and linked by wires, as in shader, audio and compositing graphs
+- Nodes move by dragging and are selected by a press, with Shift, or in a box; wires are drawn from port to port, and a linked input's wire can be moved; selected nodes are deleted with their links
+- Headless, with a skin; the links never close a loop
+
+### Acceptance criteria
+
+- [x] Unit test: links replace an input's old link and refuse loops; deleting renumbers nodes and links; a wire links to the nearest port of the other kind
+- [x] Unit test: a node editor moves a node by dragging, links ports by a wire and deletes the selection
+- [x] The components gallery shows a node editor
+
+### Dependencies
+
+- REQ-KIT-012
+- REQ-GFX-012

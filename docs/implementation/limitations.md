@@ -353,6 +353,12 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A rename's file operations (creating, renaming or deleting files) are left out; only its text edits arrive
 - The server's own requests, such as `workspace/applyEdit` and `workspace/configuration`, are answered with null
 
+## Node editor (REQ-KIT-016)
+
+- Nodes are drawn in list order, so a selected node does not come to the front; an app that wants it there moves it to the end of `graph.nodes` and renumbers its links
+- Zoom scales the nodes by drawing them larger, with font sizes rounded to whole pixels, so text steps rather than scaling smoothly
+- A dragged wire does not scroll the view at its edge, and ports have no types: any output links to any input
+
 ## Level meters and waveforms (REQ-KIT-015)
 
 - The app converts its audio to dBFS and feeds the meter; the peak falls to the level at once after the hold, without a falling motion
