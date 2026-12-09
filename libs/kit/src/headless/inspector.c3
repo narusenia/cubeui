@@ -4,7 +4,7 @@ import qbui, qbui::entity, std::math, std::collections::list;
 
 <*
  The state of a property inspector: the width of the label column, which every row shares and a drag on the line
- after a label changes, and which groups are closed. The kit lays one out with `kit::@property_inspector`,
+ after a label changes, and which groups are closed. The styled kit lays one out with its `@property_inspector`,
  `@property_group` and `@property_row`; an app of its own look uses `@label_divider`. Make one with
  `property_inspector` and create it as an entity.
 *>
