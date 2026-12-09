@@ -1,0 +1,219 @@
+// A chat with a scripted agent: it thinks, reads a file with a tool and streams its reply, to show the kit's
+// components for agents. Nothing leaves the app; the agent's words are fixed.
+module agent_chat;
+import qbui, qbui::kit, qbui::entity, std::time, std::collections::list;
+
+const String REASONING = "The user asked a question. Reading the project's README first will ground the answer.";
+const String REPLY = `qbui draws its interface on the GPU and lays it out with flexbox. Views are entities that render an element tree each frame they change, so state lives in plain structs.
+
+The kit adds components on top: this chat uses a transcript that follows the newest message, a prompt that grows with its lines, collapsible reasoning and a card for each tool call.`;
+
+<* How many characters of the reply arrive at each step of the stream, and how often. *>
+const int STREAM_CHARS = 3;
+const Duration STREAM_STEP = 30 * time::MS;
+const Duration THINK_TIME = 900 * time::MS;
+const Duration TOOL_TIME = 1100 * time::MS;
+
+<* A model's context, in characters, for the meter in the header. *>
+const float CONTEXT_LIMIT = 4000;
+
+enum Role {
+	USER,
+	AGENT,
+}
+
+<* Where the agent's reply stands. *>
+enum Stage {
+	THINKING,
+	READING, // its tool call runs
+	WRITING, // the reply streams in
+	FINISHED,
+}
+
+<* One message of the transcript. *>
+struct Message {
+	Role role;
+	DString text;
+	Stage stage; // of an agent's reply
+	bool reasoning_open;
+	Measure reasoning;
+	bool tool_open;
+	Measure tool;
+	Duration tool_took;
+}
+
+<* What the agent's timers tell the chat. *>
+enum AgentMsg {
+	THOUGHT,
+	READ,
+	STREAM,
+}
+
+<* The chat: its messages, the transcript and prompt components, and the agent's progress through its reply. *>
+struct Chat {
+	List{Message} messages;
+	entity::Handle{kit::Transcript} transcript;
+	entity::Handle{kit::PromptInput} prompt;
+	sz streamed; // bytes of REPLY shown so far
+	TimerId timer; // the agent's next step, 0 when it rests
+	sz used; // characters in the conversation, for the context meter
+}
+
+fn Chat new_chat(App* app) {
+	Chat c = {
+		.transcript = entity::create(app, kit::transcript(60)),
+		.prompt = entity::create(app, kit::prompt_input(app, "Ask the agent about qbui")),
+	};
+	c.messages.init(mem);
+	return c;
+}
+
+fn void Chat.free(&self) {
+	foreach (&m : self.messages) m.text.free();
+	self.messages.free();
+}
+
+fn Message* Chat.reply(&self) => &self.messages[self.messages.len() - 1];
+
+fn void Chat.set_running(&self, Cx* cx, bool running) {
+	self.prompt.get(cx)!!.running = running;
+	self.prompt.notify(cx);
+}
+
+// The user sent a prompt: show it, and start the agent's reply.
+fn void Chat.sent(&self, Cx* cx) {
+	kit::PromptInput* p = self.prompt.get(cx)!!;
+	Message asked = { .role = USER };
+	asked.text.init(mem);
+	asked.text.append(p.sent);
+	foreach (path : p.sent_attachments) asked.text.appendf("\n📎 %s", path);
+	self.used += asked.text.len();
+	self.messages.push(asked);
+
+	Message reply = { .role = AGENT, .stage = THINKING };
+	reply.text.init(mem);
+	self.messages.push(reply);
+	self.streamed = 0;
+	self.set_running(cx, true);
+	self.timer = entity::current{Chat}(cx).send_after(cx, THINK_TIME, AgentMsg.THOUGHT);
+}
+
+// The user pressed stop: end the reply where it is.
+fn void Chat.stop(&self, Cx* cx) {
+	if ((ulong)self.timer) cx.cancel_timer(self.timer);
+	self.timer = (TimerId)0;
+	Message* reply = self.reply();
+	if (reply.stage != WRITING || self.streamed == 0) reply.text.append("Stopped.");
+	reply.stage = FINISHED;
+	self.set_running(cx, false);
+}
+
+fn void Chat.update(&self, Cx* cx, AgentMsg msg) {
+	Message* reply = self.reply();
+	switch (msg) {
+		case THOUGHT:
+			reply.stage = READING;
+			self.timer = entity::current{Chat}(cx).send_after(cx, TOOL_TIME, AgentMsg.READ);
+		case READ:
+			reply.stage = WRITING;
+			reply.tool_took = TOOL_TIME;
+			self.timer = entity::current{Chat}(cx).send_every(cx, STREAM_STEP, AgentMsg.STREAM);
+		case STREAM:
+			sz end = self.streamed;
+			for (int i = 0; i < STREAM_CHARS && end < REPLY.len; i++) {
+				end++;
+				while (end < REPLY.len && (REPLY[end] & 0xC0) == 0x80) end++; // whole UTF-8 characters
+			}
+			reply.text.append(REPLY[self.streamed:end - self.streamed]);
+			self.used += end - self.streamed;
+			self.streamed = end;
+			if (end < REPLY.len) return;
+			cx.cancel_timer(self.timer);
+			self.timer = (TimerId)0;
+			reply.stage = FINISHED;
+			self.set_running(cx, false);
+	}
+}
+
+fn void Chat.toggle_reasoning(&self, Cx* cx, sz row) {
+	Message* m = &self.messages[row];
+	m.reasoning_open = !m.reasoning_open;
+}
+
+fn void Chat.toggle_tool(&self, Cx* cx, sz row) {
+	Message* m = &self.messages[row];
+	m.tool_open = !m.tool_open;
+}
+
+fn void Chat.message(&self, Cx* cx, sz row) {
+	Theme* t = cx.theme();
+	Message* m = &self.messages[row];
+	if (m.role == USER) {
+		cx.@div({ .flex = ROW, .justify = END, .pt = t.space * 4, .pl = t.space * 16 }) {
+			Style bubble = { .px = t.space * 3, .py = t.space * 2, .rounded = t.radius.lg, .bg = t.hover };
+			cx.@div(bubble) {
+				cx.text(m.text.str_view(), { .color = t.text });
+			};
+		};
+		return;
+	}
+	cx.@div({ .flex = COLUMN, .gap = t.space * 3, .pt = t.space * 4 }) {
+		if (m.stage == THINKING) {
+			kit::shimmer(cx, "Thinking…");
+			return;
+		}
+		kit::@collapsible(
+			cx,
+			"Thought for 1 second",
+			m.reasoning_open,
+			cx.on_click(&Chat.toggle_reasoning, row),
+			&m.reasoning,
+			muted: true
+		) {
+			cx.text(REASONING, { .color = t.muted, .pl = t.space * 5 });
+		};
+		kit::ToolCall call = { "read_file", "README.md", m.stage == READING ? RUNNING : DONE, m.tool_took };
+		kit::@tool_call(cx, call, m.tool_open, cx.on_click(&Chat.toggle_tool, row), &m.tool) {
+			cx.text("{ \"path\": \"README.md\" }", { .color = t.muted, .font_size = t.font_size.sm });
+			cx.text("128 lines", { .color = t.muted, .font_size = t.font_size.sm });
+		};
+		if (m.text.len()) cx.text(m.text.str_view(), { .color = t.text });
+		if (m.stage == WRITING) kit::pulse_dots(cx);
+	};
+}
+
+fn void Chat.render(&self, Cx* cx) {
+	Theme* t = cx.theme();
+	self.prompt.on_submit(cx, cx.handler(&Chat.sent));
+	self.prompt.on_stop(cx, cx.handler(&Chat.stop));
+	cx.@div({ .flex = COLUMN, .grow = 1, .bg = t.background }) {
+		Style header = { .flex = ROW, .align = CENTER, .gap = t.space * 2, .px = t.space * 6, .py = t.space * 3 };
+		cx.@div(header) {
+			cx.text("agent_chat", { .color = t.text, .grow = 1 });
+			kit::progress_ring(cx, (float)self.used / CONTEXT_LIMIT, 16);
+			cx.textf(
+				"%d%% of context",
+				(int)((float)self.used / CONTEXT_LIMIT * 100),
+				style: { .color = t.muted, .font_size = t.font_size.sm }
+			);
+		};
+		cx.box({ .h = 1, .bg = t.border });
+		kit::@transcript(cx, self.transcript, self.messages.len(), { .px = t.space * 6, .pb = t.space * 4 } ; sz row) {
+			self.message(cx, row);
+		};
+		cx.@div({ .flex = COLUMN, .px = t.space * 6, .pb = t.space * 6 }) {
+			cx.view(self.prompt);
+		};
+	};
+}
+
+fn int main() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	Chat chat = new_chat(&app);
+	if (catch app.open_window({ .title = "agent_chat", .width = 720, .height = 760 }, chat)) return 1;
+	app.focus(chat.prompt.get(&app)!!.editor);
+	app.run();
+	return 0;
+}
