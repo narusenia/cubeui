@@ -50,6 +50,9 @@ const String EDIT_AFTER = "# qbui\n\n"
 	"- agent_chat: a chat with a scripted agent\n\n"
 	"Run one with `c3ro run -p hello`.\n";
 
+<* Fonts tried in turn for code, one for each system. *>
+const String[*] MONOSPACE = { "Menlo", "DejaVu Sans Mono", "Consolas" };
+
 <* A model's context, in characters, for the meter in the header. *>
 const float CONTEXT_LIMIT = 4000;
 
@@ -98,6 +101,7 @@ struct Chat {
 	sz streamed; // bytes of REPLY shown so far
 	TimerId timer; // the agent's next step, 0 when it rests
 	sz used; // characters in the conversation, for the context meter
+	FontId mono; // for code; 0 when none of MONOSPACE is installed
 }
 
 fn Chat new_chat(App* app) {
@@ -106,6 +110,12 @@ fn Chat new_chat(App* app) {
 		.prompt = entity::create(app, kit::prompt_input(app, "Ask the agent about qbui")),
 	};
 	c.messages.init(mem);
+	foreach (name : MONOSPACE) {
+		if (try id = app.add_system_font(name)) {
+			c.mono = id;
+			break;
+		}
+	}
 	return c;
 }
 
@@ -177,7 +187,7 @@ fn void Chat.update(&self, Cx* cx, AgentMsg msg) {
 			self.timer = (TimerId)0;
 			reply.stage = FINISHED;
 			reply.proposed = true;
-			reply.edit = entity::create(cx, kit::diff_view(EDIT_BEFORE, EDIT_AFTER, context: 2));
+			reply.edit = entity::create(cx, kit::diff_view(EDIT_BEFORE, EDIT_AFTER, context: 2, font: self.mono));
 			reply.edit_open = true;
 			self.set_running(cx, false);
 	}
@@ -254,7 +264,7 @@ fn void Chat.message(&self, Cx* cx, sz row) {
 			cx.text("{ \"path\": \"README.md\" }", { .color = t.muted, .font_size = t.font_size.sm });
 			cx.text("128 lines", { .color = t.muted, .font_size = t.font_size.sm });
 		};
-		kit::@markdown(cx, &m.doc ; sz block) {
+		kit::@markdown(cx, &m.doc, { .mono = self.mono } ; sz block) {
 			kit::icon_button(
 				cx,
 				qbui::icon(Lucide.COPY),
