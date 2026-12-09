@@ -74,6 +74,27 @@ fn void clip_cuts_children_to_the_element() {
 	};
 }
 
+fn void a_bordered_clip_cuts_children_inside_its_border() {
+	Element child = { .style = { .bg = qbui::rgb(0xffffff) }, .rect = { 0, 0, 50, 50 } };
+	Element root = {
+		.style = { .clip = true, .rounded = 6, .border = 2, .border_top = 4, .border_color = qbui::rgb(0x808080) },
+		.rect = { 10, 10, 20, 20 },
+		.first_child = &child
+	};
+
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		qbui::draw_list(&root, &quads);
+		test::eq(quads.len(), 2); // the border, then the child
+		test::eq(quads[1].clip[0], 12);
+		test::eq(quads[1].clip[1], 14);
+		test::eq(quads[1].clip[2], 16);
+		test::eq(quads[1].clip[3], 14);
+		test::eq(quads[1].clip_radius[0], 2); // the corner less the widest side
+	};
+}
+
 fn void invisible_elements_draw_nothing() {
 	Element root = { .rect = { 0, 0, 10, 10 } };
 	@pool() {

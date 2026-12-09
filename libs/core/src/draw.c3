@@ -113,7 +113,11 @@ fn void draw_list(
 
 	Clip child_clip = clip;
 	if (s.scroll || s.clip) {
-		child_clip = intersect(clip, rect, s.rounded);
+		// inside the border, so children scrolled under it do not cover it
+		float[4] b = s.border_sides();
+		flex::Rect inside = { rect.x + b[3], rect.y + b[0], rect.w - b[1] - b[3], rect.h - b[0] - b[2] };
+		float widest = math::max(math::max(b[0], b[1]), math::max(b[2], b[3]));
+		child_clip = intersect(clip, inside, math::max(s.rounded - widest, 0f));
 		if (child_clip.rect[2] <= 0 || child_clip.rect[3] <= 0) return;
 	}
 	if (layer) {
