@@ -41,6 +41,7 @@ struct Gallery {
 	entity::Handle{kit::Scrubber} time;
 	entity::Handle{kit::Scrubber} position;
 	entity::Handle{kit::Scrubber} frame;
+	entity::Handle{kit::PanZoom} graph;
 	entity::Handle{kit::Scrubber} progress;
 	bool reasoning_open;
 	Measure reasoning;
@@ -172,8 +173,13 @@ enum Page : (String title, String note, Lucide icon) {
 	MENUS { "Menus", "The menu bar and a context menu.", MENU },
 	LAYOUT { "Split and panel", "Panes resized by dragging, and a docked panel.", PANEL_BOTTOM },
 	EDITOR { "Editor", "A code editor with word completion.", FILE_CODE },
+	PAN_ZOOM { "Pan and zoom", "A graph the wheel zooms and a middle drag, or Space and a drag, pans.", SEARCH },
 	ICONS { "Icons", "The Lucide icons bundled with qbui.", BOX },
 	OWN_LOOK { "Your own look", "The kit's behavior in a look of the app's own, with kit::headless.", PENCIL },
+}
+
+fn void Gallery.fit_graph(&self, Cx* cx) {
+	self.graph.get(cx)!!.fit(-10, -1, 10, 1, margin: 16);
 }
 
 fn void Gallery.open_page(&self, Cx* cx, Page page) => self.page = page;
@@ -505,6 +511,14 @@ fn void Gallery.show_page(&self, Cx* cx) {
 					cx.view(self.code);
 				};
 			};
+		case PAN_ZOOM:
+			@demo(cx, "A graph", "x zooms alone with the view's zoom_y off; y grows up. Press F to fit the curve.") {
+				cx.@div({ .flex = COLUMN }, cx.on_key("f", &Gallery.fit_graph)) {
+					kit::@pan_zoom(cx, self.graph, { .w = 560, .h = 300 } ; kit::PanZoom* v) {
+						cx.canvas({ .grow = 1 }, &draw_graph, (GraphView) { v.x, v.y });
+					};
+				};
+			};
 		case ICONS:
 			foreach (float size : { 16, 24 }) {
 				@demo(cx, size == 16 ? "16 pixels" : "24 pixels", "Drawn as paths, in any color.") {
@@ -572,6 +586,9 @@ fn Gallery new_gallery(App* app) {
 		{ .value = 1920, .label = "W", .color = { 0xf5, 0x9e, 0x0b, 255 }, .icon = qbui::icon(Lucide.ARROW_RIGHT) },
 		{ .value = 1080, .label = "H", .color = { 0x8b, 0x5c, 0xf6, 255 }, .icon = qbui::icon(Lucide.ARROW_UP) },
 	};
+	kit::PanZoom graph = kit::pan_zoom(60, min_scale: 1, max_scale: 2000, flip_y: true, zoom_y: false);
+	graph.x.offset = -4.5; // 0, 0 near the middle of the view
+	graph.y.offset = 2.3;
 	kit::Scrubber frame = kit::scrubbers(sides[..], unit: "px", min: 1);
 	frame.look_of = &bar_look;
 	return {
@@ -589,8 +606,36 @@ fn Gallery new_gallery(App* app) {
 		.time = entity::create(app, time),
 		.position = entity::create(app, kit::scrubbers(axes[..], step: 0.5, decimals: 1, unit: "px")),
 		.frame = entity::create(app, frame),
+		.graph = entity::create(app, graph),
 		.progress = entity::create(app, kit::scrubber(60, unit: "%", min: 0, max: 100)),
 	};
+}
+
+<* The axes of the graph's view, for drawing it. *>
+struct GraphView {
+	kit::ViewAxis x, y;
+}
+
+// A grid at the rulers' ticks and a damped sine wave, sampled every two pixels across the view.
+fn void draw_graph(Canvas* c, GraphView view) {
+	Color grid = { 0x80, 0x80, 0x80, 40 };
+	headless::@ticks(&view.x, c.width, 60 ; double value, double at) {
+		c.rect((float)at, 0, 1, c.height, grid);
+	};
+	headless::@ticks(&view.y, c.height, 60 ; double value, double at) {
+		c.rect(0, (float)at, c.width, 1, grid);
+	};
+	c.begin_path();
+	for (float px = 0; px <= c.width; px += 2) {
+		double x = view.x.to_content(px);
+		float py = (float)view.y.to_view(math::sin(x) * math::exp(-x * x / 50));
+		if (px == 0) {
+			c.move_to(px, py);
+		} else {
+			c.line_to(px, py);
+		}
+	}
+	c.stroke({ 0x3e, 0x7b, 0xfa, 255 }, 2);
 }
 
 fn kit::ScrubberLook bar_look(Theme* t) {
