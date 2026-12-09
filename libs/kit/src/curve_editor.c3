@@ -19,10 +19,13 @@ struct CurveEditor {
 	CurveEdit edit;
 	entity::Handle{PanZoom} view;
 	Style style; // the editor's, such as its size
+	bool has_playhead; // draw a line at `playhead`
+	double playhead; // the time being shown, as a player sets it
 	float press_x, press_y; // the pointer at the press of the drag, in view pixels
 	float box_x, box_y; // the pointer during a box selection
-	bool changed; // the drag has changed a key
-	Kept on_changed, on_committed;
+	bool edited; // the drag has changed a key
+	Kept changed; // see `on_change`
+	Kept committed; // see `on_commit`
 }
 
 <*
@@ -39,19 +42,19 @@ fn CurveEditor curve_editor(
 }
 
 <* Send the message of `on` whenever a key or handle changes, on every step of a drag. *>
-fn void entity::Handle{CurveEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.on_changed, on);
+fn void entity::Handle{CurveEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.changed, on);
 
 <*
  Send the message of `on` once a change is done: at the end of a drag that changed something, and after a key is
  added or deleted. A good moment to keep a step of the undo history.
 *>
-fn void entity::Handle{CurveEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.on_committed, on);
+fn void entity::Handle{CurveEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx)!!.committed, on);
 
 <* Free the curves. *>
 fn void CurveEditor.free(&self) {
 	self.edit.free();
-	self.on_changed.free();
-	self.on_committed.free();
+	self.changed.free();
+	self.committed.free();
 }
 
 const float KEY_SIZE = 8; // a key's square, in logical pixels
@@ -119,13 +122,13 @@ fn sz? nearest_curve(CurveEdit* edit, PanZoom* v, float x, float y) @private {
 }
 
 fn void editor_changed(CurveEditor* self, Cx* cx) @private {
-	self.changed = true;
-	cx.send(self.on_changed);
+	self.edited = true;
+	cx.send(self.changed);
 }
 
 fn void editor_commit(CurveEditor* self, Cx* cx) @private {
-	cx.send(self.on_changed);
-	cx.send(self.on_committed);
+	cx.send(self.changed);
+	cx.send(self.committed);
 }
 
 fn void editor_press(CurveEditor* self, Cx* cx, PanZoom* v, PointerEvent e) @private {
@@ -163,7 +166,7 @@ fn void CurveEditor.use_pointer(&self, Cx* cx, PointerEvent e) {
 			cx.focus_self();
 			self.press_x = e.x;
 			self.press_y = e.y;
-			self.changed = false;
+			self.edited = false;
 			editor_press(self, cx, v, e);
 		case POINTER_MOVE:
 			switch (self.edit.drag) {
@@ -193,7 +196,7 @@ fn void CurveEditor.use_pointer(&self, Cx* cx, PointerEvent e) {
 					add: true
 				);
 			}
-			if (self.changed) cx.send(self.on_committed);
+			if (self.edited) cx.send(self.committed);
 			self.edit.release();
 		default:
 	}
@@ -210,6 +213,8 @@ fn void CurveEditor.use_key(&self, Cx* cx, KeyEvent e) {
 struct CurveView {
 	ViewAxis x, y;
 	float[4] box; // the box selection's corners, or all 0
+	bool has_playhead;
+	float playhead; // in view pixels
 }
 
 <* Draw the editor in its pan and zoom view, with rulers. *>
@@ -219,7 +224,7 @@ fn void CurveEditor.render(&self, Cx* cx) {
 	// the view's region takes the focus, and the keys it does not use come up to here
 	cx.@div(outer, cx.on_key_down(&CurveEditor.use_key)) {
 		@pan_zoom(cx, self.view, { .grow = 1 } ; PanZoom* v) {
-			CurveView seen = { v.x, v.y, { } };
+			CurveView seen = { v.x, v.y, { }, self.has_playhead, (float)v.x.to_view(self.playhead) };
 			if (self.edit.drag == BOX) seen.box = { self.press_x, self.press_y, self.box_x, self.box_y };
 			Style area = { .grow = 1, .flex = COLUMN };
 			cx.@div(
@@ -319,9 +324,10 @@ fn void draw_box(Canvas* c, float[4] box) @private {
 	c.rect(x + w - 1, y, 1, h, edge);
 }
 
-<* Draw the grid, the curves, the keys with the selected ones' handles, and the box being dragged. *>
+<* Draw the grid, the playhead, the curves, the keys with the selected ones' handles, and the box being dragged. *>
 fn void CurveEditor.draw(&self, Canvas* c, CurveView v) {
 	draw_grid(c, &v);
+	if (v.has_playhead) c.rect(v.playhead, 0, 1, c.height, c.theme.primary);
 	foreach (&curve : self.edit.curves) draw_curve(c, &v, curve);
 	foreach (&curve : self.edit.curves) draw_keys(c, &v, curve);
 	draw_box(c, v.box);
