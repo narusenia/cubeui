@@ -154,6 +154,37 @@ fn void invisible_elements_draw_nothing() {
 	};
 }
 
+fn void a_border_lies_inside_across_or_outside_the_box_and_takes_room_for_what_is_inside() {
+	Style inside = { .border = 4 };
+	Style center = { .border = 4, .border_at = CENTER };
+	Style outside = { .border = 4, .border_at = OUTSIDE, .p = 3 };
+	test::eq(inside.layout().padding.left, 4f);
+	test::eq(center.layout().padding.left, 2f);
+	test::eq(outside.layout().padding.left, 3f); // the padding alone: the border moves nothing
+
+	Element e = {
+		.style = { .bg = qbui::rgb(0x0000ff), .border = 4, .border_color = qbui::rgb(0xff0000) },
+		.rect = { 10, 10, 40, 20 }
+	};
+	@pool() {
+		List{Quad} quads;
+		quads.tinit();
+		e.style.border_at = OUTSIDE;
+		qbui::draw_list(&e, &quads);
+		test::eq(quads.len(), 2);
+		test::eq(quads[0].bounds, (float[4]) { 10, 10, 40, 20 }); // the background within the box, without a border
+		test::eq(quads[0].params[1], 0f);
+		test::eq(quads[1].bounds, (float[4]) { 6, 6, 48, 28 }); // the ring around it
+		test::eq(quads[1].params[1], 4f);
+		test::eq(quads[1].background[3], 0f);
+
+		quads.clear();
+		e.style.border_at = CENTER;
+		qbui::draw_list(&e, &quads);
+		test::eq(quads[1].bounds, (float[4]) { 8, 8, 44, 24 });
+	};
+}
+
 fn void the_overlay_outlines_every_element_and_skips_hidden_ones() {
 	App app;
 	defer app.free();

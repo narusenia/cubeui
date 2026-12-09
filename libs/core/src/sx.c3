@@ -241,6 +241,12 @@ fn Sx Sx.border(self, float value) {
 	return self;
 }
 
+<* Sets `border_at`: the border inside the box, across its edge, or outside it. *>
+fn Sx Sx.border_at(self, BorderAt value) {
+	self.style.border_at = value;
+	return self;
+}
+
 <* Sets `dash`: the border and the outline drawn in dashes this long, with gaps as long. *>
 fn Sx Sx.dash(self, float value) {
 	self.style.dash = value;

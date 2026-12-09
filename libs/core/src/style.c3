@@ -7,6 +7,13 @@ alias Direction = flex::Direction;
 alias Align = flex::Align;
 <* Where one element sits on its parent's cross axis; PARENT takes the parent's `align`. *>
 alias SelfAlign = flex::SelfAlign;
+
+<* Where the border lies against the element's box. *>
+enum BorderAt : char {
+	INSIDE, // within the box, taking room from the content
+	CENTER, // across the box's edge, taking room for its inner half
+	OUTSIDE, // around the box, taking no room, so its width never moves the content
+}
 <* Where children sit on the main axis. *>
 alias Justify = flex::Justify;
 <* A `w`, `h` or `basis` of exactly 0, where a plain 0 means "not set": `.w = qbui::ZERO`. *>
@@ -171,6 +178,7 @@ struct Style {
 	float rounded; // corner radius
 	float border; // border width
 	float border_top, border_right, border_bottom, border_left; // the width of one side, over `border`
+	BorderAt border_at; // where the border lies: inside the box (the default), across its edge, or outside it
 	float dash; // the border, and the outline, drawn in dashes this long with gaps as long; 0 = solid
 	float outline; // a line this wide around the element, outside its box, which takes no room
 	float outline_offset; // the gap between the box and its outline
@@ -214,6 +222,16 @@ fn float[4] Style.border_sides(&self) {
 	};
 }
 
+<* The room the border takes inside the box on each side: all of it, half or none, by `border_at`. *>
+fn float[4] Style.border_room(&self) {
+	float[4] b = self.border_sides();
+	switch (self.border_at) {
+		case INSIDE: return b;
+		case CENTER: return { b[0] / 2, b[1] / 2, b[2] / 2, b[3] / 2 };
+		case OUTSIDE: return { };
+	}
+}
+
 <*
  The layout part of the style for the flex engine, with one side (`pt`) over `px` / `py` over `p`, and the same for
  the margin.
@@ -223,8 +241,8 @@ fn flex::Style Style.layout(&self) {
 	float y = self.py > 0 ? self.py : self.p;
 	float mx = self.mx > 0 ? self.mx : self.m;
 	float my = self.my > 0 ? self.my : self.m;
-	// the border is drawn inside the box, so the children start inside it too
-	float[4] b = self.border_sides();
+	// the part of the border inside the box: the children start inside it
+	float[4] b = self.border_room();
 	flex::Edges padding = {
 		(self.pt ?: y) + b[0],
 		(self.pr ?: x) + b[1],

@@ -128,17 +128,38 @@ fn void draw_list(
 	}
 	float[4] sides = s.border_sides();
 	bool bordered = (s.border || sides[0] || sides[1] || sides[2] || sides[3]) && s.border_color.a;
-	if (s.bg.a || s.bg_gradient.kind || bordered) {
-		bool uniform = sides[0] == sides[1] && sides[1] == sides[2] && sides[2] == sides[3];
+	bool within = s.border_at == INSIDE;
+	bool uniform = sides[0] == sides[1] && sides[1] == sides[2] && sides[2] == sides[3];
+	if (s.bg.a || s.bg_gradient.kind || (bordered && within)) {
 		Quad q = {
 			.bounds = { rect.x, rect.y, rect.w, rect.h },
 			.background = to_float(s.bg),
 			.border_color = to_float(s.border_color),
-			.params = { s.rounded, uniform ? sides[0] : 0, 0, 0 },
-			.sides = uniform ? { 0, 0, 0, 0 } : sides,
+			.params = { s.rounded, within && uniform ? sides[0] : 0, 0, 0 },
+			.sides = within && !uniform ? sides : { 0, 0, 0, 0 },
 		};
+		if (!within) q.border_color = { };
 		if (s.bg_gradient.kind) put_gradient(&q, &s.bg_gradient);
 		q.gradient[3] = s.dash;
+		push_clipped(out, q, clip);
+	}
+	if (bordered && !within) {
+		// a ring of its own around the box, so the background stays within the box under a see-through border
+		float[4] room = s.border_room();
+		float[4] reach = { sides[0] - room[0], sides[1] - room[1], sides[2] - room[2], sides[3] - room[3] };
+		float widest = math::max(math::max(reach[0], reach[1]), math::max(reach[2], reach[3]));
+		Quad q = {
+			.bounds = {
+				rect.x - reach[3],
+				rect.y - reach[0],
+				rect.w + reach[1] + reach[3],
+				rect.h + reach[0] + reach[2]
+			},
+			.border_color = to_float(s.border_color),
+			.params = { s.rounded > 0 ? s.rounded + widest : 0, uniform ? sides[0] : 0, 0, 0 },
+			.sides = uniform ? { 0, 0, 0, 0 } : sides,
+			.gradient = { 0, 0, 0, s.dash },
+		};
 		push_clipped(out, q, clip);
 	}
 	if (s.outline > 0 && s.outline_color.a) {
@@ -162,7 +183,7 @@ fn void draw_list(
 	Clip child_clip = clip;
 	if (s.scroll || s.clip) {
 		// inside the border, so children scrolled under it do not cover it
-		float[4] b = s.border_sides();
+		float[4] b = s.border_room();
 		flex::Rect inside = { rect.x + b[3], rect.y + b[0], rect.w - b[1] - b[3], rect.h - b[0] - b[2] };
 		float widest = math::max(math::max(b[0], b[1]), math::max(b[2], b[3]));
 		child_clip = intersect(clip, inside, math::max(s.rounded - widest, 0f));
