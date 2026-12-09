@@ -16,11 +16,13 @@ macro void @collapse(Cx* cx, bool open, Measure* content = null; @body()) {
 		return;
 	}
 	float target = open ? content.h : 0;
-	float h = cx.tween(target, COLLAPSE_TIME);
+	// before the content was measured there is no height to move to: once it is, a new motion starts there at once
+	float h = cx.tween(target, COLLAPSE_TIME, key: content.h > 0 ? 1 : 0);
 	bool moving = h != target;
 	if (!open && !moving) return;
 	Style outer = { .flex = COLUMN, .clip = true };
-	if (moving || !content.h) outer.h = h; // at rest the content sizes it, so it can grow while open
+	// at rest the content sizes it, so it can grow while open; moving from closed, 0 is 0, not the content's height
+	if (moving) outer.h = h ?: qbui::ZERO;
 	cx.@div(outer) {
 		cx.@div({ .flex = COLUMN, .measure = content }) {
 			@body();

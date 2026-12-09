@@ -83,3 +83,23 @@ fn void its_height_moves_between_closed_and_the_contents() {
 	test::@check(qbui::find_text(app.root_tree(), "the last line") == null);
 	test::@check(math::abs(qbui::find_text(app.root_tree(), "after").rect.y - (after - full)) < 0.01f);
 }
+
+fn void opening_again_starts_from_closed_not_from_the_full_height() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	app.set_time((Duration)0);
+	entity::Handle{Reasoning} h = entity::create(&app, (Reasoning) { });
+	app.set_root(h);
+	app.step();
+	float closed = qbui::find_text(app.root_tree(), "after").rect.y;
+	app.click_element(qbui::find_text(app.root_tree(), "Thought for 3 seconds")); // open
+	app.set_time(kit::headless::COLLAPSE_TIME * 2);
+	app.step();
+	app.click_element(qbui::find_text(app.root_tree(), "Thought for 3 seconds")); // close
+	app.set_time(kit::headless::COLLAPSE_TIME * 4);
+	app.step();
+	app.click_element(qbui::find_text(app.root_tree(), "Thought for 3 seconds")); // open again, time still
+	test::eq(qbui::find_text(app.root_tree(), "after").rect.y, closed);
+}
