@@ -24,7 +24,7 @@ qbui runs work on worker threads and sends the result back as a message (ADR-001
 ### Stacks
 
 - Each coroutine has a fixed stack reserved from the system (mmap, VirtualAlloc) with a guard page at its end, so an overflow stops the program instead of corrupting memory. The default is 256 KiB, which costs only the pages touched; `synx::go(..., stack: size)` changes it. Finished stacks go back to a pool.
-- Stacks are switched by a few lines of assembly per system: macOS on arm64, Linux on x64 and Windows on x64, the last also moving the stack bounds in the thread information block. C3's `asm` is tried first, then an assembly file built with c3c.
+- Stacks are switched by a few lines of assembly per system: macOS on arm64, Linux on x64 and Windows on x64, the last also moving the stack bounds in the thread information block. C3's `asm` is tried first, then an assembly file built with c3c. The spike (2026-12-10) found C3 enough: a `@naked` function whose body is one text `asm` statement, in Intel syntax on x64, so no assembly file is built.
 - Rejected: the systems' ucontext and fibers (ucontext is deprecated on macOS and makes a system call per switch; fibers allocate their own stacks, so no pool and no guard of our own); malloc'd stacks without a guard; growing stacks (split stacks need the compiler, and copied stacks break pointers to locals, which C3 code takes freely); stackless coroutines written as state machines by macros (every local would live in a struct, and a called function could not wait).
 
 ### API
