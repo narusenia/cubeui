@@ -76,6 +76,8 @@ alias Scores = HashMap{String, int};
 ```
 File: `examples/generics/inference.c3`
 
+A generic type cannot be aliased without its parameters (`alias Box = foo::Box;` gives `'Box' is a generic struct, did you forget the parameters '{ ... }'?`). To offer a generic type under another module's name, declare it in a generic section of that module: `module bar;` and `module bar <Type>;` can sit side by side (`examples/generics/generic_beside_plain_module.c3`).
+
 Inference: **never from call arguments**. `square(3)` fails: "'square' is a generic function, did you forget the parameters '{ ... }'?". The only inference is from the assigned-to type, when it is an instance of the same group (also through a pointer, since 0.8.0):
 
 ```c3

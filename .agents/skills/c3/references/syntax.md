@@ -183,6 +183,8 @@ io::printfn("zero-prefix %d %d", 0777, 0o777);  // 777 511
   - `@private` means visible only inside the same module, from any of its files.
   - A `module x;` line starts a section that runs to the next `module` line or the end of the file. Code appended at the end of a file goes into its last section, which may be another module (a test file's helper module): its names then need that module's prefix, and macros of the first section are not found (`This argument would exceed the number of parameters` when a same-named one is found elsewhere).
   - Methods are always visible where their type is: `fn void Foo.helper(&self) @private` warns `'@private' modifiers are ignored for method declarations.` Make a private helper a function: `fn void helper(Foo* self) @private`.
+  - `@private` does not reach submodules: a test module `foo::bar_test` cannot name a `@private` type of `foo` (`The struct 'Hidden' in foo is '@private' and not visible from other modules.`). Its fields are still readable through a public struct (`examples/errors/private_type_from_submodule.c3`).
+  - An enum with associated values takes its attributes after them: `enum Tab : (String label) @private {`; before them gives `Expected '{'.`
   - `@local` means visible only in this file / module section.
   - `module foo @private;` changes the default for that section.
   - `import foo @public;` lets the importer see `foo`'s `@private` symbols (but not `@local` ones).

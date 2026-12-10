@@ -91,6 +91,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - Do not name a type `List`, `HashMap` or another std type in a submodule (tests too): it hides the std type in the parent module
 - Constants are `UPPER_CASE`, types `PascalCase`, functions and variables `snake_case`; the compiler enforces it
 - Type names are not variable names: `bool any`, `Element* short` fail (`A type cannot be used as a variable name`)
+- `@private` does not reach submodules (tests in `foo::x_test` cannot name a private type of `foo`); a generic type cannot be aliased without parameters, but `module foo <Type>;` may sit beside `module foo;` (`references/generics.md`)
 - `@private` functions are private to the module, not the file: the same name in two files of one module clashes
 
 ### Types and conversions
