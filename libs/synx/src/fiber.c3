@@ -12,6 +12,7 @@ struct Fiber {
 	FiberFn f;
 	void* arg;
 	bool done; // its function returned
+	char* reserved_top; // where the bytes `start` left at the top of the stack begin
 }
 
 <*
@@ -19,9 +20,21 @@ struct Fiber {
  move in memory while it runs or is suspended. Free it with `free`.
 *>
 fn void? Fiber.init(&self, FiberFn f, void* arg = null, sz stack_size = DEFAULT_STACK) {
-	*self = { .stack = stack_new(stack_size)!, .f = f, .arg = arg };
-	self.sp = first_frame(&self.stack, (StartFn)&fiber_main);
+	self.start(stack_new(stack_size)!, f, arg);
 }
+
+<*
+ Make a fiber on `stack`, which it owns from now on, that runs `f(arg)` when first resumed. The top `reserve` bytes of
+ the stack are left out of the fiber's frames, at `self.reserved()`, for the caller's data.
+*>
+fn void Fiber.start(&self, Stack stack, FiberFn f, void* arg = null, sz reserve = 0) {
+	*self = { .stack = stack, .f = f, .arg = arg };
+	self.reserved_top = self.stack.top() - mem::aligned_offset(reserve, 16);
+	self.sp = first_frame(&self.stack, (StartFn)&fiber_main, self.reserved_top);
+}
+
+<* The bytes `start` left at the top of the stack, 16-byte aligned. *>
+fn void* Fiber.reserved(&self) => self.reserved_top;
 
 <*
  Run the fiber until it calls `suspend` or its function returns.

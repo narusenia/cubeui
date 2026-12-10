@@ -140,11 +140,13 @@ alias StartFn = fn void(void* value);
 const ulong CONTROL_WORDS @private = 0x1F80 | 0x037FUL << 32; // MXCSR and the x87 control word at their defaults
 
 <*
- Lay out on `stack` what `switch_stack` restores, so that switching to the returned stack pointer calls `start` with
- the value switched with. `start` must never return: it switches away for the last time instead.
+ Lay out on `stack`, below `frames_top`, what `switch_stack` restores, so that switching to the returned stack pointer
+ calls
+ `start` with the value switched with. `start` must never return: it switches away for the last time instead.
+ @require mem::ptr_is_aligned(frames_top, 16) : "the frames must start 16-byte aligned"
 *>
-fn void* first_frame(Stack* stack, StartFn start) @private {
-	ulong* top = (ulong*)stack.top();
+fn void* first_frame(Stack* stack, StartFn start, char* frames_top) @private {
+	ulong* top = (ulong*)frames_top;
 	$switch:
 		$case env::AARCH64:
 			ulong* sp = top - 20; // x19 to x30 and d8 to d15, all zero but x30, where `ret` goes
@@ -167,7 +169,7 @@ fn void* first_frame(Stack* stack, StartFn start) @private {
 			sp[20] = CONTROL_WORDS;
 			sp[21] = (ulong)(uptr)stack.base; // the deallocation stack: where the reservation starts
 			sp[22] = (ulong)(uptr)(stack.base + stack.guard); // the stack limit: its lowest usable byte
-			sp[23] = (ulong)(uptr)top; // the stack base: just past its highest byte
+			sp[23] = (ulong)(uptr)stack.top(); // the stack base: just past its highest byte
 			sp[32] = (ulong)(uptr)start;
 			return sp;
 		$default:

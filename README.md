@@ -57,7 +57,7 @@ The repository is a [c3ro](https://github.com/narusenia/c3ro) workspace:
 | `libs/text/` | Fonts, shaping and the glyph atlas; does not import qbui, so it can be split out |
 | `libs/lucide/` | The Lucide icons (`qbui_lucide`, module `qbui::lucide`, so `import qbui;` reaches `Lucide.X`), under their ISC and MIT licences; no dependencies, so it can be used without the rest of qbui |
 | `libs/rope/` | The text buffer of the editor: a rope with undo and redo; does not import qbui, so it can be split out |
-| `libs/synx/` | Coroutines: fibers on stacks of their own with a guard page, switched by assembly on arm64 and x64; does not import qbui, so it can be split out |
+| `libs/synx/` | Stackful coroutines with a scheduler per thread, structured children, cancelling, timers, futures and channels, on stacks with a guard page switched by assembly on arm64 and x64; does not import qbui, so it can be split out |
 | `libs/backend/macos/` | The macOS backend (Cocoa windows and events, Metal); the default on macOS |
 | `libs/backend/vulkan/` | The Vulkan renderer that the Linux and Windows backends share |
 | `libs/backend/linux/` | The Linux backend (X11 windows and events, XIM, on the Vulkan renderer); the default on Linux |
