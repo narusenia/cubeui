@@ -309,8 +309,10 @@ fn void XlibWindow.draw(
 	Quad[] quads,
 	text::Atlas* glyphs,
 	Images* images,
-	ShaderSource[] shaders
+	ShaderSource[] shaders,
+	ExternalTexture[] external_textures
 ) @dynamic {
+	(void)external_textures;
 	Xlib* p = self.platform;
 	self.swapchain.draw(self.width, self.height, clear, quads, self.size(), p.scale, glyphs, images, shaders);
 	p.drawn = true;

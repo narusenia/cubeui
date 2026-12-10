@@ -218,11 +218,17 @@ interface Surface {
 	<* Physical pixels per logical pixel. *>
 	fn float scale();
 	<*
-	 Draw `quads`; glyph quads sample `glyphs` and image quads `images`, each uploaded again when dirty, and custom
-	 shader
-	 quads use their place in `shaders`, compiled on first use.
+	 Draw `quads`; glyph quads sample `glyphs`, image quads `images`, custom shader quads use their place in `shaders`
+	 (compiled on first use), and external texture quads sample `external_textures` directly on the GPU.
 	*>
-	fn void draw(Color clear, Quad[] quads, text::Atlas* glyphs, Images* images, ShaderSource[] shaders);
+	fn void draw(
+		Color clear,
+		Quad[] quads,
+		text::Atlas* glyphs,
+		Images* images,
+		ShaderSource[] shaders,
+		ExternalTexture[] external_textures
+	);
 	<* Ask `area` what the point under the pointer does, such as dragging the window. *>
 	fn void set_window_area(WindowAreaFn area, void* data);
 	<* Show `cursor` while the pointer is over the window. *>

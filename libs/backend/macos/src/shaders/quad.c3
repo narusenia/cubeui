@@ -635,8 +635,7 @@ struct Viewport_0
 };
 
 
-
-
+#line 18
 struct KernelContext_0
 {
     Viewport_0 constant* viewport_0;
@@ -644,6 +643,8 @@ struct KernelContext_0
     sampler atlas_sampler_0;
     texture2d<float, access::sample> images_0;
     sampler image_sampler_0;
+    texture2d<float, access::sample> content_texture_0;
+    sampler content_sampler_0;
 };
 
 
@@ -786,6 +787,12 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
         return float4(rgb_1, _S29 * v_2->background_0.w * saturate(0.5f - d_1 * kernelContext_0->viewport_0->scale_0));
     }
 
+    if(_S15 == 7.0f)
+    {
+        float4 texel_1 = ((kernelContext_0->content_texture_0).sample((kernelContext_0->content_sampler_0), (v_2->uv_0)));
+        return float4(texel_1.xyz, texel_1.w * v_2->background_0.w * saturate(0.5f - d_1 * kernelContext_0->viewport_0->scale_0));
+    }
+
     if(blur_0 > 0.0f)
     {
 
@@ -795,63 +802,63 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
     float coverage_0 = saturate(0.5f - d_1 * kernelContext_0->viewport_0->scale_0);
     thread float4 color_1;
 
-#line 65
+#line 71
     float4 _S30 = v_2->gradient_0;
 
-#line 65
+#line 71
     float4 _S31;
 
-#line 65
+#line 71
     if((v_2->gradient_0.x) > 0.0f)
     {
 
-#line 65
+#line 71
         float4 _S32 = gradient_color_0(v_2);
 
-#line 65
+#line 71
         _S31 = _S32;
 
-#line 65
+#line 71
     }
     else
     {
 
-#line 65
+#line 71
         _S31 = v_2->background_0;
 
-#line 65
+#line 71
     }
 
-#line 65
+#line 71
     color_1 = _S31;
     float _S33 = _S30.w;
 
-#line 66
+#line 72
     if(_S33 > 0.0f)
     {
 
-#line 66
+#line 72
         _S16 = dash_gap_0(_S25 + _S23, _S23, _S33);
 
-#line 66
+#line 72
     }
     else
     {
 
-#line 66
+#line 72
         _S16 = false;
 
-#line 66
+#line 72
     }
 
-#line 66
+#line 72
     if(_S16)
     {
     }
     else
     {
 
-#line 66
+#line 72
         float4 _S34 = v_2->sides_0;
 
 
@@ -862,16 +869,16 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
 
             float _S35 = _S34.w;
 
-#line 74
+#line 80
             float _S36 = _S34.y;
 
-#line 74
+#line 80
             float _S37 = _S34.x;
 
-#line 74
+#line 80
             float _S38 = _S34.z;
 
-#line 74
+#line 80
             float2 _S39 = float2(2.0f) ;
 
 
@@ -879,54 +886,54 @@ float4 shade_0(const Varyings_0 thread* v_2, KernelContext_0 thread* kernelConte
             if((color_1.w) == 0.0f)
             {
 
-#line 78
+#line 84
                 color_1.xyz = v_2->border_color_0.xyz;
 
-#line 78
+#line 84
             }
             color_1 = mix(v_2->border_color_0, color_1, float4(inside_border_0) );
 
-#line 70
+#line 76
         }
         else
         {
 
-#line 81
+#line 87
             if(border_0 > 0.0f)
             {
                 float inside_border_1 = saturate(0.5f - (d_1 + border_0) * kernelContext_0->viewport_0->scale_0);
                 if((color_1.w) == 0.0f)
                 {
 
-#line 84
+#line 90
                     color_1.xyz = v_2->border_color_0.xyz;
 
-#line 84
+#line 90
                 }
                 color_1 = mix(v_2->border_color_0, color_1, float4(inside_border_1) );
 
-#line 81
+#line 87
             }
 
-#line 70
+#line 76
         }
 
-#line 66
+#line 72
     }
 
-#line 87
+#line 93
     return float4(color_1.xyz, color_1.w * coverage_0);
 }
 
 
-#line 87
+#line 93
 struct pixelOutput_0
 {
     float4 output_0 [[color(0)]];
 };
 
 
-#line 87
+#line 93
 struct pixelInput_0
 {
     float2 local_1 [[user(LOCAL)]];
@@ -951,7 +958,7 @@ struct pixelInput_0
 
 
 #line 183 "tools/shaders/common.slang"
-[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S40 [[stage_in]], float4 position_1 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]], texture2d<float, access::sample> atlas_1 [[texture(0)]], sampler atlas_sampler_1 [[sampler(0)]], texture2d<float, access::sample> images_1 [[texture(1)]], sampler image_sampler_1 [[sampler(1)]])
+[[fragment]] pixelOutput_0 fragment_main(pixelInput_0 _S40 [[stage_in]], float4 position_1 [[position]], Viewport_0 constant* viewport_1 [[buffer(0)]], texture2d<float, access::sample> atlas_1 [[texture(0)]], sampler atlas_sampler_1 [[sampler(0)]], texture2d<float, access::sample> images_1 [[texture(1)]], sampler image_sampler_1 [[sampler(1)]], texture2d<float, access::sample> content_texture_1 [[texture(2)]], sampler content_sampler_1 [[sampler(2)]])
 {
 
 #line 183
@@ -971,6 +978,12 @@ struct pixelInput_0
 
 #line 183
     (&kernelContext_1)->image_sampler_0 = image_sampler_1;
+
+#line 183
+    (&kernelContext_1)->content_texture_0 = content_texture_1;
+
+#line 183
+    (&kernelContext_1)->content_sampler_0 = content_sampler_1;
 
 #line 183
     bool _S41;

@@ -82,6 +82,8 @@ struct App {
 	List{IconData*} icons; // every icon read, by id - 1; the List is set up with the first
 	HashMap{ulong, IconData*} icon_sets; // icons read from the SVG text of an Icon, by the text's address
 	Platform platform; // set when the first window opens
+	void* external_device; // optional native GPU device injected before the first window opens
+	void* external_queue; // optional native GPU queue injected before the first window opens
 	Menus menus; // the menu bar and the open context menu
 	List{Window*} windows; // in `allocator`; the first one stays after its surface closes
 	Window* window; // the window the current event, draw or layout is for
@@ -195,6 +197,15 @@ fn App* App.init(&self, Allocator allocator) {
 	self.fonts.size = LIGHT.font_size.md;
 	self.fonts.color = LIGHT.text;
 	return self;
+}
+
+<*
+ Supply an externally created native GPU device (`id<MTLDevice>` on macOS) and optional command queue
+ (`id<MTLCommandQueue>` on macOS) to adopt when the default backend starts. Call before opening the first window.
+*>
+fn void App.set_external_gpu(&self, void* device, void* queue = null) {
+	self.external_device = device;
+	self.external_queue = queue;
 }
 
 <*
@@ -514,6 +525,8 @@ fn void draw_window(App* self, Window* w) @private {
 	@pool() {
 		List{Quad} quads;
 		quads.tinit();
+		List{ExternalTexture} external_textures;
+		external_textures.tinit();
 		Element* root = self.root_tree();
 		if (root) {
 			float[<2>] size = surface.size();
@@ -531,7 +544,8 @@ fn void draw_window(App* self, Window* w) @private {
 				surface.scale(),
 				pressed: self.pressed_element(),
 				drop: self.drop_element(root),
-				focused: self.focused_element(root)
+				focused: self.focused_element(root),
+				external_textures: &external_textures
 			);
 			draw_drag(self, root, &quads, surface.scale());
 			$if DEBUG_TOOLS:
@@ -551,7 +565,8 @@ fn void draw_window(App* self, Window* w) @private {
 			quads.array_view(),
 			&self.fonts.atlas,
 			self.images.pixels.len ? &self.images : null,
-			self.shaders.array_view()
+			self.shaders.array_view(),
+			external_textures.array_view()
 		);
 		self.stats.quads = quads.len();
 	};

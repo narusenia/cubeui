@@ -15,6 +15,7 @@ struct Element {
 	String text; // set for text elements; lives in the view's element arena
 	TextRun[] runs; // set for styled text; lives in the view's element arena
 	Image image; // set for image elements; width 0 = none
+	ExternalTexture external_texture; // set for external GPU texture elements; handle null = none
 	CanvasDraw* canvas; // set for canvas elements
 	IconData* icon; // set for icon elements
 	ShaderFill* shader; // set for shader elements

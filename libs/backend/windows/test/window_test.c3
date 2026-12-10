@@ -9,8 +9,8 @@ fn void a_window_opens_draws_and_closes() {
 	Event e;
 	while (platform.next_event(&e, 50)) {
 	}
-	window.draw({ 30, 60, 90, 255 }, { }, null, null, { });
-	window.draw({ 30, 60, 90, 255 }, { }, null, null, { });
+	window.draw({ 30, 60, 90, 255 }, { }, null, null, { }, { });
+	window.draw({ 30, 60, 90, 255 }, { }, null, null, { }, { });
 	float[<2>] size = window.size();
 	assert(size.x == 320 && size.y == 200, "%s", size);
 	window.close();

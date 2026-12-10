@@ -20,6 +20,8 @@ struct Mac (Platform) {
 	ObjId app; // NSApp
 	ObjId window_delegate; // one QbuiWindowDelegate for every window
 	ObjId app_delegate; // NSApp does not retain its delegate
+	ObjId external_device; // optional injected MTLDevice (unretained until Renderer.init)
+	ObjId external_queue; // optional injected MTLCommandQueue (unretained until Renderer.init)
 	Renderer renderer; // set up with the first window
 	List{Event} queue; // translated events, taken from the front
 	sz next; // index of the next event to take in `queue`
@@ -37,15 +39,18 @@ bool signalled @private;
 
 <*
  Start the shared application and register the backend's Objective-C classes, in a new Mac allocated with
- `allocator`; `close` frees it. Only one runs at a time.
+ `allocator`; `close` frees it. Optional `external_device` (`id<MTLDevice>`) and `external_queue`
+ (`id<MTLCommandQueue>`) are adopted when the first window initializes Metal. Only one runs at a time.
 *>
-fn Mac*? start(Allocator allocator) {
+fn Mac*? start(Allocator allocator, void* external_device = null, void* external_queue = null) {
 	if (platform) {
 		logging::error("the macOS backend is already started");
 		return METAL_FAILED~;
 	}
 	Mac* self = alloc::new(allocator, Mac);
 	self.allocator = allocator;
+	self.external_device = (ObjId)external_device;
+	self.external_queue = (ObjId)external_queue;
 	self.quit_after_frame = env::tget_var("QBUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
 	self.queue.init(allocator);
 	self.texts.init(allocator);

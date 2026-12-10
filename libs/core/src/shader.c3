@@ -127,9 +127,12 @@ fn int quad_shader(Quad* quad) => quad.params[3] == 5 ? (int)quad.params[1] : -1
 *>
 fn sz shader_run_end(Quad[] quads, sz start, sz limit = 0) {
 	if (!limit) limit = quads.len;
+	if (is_external_texture(&quads[start])) return start + 1;
 	int shader = quad_shader(&quads[start]);
 	sz end = start + 1;
-	while (end < limit && quad_shader(&quads[end]) == shader && !is_layer_start(&quads[end])) end++;
+	while (end < limit && quad_shader(
+		&quads[end]
+	) == shader && !is_layer_start(&quads[end]) && !is_external_texture(&quads[end])) end++;
 	return end;
 }
 

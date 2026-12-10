@@ -1,5 +1,5 @@
 module qbui_macos @test;
-import qbui, qbui_macos::reference, shader::shaders, std::collections::list, std::time, std::math;
+import qbui, qbui_macos::reference, shader::shaders, std::collections::list, std::time, std::math, std::os::darwin::objc;
 
 struct Boxes {
 	int unused;
@@ -826,6 +826,93 @@ fn void a_turned_element_draws_where_it_turned_to() {
 		char[] pixels = target.render(root.style.bg, quads.array_view(), tmem)!!;
 		test::@check(pixel_at(pixels, 60, 30, 14)[0] > 200, "the bar stands up through the center");
 		test::@check(pixel_at(pixels, 60, 14, 30)[0] < 60, "and no longer lies across it");
+	};
+}
+
+// An externally rendered Metal texture composited inside a padded box.
+struct ExternalView {
+	ExternalTexture tex;
+}
+
+fn void ExternalView.render(&self, Cx* cx) {
+	cx.@div({ .bg = qbui::rgb(0x000000), .p = 10, .w = 60, .h = 60 }) {
+		cx.external_texture(self.tex, { .w = 40, .h = 40 });
+	};
+}
+
+fn void external_gpu_device_and_texture_composite_into_a_quad() {
+	void* pool = objc::pool_push();
+	defer objc::pool_pop(pool);
+
+	ObjId device = mtl_create_system_default_device();
+	test::@check((bool)device);
+	defer device.release();
+	ObjId queue = device.send(ObjId, "newCommandQueue");
+	test::@check((bool)queue);
+	defer queue.release();
+
+	// Create a 4x4 RGBA8 external texture filled with solid cyan (0, 255, 255, 255).
+	ObjId desc = objc::@class("MTLTextureDescriptor")
+		.send(
+			ObjId,
+			"texture2DDescriptorWithPixelFormat:width:height:mipmapped:",
+			MTLPixelFormat.RGBA8_UNORM,
+			(ulong)4,
+			(ulong)4,
+			false
+		);
+	ObjId tex = device.send(ObjId, "newTextureWithDescriptor:", desc);
+	test::@check((bool)tex);
+	defer tex.release();
+
+	char[4 * 4 * 4] cyan;
+	for (sz i = 0; i < cyan.len; i += 4) {
+		cyan[i] = 0;
+		cyan[i + 1] = 255;
+		cyan[i + 2] = 255;
+		cyan[i + 3] = 255;
+	}
+	tex.send_void(
+		"replaceRegion:mipmapLevel:withBytes:bytesPerRow:",
+		(MtlRegion) { .w = 4, .h = 4, .d = 1 },
+		(ulong)0,
+		(void*)&cyan[0],
+		(ulong)16
+	);
+
+	Headless target;
+	open_headless(&target, 60, 60, 1, external_device: (void*)device, external_queue: (void*)queue)!!;
+	defer target.close();
+	test::@check(target.renderer.device == device);
+	test::@check(target.renderer.queue == queue);
+
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	qbui::create{ExternalView}(&app, { .tex = { .handle = (void*)tex, .width = 4, .height = 4 } });
+	app.frame();
+	Element* root = app.root_tree();
+
+	@pool() {
+		qbui::layout(root, 60, 60);
+		List{Quad} quads;
+		quads.tinit();
+		List{ExternalTexture} externals;
+		externals.tinit();
+		qbui::draw_list(root, &quads, external_textures: &externals);
+		test::eq(externals.len(), (sz)1);
+
+		char[] pixels = target.render(
+			root.style.bg,
+			quads.array_view(),
+			tmem,
+			external_textures: externals.array_view()
+		)!!;
+		char[4] center = pixel_at(pixels, 60, 30, 30);
+		char[4] corner = pixel_at(pixels, 60, 2, 2);
+		test::@check(center[0] < 10 && center[1] > 245 && center[2] > 245, "external texture fills the center");
+		test::@check(corner[0] < 10 && corner[1] < 10 && corner[2] < 10, "background stays outside padding");
 	};
 }
 

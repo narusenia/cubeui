@@ -16,19 +16,33 @@ struct Headless {
 }
 
 <* A `width` x `height` logical-pixel target at `scale` physical pixels per logical pixel; cleans up when it fails. *>
-fn Headless*? open_headless(Headless* self, uint width, uint height, float scale = 1) {
+fn Headless*? open_headless(
+	Headless* self,
+	uint width,
+	uint height,
+	float scale = 1,
+	void* external_device = null,
+	void* external_queue = null
+) {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);
 	defer catch self.close();
-	open_target(self, width, height, scale)!;
+	open_target(self, width, height, scale, (ObjId)external_device, (ObjId)external_queue)!;
 	return self;
 }
 
-fn void? open_target(Headless* self, uint width, uint height, float scale) @private {
+fn void? open_target(
+	Headless* self,
+	uint width,
+	uint height,
+	float scale,
+	ObjId external_device,
+	ObjId external_queue
+) @private {
 	self.scale = scale;
 	self.width = (uint)(width * scale);
 	self.height = (uint)(height * scale);
-	self.renderer.init(MTLPixelFormat.RGBA8_UNORM)!;
+	self.renderer.init(MTLPixelFormat.RGBA8_UNORM, external_device, external_queue)!;
 
 	ObjId desc = objc::@class("MTLTextureDescriptor")
 		.send(
@@ -64,7 +78,8 @@ fn char[]? Headless.render(
 	Allocator allocator,
 	text::Atlas* glyphs = null,
 	Images* images = null,
-	ShaderSource[] shaders = { }
+	ShaderSource[] shaders = { },
+	ExternalTexture[] external_textures = { }
 ) {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);
@@ -72,7 +87,7 @@ fn char[]? Headless.render(
 	if (!cmd) return failed("commandBuffer", null)~;
 
 	float[<2>] size = { self.width / self.scale, self.height / self.scale };
-	self.renderer.encode(cmd, self.texture, clear, quads, size, self.scale, glyphs, images, shaders);
+	self.renderer.encode(cmd, self.texture, clear, quads, size, self.scale, glyphs, images, shaders, external_textures);
 	ObjId blit = cmd.send(ObjId, "blitCommandEncoder");
 	blit.send_void("synchronizeResource:", self.texture);
 	blit.send_void("endEncoding");

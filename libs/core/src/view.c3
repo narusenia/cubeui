@@ -74,6 +74,7 @@ fn void take_view(App* app, Element* e) @private {
 		e.text = "";
 		e.runs = { };
 		e.image = { };
+		e.external_texture = { };
 		e.canvas = null;
 		e.icon = null;
 		e.shader = null;
@@ -90,6 +91,7 @@ fn void take_view(App* app, Element* e) @private {
 	e.text = root.text;
 	e.runs = root.runs;
 	e.image = root.image;
+	e.external_texture = root.external_texture;
 	e.canvas = root.canvas;
 	e.icon = root.icon;
 	e.shader = root.shader;

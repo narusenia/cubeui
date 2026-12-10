@@ -64,7 +64,8 @@ fn void Stub.draw(
 	Quad[] quads,
 	text::Atlas* glyphs,
 	Images* images,
-	ShaderSource[] shaders
+	ShaderSource[] shaders,
+	ExternalTexture[] external_textures
 ) @dynamic {
 	self.cleared = clear;
 	self.draws++;

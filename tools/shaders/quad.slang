@@ -55,6 +55,12 @@ float4 shade(Varyings v)
         return float4(rgb, texel.a * v.background.a * saturate(0.5 - d * viewport.scale));
     }
 
+    if (v.params.w == 7)
+    {
+        float4 texel = content_texture.Sample(content_sampler, v.uv);
+        return float4(texel.rgb, texel.a * v.background.a * saturate(0.5 - d * viewport.scale));
+    }
+
     if (blur > 0)
     {
         float shadow = 1 - smoothstep(-blur, blur, d);

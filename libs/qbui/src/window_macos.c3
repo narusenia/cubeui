@@ -4,7 +4,9 @@ import qbui_macos, std::collections::list;
 
 // A surface of the default backend, which starts with the first one.
 fn Surface? open_surface(App* self, WindowOptions options) @private {
-	if (!self.platform) self.set_platform(qbui_macos::start(self.allocator)!);
+	if (!self.platform) self.set_platform(
+		qbui_macos::start(self.allocator, self.external_device, self.external_queue)!
+	);
 	return self.platform.open_window(options);
 }
 

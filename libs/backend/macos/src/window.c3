@@ -49,7 +49,7 @@ fn Surface? Mac.open_window(&self, WindowOptions options) @dynamic {
 	defer objc::pool_pop(pool);
 	if (!self.renderer.device) {
 		defer catch self.renderer.free();
-		self.renderer.init(MTLPixelFormat.BGRA8_UNORM)!;
+		self.renderer.init(MTLPixelFormat.BGRA8_UNORM, self.external_device, self.external_queue)!;
 	}
 
 	MacWindow* w = alloc::new(self.allocator, MacWindow);
@@ -218,7 +218,8 @@ fn void MacWindow.draw(
 	Quad[] quads,
 	text::Atlas* glyphs,
 	Images* images,
-	ShaderSource[] shaders
+	ShaderSource[] shaders,
+	ExternalTexture[] external_textures
 ) @dynamic {
 	void* pool = objc::pool_push();
 	defer objc::pool_pop(pool);
@@ -242,7 +243,18 @@ fn void MacWindow.draw(
 		logging::warn("no command buffer for window \"%s\"; the frame is skipped", self.options.title);
 		return;
 	}
-	renderer.encode(cmd, drawable.send(ObjId, "texture"), clear, quads, size, scale, glyphs, images, shaders);
+	renderer.encode(
+		cmd,
+		drawable.send(ObjId, "texture"),
+		clear,
+		quads,
+		size,
+		scale,
+		glyphs,
+		images,
+		shaders,
+		external_textures
+	);
 	if (live) {
 		cmd.send_void("commit");
 		cmd.send_void("waitUntilScheduled");

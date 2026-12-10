@@ -84,13 +84,14 @@ struct Viewport {
 }
 
 <*
- Create the system's default Metal device, its command queue, the pipeline for targets of `format`, the sampler and
- 2 x 2 atlas textures. Returns `self`; when Metal refuses, logs why and fails with METAL_FAILED. Call `free` either way.
+ Create or adopt the Metal device and command queue, the pipeline for targets of `format`, the sampler and 2 x 2 atlas
+ textures. When `external_device` or `external_queue` is given, it is retained and released on `free`. Returns `self`;
+ when Metal refuses, logs why and fails with METAL_FAILED. Call `free` either way.
 *>
-fn Renderer*? Renderer.init(&self, ulong format) {
-	self.device = mtl_create_system_default_device();
+fn Renderer*? Renderer.init(&self, ulong format, ObjId external_device = null, ObjId external_queue = null) {
+	self.device = external_device ? external_device.retain() : mtl_create_system_default_device();
 	if (!self.device) return failed("MTLCreateSystemDefaultDevice", null)~;
-	self.queue = self.device.send(ObjId, "newCommandQueue");
+	self.queue = external_queue ? external_queue.retain() : self.device.send(ObjId, "newCommandQueue");
 	if (!self.queue) return failed("newCommandQueue", null)~;
 	self.format = format;
 	self.pipeline = pipeline(self.device, format, shaders::QUAD_VERT, shaders::QUAD_FRAG)!;
@@ -187,7 +188,8 @@ fn void Renderer.encode(
 	float scale,
 	text::Atlas* glyphs = null,
 	Images* images = null,
-	ShaderSource[] shaders = { }
+	ShaderSource[] shaders = { },
+	ExternalTexture[] external_textures = { }
 ) {
 	if (glyphs && !self.glyphs.update(self.device, glyphs)) {
 		logging::warn("uploading the glyph atlas failed; the frame is drawn empty");
@@ -244,6 +246,20 @@ fn void Renderer.encode(
 				}
 				layer++;
 				start = end + 1;
+				continue;
+			}
+			if (qbui::is_external_texture(&quads[start])) {
+				sz idx = qbui::external_texture_index(&quads[start]);
+				if (idx < external_textures.len && external_textures[idx].handle) {
+					encoder.send_void(
+						"setFragmentTexture:atIndex:",
+						(ObjId)external_textures[idx].handle,
+						CONTENT_TEXTURE
+					);
+					draw_run(self, encoder, quads, start, start + 1, shaders);
+					encoder.send_void("setFragmentTexture:atIndex:", self.images.texture, CONTENT_TEXTURE);
+				}
+				start++;
 				continue;
 			}
 			sz end = qbui::shader_run_end(quads, start);

@@ -96,7 +96,8 @@ fn void draw_list(
 	Clip clip = { },
 	Element* pressed = null,
 	Element* drop = null,
-	Element* focused = null
+	Element* focused = null,
+	List{ExternalTexture}* external_textures = null
 ) {
 	Style style = root.style;
 	if (root.looked) {
@@ -174,6 +175,7 @@ fn void draw_list(
 	}
 
 	if (root.image.width) push_image(root, out, clip);
+	if (root.external_texture.handle) push_external_texture(root, out, clip, external_textures);
 	bool layer = root.shader && root.shader.effect && !clip.layer && root.shader.shader.id && rect.w > 0 && rect.h > 0;
 	if (root.shader && !root.shader.effect) push_shader(root, out, clip);
 	if (root.text.len && fonts && fonts.loaded) push_text(root, out, fonts, scale, clip);
@@ -214,7 +216,8 @@ fn void draw_list(
 				child_clip,
 				pressed,
 				drop,
-				focused
+				focused,
+				external_textures
 			);
 		}
 	}
