@@ -180,12 +180,7 @@ fn void ColorPicker.render(&self, Cx* cx) {
 
 	cx.@div({ .flex = COLUMN, .gap = t.space * 2, .w = self.size + 150 }) {
 		Style square = { .w = self.size, .h = self.size, .rounded = t.radius.sm, .bg = pure.color() };
-		cx.@div(
-			square,
-			cx.on_pointer_down(&ColorPicker.use_pointer, ColorPart.SQUARE),
-			cx.on_pointer_move(&ColorPicker.use_pointer, ColorPart.SQUARE),
-			cx.on_pointer_up(&ColorPicker.use_pointer, ColorPart.SQUARE)
-		) {
+		cx.@div(square, cx.on_pointer(&ColorPicker.use_pointer, ColorPart.SQUARE)) {
 			Color white = qbui::rgb(0xffffff);
 			Color clear_white = white.alpha(0);
 			Color black = qbui::rgb(0);
@@ -209,12 +204,7 @@ fn void ColorPicker.render(&self, Cx* cx) {
 			cx.box(ring);
 		};
 		foreach (part : (ColorPart[2]) { HUE, ALPHA }) {
-			cx.@div(
-				{ .w = self.size, .h = STRIP_H },
-				cx.on_pointer_down(&ColorPicker.use_pointer, part),
-				cx.on_pointer_move(&ColorPicker.use_pointer, part),
-				cx.on_pointer_up(&ColorPicker.use_pointer, part)
-			) {
+			cx.@div({ .w = self.size, .h = STRIP_H }, cx.on_pointer(&ColorPicker.use_pointer, part)) {
 				Style strip = { .overlay = true, .w = self.size, .h = STRIP_H, .rounded = STRIP_H / 2, .clip = true };
 				cx.@div(strip) {
 					if (part == HUE) {
@@ -323,13 +313,7 @@ fn void GradientEditor.render(&self, Cx* cx) {
 	area.border = 1;
 	area.border_color = { };
 	area.focused = { .border_color = t.focus };
-	cx.@div(
-		area,
-		cx.on_pointer_down(&GradientEditor.use_pointer),
-		cx.on_pointer_move(&GradientEditor.use_pointer),
-		cx.on_pointer_up(&GradientEditor.use_pointer),
-		cx.on_key_down(&GradientEditor.use_key)
-	) {
+	cx.@div(area, cx.on_pointer(&GradientEditor.use_pointer), cx.on_key_down(&GradientEditor.use_key)) {
 		Gradient across = self.gradient;
 		across.kind = LINEAR;
 		across.angle = 90;

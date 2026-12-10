@@ -81,12 +81,7 @@ enum KeyState {
  column's width of `handle`, as `use_divider` does.
 *>
 macro void @label_divider(Cx* cx, Handle{PropertyInspector} handle, Style style; @body()) {
-	cx.@div(
-		style,
-		cx.on_pointer_down(handle, &PropertyInspector.use_divider),
-		cx.on_pointer_move(handle, &PropertyInspector.use_divider),
-		cx.on_pointer_up(handle, &PropertyInspector.use_divider)
-	) {
+	cx.@div(style, cx.on_pointer(handle, &PropertyInspector.use_divider)) {
 		@body();
 	};
 }

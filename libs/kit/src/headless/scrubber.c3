@@ -312,9 +312,7 @@ macro void @scrub_axis(Cx* cx, Scrubber* scrubber, int axis, Style style; @body(
 	if (style.cursor == DEFAULT) style.cursor = EW_RESIZE;
 	cx.@div(
 		style,
-		cx.on_pointer_down(&Scrubber.use_pointer, axis),
-		cx.on_pointer_move(&Scrubber.use_pointer, axis),
-		cx.on_pointer_up(&Scrubber.use_pointer, axis),
+		cx.on_pointer(&Scrubber.use_pointer, axis),
 		cx.on_key("up", &Scrubber.nudge, (ScrubNudge) { axis, 1 }),
 		cx.on_key("down", &Scrubber.nudge, (ScrubNudge) { axis, -1 }),
 		cx.on_key("shift+up", &Scrubber.nudge, (ScrubNudge) { axis, SCRUB_FINE }),

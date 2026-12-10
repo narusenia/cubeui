@@ -338,9 +338,7 @@ fn void Inspector.render(&self, Cx* cx) {
 			};
 			cx.@div(
 				{ .w = t.space * 2, .cursor = EW_RESIZE, .justify = CENTER, .hover = { .bg = t.hover } },
-				cx.on_pointer_down(&Inspector.size_side),
-				cx.on_pointer_move(&Inspector.size_side),
-				cx.on_pointer_up(&Inspector.size_side)
+				cx.on_pointer(&Inspector.size_side)
 			) {
 				cx.box({ .w = 1, .bg = self.sizing ? t.primary : { } });
 			};

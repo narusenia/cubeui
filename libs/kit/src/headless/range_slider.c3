@@ -135,9 +135,7 @@ macro void @range_track(Cx* cx, RangeSlider* slider, Style style; @body(float lo
 	style.focusable = true;
 	cx.@div(
 		style,
-		cx.on_pointer_down(&RangeSlider.use_pointer),
-		cx.on_pointer_move(&RangeSlider.use_pointer),
-		cx.on_pointer_up(&RangeSlider.use_pointer),
+		cx.on_pointer(&RangeSlider.use_pointer),
 		cx.on_key("left", &RangeSlider.nudge, -1),
 		cx.on_key("down", &RangeSlider.nudge, -1),
 		cx.on_key("right", &RangeSlider.nudge, 1),

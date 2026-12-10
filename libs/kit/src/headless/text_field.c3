@@ -477,9 +477,7 @@ fn void TextField.render(&self, Cx* cx) {
 			field,
 			cx.on_key_down(&TextField.press_key),
 			cx.on_text(&TextField.type_text),
-			cx.on_pointer_down(&TextField.use_pointer),
-			cx.on_pointer_move(&TextField.use_pointer),
-			cx.on_pointer_up(&TextField.use_pointer)
+			cx.on_pointer(&TextField.use_pointer)
 		) {
 			// the text scrolls sideways to keep the caret in view, in a box that cuts it to the field
 			cx.@div({ .grow = 1, .h = theme.font_size.md * 1.6f, .clip = true, .measure = &self.view }) {

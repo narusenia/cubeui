@@ -227,12 +227,7 @@ fn void CurveEditor.render(&self, Cx* cx) {
 			CurveView seen = { v.x, v.y, { }, self.has_playhead, (float)v.x.to_view(self.playhead) };
 			if (self.edit.drag == BOX) seen.box = { self.press_x, self.press_y, self.box_x, self.box_y };
 			Style area = { .grow = 1, .flex = COLUMN };
-			cx.@div(
-				area,
-				cx.on_pointer_down(&CurveEditor.use_pointer),
-				cx.on_pointer_move(&CurveEditor.use_pointer),
-				cx.on_pointer_up(&CurveEditor.use_pointer)
-			) {
+			cx.@div(area, cx.on_pointer(&CurveEditor.use_pointer)) {
 				cx.canvas({ .grow = 1 }, &CurveEditor.draw, seen);
 			};
 		};

@@ -86,6 +86,7 @@ enum HandlerKind @private {
 	ENTER,
 	LEAVE,
 	HOVER,
+	POINTER,
 	POINTER_DOWN,
 	POINTER_MOVE,
 	POINTER_UP,
@@ -218,6 +219,14 @@ macro On Cx.on_pointer_up(&self, ...) @nodiscard {
 }
 
 <*
+ `on_pointer_down`, `on_pointer_move` and `on_pointer_up` in one, all running the same method, which tells them apart
+ by `event.kind`: the usual handler of a drag, `cx.on_pointer(&Slider.use_pointer)`.
+*>
+macro On Cx.on_pointer(&self, ...) @nodiscard {
+	return { .kind = POINTER, .event = event_handler(self, PointerEvent, ...$vaarg) };
+}
+
+<*
  A handler for an element's arguments: when the wheel scrolls over the element, run a method of the rendering entity
  with the ScrollEvent. The innermost element under the pointer with one takes the wheel; scroll regions outside it
  do not move.
@@ -321,6 +330,10 @@ fn void Cx.attach(&self, On on) {
 		case ENTER: h.enter = on.envelope;
 		case LEAVE: h.leave = on.envelope;
 		case HOVER: h.hover = on.event;
+		case POINTER:
+			h.pointer_down = on.event;
+			h.pointer_move = on.event;
+			h.pointer_up = on.event;
 		case POINTER_DOWN: h.pointer_down = on.event;
 		case POINTER_MOVE: h.pointer_move = on.event;
 		case POINTER_UP: h.pointer_up = on.event;

@@ -178,7 +178,7 @@ Handlers are arguments of an element macro, after its style: `@div`, `box`, `tex
 | `cx.on_enter(...)` | The pointer is now over the element or one of its children, because it moved or the element did |
 | `cx.on_leave(...)` | The pointer is no longer over the element and its children, also when the element left the tree |
 | `cx.on_hover(method[, arg])` | Both: the method gets `true` on entering and `false` on leaving |
-| `cx.on_pointer_down`, `on_pointer_move`, `on_pointer_up` | Raw pointer events, with the position (see [Input](input.md#raw-pointer-events)) |
+| `cx.on_pointer_down`, `on_pointer_move`, `on_pointer_up`, `on_pointer` (all three) | Raw pointer events, with the position (see [Input](input.md#raw-pointer-events)) |
 | `cx.on_scroll(method[, arg])` | The wheel over the element (see [Input](input.md#the-wheel)) |
 | `cx.on_focus(...)`, `cx.on_blur(...)` | The element takes or loses the focus (see [Input](input.md#focus)) |
 | `cx.on_key(chord, ...)`, `on_key_down`, `on_key_up`, `on_text` | Keys and text while the element or one inside it has the focus (see [Input](input.md#keyboard)) |

@@ -205,12 +205,7 @@ fn void node_port(Cx* cx, NodeEditor* self, int node, int port, bool output, flo
 		.measure = g.port_at(node, port, output),
 	};
 	int arg = port_arg(node, port, output);
-	cx.box(
-		dot,
-		cx.on_pointer_down(&NodeEditor.use_port, arg),
-		cx.on_pointer_move(&NodeEditor.use_port, arg),
-		cx.on_pointer_up(&NodeEditor.use_port, arg)
-	);
+	cx.box(dot, cx.on_pointer(&NodeEditor.use_port, arg));
 }
 
 fn void node_box(Cx* cx, NodeEditor* self, PanZoom* v, int i) @private {
@@ -236,12 +231,7 @@ fn void node_box(Cx* cx, NodeEditor* self, PanZoom* v, int i) @private {
 		.shadow = { .y = 2, .blur = 8, .color = { 0, 0, 0, 60 } },
 		.measure = &n.box,
 	};
-	cx.@div(
-		node,
-		cx.on_pointer_down(&NodeEditor.use_node, i),
-		cx.on_pointer_move(&NodeEditor.use_node, i),
-		cx.on_pointer_up(&NodeEditor.use_node, i)
-	) {
+	cx.@div(node, cx.on_pointer(&NodeEditor.use_node, i)) {
 		Style title = {
 			.flex = ROW,
 			.align = CENTER,
@@ -280,12 +270,7 @@ fn void NodeEditor.render(&self, Cx* cx) {
 	cx.@div(outer, cx.on_key_down(&NodeEditor.use_key)) {
 		headless::@pan_zoom(cx, self.view, { .grow = 1 } ; PanZoom* v) {
 			Style area = { .grow = 1, .flex = COLUMN };
-			cx.@div(
-				area,
-				cx.on_pointer_down(&NodeEditor.use_background),
-				cx.on_pointer_move(&NodeEditor.use_background),
-				cx.on_pointer_up(&NodeEditor.use_background)
-			) {
+			cx.@div(area, cx.on_pointer(&NodeEditor.use_background)) {
 				cx.canvas({ .overlay = true, .w = v.size.w, .h = v.size.h }, &NodeEditor.draw_wires, (float)v.x.scale);
 				foreach (int i, &n : self.graph.nodes) node_box(cx, self, v, i);
 				if (self.graph.drag == BOX) {

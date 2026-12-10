@@ -316,21 +316,11 @@ fn void TimelineView.render(&self, Cx* cx) {
 			self.edit.snap = SNAP_PIXELS / v.x.scale;
 			// the ruler and the tracks take no room, so that the playhead starts at the top and lies over them
 			cx.@div({ .flex = COLUMN, .overlay = true, .w = v.size.w, .h = v.size.h }) {
-				cx.@div(
-					{ .flex = COLUMN, .h = RULER, .bg = t.surface },
-					cx.on_pointer_down(&TimelineView.use_ruler),
-					cx.on_pointer_move(&TimelineView.use_ruler),
-					cx.on_pointer_up(&TimelineView.use_ruler)
-				) {
+				cx.@div({ .flex = COLUMN, .h = RULER, .bg = t.surface }, cx.on_pointer(&TimelineView.use_ruler)) {
 					cx.canvas({ .grow = 1 }, &draw_time_ruler, (TimeRuler) { v.x, self.edit.frame });
 					cx.box({ .h = 1, .bg = t.border });
 				};
-				cx.@div(
-					{ .grow = 1, .flex = COLUMN },
-					cx.on_pointer_down(&TimelineView.use_pointer),
-					cx.on_pointer_move(&TimelineView.use_pointer),
-					cx.on_pointer_up(&TimelineView.use_pointer)
-				) {
+				cx.@div({ .grow = 1, .flex = COLUMN }, cx.on_pointer(&TimelineView.use_pointer)) {
 					tracks_area(self, cx, v);
 				};
 			};

@@ -151,9 +151,7 @@ macro void @pan_zoom(Cx* cx, Handle{PanZoom} handle, Style style = { }; @body(Pa
 	cx.@div(
 		style,
 		cx.on_scroll(handle, &PanZoom.wheel),
-		cx.on_pointer_down(handle, &PanZoom.use_pointer),
-		cx.on_pointer_move(handle, &PanZoom.use_pointer),
-		cx.on_pointer_up(handle, &PanZoom.use_pointer),
+		cx.on_pointer(handle, &PanZoom.use_pointer),
 		cx.on_key_down(handle, &PanZoom.use_key),
 		cx.on_key_up(handle, &PanZoom.use_key)
 	) {
@@ -164,12 +162,7 @@ macro void @pan_zoom(Cx* cx, Handle{PanZoom} handle, Style style = { }; @body(Pa
 		};
 		if (view.space || view.panning) {
 			Style cover = { .w = view.size.w, .h = view.size.h, .cursor = MOVE };
-			cx.box(
-				cover,
-				cx.on_pointer_down(handle, &PanZoom.use_pointer),
-				cx.on_pointer_move(handle, &PanZoom.use_pointer),
-				cx.on_pointer_up(handle, &PanZoom.use_pointer)
-			);
+			cx.box(cover, cx.on_pointer(handle, &PanZoom.use_pointer));
 		}
 	};
 }

@@ -743,13 +743,7 @@ fn void pinned_grip(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, DockSt
 		grip.x = at;
 	}
 	if (grip.cursor == DEFAULT) grip.cursor = row ? NS_RESIZE : EW_RESIZE;
-	cx.box(
-		grip,
-		cx.on_pointer_down(handle, &Dock.size_pinned, side),
-		cx.on_pointer_move(handle, &Dock.size_pinned, side),
-		cx.on_pointer_up(handle, &Dock.size_pinned, side),
-		cx.on_hover(handle, &Dock.hover_pinned, side)
-	);
+	cx.box(grip, cx.on_pointer(handle, &Dock.size_pinned, side), cx.on_hover(handle, &Dock.hover_pinned, side));
 }
 
 // The sheet `panel`: floating over the panes from its side, or pinned there as a column (a row on the top or bottom)
@@ -847,13 +841,7 @@ fn void grip(Cx* cx, Handle{Dock} handle, DockLook* look, int split, DockNode* n
 		grip.x = -back;
 	}
 	if (grip.cursor == DEFAULT) grip.cursor = n.vertical ? NS_RESIZE : EW_RESIZE;
-	cx.box(
-		grip,
-		cx.on_pointer_down(handle, &Dock.size, split),
-		cx.on_pointer_move(handle, &Dock.size, split),
-		cx.on_pointer_up(handle, &Dock.size, split),
-		cx.on_hover(handle, &Dock.hover, split)
-	);
+	cx.box(grip, cx.on_pointer(handle, &Dock.size, split), cx.on_hover(handle, &Dock.hover, split));
 }
 
 // The toggle buttons of the panels whose stripe is `side`, in the order they were added; nothing when there are none.

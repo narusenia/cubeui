@@ -113,10 +113,12 @@ One element has the focus; key and text events start there.
 For drags, drawing or sliders, give an element pointer handlers. Each takes a method of the rendering entity that gets a `PointerEvent`, after the method's own argument if it has one:
 
 ```c3
-cx.box(TRACK, cx.on_pointer_down(&Slider.drag), cx.on_pointer_move(&Slider.drag));
+cx.box(TRACK, cx.on_pointer(&Slider.drag));
 
 fn void Slider.drag(&self, Cx* cx, PointerEvent event) {
-	self.value = math::clamp(event.x / WIDTH, 0f, 1f);
+	if (event.kind == POINTER_DOWN) self.dragging = true;
+	if (self.dragging) self.value = math::clamp(event.x / WIDTH, 0f, 1f);
+	if (event.kind == POINTER_UP) self.dragging = false;
 }
 ```
 
@@ -125,6 +127,7 @@ fn void Slider.drag(&self, Cx* cx, PointerEvent event) {
 | `cx.on_pointer_down(method[, arg])` | A button goes down on the element |
 | `cx.on_pointer_move(method[, arg])` | The pointer moves over the element, or anywhere while a press on it lasts |
 | `cx.on_pointer_up(method[, arg])` | A button goes up over the element, or anywhere after a press on it |
+| `cx.on_pointer(method[, arg])` | All three, with one method that tells them apart by `event.kind`: the usual handler of a drag |
 
 - The element a button goes down on (the innermost one under the pointer with any pointer handler) gets the moves and the release that follow, also outside it, until that button goes up.
 - Without a press, a move goes to the innermost element under the pointer that has `on_pointer_move`.

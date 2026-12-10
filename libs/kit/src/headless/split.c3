@@ -102,13 +102,7 @@ macro void @splitter(Cx* cx, Split* split, Style style; @body(bool active)) {
 		style.w = SPLITTER;
 	}
 	if (style.cursor == DEFAULT) style.cursor = split.vertical ? NS_RESIZE : EW_RESIZE;
-	cx.@div(
-		style,
-		cx.on_pointer_down(&Split.drag),
-		cx.on_pointer_move(&Split.drag),
-		cx.on_pointer_up(&Split.drag),
-		cx.on_hover(&Split.hover)
-	) {
+	cx.@div(style, cx.on_pointer(&Split.drag), cx.on_hover(&Split.hover)) {
 		@body(split.hovered || split.dragging);
 	};
 }

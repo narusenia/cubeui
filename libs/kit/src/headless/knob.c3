@@ -126,9 +126,7 @@ macro void @knob_area(Cx* cx, Knob* knob, Style style; @body()) {
 	style.focusable = true;
 	cx.@div(
 		style,
-		cx.on_pointer_down(&Knob.use_pointer),
-		cx.on_pointer_move(&Knob.use_pointer),
-		cx.on_pointer_up(&Knob.use_pointer),
+		cx.on_pointer(&Knob.use_pointer),
 		cx.on_key("left", &Knob.nudge, -1),
 		cx.on_key("down", &Knob.nudge, -1),
 		cx.on_key("right", &Knob.nudge, 1),

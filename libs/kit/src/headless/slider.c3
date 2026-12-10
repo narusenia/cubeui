@@ -122,9 +122,7 @@ macro void @slider_track(Cx* cx, Slider* slider, Style style; @body(float at)) {
 	style.focusable = true;
 	cx.@div(
 		style,
-		cx.on_pointer_down(&Slider.use_pointer),
-		cx.on_pointer_move(&Slider.use_pointer),
-		cx.on_pointer_up(&Slider.use_pointer),
+		cx.on_pointer(&Slider.use_pointer),
 		cx.on_key("left", &Slider.nudge, -1),
 		cx.on_key("down", &Slider.nudge, -1),
 		cx.on_key("right", &Slider.nudge, 1),

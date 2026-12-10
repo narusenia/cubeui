@@ -18,12 +18,7 @@ fn void Dragger.use_pointer(&self, Cx* cx, PointerEvent e) {
 }
 
 fn void Dragger.render(&self, Cx* cx) {
-	cx.box(
-		{ .w = 100, .h = 100 },
-		cx.on_pointer_down(&Dragger.use_pointer),
-		cx.on_pointer_move(&Dragger.use_pointer),
-		cx.on_pointer_up(&Dragger.use_pointer)
-	);
+	cx.box({ .w = 100, .h = 100 }, cx.on_pointer(&Dragger.use_pointer));
 }
 
 module qbui::relative_pointer_test @test;
