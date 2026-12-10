@@ -40,9 +40,9 @@ e3ct (read "effect") makes failure, ownership and the lifetime of temporary memo
 
 ### Acceptance criteria
 
-- [ ] Unit test: `free` calls the contents' own `free` or frees the pointer, and `move` empties the source
-- [ ] Tests in a child process: a second free of a copy, a use after free and a use after move each stop the program with the place the value was made
-- [ ] A release build of an `Own{T}` has the size of `T`
+- [x] Unit test: `free` calls the contents' own `free` or frees the pointer, and `move` empties the source
+- [x] Tests in a child process: a second free of a copy, a use after free and a use after move each stop the program with the place the value was made
+- [x] A release build of an `Own{T}` has the size of `T`
 
 ### Dependencies
 

@@ -16,7 +16,12 @@ run = "c3ro -q build"
 [tasks.test]
 description = "Run the unit tests of every member, then the format, boundary, shader and release checks"
 depends = ["fonts"]
-run = ["c3ro -q test", "mise run check:fmt", "mise run check:deps", "mise run check:shaders", "mise run check:release"]
+run = ["c3ro -q test", "mise run check:fmt", "mise run check:deps", "mise run check:shaders", "mise run check:release", "mise run check:e3ct-release"]
+
+[tasks."check:e3ct-release"]
+description = "An owned value of e3ct takes no more room than its contents in a build without safety checks"
+dir = "libs/e3ct"
+run = "c3c compile-test --safe=no -O2 --output-dir build --build-dir build --test-filter a_release_build_keeps_only_the_value src/*.c3 test/*.c3"
 
 [tasks.fmt]
 description = "Format the C3 sources of every member with c3fmt, as set in c3ro.json"

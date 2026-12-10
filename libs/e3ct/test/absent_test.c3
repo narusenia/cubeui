@@ -1,5 +1,5 @@
 module e3ct::test_helpers;
-import e3ct, libc, std::os::env, std::os::process, std::os::win32;
+import e3ct;
 
 excuse MISSING;
 
@@ -24,42 +24,6 @@ fn int? count_with_fault(bool there) {
 		ran += d.size;
 	}!;
 	return ran;
-}
-
-const String CHILD = "E3CT_CHILD";
-
-// This test program's own path, to run one of its tests in a child process.
-fn String? self_path() {
-	$switch:
-		$case env::DARWIN:
-			return env::executable_path();
-		$case env::LINUX:
-			char[4096] buffer;
-			sz n = libc::readlink("/proc/self/exe", &buffer, buffer.len);
-			if (n <= 0) return NOT_FOUND~;
-			return ((String)buffer[:n]).tcopy();
-		$case env::WIN32:
-			char[4096] buffer;
-			uint n = win32::getModuleFileNameA(null, (Win32_LPSTR)&buffer, buffer.len);
-			if (!n) return NOT_FOUND~;
-			return ((String)buffer[:n]).tcopy();
-		$default:
-			return NOT_FOUND~;
-	$endswitch
-}
-
-// Whether this process is the child `run_child` started.
-fn bool in_child() => env::tget_var(CHILD) ?? "" == "1";
-
-// Run the test `name` of this program in a child process; its exit status.
-fn int run_child(String name) {
-	@pool() {
-		String self = self_path()!!;
-		env::set_var(CHILD, "1");
-		defer env::clear_var(CHILD);
-		String[*] command = { self, "--test-filter", name };
-		return process::run(command[..], INHERIT_ENV)!!;
-	};
 }
 
 module e3ct::absent_test @test;
@@ -101,7 +65,9 @@ fn void stop_stops_the_program() {
 		};
 		return; // went on: the parent sees this test pass and fails
 	}
-	test::@check(test_helpers::run_child("stop_stops_the_program") != 0, "STOP went on");
+	@pool() {
+		test::@check(test_helpers::run_child("stop_stops_the_program").status != 0, "STOP went on");
+	};
 }
 
 fn void or_else_evaluates_the_fallback_only_when_absent() {
