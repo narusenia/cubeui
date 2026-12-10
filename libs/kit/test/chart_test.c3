@@ -61,3 +61,20 @@ fn void the_pointer_over_a_chart_shows_the_values_there_and_a_signal_redraws_it(
 	app.step();
 	test::@check(qbui::find_text(app.root_tree(), "Visits  90") != null);
 }
+
+fn void a_chart_keeps_copies_of_its_series_and_labels_until_it_is_released() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	double[3] values = { 1, 2, 3 };
+	String[3] labels = { "a", "b", "c" };
+	kit::ChartSeries[1] series = { { .name = "Visits", .values = &values } };
+	Handle{kit::ChartView} h = qbui::create(&app, kit::chart(BAR, series[..], labels[..]));
+	values[0] = 99;
+	labels[0] = "changed";
+	kit::ChartView* c = h.get(&app);
+	test::eq(c.series[0].values[0], 1.0);
+	test::eq(c.series[0].name, "Visits");
+	test::eq(c.labels[0], "a");
+	h.release(&app)!!; // the copies are freed, or the test's leak check fails
+}

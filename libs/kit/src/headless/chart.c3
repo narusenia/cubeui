@@ -82,9 +82,13 @@ struct ChartView {
 	float[4] insets; // the room the skin leaves around the plot in the area: left, top, right, bottom
 	ChartSkin skin; // renders it; null = nothing
 	ChartLookOf look_of; // the look the styled kit's skin draws in; null = `kit::chart_look`
+	bool owned; // `series` and `labels` are copies in the heap, freed with the chart
 }
 
-<* A chart of `series` drawn as `kind`, without a skin. *>
+<*
+ A chart of `series` drawn as `kind`, without a skin. It keeps copies of `series` (names and values) and `labels` in
+ the heap, freed when its entity is released, so they may come from temporaries.
+*>
 fn ChartView chart(
 	ChartKind kind,
 	ChartSeries[] series = { },
@@ -92,7 +96,27 @@ fn ChartView chart(
 	float width = 0,
 	float height = 0
 ) {
-	return { .kind = kind, .series = series, .labels = labels, .width = width, .height = height };
+	ChartView c = { .kind = kind, .width = width, .height = height, .owned = true };
+	c.series = alloc::new_array(mem, ChartSeries, series.len);
+	foreach (i, one : series) {
+		c.series[i] = { .name = one.name.copy(mem), .values = alloc::clone_slice(mem, one.values), .color = one.color };
+	}
+	c.labels = alloc::new_array(mem, String, labels.len);
+	foreach (i, label : labels) c.labels[i] = label.copy(mem);
+	return c;
+}
+
+<* Free the copies `chart` made; a chart built as a literal frees nothing. *>
+fn void ChartView.free(&self) {
+	if (!self.owned) return;
+	foreach (&one : self.series) {
+		one.name.free(mem);
+		alloc::free(mem, one.values.ptr);
+	}
+	alloc::free(mem, self.series.ptr);
+	foreach (&label : self.labels) label.free(mem);
+	alloc::free(mem, self.labels.ptr);
+	self.owned = false;
 }
 
 fn void ChartView.render(&self, Cx* cx) {
