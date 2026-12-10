@@ -396,7 +396,9 @@ fn void? Doc.load(&self, Cx* cx) {
 ```
 
 - `cx.go(&Type.method)` takes `fn void? Type.method(&self, Cx* cx)` of the entity of the Cx and starts it from the next frame. It returns a `synx::Task{void}`, to cancel it.
-- `qbui::work(&f, input)` runs `fn Value f(Input)` on a thread of its own and waits for its result. A child process's output is waited for the same way: run the program in `f` and return what it wrote.
+- `qbui::work(&f, input)` runs `fn Value f(Input)` on a thread of its own, with a temp allocator of its own, and waits for its result. A child process's output is waited for the same way: run the program in `f` and return what it wrote. The App waits for these threads when it is freed.
+- Temp memory (`tmem`, `@pool`) taken in a coroutine is good until its next wait: the frame's pool ends meanwhile. Do not wait inside a `@pool`.
+- A coroutine must not release its own entity, nor an entity that owns it.
 - The other waits of synx work too: `synx::@timeout`, futures, channels and child coroutines started with `synx::go`.
 - When the entity is released, the coroutine's waits return `synx::CANCELLED` and it runs to its end before the entity is freed; return the fault so its defers run. A worker it waited for finishes on its own, and its result is dropped.
 

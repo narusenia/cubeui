@@ -427,3 +427,11 @@ Gaps accepted for the stages in the roadmap. Each entry names where it would be 
 - A key added by a double click gets flat handles, so the curve's shape around it changes; it does not split the Bézier segment
 - Handles stay aligned by direction in time and value, not on screen, so their lengths change with the zoom of each axis
 - Keys are found by a search over every key of every curve, fine for hundreds of keys, not for many thousands
+
+## Coroutines (REQ-SYNX-001, REQ-SYNX-002, REQ-CORE-018)
+
+- Coroutines share their thread's temp allocator: temp memory a coroutine takes is good until its next wait, and a `@pool` (or an `e3ct::@pool`) must not hold a wait, since pools of other coroutines and of the frame begin and end meanwhile. A temp allocator for each coroutine, swapped as it is resumed, would lift this
+- A coroutine must not release its own entity, nor an entity that owns it: the entity is freed while the coroutine still runs (stopped by an assert in builds with safety checks)
+- A promise must be completed or dropped before its scheduler is freed; the App waits for the threads `qbui::work` started, and a host of its own must do the same for its threads
+- A cancelled coroutine that waits again is stepped at most 10 000 times by `Task.finish`, and left suspended by `Scheduler.free`
+- The e3ct ledger keeps every owner in builds with safety checks, to name a misuse long after

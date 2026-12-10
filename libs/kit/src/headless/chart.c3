@@ -82,7 +82,7 @@ struct ChartView {
 	float[4] insets; // the room the skin leaves around the plot in the area: left, top, right, bottom
 	ChartSkin skin; // renders it; null = nothing
 	ChartLookOf look_of; // the look the styled kit's skin draws in; null = `kit::chart_look`
-	bool owned; // `series` and `labels` are copies in the heap, freed with the chart
+	bool owned; // `series` and `labels` are copies in the heap, freed with the chart: replace them with `chart`
 }
 
 <*
