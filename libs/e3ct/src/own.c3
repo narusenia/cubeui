@@ -24,6 +24,8 @@ struct Owner @private {
 
 // Owner numbers start at 1, so 0 is an owner that was never made. Not freed: it lives as long as the program,
 // outside the allocator that tests check for leaks.
+// shortcut: the ledger keeps every owner, about 40 bytes each, to name a misuse long after; reuse ended entries when a
+// long-running program in a build with safety checks makes millions of owners
 List{Owner} ledger @private;
 Mutex ledger_lock @private;
 
@@ -113,10 +115,14 @@ fn void Own.free(&self) {
 	$switch:
 		$case Type::typeid == String::typeid:
 			self.value.free(mem);
+		$case Type::kind == POINTER:
+			// a heap value with a free method frees what it holds, then goes itself
+			$if $defined(self.value.free()):
+				if (self.value) self.value.free();
+			$endif
+			mem::free(self.value);
 		$case $defined(self.value.free()):
 			self.value.free();
-		$case Type::kind == POINTER:
-			mem::free(self.value);
 		$default:
 			$error "Own holds a heap pointer, a String or a value with a free method";
 	$endswitch

@@ -27,6 +27,13 @@ fn void free_frees_a_heap_pointer_and_a_string() {
 	s.free();
 }
 
+fn void free_of_a_heap_value_with_a_free_method_frees_both() {
+	int frees;
+	Own{Counted*} c = e3ct::own(mem::new(Counted, { &frees })); // the test's leak check sees the Counted freed
+	c.free();
+	test::eq(frees, 1);
+}
+
 fn void move_empties_the_source() {
 	int frees;
 	Own{Counted} a = e3ct::own((Counted) { &frees });
