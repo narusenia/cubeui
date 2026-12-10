@@ -53,6 +53,7 @@ macro void? all(...) {
  result.
 *>
 macro sz? race(...) {
+	$assert $vacount > 0 : "race needs a task";
 	Coroutine* me = running()!;
 	uint[2][$vacount] tasks; // index and generation: a slot may be given back and used again while this waits
 	$for var $i = 0; $i < $vacount; $i++:
