@@ -9,6 +9,7 @@ struct ChannelWaiter @private {
 	uint seq;
 	Value* value;
 	bool* done; // set when the value was handed over
+	bool* listed; // cleared when it is taken off the list, so it need not touch the channel, which may be gone
 }
 
 <*
@@ -38,9 +39,9 @@ fn void Channel.init(&self, sz capacity = 0, Allocator allocator = mem) @if(Valu
 <* Close the channel: sends give CLOSED, and receives give what is left, then CLOSED. *>
 fn void Channel.close(&self) @if(Value::typeid != void::typeid) {
 	self.closed = true;
-	foreach (w : self.receivers) wake_waiter(w);
+	foreach (w : self.receivers) unlist_and_wake(w);
 	self.receivers.clear();
-	foreach (w : self.senders) wake_waiter(w);
+	foreach (w : self.senders) unlist_and_wake(w);
 	self.senders.clear();
 }
 
@@ -71,10 +72,11 @@ fn void? Channel.send(&self, Value value) @if(Value::typeid != void::typeid) {
 		return;
 	}
 	bool done;
-	self.senders.push({ me, me.generation, begin_wait(me), &value, &done });
+	bool listed = true;
+	self.senders.push({ me, me.generation, begin_wait(me), &value, &done, &listed });
 	if (catch err = suspend(me)) {
 		if (done) return;
-		drop_waiter(&self.senders, me);
+		if (listed) drop_waiter(&self.senders, me);
 		return err~;
 	}
 	if (!done) return CLOSED~;
@@ -106,10 +108,11 @@ fn Value? Channel.recv(&self) @if(Value::typeid != void::typeid) {
 	if (self.closed) return CLOSED~;
 	Value value;
 	bool done;
-	self.receivers.push({ me, me.generation, begin_wait(me), &value, &done });
+	bool listed = true;
+	self.receivers.push({ me, me.generation, begin_wait(me), &value, &done, &listed });
 	if (catch err = suspend(me)) {
 		if (done) return value;
-		drop_waiter(&self.receivers, me);
+		if (listed) drop_waiter(&self.receivers, me);
 		return err~;
 	}
 	if (!done) return CLOSED~;
@@ -120,7 +123,9 @@ fn Value? Channel.recv(&self) @if(Value::typeid != void::typeid) {
 fn ChannelWaiter? take_waiter(List{ChannelWaiter}* list) @private @if(Value::typeid != void::typeid) {
 	while (list.len()) {
 		ChannelWaiter w = list.pop_first()!!;
-		if (w.co.generation == w.generation && w.co.state == WAITING && w.co.wait_seq == w.seq) return w;
+		if (w.co.generation != w.generation) continue;
+		*w.listed = false; // its coroutine is still inside send or recv, so the flag is still on its stack
+		if (w.co.state == WAITING && w.co.wait_seq == w.seq) return w;
 	}
 	return CLOSED~;
 }
@@ -136,4 +141,10 @@ fn void drop_waiter(List{ChannelWaiter}* list, Coroutine* me) @private @if(Value
 
 fn void wake_waiter(ChannelWaiter w) @private @if(Value::typeid != void::typeid) {
 	if (w.co.generation == w.generation) make_ready(w.co, w.seq);
+}
+
+fn void unlist_and_wake(ChannelWaiter w) @private @if(Value::typeid != void::typeid) {
+	if (w.co.generation != w.generation) return;
+	*w.listed = false;
+	make_ready(w.co, w.seq);
 }

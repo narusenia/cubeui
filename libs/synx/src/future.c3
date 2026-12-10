@@ -13,10 +13,22 @@ struct FutureCell @private {
 	uint waiter_seq;
 	void* value; // a copy of the value, from the libc allocator, which any thread may use
 	void* free_value; // fn void(Value), or null
+	DropFn drop; // calls `free_value` with the value at `value`
+}
+
+// Frees the value at `value` with `free_value`, which takes it by value.
+alias DropFn @private = fn void(void* free_value, void* value);
+
+<* Free a value that nobody will take, with the cell's free function, and give its copy back; under `inbox_lock`. *>
+fn void drop_cell_value(FutureCell* cell) @private {
+	if (!cell.value) return;
+	if (cell.free_value) cell.drop(cell.free_value, cell.value);
+	alloc::free(&allocators::LIBC_ALLOCATOR, cell.value);
+	cell.value = null;
 }
 
 <* A new cell, under `inbox_lock`. *>
-fn uint new_cell(Scheduler* self, void* free_value) @private {
+fn uint new_cell(Scheduler* self, void* free_value, DropFn drop) @private {
 	uint index;
 	if (try free = self.free_cells.pop()) {
 		index = free;
@@ -25,7 +37,7 @@ fn uint new_cell(Scheduler* self, void* free_value) @private {
 		self.cells.push({ });
 	}
 	FutureCell* cell = &self.cells[index];
-	*cell = { .generation = cell.generation, .used = true, .free_value = free_value };
+	*cell = { .generation = cell.generation, .used = true, .free_value = free_value, .drop = drop };
 	return index;
 }
 
@@ -68,6 +80,7 @@ struct Promise {
 	Scheduler* scheduler;
 	uint cell;
 	uint generation;
+	ValueFreeFn free @if(Value::typeid != void::typeid); // frees a value that is not taken
 }
 
 <* The waiting end of a promise, awaited in the coroutine that made it. *>
@@ -82,9 +95,13 @@ fn Future? Promise.bind(&self, ValueFreeFn free = null) @if(Value::typeid != voi
 	Scheduler* s = running()!.scheduler;
 	s.inbox_lock.lock();
 	defer s.inbox_lock.unlock();
-	uint index = new_cell(s, (void*)free);
-	*self = { s, index, s.cells[index].generation };
+	uint index = new_cell(s, (void*)free, &drop_value);
+	*self = { s, index, s.cells[index].generation, free };
 	return { s, index, s.cells[index].generation };
+}
+
+fn void drop_value(void* free, void* value) @private @if(Value::typeid != void::typeid) {
+	((ValueFreeFn)free)(*(Value*)value);
 }
 
 <*
@@ -97,10 +114,9 @@ fn bool Promise.complete(self, Value value) @if(Value::typeid != void::typeid) {
 	s.inbox_lock.lock();
 	FutureCell* cell = &s.cells[self.cell];
 	if (!cell.used || cell.generation != self.generation || cell.completed || cell.abandoned) {
-		ValueFreeFn free = cell.generation == self.generation ? (ValueFreeFn)cell.free_value : null;
 		if (cell.used && cell.generation == self.generation && cell.abandoned) free_cell(s, self.cell);
 		s.inbox_lock.unlock();
-		if (free) free(value);
+		if (self.free) self.free(value);
 		return false;
 	}
 	Value* copy = alloc::new(&allocators::LIBC_ALLOCATOR, Value);
@@ -108,8 +124,9 @@ fn bool Promise.complete(self, Value value) @if(Value::typeid != void::typeid) {
 	cell.value = copy;
 	cell.completed = true;
 	s.inbox.push(self.cell);
-	s.inbox_lock.unlock();
+	// under the lock, so the host cannot free the scheduler between the push and the wake
 	if (s.wake) s.wake(s.wake_data);
+	s.inbox_lock.unlock();
 	return true;
 }
 
@@ -120,6 +137,7 @@ fn bool Promise.complete(self, Value value) @if(Value::typeid != void::typeid) {
 fn Value? Future.await(self) @if(Value::typeid != void::typeid) {
 	Coroutine* me = running()!;
 	Scheduler* s = self.scheduler;
+	if (!s) return STALE_TASK~;
 	while (true) {
 		s.inbox_lock.lock();
 		FutureCell* cell = &s.cells[self.cell];
@@ -143,8 +161,14 @@ fn Value? Future.await(self) @if(Value::typeid != void::typeid) {
 		if (catch err = suspend(me)) {
 			s.inbox_lock.lock();
 			cell = &s.cells[self.cell];
-			cell.abandoned = true;
-			cell.waiter = 0;
+			if (cell.completed) {
+				// completed before the interrupt took effect: nobody takes the value now
+				drop_cell_value(cell);
+				free_cell(s, self.cell);
+			} else {
+				cell.abandoned = true;
+				cell.waiter = 0;
+			}
 			s.inbox_lock.unlock();
 			return err~;
 		}

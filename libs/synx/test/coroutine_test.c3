@@ -137,6 +137,56 @@ fn void? await_pending(Log* log) {
 	if (catch err = f.await()) log.got = err;
 }
 
+fn int? twice_later(int x) {
+	synx::sleep(10 * time::MS)!;
+	return x * 2;
+}
+
+struct Owned {
+	Task{int} task;
+	int got;
+}
+
+// Awaits a task the scheduler owns, which another coroutine started.
+fn void? await_owned(Owned* o) {
+	o.got = o.task.await()!;
+}
+
+fn void? zero_timeout_then_sleep(Log* log) {
+	synx::@timeout((Duration)0) {
+	}!;
+	if (catch err = synx::sleep(10 * time::MS)) {
+		log.got = err;
+		return err~;
+	}
+	log.resumed++;
+}
+
+fn void? child_times_out(int unused) {
+	synx::@timeout(10 * time::MS) {
+		synx::sleep(time::SEC)!;
+	}!;
+}
+
+fn void? parent_of_a_timing_out_child(Log* log) {
+	synx::go(&child_times_out, 0)!;
+}
+
+int values_freed;
+
+fn void count_free(int value) => values_freed++;
+
+struct Completed {
+	Promise{int} promise;
+	Log log;
+}
+
+// Waits on a future that another coroutine completes and then cancels in the same poll.
+fn void? wait_on_future(Completed* c) {
+	Future{int} f = synx::future(&c.promise, &count_free)!;
+	if (catch err = f.await()) c.log.got = err;
+}
+
 module synx::coroutine_test @test;
 import synx, synx::coroutine_helpers, std::time;
 
@@ -288,4 +338,51 @@ fn void a_given_back_slot_is_used_again_with_a_new_generation() {
 	test::@check(second.generation != first.generation);
 	s.poll((Duration)0);
 	test::@check(second.done());
+}
+
+fn void a_coroutine_awaits_a_task_the_scheduler_owns() {
+	Scheduler s;
+	s.init();
+	defer s.free();
+	coroutine_helpers::Owned o = { .task = s.go(&coroutine_helpers::twice_later, 21)!! };
+	Task{void} waiter = s.go(&coroutine_helpers::await_owned, &o)!!;
+	s.poll((Duration)0);
+	s.poll(10 * time::MS);
+	s.poll(10 * time::MS);
+	test::eq(o.got, 42);
+	test::@check(waiter.done());
+	test::@check(!s.busy());
+}
+
+fn void a_timeout_of_zero_at_time_zero_leaves_later_waits_alone() {
+	Scheduler s;
+	s.init();
+	defer s.free();
+	Log log;
+	s.go(&coroutine_helpers::zero_timeout_then_sleep, &log)!!;
+	s.poll((Duration)0);
+	s.poll(5 * time::MS);
+	s.poll(10 * time::MS);
+	test::eq(log.got, (fault) { });
+	test::eq(log.resumed, 1);
+}
+
+fn void a_child_that_times_out_fails_its_parent() {
+	Log log;
+	test::eq(@catch(synx::run(&coroutine_helpers::parent_of_a_timing_out_child, &log)), synx::TIMED_OUT);
+}
+
+fn void a_value_that_came_before_a_cancel_is_freed() {
+	Scheduler s;
+	s.init();
+	defer s.free();
+	coroutine_helpers::values_freed = 0;
+	coroutine_helpers::Completed c;
+	Task{void} t = s.go(&coroutine_helpers::wait_on_future, &c)!!;
+	s.poll((Duration)0);
+	test::@check(c.promise.complete(5));
+	t.cancel();
+	s.poll((Duration)0);
+	test::eq(c.log.got, synx::CANCELLED);
+	test::eq(coroutine_helpers::values_freed, 1);
 }

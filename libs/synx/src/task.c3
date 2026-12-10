@@ -54,25 +54,41 @@ macro void? all(...) {
 *>
 macro sz? race(...) {
 	Coroutine* me = running()!;
-	Coroutine*[$vacount] tasks;
+	uint[2][$vacount] tasks; // index and generation: a slot may be given back and used again while this waits
 	$for var $i = 0; $i < $vacount; $i++:
-		tasks[$i] = find_coroutine(me.scheduler, $vaarg[$i].index, $vaarg[$i].generation)!;
+		find_coroutine(me.scheduler, $vaarg[$i].index, $vaarg[$i].generation)!;
+		tasks[$i] = { $vaarg[$i].index, $vaarg[$i].generation };
 	$endfor
+	defer foreach (t : tasks) {
+		if (try co = find_coroutine(me.scheduler, t[0], t[1])) stop_awaiting(co, me);
+	}
 	while (true) {
-		foreach (i, co : tasks) {
-			if (co.state != DONE) continue;
+		foreach (i, t : tasks) {
+			if (try co = find_coroutine(me.scheduler, t[0], t[1])) {
+				if (co.state != DONE) continue;
+			}
 			foreach (j, other : tasks) {
-				if (j != i) cancel_with(other, CANCELLED);
+				if (j == i) continue;
+				if (try co = find_coroutine(me.scheduler, other[0], other[1])) cancel_with(co, CANCELLED);
 			}
 			return i;
 		}
 		uint seq = begin_wait(me);
-		foreach (co : tasks) {
-			co.awaiter = me.index;
-			co.awaiter_seq = seq;
-		}
+		foreach (t : tasks) await_with(find_coroutine(me.scheduler, t[0], t[1])!!, me, seq);
 		suspend(me)!;
 	}
+}
+
+// Make `me` the awaiter of `co` for wait `seq`.
+fn void await_with(Coroutine* co, Coroutine* me, uint seq) @private {
+	co.awaiter = me.index;
+	co.awaiter_generation = me.generation;
+	co.awaiter_seq = seq;
+}
+
+// Forget that `me` awaits `co`, once its wait is over.
+fn void stop_awaiting(Coroutine* co, Coroutine* me) @private {
+	if (co.awaiter == me.index && co.awaiter_generation == me.generation) co.awaiter = 0;
 }
 
 module synx <Value, Argument>;
@@ -125,15 +141,21 @@ fn Value? Task.await(self) {
 	Coroutine* me = running()!;
 	Coroutine* co = find_coroutine(self.scheduler, self.index, self.generation)!;
 	while (co.state != DONE) {
-		co.awaiter = me.index;
-		co.awaiter_seq = begin_wait(me);
-		suspend(me)!;
+		await_with(co, me, begin_wait(me));
+		if (catch err = suspend(me)) {
+			if (try still = find_coroutine(self.scheduler, self.index, self.generation)) stop_awaiting(still, me);
+			return err~;
+		}
+		// given back by its parent meanwhile, the slot may hold another coroutine
+		co = find_coroutine(self.scheduler, self.index, self.generation)!;
 	}
+	stop_awaiting(co, me);
 	fault failed = co.failed;
 	$if Value::typeid != void::typeid:
 		Value result = *(Value*)co.block;
 	$endif
-	if (co.parent == me.index) give_back(self.scheduler, co);
+	// its parent gives it back, or whoever awaits it when the scheduler owns it
+	if (co.parent == me.index || (!co.parent && !co.keep)) give_back(self.scheduler, co);
 	if (failed) return failed~;
 	$if Value::typeid != void::typeid:
 		return result;

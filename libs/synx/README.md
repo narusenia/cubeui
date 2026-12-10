@@ -20,6 +20,7 @@ sz total = synx::run(&total_size, urls)!;
 - **Cancelling** is cooperative: `task.cancel()`, and its next wait (`await`, `sleep`, `yield`, a channel or a future) returns `CANCELLED`; return it so the defers run.
 - **Waiting**: `task.await()`, `synx::all`, `synx::race` (cancels the rest), `synx::sleep(d)`, `synx::@timeout(d) { ... }`, `Future{T}` completed by its `Promise{T}` from any thread, and `Channel{T}` of any capacity, which its sender closes.
 - **The scheduler**: one per thread. A host makes it with `sched.init(wake, data)`, starts coroutines with `sched.go(&f, arg)` and calls `sched.poll(now)` from its loop, with its own time; `wake` is called from the thread that completes a promise. `synx::run` does the same with the system clock, for a program without a loop.
+- **Limits**: coroutines share their thread's temp allocator, so temp memory is good until the next wait, and a `@pool` must not hold a wait. A promise must be completed before its scheduler is freed: a host joins the threads that hold promises first.
 - **Stacks**: reserved from the system with a guard page below (256 KiB by default; only the touched pages take memory), so an overflow stops the program; finished ones go back to a pool. They are switched by a naked function for each calling convention: AAPCS64, System V x64 and Windows x64, which also moves the stack's bounds in the thread information block. `Fiber` is that low layer, resumed and suspended by hand.
 
 ```sh

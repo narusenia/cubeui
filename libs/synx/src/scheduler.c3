@@ -46,11 +46,13 @@ struct Coroutine @private {
 	uint next_sibling;
 	uint children; // started and not ended
 	uint awaiter; // a coroutine waiting for it to end
+	uint awaiter_generation;
 	uint awaiter_seq;
 	uint wait_seq; // counts its waits: a wake for an older one is ignored
 	fault interrupt; // what its waits return: CANCELLED, TIMED_OUT or a child's fault
+	fault child_failed; // the first fault a child ended with, which it ends with too
 	fault failed; // what it ended with
-	Duration deadline; // of its innermost `@timeout`; 0 = none
+	Duration deadline; // of its innermost `@timeout`; NEVER = none
 	bool ending; // its function returned and it waits for its children, which nothing interrupts
 	bool keep; // owned by the scheduler and kept after it ends, for its result
 }
@@ -106,10 +108,11 @@ fn void Scheduler.init(&self, WakeFn wake = null, void* wake_data = null, Alloca
 	self.ready.init(allocator);
 	self.running_batch.init(allocator);
 	self.timers.init(allocator);
-	self.cells.init(allocator);
+	// other threads grow these under `inbox_lock`, so they come from the libc allocator, which any thread may use
+	self.cells.init(&allocators::LIBC_ALLOCATOR);
 	self.cells.push({ });
-	self.free_cells.init(allocator);
-	self.inbox.init(allocator);
+	self.free_cells.init(&allocators::LIBC_ALLOCATOR);
+	self.inbox.init(&allocators::LIBC_ALLOCATOR);
 	self.inbox_lock.init()!!;
 }
 
@@ -169,9 +172,7 @@ fn void Scheduler.free(&self) {
 		alloc::free(self.allocator, co);
 	}
 	foreach (&stack : self.stacks) stack.free();
-	foreach (&cell : self.cells) {
-		if (cell.value) alloc::free(&allocators::LIBC_ALLOCATOR, cell.value);
-	}
+	foreach (&cell : self.cells) drop_cell_value(cell);
 	self.slots.free();
 	self.free_slots.free();
 	self.stacks.free();
@@ -194,7 +195,8 @@ fn void resume(Scheduler* self, Ready r) @private {
 	self.running = outer;
 	if (co.fiber.done) {
 		co.state = DONE;
-		if (!co.parent && !co.keep) give_back(self, co);
+		// one the scheduler owns is given back here, unless a coroutine awaits it and takes its result
+		if (!co.parent && !co.keep && !@ok(awaiter_of(co))) give_back(self, co);
 	}
 }
 
@@ -256,6 +258,7 @@ fn Coroutine*? start_coroutine(
 		.state = READY,
 		.parent = parent,
 		.keep = keep,
+		.deadline = NEVER,
 	};
 	co.fiber.start(stack, &coroutine_main, co, block_size);
 	co.block = co.fiber.reserved();
@@ -315,21 +318,30 @@ fn void end(Coroutine* co) @private {
 		begin_wait(co);
 		(void)suspend(co, cancellable: false);
 	}
-	if (!co.failed && co.interrupt && co.interrupt != CANCELLED && co.interrupt != TIMED_OUT) co.failed = co.interrupt;
+	if (!co.failed) co.failed = co.child_failed;
 	while (co.first_child) give_back(s, s.slots[co.first_child]);
 	co.state = DONE;
 
-	if (co.awaiter) make_ready(s.slots[co.awaiter], co.awaiter_seq);
+	if (try a = awaiter_of(co)) make_ready(a, co.awaiter_seq);
 	if (!co.parent) return;
 	Coroutine* p = s.slots[co.parent];
 	p.children--;
-	if (co.failed && co.failed != CANCELLED && !p.interrupt) {
+	if (co.failed && co.failed != CANCELLED && !p.child_failed) {
 		// a child's fault cancels its siblings and reaches the parent, awaited or not
-		p.interrupt = co.failed;
+		p.child_failed = co.failed;
+		if (!p.interrupt) p.interrupt = co.failed;
 		cancel_children(p, CANCELLED);
 		if (p.state == WAITING && !p.ending) make_ready(p, p.wait_seq);
 	}
 	if (p.ending && !p.children) make_ready(p, p.wait_seq);
+}
+
+<* The coroutine that awaits `co`, if it is still the one that began the wait. *>
+fn Coroutine*? awaiter_of(Coroutine* co) @private {
+	if (!co.awaiter) return NOT_IN_COROUTINE~;
+	Coroutine* a = co.scheduler.slots[co.awaiter];
+	if (!a || a.generation != co.awaiter_generation) return NOT_IN_COROUTINE~;
+	return a;
 }
 
 <* Start a new wait of the running coroutine; what wakes it passes the number back to `make_ready`. *>
@@ -413,13 +425,14 @@ macro void? @timeout(Duration d; @body) {
 	Scheduler* s = co.scheduler;
 	Duration outer = co.deadline;
 	Duration at = s.now + d;
-	if (!outer || at < outer) {
+	if (at < outer) {
 		co.deadline = at;
 		s.timers.push({ at, co.index, co.generation, 0, true });
 	}
 	defer {
 		co.deadline = outer;
-		if (co.interrupt == TIMED_OUT && (!outer || s.now < outer)) co.interrupt = { };
+		// its own time ran out, not an outer one's, nor a child's that failed with TIMED_OUT
+		if (co.interrupt == TIMED_OUT && s.now < outer && co.child_failed != TIMED_OUT) co.interrupt = { };
 	}
 	@body();
 	if (co.interrupt == TIMED_OUT) return TIMED_OUT~;
