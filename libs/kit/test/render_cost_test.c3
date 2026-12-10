@@ -12,8 +12,8 @@ fn void Form.changed(&self, Cx* cx) => self.changes++;
 
 fn void Form.render(&self, Cx* cx) {
 	self.renders++;
-	self.name.on_change(cx, cx.handler(&Form.changed));
-	self.notes.on_change(cx, cx.handler(&Form.changed));
+	self.name.on_change(cx, &Form.changed);
+	self.notes.on_change(cx, &Form.changed);
 	cx.@div({ .flex = COLUMN, .grow = 1 }) {
 		cx.view(self.name);
 		cx.view(self.notes);

@@ -87,10 +87,15 @@ fn void Editor.show_completions(&self, Completion[] items, sz from) {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when the editor asks the app for completions, which it
+ Send the message, or run the method, given as `cx.on_click` takes them, when the editor asks the app for completions,
+ which it
  answers with `show_completions`. Call it in the render that places the editor.
 *>
-fn void Handle{Editor}.on_completion_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx).completion_asked, on);
+macro void Handle{Editor}.on_completion_asked(
+	self,
+	Cx* cx,
+	...
+) => cx.keep(&self.peek(cx).completion_asked, cx.handler(...$vaarg));
 
 <*
  Put in the item at `index` of the completion list, in place of the text from where the list starts up to the caret,

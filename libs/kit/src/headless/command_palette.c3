@@ -91,18 +91,28 @@ struct CommandPalette {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when the palette is dismissed without choosing an item:
+ Send the message, or run the method, given as `cx.on_click` takes them, when the palette is dismissed without choosing
+ an item:
  Escape or a click on the backdrop. Call it in the render that places the palette, beside `on_change`.
 *>
-fn void Handle{CommandPalette}.on_dismiss(self, Cx* cx, On on) => cx.keep(&self.peek(cx).dismissed, on);
+macro void Handle{CommandPalette}.on_dismiss(
+	self,
+	Cx* cx,
+	...
+) => cx.keep(&self.peek(cx).dismissed, cx.handler(...$vaarg));
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when an item is confirmed; read `chosen` in the handler.
+ Send the message, or run the method, given as `cx.on_click` takes them, when an item is confirmed; read `chosen` in the
+ handler.
  Call it in the render that places the
- component: `self.command_palette.on_change(cx, cx.handler(&Main.command_palette_changed));`. Values set from code send
+ component: `self.command_palette.on_change(cx, &Main.command_palette_changed);`. Values set from code send
  nothing.
 *>
-fn void Handle{CommandPalette}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+macro void Handle{CommandPalette}.on_change(
+	self,
+	Cx* cx,
+	...
+) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <* How a command palette renders while it is open: `kit::headless::@palette` holding its search field and list. *>
 alias CommandPaletteSkin = fn void(CommandPalette* self, Cx* cx);

@@ -17,8 +17,8 @@ fn void Holder.changed(&self, Cx* cx) {
 fn void Holder.committed(&self, Cx* cx) => self.commits++;
 
 fn void Holder.render(&self, Cx* cx) {
-	self.scrubber.on_change(cx, cx.handler(&Holder.changed));
-	self.scrubber.on_commit(cx, cx.handler(&Holder.committed));
+	self.scrubber.on_change(cx, &Holder.changed);
+	self.scrubber.on_commit(cx, &Holder.committed);
 	cx.@div({ .w = 300, .flex = ROW }) {
 		cx.view(self.scrubber);
 	};

@@ -10,7 +10,7 @@ struct Review {
 fn void Review.decided(&self, Cx* cx) => self.decisions++;
 
 fn void Review.render(&self, Cx* cx) {
-	self.view.on_decide(cx, cx.handler(&Review.decided));
+	self.view.on_decide(cx, &Review.decided);
 	cx.@div({ .flex = COLUMN, .align = START }) {
 		cx.@div({ .flex = COLUMN, .w = 500 }) {
 			cx.view(self.view);

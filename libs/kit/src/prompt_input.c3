@@ -66,11 +66,17 @@ fn PromptInputLook prompt_input_look(Theme* t) {
 	};
 }
 
-<* Send the message of `on` when the user sends a prompt; read `sent` and `sent_attachments` in the handler. *>
-fn void Handle{PromptInput}.on_submit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).submitted, on);
+<*
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user sends a prompt; read `sent` and
+ `sent_attachments` in the handler.
+*>
+macro void Handle{PromptInput}.on_submit(self, Cx* cx, ...) => cx.keep(&self.peek(cx).submitted, cx.handler(...$vaarg));
 
-<* Send the message of `on` when the user presses the stop button while the app runs a reply. *>
-fn void Handle{PromptInput}.on_stop(self, Cx* cx, On on) => cx.keep(&self.peek(cx).stopped, on);
+<*
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user presses the stop button while the
+ app runs a reply.
+*>
+macro void Handle{PromptInput}.on_stop(self, Cx* cx, ...) => cx.keep(&self.peek(cx).stopped, cx.handler(...$vaarg));
 
 <* A prompt input with its editor created in `app`, showing `placeholder` while empty, `max_lines` tall at most. *>
 fn PromptInput prompt_input(App* app, String placeholder = "", int max_lines = 8) {

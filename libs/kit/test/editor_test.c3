@@ -144,7 +144,7 @@ struct Asker {
 fn void Asker.ask(&self, Cx* cx) => self.asked++;
 
 fn void Asker.render(&self, Cx* cx) {
-	self.editor.on_completion_asked(cx, cx.handler(&Asker.ask));
+	self.editor.on_completion_asked(cx, &Asker.ask);
 	cx.view(self.editor);
 }
 
@@ -166,7 +166,7 @@ fn void Hoverer.ask(&self, Cx* cx) {
 }
 
 fn void Hoverer.render(&self, Cx* cx) {
-	self.editor.on_hover_asked(cx, cx.handler(&Hoverer.ask));
+	self.editor.on_hover_asked(cx, &Hoverer.ask);
 	cx.view(self.editor);
 }
 

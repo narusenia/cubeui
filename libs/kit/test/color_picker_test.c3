@@ -11,8 +11,8 @@ struct Host {
 fn void Host.changed(&self, Cx* cx) => self.changes++;
 
 fn void Host.render(&self, Cx* cx) {
-	self.picker.on_change(cx, cx.handler(&Host.changed));
-	self.gradient.on_change(cx, cx.handler(&Host.changed));
+	self.picker.on_change(cx, &Host.changed);
+	self.gradient.on_change(cx, &Host.changed);
 	cx.@div({ .flex = COLUMN, .align = START }) {
 		cx.view(self.picker);
 		cx.view(self.gradient);

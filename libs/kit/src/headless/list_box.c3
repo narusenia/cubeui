@@ -22,11 +22,12 @@ struct ListBox {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user selects another item. Call it in the render
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user selects another item. Call it in
+ the render
  that places the
- component: `self.list_box.on_change(cx, cx.handler(&Main.list_box_changed));`. Values set from code send nothing.
+ component: `self.list_box.on_change(cx, &Main.list_box_changed);`. Values set from code send nothing.
 *>
-fn void Handle{ListBox}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+macro void Handle{ListBox}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <*
  How the styled kit's skin draws a list box: styles of its parts and the height of its rows. Make one with

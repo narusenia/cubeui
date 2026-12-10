@@ -25,8 +25,10 @@ struct RangeSlider {
 <* How a range slider renders: with `@range_track` on its outer element. *>
 alias RangeSliderSkin = fn void(RangeSlider* self, Cx* cx);
 
-<* Send the message of `on` when the user moves either end of the range. *>
-fn void Handle{RangeSlider}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+<*
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user moves either end of the range.
+*>
+macro void Handle{RangeSlider}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <* A range slider from `low` to `high` within `min` to `max`, without a skin. *>
 fn RangeSlider range_slider(

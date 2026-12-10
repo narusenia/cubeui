@@ -590,8 +590,8 @@ fn void Gallery.show_page(&self, Cx* cx) {
 				};
 			};
 		case COLORS:
-			self.picker.on_change(cx, cx.handler(&Gallery.picked));
-			self.gradient.on_change(cx, cx.handler(&Gallery.stop_chosen));
+			self.picker.on_change(cx, &Gallery.picked);
+			self.gradient.on_change(cx, &Gallery.stop_chosen);
 			@demo(
 				cx,
 				"A color picker and a gradient",

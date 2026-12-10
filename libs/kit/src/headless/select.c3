@@ -26,11 +26,12 @@ struct Select {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user chooses another option. Call it in the
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user chooses another option. Call it
+ in the
  render that places the
- component: `self.select.on_change(cx, cx.handler(&Main.select_changed));`. Values set from code send nothing.
+ component: `self.select.on_change(cx, &Main.select_changed);`. Values set from code send nothing.
 *>
-fn void Handle{Select}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+macro void Handle{Select}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <*
  How the styled kit's skin draws a select: styles of its button and its list, and its icons. The skin makes the button

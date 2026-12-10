@@ -116,24 +116,27 @@ struct Dock {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when a document's close button or a middle click on its
+ Send the message, or run the method, given as `cx.on_click` takes them, when a document's close button or a middle
+ click on its
  tab asks to close it; `dock.closing` is the document. Call it in the render that lays out the dock:
- `self.dock.on_close(cx, cx.handler(&Main.close_document));`
+ `self.dock.on_close(cx, &Main.close_document);`
 *>
-fn void Handle{Dock}.on_close(self, Cx* cx, On on) => cx.keep(&self.peek(cx).close_asked, on);
+macro void Handle{Dock}.on_close(self, Cx* cx, ...) => cx.keep(&self.peek(cx).close_asked, cx.handler(...$vaarg));
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user makes another document `active`: by
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user makes another document `active`:
+ by
  clicking or dropping its tab, or closing the active one without a close handler. Changes from code send nothing.
 *>
-fn void Handle{Dock}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+macro void Handle{Dock}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when a document's tab is right-clicked, to open a
+ Send the message, or run the method, given as `cx.on_click` takes them, when a document's tab is right-clicked, to open
+ a
  context menu for it with `cx.show_menu`; `dock.menu_panel` is the document. Call it in the render that lays out the
- dock: `self.dock.on_menu(cx, cx.handler(&Main.tab_menu));`. Without it, a right click on a tab does nothing.
+ dock: `self.dock.on_menu(cx, &Main.tab_menu);`. Without it, a right click on a tab does nothing.
 *>
-fn void Handle{Dock}.on_menu(self, Cx* cx, On on) => cx.keep(&self.peek(cx).menu_asked, on);
+macro void Handle{Dock}.on_menu(self, Cx* cx, ...) => cx.keep(&self.peek(cx).menu_asked, cx.handler(...$vaarg));
 
 <*
  How `@dock` draws a dock: styles of its parts. Its tabs take the styles of a tab strip's, which the dock look holds

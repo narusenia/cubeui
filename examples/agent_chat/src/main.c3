@@ -274,7 +274,7 @@ fn void Chat.message(&self, Cx* cx, sz row) {
 		};
 		if (m.stage == WRITING) kit::pulse_dots(cx);
 		if (!m.proposed) return;
-		m.edit.on_decide(cx, cx.handler(&Chat.decided));
+		m.edit.on_decide(cx, &Chat.decided);
 		kit::ToolCall edit = { "edit_file", "README.md", edit_state(m.edit.get(cx)), (Duration)0 };
 		kit::@tool_call(cx, edit, m.edit_open, cx.on_click(&Chat.toggle_edit, row), &m.edit_size) {
 			cx.view(m.edit);
@@ -284,8 +284,8 @@ fn void Chat.message(&self, Cx* cx, sz row) {
 
 fn void Chat.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	self.prompt.on_submit(cx, cx.handler(&Chat.sent));
-	self.prompt.on_stop(cx, cx.handler(&Chat.stop));
+	self.prompt.on_submit(cx, &Chat.sent);
+	self.prompt.on_stop(cx, &Chat.stop);
 	cx.@div({ .flex = COLUMN, .grow = 1, .bg = t.background }) {
 		Style header = { .flex = ROW, .align = CENTER, .gap = t.space * 2, .px = t.space * 6, .py = t.space * 3 };
 		cx.@div(header) {

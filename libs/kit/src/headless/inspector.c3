@@ -23,8 +23,15 @@ fn PropertyInspector property_inspector(float label_width = 120, float min_label
 	return { .label_width = label_width, .min_label = min_label, .max_label = max_label };
 }
 
-<* Send the message of `on` when the user drags the label column wider or narrower. *>
-fn void Handle{PropertyInspector}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+<*
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user drags the label column wider or
+ narrower.
+*>
+macro void Handle{PropertyInspector}.on_change(
+	self,
+	Cx* cx,
+	...
+) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <* Free the message it sends and the closed groups. *>
 fn void PropertyInspector.free(&self) {

@@ -26,8 +26,8 @@ fn void TreeHost.on_tree_open(&self, Cx* cx) {
 }
 
 fn void TreeHost.render(&self, Cx* cx) {
-	self.tree.on_change(cx, cx.handler(&TreeHost.on_tree_open));
-	self.tree.on_menu(cx, cx.handler(&TreeHost.on_tree_menu));
+	self.tree.on_change(cx, &TreeHost.on_tree_open);
+	self.tree.on_menu(cx, &TreeHost.on_tree_menu);
 	cx.@div({ .flex = COLUMN, .grow = 1 }) {
 		cx.view(self.tree);
 	};

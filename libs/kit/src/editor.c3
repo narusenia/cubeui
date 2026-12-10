@@ -115,10 +115,11 @@ struct Editor {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user changes the text. Call it in the render
- that places the editor: `self.editor.on_change(cx, cx.handler(&Main.edited));`. Text set from code sends nothing.
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user changes the text. Call it in the
+ render
+ that places the editor: `self.editor.on_change(cx, &Main.edited);`. Text set from code sends nothing.
 *>
-fn void Handle{Editor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+macro void Handle{Editor}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <* An editor holding `text` with one caret at its start; its memory comes from `allocator`. *>
 fn Editor editor(String text = "", FontId font = 0, float font_size = 0, Allocator allocator = mem) {
@@ -884,10 +885,15 @@ fn void Editor.show_hover(&self, String text, TextRun[] runs = { }) {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when the pointer rests on the text for HOVER_DELAY;
+ Send the message, or run the method, given as `cx.on_click` takes them, when the pointer rests on the text for
+ HOVER_DELAY;
  `hover_at` is the byte under it, and the app answers with `show_hover`. Call it in the render that places the editor.
 *>
-fn void Handle{Editor}.on_hover_asked(self, Cx* cx, On on) => cx.keep(&self.peek(cx).hover_asked, on);
+macro void Handle{Editor}.on_hover_asked(
+	self,
+	Cx* cx,
+	...
+) => cx.keep(&self.peek(cx).hover_asked, cx.handler(...$vaarg));
 
 // The editor's `on_hover`: the pointer leaving the text forgets where it rested.
 fn void Editor.pointer_over(&self, Cx* cx, bool over) {

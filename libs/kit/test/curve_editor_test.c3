@@ -12,8 +12,8 @@ fn void Host.changed(&self, Cx* cx) => self.changes++;
 fn void Host.committed(&self, Cx* cx) => self.commits++;
 
 fn void Host.render(&self, Cx* cx) {
-	self.editor.on_change(cx, cx.handler(&Host.changed));
-	self.editor.on_commit(cx, cx.handler(&Host.committed));
+	self.editor.on_change(cx, &Host.changed);
+	self.editor.on_commit(cx, &Host.committed);
 	cx.@div({ .flex = COLUMN, .align = START }) {
 		cx.view(self.editor);
 	};

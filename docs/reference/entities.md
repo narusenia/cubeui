@@ -86,7 +86,7 @@ fn void Panel.render(&self, Cx* cx) {
 
 The method must belong to the type of the entity whose `render` places the element; a method of another type stops the app with an assertion. It takes at most one argument after `cx`; its value is copied when the element is made. A method of another entity goes after its handle: `cx.on_click(self.list, &List.remove, i)`. A typed lambda of the method's shape is a method too, for a one-line handler: `cx.on_click(fn void(Gallery* g, Cx* c) => g.checked = !g.checked)`; a lambda captures nothing, so it reaches the entity only through its first parameter.
 
-A handler that is not a click, such as a component's notification, a menu item's `.on`, a toast's `on_action` or `cx.guard_close`, is made with `cx.handler(...)`, which takes the same arguments as `cx.on_click`: `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`.
+A handler that is not a click, such as a component's notification, a menu item's `.on`, a toast's `on_action` or `cx.guard_close`, is made with `cx.handler(...)`, which takes the same arguments as `cx.on_click`: `self.volume.on_change(cx, &Main.volume_changed);`.
 
 **A message to the entity rendering the element**, for entities that handle their events in one `update`:
 

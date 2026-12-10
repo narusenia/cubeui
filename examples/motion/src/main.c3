@@ -260,9 +260,9 @@ fn void Motion.inspector(&self, Cx* cx, kit::TimelineEdit* clips, kit::CurveEdit
 
 fn void Motion.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	self.timeline.on_seek(cx, cx.handler(&Motion.seek));
-	self.timeline.on_change(cx, cx.handler(&Motion.clips_changed));
-	self.picker.on_change(cx, cx.handler(&Motion.recolor));
+	self.timeline.on_seek(cx, &Motion.seek);
+	self.timeline.on_change(cx, &Motion.clips_changed);
+	self.picker.on_change(cx, &Motion.recolor);
 	// `get` renders this again when the curves, the clips or the backdrop change
 	kit::CurveEdit* curves = &self.editor.get(cx).edit;
 	kit::TimelineEdit* clips = &self.timeline.get(cx).edit;

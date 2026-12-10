@@ -58,17 +58,19 @@ struct Scrubber {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) while the user changes a value, on each step of a drag;
+ Send the message, or run the method, given as `cx.on_click` takes them, while the user changes a value, on each step of
+ a drag;
  read `changed_axis` and `value` in the handler. Call it in the render that places the component:
- `self.position.on_change(cx, cx.handler(&Main.moved));`. Values set from code send nothing.
+ `self.position.on_change(cx, &Main.moved);`. Values set from code send nothing.
 *>
-fn void Handle{Scrubber}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+macro void Handle{Scrubber}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <*
- Send the message of `on` once a change is done: when a drag ends, or a typed value or an arrow key's step is taken,
+ Send the message, or run the method, given as `cx.on_click` takes them, once a change is done: when a drag ends, or a
+ typed value or an arrow key's step is taken,
  such as to record one undo step for a whole drag. Read `changed_axis` and `value` in the handler.
 *>
-fn void Handle{Scrubber}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
+macro void Handle{Scrubber}.on_commit(self, Cx* cx, ...) => cx.keep(&self.peek(cx).committed, cx.handler(...$vaarg));
 
 <* How a scrubber renders: an `@scrub_axis` for each axis. *>
 alias ScrubberSkin = fn void(Scrubber* self, Cx* cx);

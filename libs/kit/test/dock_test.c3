@@ -551,7 +551,7 @@ struct Editors {
 }
 
 fn void Editors.render(&self, Cx* cx) {
-	self.dock.on_close(cx, cx.handler(&Editors.close_document));
+	self.dock.on_close(cx, &Editors.close_document);
 	kit::@dock(cx, self.dock ; String id) {
 		cx.box({ .grow = 1 });
 	};
@@ -612,7 +612,7 @@ struct TabMenus {
 }
 
 fn void TabMenus.render(&self, Cx* cx) {
-	self.dock.on_menu(cx, cx.handler(&TabMenus.tab_menu));
+	self.dock.on_menu(cx, &TabMenus.tab_menu);
 	kit::@dock(cx, self.dock ; String id) {
 		cx.box({ .grow = 1 });
 	};
@@ -656,7 +656,7 @@ struct Switcher {
 }
 
 fn void Switcher.render(&self, Cx* cx) {
-	self.dock.on_change(cx, cx.handler(&Switcher.switched));
+	self.dock.on_change(cx, &Switcher.switched);
 	kit::@dock(cx, self.dock ; String id) {
 		cx.box({ .grow = 1 });
 	};

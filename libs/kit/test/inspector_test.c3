@@ -13,7 +13,7 @@ fn void Host.key(&self, Cx* cx) => self.keys++;
 fn void Host.width_changed(&self, Cx* cx) => self.widths++;
 
 fn void Host.render(&self, Cx* cx) {
-	self.props.on_change(cx, cx.handler(&Host.width_changed));
+	self.props.on_change(cx, &Host.width_changed);
 	kit::@property_inspector(cx, self.props, { .w = 400 }) {
 		kit::@property_group(cx, self.props, 0, "Transform") {
 			kit::@property_row(cx, self.props, "Position", ON, cx.on_click(&Host.key)) {

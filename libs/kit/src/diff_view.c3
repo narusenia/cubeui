@@ -34,8 +34,11 @@ fn DiffView diff_view(String old, String new, bool side_by_side = false, int con
 	return v;
 }
 
-<* Send the message of `on` when a hunk is accepted or rejected; read `decided` and its state in the handler. *>
-fn void Handle{DiffView}.on_decide(self, Cx* cx, On on) => cx.keep(&self.peek(cx).on_decided, on);
+<*
+ Send the message, or run the method, given as `cx.on_click` takes them, when a hunk is accepted or rejected; read
+ `decided` and its state in the handler.
+*>
+macro void Handle{DiffView}.on_decide(self, Cx* cx, ...) => cx.keep(&self.peek(cx).on_decided, cx.handler(...$vaarg));
 
 <* Free the diff. *>
 fn void DiffView.free(&self) {

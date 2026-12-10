@@ -159,11 +159,18 @@ fn void Kept.free(&self) {
 macro On Cx.on_click(&self, ...) @nodiscard => { .kind = CLICK, .envelope = new_envelope(self, ...$vaarg) };
 
 <*
- A handler that is not a click: the same message or method as `on_click` takes, for a component's notification
- (`self.volume.on_change(cx, cx.handler(&Main.volume_changed))`), a menu item's `.on`, a toast's `on_action` or
- `guard_close`. Given to an element, it answers the left button, as `on_click` does.
+ A handler that is not a click: the same message or method as `on_click` takes, for a menu item's `.on`, a toast's
+ `on_action` or `guard_close`; given an `On`, that `On`. Given to an element, it answers the left button, as
+ `on_click` does. A component's notifications take its arguments as they are:
+ `self.volume.on_change(cx, &Main.volume_changed)`.
 *>
-macro On Cx.handler(&self, ...) @nodiscard => { .kind = CLICK, .envelope = new_envelope(self, ...$vaarg) };
+macro On Cx.handler(&self, ...) @nodiscard {
+	$if $vaarg.len == 1 &&& $Typeof($vaarg[0])::typeid == On::typeid:
+		return $vaarg[0];
+	$else
+		return { .kind = CLICK, .envelope = new_envelope(self, ...$vaarg) };
+	$endif
+}
 
 <* As `on_click`, when the element is clicked with the right button. *>
 macro On Cx.on_right_click(&self, ...) @nodiscard => { .kind = RIGHT_CLICK, .envelope = new_envelope(self, ...$vaarg) };

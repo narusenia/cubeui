@@ -87,7 +87,7 @@ There is one context type, `Cx`. `render`, `update` and handlers get a `Cx*`; th
 
 ### Conventions of the API
 
-- A component tells the app what the user did through a method of its handle, given a handler from `cx.handler`: `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `on_change` is the name wherever a value changes.
+- A component tells the app what the user did through a method of its handle, given a handler from `cx.handler`: `self.volume.on_change(cx, &Main.volume_changed);`. `on_change` is the name wherever a value changes.
 - `cx.handler(...)` makes a handler for anything that is not a click; it takes the same arguments as `cx.on_click`.
 - A required allocator comes first (`dock.save(mem)`, `cx.paste(tmem)`); an optional one comes last, as a named default (`kit::select(options, allocator: a)`).
 - When a name changes, the old one may forward to the new one for a while, marked deprecated: the compiler warns where it is used, and its doc comment names the replacement. The forwards go once the apps that use qbui have moved.

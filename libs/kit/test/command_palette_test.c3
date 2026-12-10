@@ -18,8 +18,8 @@ fn void PaletteHost.on_dismiss(&self, Cx* cx) {
 }
 
 fn void PaletteHost.render(&self, Cx* cx) {
-	self.palette.on_change(cx, cx.handler(&PaletteHost.on_confirm));
-	self.palette.on_dismiss(cx, cx.handler(&PaletteHost.on_dismiss));
+	self.palette.on_change(cx, &PaletteHost.on_confirm);
+	self.palette.on_dismiss(cx, &PaletteHost.on_dismiss);
 	cx.@div({ .flex = COLUMN, .grow = 1 }) {
 		cx.text("background");
 		cx.view(self.palette);

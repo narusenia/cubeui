@@ -40,18 +40,20 @@ struct FileTree {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when a file row is clicked; read `selected_path` in the
+ Send the message, or run the method, given as `cx.on_click` takes them, when a file row is clicked; read
+ `selected_path` in the
  handler. Call it in the render that places the
- component: `self.file_tree.on_change(cx, cx.handler(&Main.file_tree_changed));`. Values set from code send nothing.
+ component: `self.file_tree.on_change(cx, &Main.file_tree_changed);`. Values set from code send nothing.
 *>
-fn void Handle{FileTree}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+macro void Handle{FileTree}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when a row is right-clicked, to open a context menu for
+ Send the message, or run the method, given as `cx.on_click` takes them, when a row is right-clicked, to open a context
+ menu for
  it with `cx.show_menu`; read `menu_path` in the handler. Call it in the render that places the component:
- `self.file_tree.on_menu(cx, cx.handler(&Main.file_menu));`. Without it, a right click on a row does nothing.
+ `self.file_tree.on_menu(cx, &Main.file_menu);`. Without it, a right click on a row does nothing.
 *>
-fn void Handle{FileTree}.on_menu(self, Cx* cx, On on) => cx.keep(&self.peek(cx).menu_asked, on);
+macro void Handle{FileTree}.on_menu(self, Cx* cx, ...) => cx.keep(&self.peek(cx).menu_asked, cx.handler(...$vaarg));
 
 <*
  How the styled kit's skin draws a file tree: styles of its parts, the size of its rows and its icons. Make one with

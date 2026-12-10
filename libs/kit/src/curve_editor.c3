@@ -41,14 +41,18 @@ fn CurveEditor curve_editor(
 	return { .edit = { .frame = frame, .value_step = value_step }, .view = view, .style = style };
 }
 
-<* Send the message of `on` whenever a key or handle changes, on every step of a drag. *>
-fn void Handle{CurveEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+<*
+ Send the message, or run the method, given as `cx.on_click` takes them, whenever a key or handle changes, on every step
+ of a drag.
+*>
+macro void Handle{CurveEditor}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <*
- Send the message of `on` once a change is done: at the end of a drag that changed something, and after a key is
+ Send the message, or run the method, given as `cx.on_click` takes them, once a change is done: at the end of a drag
+ that changed something, and after a key is
  added or deleted. A good moment to keep a step of the undo history.
 *>
-fn void Handle{CurveEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
+macro void Handle{CurveEditor}.on_commit(self, Cx* cx, ...) => cx.keep(&self.peek(cx).committed, cx.handler(...$vaarg));
 
 <* Free the curves. *>
 fn void CurveEditor.free(&self) {

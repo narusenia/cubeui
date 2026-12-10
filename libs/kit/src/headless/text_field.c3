@@ -102,11 +102,12 @@ struct TextField {
 }
 
 <*
- Send the message of `on` (from `cx.on_click` or `cx.handler`) when the user changes the text. Call it in the render
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user changes the text. Call it in the
+ render
  that places the
- component: `self.text_field.on_change(cx, cx.handler(&Main.text_field_changed));`. Values set from code send nothing.
+ component: `self.text_field.on_change(cx, &Main.text_field_changed);`. Values set from code send nothing.
 *>
-fn void Handle{TextField}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+macro void Handle{TextField}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <* A text field holding `text`, with its default keymap; its memory comes from `allocator`. *>
 fn TextField text_field(String text = "", String placeholder = "", float width = 0, Allocator allocator = mem) {

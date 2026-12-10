@@ -445,10 +445,10 @@ fn void Settings.volume_changed(&self, Cx* cx) => self.volume_changes++;
 fn void Settings.color_changed(&self, Cx* cx) => self.color_changes++;
 
 fn void Settings.render(&self, Cx* cx) {
-	self.volume.on_change(cx, cx.handler(&Settings.volume_changed));
-	self.color.on_change(cx, cx.handler(&Settings.color_changed));
-	self.name.on_change(cx, cx.handler(&Settings.text_changed));
-	self.notes.on_change(cx, cx.handler(&Settings.text_changed));
+	self.volume.on_change(cx, &Settings.volume_changed);
+	self.color.on_change(cx, &Settings.color_changed);
+	self.name.on_change(cx, &Settings.text_changed);
+	self.notes.on_change(cx, &Settings.text_changed);
 	cx.@div({ .flex = COLUMN, .align = START }) {
 		cx.view(self.volume);
 		cx.view(self.color);

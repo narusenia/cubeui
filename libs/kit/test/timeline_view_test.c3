@@ -14,9 +14,9 @@ fn void Host.committed(&self, Cx* cx) => self.commits++;
 fn void Host.sought(&self, Cx* cx) => self.seeks++;
 
 fn void Host.render(&self, Cx* cx) {
-	self.timeline.on_change(cx, cx.handler(&Host.changed));
-	self.timeline.on_commit(cx, cx.handler(&Host.committed));
-	self.timeline.on_seek(cx, cx.handler(&Host.sought));
+	self.timeline.on_change(cx, &Host.changed);
+	self.timeline.on_commit(cx, &Host.committed);
+	self.timeline.on_seek(cx, &Host.sought);
 	cx.@div({ .flex = COLUMN, .align = START }) {
 		cx.view(self.timeline);
 	};

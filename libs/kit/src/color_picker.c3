@@ -44,8 +44,8 @@ macro ColorPicker color_picker(ctx, Color color, float size = 180) {
 	return p;
 }
 
-<* Send the message of `on` when the user changes the color. *>
-fn void Handle{ColorPicker}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+<* Send the message, or run the method, given as `cx.on_click` takes them, when the user changes the color. *>
+macro void Handle{ColorPicker}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <* The color being edited. *>
 fn Color ColorPicker.color(&self) => self.hsva.color();
@@ -172,8 +172,8 @@ fn void strip_mark(Cx* cx, float at) @private {
 <* Draw the square, the strips, the hex field and the scrubbers. *>
 fn void ColorPicker.render(&self, Cx* cx) {
 	Theme* t = cx.theme();
-	self.hex.on_change(cx, cx.handler(&ColorPicker.hex_changed));
-	self.channels.on_change(cx, cx.handler(&ColorPicker.channels_changed));
+	self.hex.on_change(cx, &ColorPicker.hex_changed);
+	self.channels.on_change(cx, &ColorPicker.channels_changed);
 	Color opaque = self.color();
 	opaque.a = 255;
 	Hsva pure = { self.hsva.h, 1, 1, 1 };
@@ -244,8 +244,15 @@ struct GradientEditor {
 <* An editor of `gradient`, `width` pixels wide. *>
 fn GradientEditor gradient_editor(Gradient gradient, float width = 240) => { .gradient = gradient, .width = width };
 
-<* Send the message of `on` when the user adds, moves, removes or selects a stop. *>
-fn void Handle{GradientEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+<*
+ Send the message, or run the method, given as `cx.on_click` takes them, when the user adds, moves, removes or selects a
+ stop.
+*>
+macro void Handle{GradientEditor}.on_change(
+	self,
+	Cx* cx,
+	...
+) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <* Free the message it sends. *>
 fn void GradientEditor.free(&self) => self.changed.free();

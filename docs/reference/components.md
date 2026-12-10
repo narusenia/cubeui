@@ -106,7 +106,7 @@ Handle{kit::ColorPicker} picker = qbui::create(&app, kit::color_picker(&app, qbu
 Handle{kit::GradientEditor} gradient = qbui::create(&app, kit::gradient_editor(g, width: 240));
 
 // in render
-self.picker.on_change(cx, cx.handler(&App.picked));   // self.picker.get(cx).color()
+self.picker.on_change(cx, &App.picked);   // self.picker.get(cx).color()
 cx.view(self.picker);
 ```
 
@@ -272,8 +272,8 @@ kit::@transcript(cx, self.transcript, self.messages.len(), { .px = 24 }; sz row)
 ```c3
 Handle{kit::PromptInput} prompt = qbui::create(&app, kit::prompt_input(&app, "Ask anything", max_lines: 8));
 // in render
-self.prompt.on_submit(cx, cx.handler(&Chat.sent));   // read prompt.sent and prompt.sent_attachments
-self.prompt.on_stop(cx, cx.handler(&Chat.stop));
+self.prompt.on_submit(cx, &Chat.sent);   // read prompt.sent and prompt.sent_attachments
+self.prompt.on_stop(cx, &Chat.stop);
 cx.view(self.prompt);
 ```
 
@@ -316,7 +316,7 @@ kit::@markdown(cx, &self.doc, { .mono = self.mono, .bold = self.bold }; sz block
 ```c3
 Handle{kit::DiffView} edit = qbui::create(cx, kit::diff_view(old, new, side_by_side: false, context: 3, font: self.mono));
 // in render
-edit.on_decide(cx, cx.handler(&Chat.decided));      // read `decided` and `diff.hunks[decided].state`
+edit.on_decide(cx, &Chat.decided);      // read `decided` and `diff.hunks[decided].state`
 cx.view(edit);
 // once the changes are decided
 String text = edit.get(cx).diff.merged(mem);     // accepted hunks' new lines, the old lines of the rest
@@ -349,7 +349,7 @@ ed.edit.add("x", qbui::rgb(0xe5484d), kit::headless::keyframe(0, 0, ease: 1), ki
 Handle{kit::CurveEditor} curves = qbui::create(&app, ed);
 
 // in render
-self.curves.on_commit(cx, cx.handler(&App.keep_undo_step));
+self.curves.on_commit(cx, &App.keep_undo_step);
 cx.view(self.curves);
 double x = self.curves.get(cx).edit.curves[0].value_at(self.time);
 ```
@@ -368,7 +368,7 @@ tl.edit.add("Title", { .start = 0, .end = 4, .name = "intro", .color = qbui::rgb
 Handle{kit::TimelineView} timeline = qbui::create(&app, tl);
 
 // in render
-self.timeline.on_seek(cx, cx.handler(&App.seek));                // read edit.playhead
+self.timeline.on_seek(cx, &App.seek);                // read edit.playhead
 cx.view(self.timeline);
 ```
 
@@ -432,7 +432,7 @@ int noise = nodes.graph.add("Noise", 20, 30, outputs: { "value" });
 int mix = nodes.graph.add("Mix", 240, 70, { "a", "b", "amount" }, { "color" });
 nodes.graph.connect(noise, 0, mix, 2);
 self.nodes = qbui::create(app, nodes);
-// render: cx.view(self.nodes); self.nodes.on_commit(cx, cx.handler(&App.graph_changed));
+// render: cx.view(self.nodes); self.nodes.on_commit(cx, &App.graph_changed);
 ```
 
 - A `NodeGraph` (`kit::headless`) holds the nodes, each with a title, named inputs and outputs and a place in content units, and the links from an output to an input. An output feeds any number of inputs, an input takes one link (`connect` replaces the old one), and `connect` refuses a link that would close a loop. `delete_selected` removes nodes with their links and renumbers the rest.
@@ -493,7 +493,7 @@ kit::@dock(cx, self.dock ; String id) {
   int doc = d.open(path, "main.c3", kit::file_icon("main.c3"), detail: "src"); // copied; an open id is shown again
   d.panels[doc].modified = editor.modified(); // a dot before the title
   d.rename(doc, "app.c3", "src", id: new_path); // after Save As
-  self.dock.on_close(cx, cx.handler(&Main.close_document)); // in render, beside kit::@dock
+  self.dock.on_close(cx, &Main.close_document); // in render, beside kit::@dock
   fn void Main.close_document(&self, Cx* cx) { /* ask to save, then */ kit::Dock* d = self.dock.edit(cx); d.remove(d.closing); }
   ```
 
@@ -507,8 +507,8 @@ kit::@dock(cx, self.dock ; String id) {
 
 ```c3
 // in main: .files = qbui::create(&app, kit::file_tree(folder)),
-self.files.on_change(cx, cx.handler(&Main.open_chosen)); // reads self.files.get(cx).selected_path
-self.files.on_menu(cx, cx.handler(&Main.file_menu)); // reads menu_path and calls cx.show_menu
+self.files.on_change(cx, &Main.open_chosen); // reads self.files.get(cx).selected_path
+self.files.on_menu(cx, &Main.file_menu); // reads menu_path and calls cx.show_menu
 cx.view(self.files);
 ```
 
@@ -530,7 +530,7 @@ A file's row shows `kit::file_icon(name)`, an icon by its extension (code, data,
 
 ```c3
 // in main: .palette = qbui::create(&app, kit::command_palette(&app)),
-self.palette.on_change(cx, cx.handler(&Main.run_chosen)); // reads self.palette.get(cx).chosen
+self.palette.on_change(cx, &Main.run_chosen); // reads self.palette.get(cx).chosen
 self.palette.get(cx).open_items(cx, items); // kit::PaletteItem: label, detail, shortcut, search_text, disabled, icon
 cx.view(self.palette);
 ```
@@ -571,11 +571,11 @@ A bar `TITLE_BAR_HEIGHT` tall that drags the window, with a line under it. On ma
 fn void Main.volume_changed(&self, Cx* cx) => save_volume(self.volume.get(cx).value);
 
 // in render, where the slider is placed
-self.volume.on_change(cx, cx.handler(&Main.volume_changed));
+self.volume.on_change(cx, &Main.volume_changed);
 cx.view(self.volume);
 ```
 
-A component tells the app what the user did through a method of its handle, called in the render that places it with a handler from `cx.handler` (the same arguments as `cx.on_click`): `self.volume.on_change(cx, cx.handler(&Main.volume_changed));`. `handle.on_change(cx, on)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker` or `GradientEditor`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key or a clip. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `timeline.on_commit`, `timeline.on_seek`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
+A component tells the app what the user did through a method of its handle, called in the render that places it with the arguments `cx.on_click` takes (a method, a method and an argument, a message, or a handle first): `self.volume.on_change(cx, &Main.volume_changed);`. An `On` made already, such as one a component got from its own caller, works too. `handle.on_change(cx, ...)` keeps the message in a `Slider`, `Select`, `ListBox`, `TextField`, `Editor`, `FileTree`, `CommandPalette`, `Dock`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker` or `GradientEditor`, which sends it each time the user changes the value: moves the slider, chooses another option or item, edits the text, clicks a file, confirms a command or makes another document active, or moves a key or a clip. The other notifications take the same form: `scrubber.on_commit`, `curve_editor.on_commit`, `timeline.on_commit`, `timeline.on_seek`, `palette.on_dismiss`, `diff_view.on_decide`, `dock.on_close`, `dock.on_menu`, `file_tree.on_menu`, `editor.on_completion_asked`, `editor.on_hover_asked`. The `Kept` field a notification fills is named for the event: `changed`, `dismissed`, `close_asked`, `menu_asked`, `completion_asked`, `hover_asked`. These methods do not make the view that calls them render again when the component changes (it reads the component with `peek`). Values set from code (`set`, `set_options`, `set_items`, `set_text`) send nothing. Under it, `cx.keep(&kept, on)` copies a handler's message into a `Kept` that outlives the render, and `cx.send(kept)` queues it.
 
 To change a component from a handler and render it again, use `handle.edit(cx)`: `kit::Editor* e = handle.edit(cx); e.wrap = !e.wrap;`.
 

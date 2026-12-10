@@ -32,14 +32,18 @@ fn NodeEditor node_editor(Handle{PanZoom} view, Style style = { .grow = 1 }) {
 	return { .view = view, .style = style };
 }
 
-<* Send the message of `on` whenever the graph changes, on every step of a drag. *>
-fn void Handle{NodeEditor}.on_change(self, Cx* cx, On on) => cx.keep(&self.peek(cx).changed, on);
+<*
+ Send the message, or run the method, given as `cx.on_click` takes them, whenever the graph changes, on every step of a
+ drag.
+*>
+macro void Handle{NodeEditor}.on_change(self, Cx* cx, ...) => cx.keep(&self.peek(cx).changed, cx.handler(...$vaarg));
 
 <*
- Send the message of `on` once a change is done: at the end of a drag that moved nodes or changed a link, and after
+ Send the message, or run the method, given as `cx.on_click` takes them, once a change is done: at the end of a drag
+ that moved nodes or changed a link, and after
  nodes are deleted. A good moment to keep a step of the undo history.
 *>
-fn void Handle{NodeEditor}.on_commit(self, Cx* cx, On on) => cx.keep(&self.peek(cx).committed, on);
+macro void Handle{NodeEditor}.on_commit(self, Cx* cx, ...) => cx.keep(&self.peek(cx).committed, cx.handler(...$vaarg));
 
 <* Free the graph. *>
 fn void NodeEditor.free(&self) {

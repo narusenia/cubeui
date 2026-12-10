@@ -13,8 +13,8 @@ fn void Chat.sent(&self, Cx* cx) => self.sends++;
 fn void Chat.stop(&self, Cx* cx) => self.stops++;
 
 fn void Chat.render(&self, Cx* cx) {
-	self.prompt.on_submit(cx, cx.handler(&Chat.sent));
-	self.prompt.on_stop(cx, cx.handler(&Chat.stop));
+	self.prompt.on_submit(cx, &Chat.sent);
+	self.prompt.on_stop(cx, &Chat.stop);
 	cx.@div({ .flex = COLUMN, .align = START }) {
 		cx.@div({ .flex = COLUMN, .w = 360 }) {
 			cx.view(self.prompt);
