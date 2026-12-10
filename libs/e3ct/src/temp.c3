@@ -51,7 +51,7 @@ import e3ct;
 
 <* A value in the temp memory of a pool. In builds without safety checks it is only `Type`. *>
 struct Temp {
-	Type value;
+	Type value; // read it with `get`, which checks the pool; reading the field skips the check
 	ulong pool @if(env::COMPILER_SAFE_MODE); // the generation of the pool it was made in
 	Place made @if(env::COMPILER_SAFE_MODE);
 }

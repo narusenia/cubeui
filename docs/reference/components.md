@@ -407,7 +407,7 @@ self.chart = qbui::create(app, kit::chart(AREA, series[..], months[..]));
 
 - `kit::chart(kind, series, labels, width, height)` draws `LINE`, `AREA`, `BAR` (the series side by side in each band) or `PIE` (the first series, a slice per value, named by `labels`), with a grid of round values (`headless::chart_ticks`), the labels under the plot and a legend of the series' names. `width` 0 fills the parent and `height` 0 takes the look's.
 - The pointer over the plot shows the values of the label under it, or of the slice, in a tooltip; `hover` is one more than its index, 0 when none.
-- The chart keeps copies of the series and labels it is given, freed with its entity, so they may come from temporaries. A `source` signal is not copied: the series it holds must live as long as the chart, such as fields of an entity.
+- The chart keeps copies of the series and labels it is given, freed with its entity, so they may come from temporaries. Create an entity from a chart once: a second entity of the same value would free the copies again. A `source` signal is not copied: the series it holds must live as long as the chart, such as fields of an entity.
 - Set `source` to a `Signal{kit::ChartSeries[]}` to draw what it holds: setting the signal, or `notify` after changing the numbers in place, draws the chart again.
 - Series without a `color` take the look's palette in order. The look is `kit::ChartLook` (`kit::chart_look`): the box, the plot's height and the room for labels, the grid, text and line colors and sizes, the gap between bands, the palette, the legend and the tooltip.
 - `kit::sparkline(cx, values, style, color)` draws a small line without axes.

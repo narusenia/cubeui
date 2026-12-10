@@ -117,8 +117,8 @@ fn void Scheduler.init(&self, WakeFn wake = null, void* wake_data = null, Alloca
 }
 
 <*
- Run every coroutine that is ready at `now`: those whose timer is due, whose promise was completed, or that were made
- ready since the last poll, in the order they became ready. Coroutines made ready during the call wait for the next.
+ Run every coroutine that is ready at `now`: those made ready since the last poll in that order, then those whose timer
+ is due, then those whose promise was completed. Coroutines made ready during the call wait for the next.
  Returns when the next timer is due, NEVER when none is.
 *>
 fn Duration Scheduler.poll(&self, Duration now) {

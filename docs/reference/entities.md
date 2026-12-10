@@ -376,6 +376,7 @@ fn void Doc.render(&self, Cx* cx) {
 - `work` runs as `spawn`'s work does: it gets a copy of the input and must not touch the App; a `String` input points at text the entity keeps, so keep it unchanged, and the entity alive, while it loads; an input in `tmem` goes before the load ends.
 - An entity can have several resources of one input method, one for each `work`.
 - The resource belongs to the entity and is found again by its input method.
+- The resource keeps the value `work` returned as it is and frees nothing in it: a value that points at memory, such as a `String`, must not point into temp memory, and memory it owns is not freed when a newer value replaces it or the entity goes.
 - `cx.resource(&Type.input, &work, on: COROUTINE)` runs `work` as a coroutine of the App on the main thread instead (see Coroutines): it may wait with `synx::sleep` and `qbui::work`, and a newer load cancels the older one.
 
 ### Coroutines
@@ -396,7 +397,7 @@ fn void? Doc.load(&self, Cx* cx) {
 ```
 
 - `cx.go(&Type.method)` takes `fn void? Type.method(&self, Cx* cx)` of the entity of the Cx and starts it from the next frame. It returns a `synx::Task{void}`, to cancel it.
-- `qbui::work(&f, input)` runs `fn Value f(Input)` on a thread of its own, with a temp allocator of its own, and waits for its result. A child process's output is waited for the same way: run the program in `f` and return what it wrote. The App waits for these threads when it is freed.
+- `qbui::work(&f, input)` runs `fn Value f(Input)` on a thread of its own, with a temp allocator of its own, and waits for its result. A child process's output is waited for the same way: run the program in `f` and return what it wrote. The App waits for these threads when it is freed. The result of work whose coroutine was cancelled is dropped without being freed.
 - Temp memory (`tmem`, `@pool`) taken in a coroutine is good until its next wait: the frame's pool ends meanwhile. Do not wait inside a `@pool`.
 - A coroutine must not release its own entity, nor an entity that owns it.
 - The other waits of synx work too: `synx::@timeout`, futures, channels and child coroutines started with `synx::go`.

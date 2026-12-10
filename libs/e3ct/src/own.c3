@@ -83,7 +83,7 @@ module e3ct <Type>;
  `free` method. Copies share the owner: freeing one ends them all. In builds without safety checks it is only `Type`.
 *>
 struct Own {
-	Type value;
+	Type value; // read it with `get`, which checks the owner; reading the field skips the check
 	uint owner @if(env::COMPILER_SAFE_MODE); // its number in the ledger
 }
 
