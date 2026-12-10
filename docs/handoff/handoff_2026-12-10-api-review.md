@@ -1,7 +1,7 @@
 # Handoff 2026-12-10: API review for v0.10
 
 - Reviews of v0.9 and v0.10 so far (codex and agy) found 29 bugs; all fixed with tests, on main at aebf9cf.
-- The user approved the API changes 1 to 6 below. Items not done: copying borrowed slices by default (charts), removing `Sx`, `qbui::run(...)` and shorter menu items. Not planned: renaming memo/effect, rebuilding headless/skin/look.
+- The user approved the API changes 1 to 6 below. Items not done: copying borrowed slices by default (charts), `qbui::run(...)` and shorter menu items. Not planned: renaming memo/effect, rebuilding headless/skin/look, removing `Sx` (kept as an alternative to `Style` literals for those who prefer a chain).
 
 ## Breaking changes for the v0.10 release notes
 
