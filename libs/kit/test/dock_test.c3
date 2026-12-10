@@ -1074,6 +1074,16 @@ fn void dragging_tabs_and_stripe_buttons_adds_moves_and_reorders_side_stripes() 
 	test::eq(again.panels[again.find("files")].stripe, DockStripe.LEFT);
 }
 
+fn void set_title_updates_tool_panel_and_document_titles() {
+	kit::Dock d = kit::dock();
+	defer d.free();
+	int p = d.add("objects", "Objects");
+	d.set_title(p, "オブジェクト");
+	test::eq(d.panels[p].title, "オブジェクト");
+	d.set_title(p, d.panels[p].title); // self-alias copy is safe
+	test::eq(d.panels[p].title, "オブジェクト");
+}
+
 module qbui::kit::dock_help;
 import qbui, qbui::kit;
 

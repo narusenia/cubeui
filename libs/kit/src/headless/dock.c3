@@ -670,6 +670,20 @@ fn void Dock.remove(&self, int panel) {
 }
 
 <*
+ Replace the title of any panel (tool panel or document), freeing its previous copy; useful when localizing tab
+ titles at runtime.
+*>
+fn void Dock.set_title(&self, int panel, String title) {
+	if (panel < 0 || panel >= self.panels.len()) return;
+	DockPanel* p = &self.panels[panel];
+	if (closed(*p)) return;
+	Allocator a = self.panels.allocator;
+	String copy = title.copy(a);
+	p.title.free(a);
+	p.title = copy;
+}
+
+<*
  Give the document `panel` a new title and detail, copied, as when its file is renamed; a non-empty `id` replaces its
  id too, as when it is saved under another path.
 *>
