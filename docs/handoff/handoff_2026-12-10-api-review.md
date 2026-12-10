@@ -16,10 +16,13 @@
 
 ## Additions
 
+- `cx.go(&Type.method)` runs an entity method as a coroutine on the main thread, ended with its entity; `qbui::work(&f, input)` waits there for a thread's result; `cx.resource(..., on: COROUTINE)` loads on one.
+
 - `cx.own(value)` makes an entity released with the entity of `cx`; `cx.adopt(handle)` does the same for one made before. Components adopt the entities their constructors made (color picker, prompt input, command palette, the editors' views).
 - `cx.on_pointer(...)` is `on_pointer_down`, `on_pointer_move` and `on_pointer_up` with one method.
 
 ## Next
 
 - qbed (agy) needs the renames above when it moves past `v0.8.5`; the user deferred that.
-- v0.10 still to do: `examples/dashboard`, the synx spike and coroutines (REQ-SYNX-001, 002), REQ-CORE-018; e3ct beside it.
+- v0.10 work is on main: `examples/dashboard` (loading on a coroutine), synx (REQ-SYNX-001, 002), coroutines in an app (REQ-CORE-018) and e3ct (REQ-E3CT-001 to 003). Left for the release: its notes (the breaking changes above, plus `cx.go`, `qbui::work`, `cx.resource(..., on: COROUTINE)`, synx and e3ct), and the lower-priority API items above.
+- Fixed on the way: synx gave every finished coroutine's slot back as slot 0, which crashed the next start after one was reused, and on arm64 a backtrace taken inside a coroutine walked past its first frame (the stdlib recovers, but debuggers stop there).
