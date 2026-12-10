@@ -54,22 +54,15 @@ fn void Counter.render(&self, Cx* cx) {
 	};
 }
 
-fn int main() {
-	App app;
-	app.init(mem);
-	defer app.free();
-	if (catch app.open_window({ .title = "counter", .width = 400, .height = 240 }, (Counter) { })) return 1;
-	app.run();
-	return 0;
-}
+fn int main() => qbui::run({ .title = "counter", .width = 400, .height = 240 }, (Counter) { });
 ```
 
 What happens here:
 
-1. `App` holds everything: entities, the message queue, fonts, the theme and the windows. `init` takes the allocator it uses; `free` releases it all.
-2. `app.open_window` stores the `Counter` in the App as an entity and opens a window with the default backend (Cocoa and Metal on macOS) that shows it. Because `Counter` has a `render` method, it is a view. `qbui::create` stores an entity without a window, for views that others place.
+1. `qbui::run` sets up an `App`, which holds everything: entities, the message queue, fonts, the theme and the windows. It frees it all when the window closes. An app that needs the App before its window opens sets one up itself (see [The App](app.md#the-app)).
+2. It stores the `Counter` in the App as an entity and opens a window with the default backend (Cocoa and Metal on macOS) that shows it. Because `Counter` has a `render` method, it is a view. `qbui::create` stores an entity without a window, for views that others place.
 3. The theme follows the system's light or dark appearance, and the window is filled with its background. Text is set in the system's interface font until the app loads one (see [Fonts](app.md#fonts)).
-4. `app.run` runs the windows until the last one is closed. It draws only when something changed.
+4. It runs the window until it is closed. It draws only when something changed.
 
 ### How an app runs
 

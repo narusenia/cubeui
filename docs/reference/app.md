@@ -15,6 +15,7 @@ app.run();           // until the last window is closed
 
 | Call | What it does |
 |---|---|
+| `qbui::run(options, view, allocator)` | All of the above for an app of one window whose root needs nothing from the App: returns 0, or 1 when the window cannot open (`fn int main() => qbui::run({ .title = "app" }, (Main) { });`) |
 | `app.init(allocator)` | Sets up an empty App |
 | `app.free()` | Calls the entities' `stop` methods, waits for running tasks, releases every entity (calling `free` methods) and frees the App |
 | `app.open_window(options, view)` | Opens a window that shows the view of an entity: a handle, or a value that becomes a new entity (see [Windows](#windows)) |

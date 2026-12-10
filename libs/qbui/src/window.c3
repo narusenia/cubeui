@@ -34,3 +34,18 @@ macro void? App.open_window(&self, WindowOptions options, view) {
 	$endif
 	w.transparent = options.transparent;
 }
+
+<*
+ Run an app of one window: set up an App in `allocator`, open a window as `options` says that shows `view`, a value
+ that becomes its root entity, run until it closes, and free the App. Returns 0, or 1 when the window cannot open, so
+ `fn int main() => qbui::run({ .title = "hello" }, (Hello) { });`. An app that needs the App before its window opens,
+ to load a font or make entities, sets one up itself.
+*>
+macro int run(WindowOptions options, view, Allocator allocator = mem) {
+	App app;
+	app.init(allocator);
+	defer app.free();
+	if (catch app.open_window(options, view)) return 1;
+	app.run();
+	return 0;
+}

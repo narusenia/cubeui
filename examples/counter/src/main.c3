@@ -50,14 +50,8 @@ fn void Counter.render(&self, Cx* cx) {
 	};
 }
 
-fn int main() {
-	App app;
-	app.init(mem);
-	defer app.free();
-	if (catch app.open_window(
-		{ .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT, .traffic_lights = { 16, 13 } },
-		(Counter) { }
-	)) return 1;
-	app.run();
-	return 0;
-}
+fn int main(
+) => qbui::run(
+	{ .title = "counter", .width = 640, .height = 260, .titlebar = TRANSPARENT, .traffic_lights = { 16, 13 } },
+	(Counter) { }
+);

@@ -39,11 +39,4 @@ fn void List.render(&self, Cx* cx) {
 	};
 }
 
-fn int main() {
-	App app;
-	app.init(mem);
-	defer app.free();
-	if (catch app.open_window({ .title = "scroll", .width = 480, .height = 600 }, (List) { })) return 1;
-	app.run();
-	return 0;
-}
+fn int main() => qbui::run({ .title = "scroll", .width = 480, .height = 600 }, (List) { });

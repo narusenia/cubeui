@@ -26,11 +26,4 @@ fn void Hello.render(&self, Cx* cx) {
 	};
 }
 
-fn int main() {
-	App app;
-	app.init(mem);
-	defer app.free();
-	if (catch app.open_window({ .title = "hello", .width = 640, .height = 400 }, (Hello) { })) return 1;
-	app.run();
-	return 0;
-}
+fn int main() => qbui::run({ .title = "hello", .width = 640, .height = 400 }, (Hello) { });
