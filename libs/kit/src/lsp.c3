@@ -8,21 +8,21 @@ excuse START_FAILED, WRITE_FAILED;
 // c3fmt on
 
 <* Zero-based line and UTF-16 code unit column position in a document. *>
-struct Position {
+struct LspPosition {
 	sz line;
 	sz character;
 }
 
 <* Half-open text range `[start, end)` in LSP coordinates. *>
-struct Range {
-	Position start;
-	Position end;
+struct LspRange {
+	LspPosition start;
+	LspPosition end;
 }
 
 <* A target file URI and range returned by navigation requests such as `textDocument/definition`. *>
-struct Location {
+struct LspLocation {
 	String uri;
-	Range range;
+	LspRange range;
 }
 
 <* Severity level of a language server diagnostic, ordered from most severe to least severe. *>
@@ -35,7 +35,7 @@ enum DiagnosticSeverity {
 
 <* One diagnostic reported by `textDocument/publishDiagnostics`; strings are owned by the enclosing event or list. *>
 struct Diagnostic {
-	Range range;
+	LspRange range;
 	DiagnosticSeverity severity;
 	String source;
 	String message;
@@ -49,7 +49,7 @@ struct CompletionItem {
 	String insert_text;
 	int kind; // LSP CompletionItemKind (0 when unspecified)
 	bool has_text_edit;
-	Range text_edit_range;
+	LspRange text_edit_range;
 	String text_edit_new_text;
 }
 
@@ -57,13 +57,13 @@ struct CompletionItem {
 struct HoverInfo {
 	String contents;
 	bool has_range;
-	Range range;
+	LspRange range;
 }
 
 <* One change of a workspace edit: replace `range` of the document `uri` with `new_text`. *>
 struct TextEdit {
 	String uri;
-	Range range;
+	LspRange range;
 	String new_text;
 }
 
@@ -131,7 +131,7 @@ struct LspEvent {
 	String uri; // populated for DIAGNOSTICS
 	List{Diagnostic} diagnostics; // populated for DIAGNOSTICS
 	List{CompletionItem} completions; // populated for COMPLETION
-	List{Location} locations; // populated for DEFINITION and REFERENCES
+	List{LspLocation} locations; // populated for DEFINITION and REFERENCES
 	HoverInfo hover; // populated for HOVER
 	String error_message; // populated for ERROR
 	List{TextEdit} edits; // populated for RENAME
@@ -182,7 +182,7 @@ fn CompletionItem CompletionItem.clone(&self, Allocator allocator) {
 }
 
 <* Free heap memory owned by this location in `allocator`. *>
-fn void Location.free(&self, Allocator allocator) {
+fn void LspLocation.free(&self, Allocator allocator) {
 	if (self.uri.ptr) self.uri.free(allocator);
 	*self = { };
 }
@@ -454,7 +454,13 @@ fn String build_did_close_notification(Allocator allocator, String uri) {
 }
 
 <* Build an LSP `textDocument/completion` JSON-RPC request payload into `allocator`. *>
-fn String build_completion_request(Allocator allocator, long id, String uri, Position pos, String trigger_char = "") {
+fn String build_completion_request(
+	Allocator allocator,
+	long id,
+	String uri,
+	LspPosition pos,
+	String trigger_char = ""
+) {
 	DString out;
 	out.init(allocator);
 	out.appendf(`{"jsonrpc":"2.0","id":%d,"method":"textDocument/completion","params":{"textDocument":{"uri":`, id);
@@ -474,17 +480,23 @@ fn String build_completion_request(Allocator allocator, long id, String uri, Pos
 }
 
 <* Build an LSP `textDocument/definition` JSON-RPC request payload into `allocator`. *>
-fn String build_definition_request(Allocator allocator, long id, String uri, Position pos) {
+fn String build_definition_request(Allocator allocator, long id, String uri, LspPosition pos) {
 	return build_position_request(allocator, id, "textDocument/definition", uri, pos);
 }
 
 <* Build an LSP `textDocument/hover` JSON-RPC request payload into `allocator`. *>
-fn String build_hover_request(Allocator allocator, long id, String uri, Position pos) {
+fn String build_hover_request(Allocator allocator, long id, String uri, LspPosition pos) {
 	return build_position_request(allocator, id, "textDocument/hover", uri, pos);
 }
 
 <* Build an LSP `textDocument/references` JSON-RPC request payload into `allocator`. *>
-fn String build_references_request(Allocator allocator, long id, String uri, Position pos, bool include_declaration) {
+fn String build_references_request(
+	Allocator allocator,
+	long id,
+	String uri,
+	LspPosition pos,
+	bool include_declaration
+) {
 	String request = build_position_request(tmem, id, "textDocument/references", uri, pos);
 	// the position request ends with its params' and the message's braces; the context goes inside the params
 	return string::format(
@@ -496,7 +508,7 @@ fn String build_references_request(Allocator allocator, long id, String uri, Pos
 }
 
 <* Build an LSP `textDocument/rename` JSON-RPC request payload into `allocator`. *>
-fn String build_rename_request(Allocator allocator, long id, String uri, Position pos, String new_name) {
+fn String build_rename_request(Allocator allocator, long id, String uri, LspPosition pos, String new_name) {
 	DString out;
 	out.init(allocator);
 	out.append(build_position_request(tmem, id, "textDocument/rename", uri, pos)[:^2]);
@@ -512,7 +524,13 @@ fn String build_rename_request(Allocator allocator, long id, String uri, Positio
  Build an LSP `textDocument/codeAction` JSON-RPC request payload into `allocator`, for `range` of `uri` with the
  `diagnostics` reported there, which servers read to offer quick fixes.
 *>
-fn String build_code_action_request(Allocator allocator, long id, String uri, Range range, Diagnostic[] diagnostics) {
+fn String build_code_action_request(
+	Allocator allocator,
+	long id,
+	String uri,
+	LspRange range,
+	Diagnostic[] diagnostics
+) {
 	DString out;
 	out.init(allocator);
 	out.appendf(`{"jsonrpc":"2.0","id":%d,"method":"textDocument/codeAction","params":{"textDocument":{"uri":`, id);
@@ -539,7 +557,7 @@ fn String build_code_action_request(Allocator allocator, long id, String uri, Ra
 }
 
 <* Build an LSP `textDocument/signatureHelp` JSON-RPC request payload into `allocator`. *>
-fn String build_signature_help_request(Allocator allocator, long id, String uri, Position pos) {
+fn String build_signature_help_request(Allocator allocator, long id, String uri, LspPosition pos) {
 	return build_position_request(allocator, id, "textDocument/signatureHelp", uri, pos);
 }
 
@@ -838,7 +856,7 @@ fn void? LspClient.did_close(&self, String uri) {
 }
 
 <* Send `textDocument/completion` at `pos` in `uri` and return its JSON-RPC request id. *>
-fn long? LspClient.request_completion(&self, String uri, Position pos, String trigger_char = "") {
+fn long? LspClient.request_completion(&self, String uri, LspPosition pos, String trigger_char = "") {
 	long id = self.next_id++;
 	self.pending.set(id, COMPLETION);
 	@pool() {
@@ -852,7 +870,7 @@ fn long? LspClient.request_completion(&self, String uri, Position pos, String tr
 }
 
 <* Send `textDocument/definition` at `pos` in `uri` and return its JSON-RPC request id. *>
-fn long? LspClient.request_definition(&self, String uri, Position pos) {
+fn long? LspClient.request_definition(&self, String uri, LspPosition pos) {
 	long id = self.next_id++;
 	self.pending.set(id, DEFINITION);
 	@pool() {
@@ -866,7 +884,7 @@ fn long? LspClient.request_definition(&self, String uri, Position pos) {
 }
 
 <* Send `textDocument/hover` at `pos` in `uri` and return its JSON-RPC request id. *>
-fn long? LspClient.request_hover(&self, String uri, Position pos) {
+fn long? LspClient.request_hover(&self, String uri, LspPosition pos) {
 	long id = self.next_id++;
 	self.pending.set(id, HOVER);
 	@pool() {
@@ -883,7 +901,7 @@ fn long? LspClient.request_hover(&self, String uri, Position pos) {
  Send `textDocument/references` for the symbol at `pos` in `uri`, with its declaration when `include_declaration`,
  and return its JSON-RPC request id; the answer is a REFERENCES event with `locations`.
 *>
-fn long? LspClient.request_references(&self, String uri, Position pos, bool include_declaration = true) {
+fn long? LspClient.request_references(&self, String uri, LspPosition pos, bool include_declaration = true) {
 	@pool() {
 		return send_request(
 			self,
@@ -897,7 +915,7 @@ fn long? LspClient.request_references(&self, String uri, Position pos, bool incl
  Send `textDocument/rename` of the symbol at `pos` in `uri` to `new_name` and return its JSON-RPC request id; the
  answer is a RENAME event whose `edits` make the rename, which the app applies.
 *>
-fn long? LspClient.request_rename(&self, String uri, Position pos, String new_name) {
+fn long? LspClient.request_rename(&self, String uri, LspPosition pos, String new_name) {
 	@pool() {
 		return send_request(self, RENAME, build_rename_request(tmem, self.next_id, uri, pos, new_name));
 	};
@@ -907,7 +925,7 @@ fn long? LspClient.request_rename(&self, String uri, Position pos, String new_na
  Send `textDocument/codeAction` for `range` in `uri`, with the `diagnostics` reported there, and return its JSON-RPC
  request id; the answer is a CODE_ACTION event with `actions`.
 *>
-fn long? LspClient.request_code_action(&self, String uri, Range range, Diagnostic[] diagnostics = { }) {
+fn long? LspClient.request_code_action(&self, String uri, LspRange range, Diagnostic[] diagnostics = { }) {
 	@pool() {
 		return send_request(self, CODE_ACTION, build_code_action_request(tmem, self.next_id, uri, range, diagnostics));
 	};
@@ -917,7 +935,7 @@ fn long? LspClient.request_code_action(&self, String uri, Range range, Diagnosti
  Send `textDocument/signatureHelp` at `pos` in `uri` and return its JSON-RPC request id; the answer is a
  SIGNATURE_HELP event with `signature_help`.
 *>
-fn long? LspClient.request_signature_help(&self, String uri, Position pos) {
+fn long? LspClient.request_signature_help(&self, String uri, LspPosition pos) {
 	@pool() {
 		return send_request(self, SIGNATURE_HELP, build_signature_help_request(tmem, self.next_id, uri, pos));
 	};
@@ -1109,7 +1127,7 @@ fn int stderr_drain_main(void* arg) @private {
 	return 0;
 }
 
-fn String build_position_request(Allocator allocator, long id, String method, String uri, Position pos) @private {
+fn String build_position_request(Allocator allocator, long id, String method, String uri, LspPosition pos) @private {
 	DString out;
 	out.init(allocator);
 	out.appendf(`{"jsonrpc":"2.0","id":%d,"method":"%s","params":{"textDocument":{"uri":`, id, method);
@@ -1137,7 +1155,7 @@ fn LspEvent decode_diagnostics_event(Allocator allocator, Object* params) @priva
 				case 4: severity = HINT;
 				default: severity = ERROR;
 			}
-			Range rng;
+			LspRange rng;
 			if (try r = item.get("range")) rng = parse_range(r);
 			ev.diagnostics.push(
 				{
@@ -1208,15 +1226,15 @@ fn LspEvent decode_definition_event(Allocator allocator, long req_id, Object* re
 	return ev;
 }
 
-fn void push_location(Allocator allocator, Object* obj, List{Location}* out) @private {
+fn void push_location(Allocator allocator, Object* obj, List{LspLocation}* out) @private {
 	if (try uri = obj.get_string("uri")) {
-		Range rng;
+		LspRange rng;
 		if (try r = obj.get("range")) rng = parse_range(r);
 		out.push({ .uri = uri.copy(allocator), .range = rng });
 		return;
 	}
 	if (try uri = obj.get_string("targetUri")) {
-		Range rng;
+		LspRange rng;
 		if (try r = obj.get("targetSelectionRange")) {
 			rng = parse_range(r);
 		} else if (try r2 = obj.get("targetRange")) {
@@ -1279,7 +1297,7 @@ fn void push_text_edits(Allocator allocator, String uri, Object* edits, List{Tex
 	for (sz i = 0; i < edits.get_len(); i++) {
 		Object* e = edits.get_at(i);
 		if (!e || !e.is_map()) continue;
-		Range rng;
+		LspRange rng;
 		if (try r = e.get("range")) rng = parse_range(r);
 		out.push(
 			{ .uri = uri.copy(allocator), .range = rng, .new_text = copy_str(allocator, e.get_string("newText") ?? "") }
@@ -1348,7 +1366,7 @@ fn String parameter_label(Allocator allocator, String signature, Object* param) 
 	return end > start ? signature[start:end - start].copy(allocator) : (String) { };
 }
 
-fn void append_range(DString* out, Range range) @private {
+fn void append_range(DString* out, LspRange range) @private {
 	out.appendf(
 		`{"start":{"line":%d,"character":%d},"end":{"line":%d,"character":%d}}`,
 		range.start.line,
@@ -1392,8 +1410,8 @@ fn String parse_documentation(Allocator allocator, Object* item) @private {
 	return (String) { };
 }
 
-fn Range parse_range(Object* obj) @private {
-	Range rng;
+fn LspRange parse_range(Object* obj) @private {
+	LspRange rng;
 	if (!obj || !obj.is_map()) return rng;
 	if (try s = obj.get("start") && s.is_map()) {
 		rng.start.line = (sz)(s.get_long("line") ?? 0);

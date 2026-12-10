@@ -128,7 +128,7 @@ fn int Motion.layer(&self, kit::TimelineEdit* clips) {
 
 <* The level of the audio at `time`, in dBFS: the loudest sample in the 50 ms before it, or the meter's floor. *>
 fn float Motion.audio_level(&self, kit::TimelineEdit* clips, double time) {
-	kit::Track* audio = &clips.tracks[LAYERS];
+	kit::TimelineTrack* audio = &clips.tracks[LAYERS];
 	if (try clip = showing(audio, time)) {
 		sz end = math::min((sz)((time - clip.start) * RATE), self.thuds.len);
 		sz begin = end > RATE / 20 ? end - RATE / 20 : 0;
@@ -180,7 +180,7 @@ fn double[2] ball_at(kit::CurveEdit* edit, double time) {
 }
 
 <* The clip of track `track` that shows at `time`, unless the track is muted. *>
-fn kit::TimelineClip*? showing(kit::Track* track, double time) {
+fn kit::TimelineClip*? showing(kit::TimelineTrack* track, double time) {
 	if (track.muted) return NOT_FOUND~;
 	sz[2] at = track.visible(time, time + 1e-9);
 	if (at[0] == at[1]) return NOT_FOUND~;

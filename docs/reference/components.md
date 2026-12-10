@@ -5,7 +5,7 @@ The kit (`import qbui::kit;`) holds components built from qbui's own elements an
 Two kinds:
 
 - **Controls without state** (buttons, checkboxes, radio groups, switches, tabs, tooltips, dialogs) are functions and macros called in render. The app keeps their value and passes it in; they send the app's message when the user changes it.
-- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker`, `GradientEditor`, `NodeEditor`, `FileTree`, `CommandPalette`, `Chart`) are entities: make one, create it with `qbui::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
+- **Components with state** (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `TextField`, `Editor`, `MenuBar`, `Toaster`, `Transcript`, `PromptInput`, `DiffView`, `CurveEditor`, `TimelineView`, `RangeSlider`, `Knob`, `ColorPicker`, `GradientEditor`, `NodeEditor`, `FileTree`, `CommandPalette`, `ChartView`) are entities: make one, create it with `qbui::create`, place it with `cx.view(handle)` and read its fields in render, which renders the view again when they change. To run code when the user changes one, see [Changes](#changes).
 
 Every component that takes input is focusable: Tab reaches it, and it shows the theme's `focus` color in its border while it has the focus.
 
@@ -372,7 +372,7 @@ self.timeline.on_seek(cx, cx.handler(&App.seek));                // read edit.pl
 cx.view(self.timeline);
 ```
 
-- A `Track` has a name, `TimelineClip`s in order of time that do not overlap, and `muted` and `locked`, which its header's buttons switch. A clip has a `start` and an `end` in seconds, a name and a color. `track.visible(from, to)` gives the index range of the clips that reach into a span, by halving, so the timeline lays out only the clips in view, and an app finds the clip at a time the same way.
+- A `TimelineTrack` has a name, `TimelineClip`s in order of time that do not overlap, and `muted` and `locked`, which its header's buttons switch. A clip has a `start` and an `end` in seconds, a name and a color. `track.visible(from, to)` gives the index range of the clips that reach into a span, by halving, so the timeline lays out only the clips in view, and an app finds the clip at a time the same way.
 - The ruler shows time codes (`headless::timecode(seconds, fps)`: `1:05`, or `1:05:12` with frames). A press or a drag on it moves the playhead, as do Left and Right by a frame (Shift: ten) and Home; each move sends `on_seek`. The app moves the playhead while it plays by setting `edit.playhead` and calling `notify` on the handle.
 - A press selects a clip, Shift adds it or takes it out, and a drag moves the selected clips together; within a few pixels of a clip's ends a drag trims it. Moves and trims snap to the playhead and to other clips' edges within 8 pixels, and otherwise to frames, and stop where clips would overlap; a clip stays at least a frame long. A drag from an empty place selects the clips in a box. A locked track's clips are not selected or moved.
 - `on_change` sends on every step of a drag and after a switch, and `on_commit` at the end of a drag that changed a clip and after a switch. `headless::TimelineEdit` holds the tracks and the edits without drawing (`select_box`, `press_clip`, `drag_to`, `seek`), for a timeline of another look.
@@ -410,7 +410,7 @@ self.chart = qbui::create(app, kit::chart(AREA, series[..], months[..]));
 - Set `source` to a `Signal{kit::ChartSeries[]}` to draw what it holds: setting the signal, or `notify` after changing the numbers in place, draws the chart again.
 - Series without a `color` take the look's palette in order. The look is `kit::ChartLook` (`kit::chart_look`): the box, the plot's height and the room for labels, the grid, text and line colors and sizes, the gap between bands, the palette, the legend and the tooltip.
 - `kit::sparkline(cx, values, style, color)` draws a small line without axes.
-- `headless::Chart` holds the data and the pointer; a skin of the app's own lays out `@chart_area(cx, chart, style, insets)` around its plot, and `chart.plot()` gives where the plot lies in it.
+- `headless::ChartView` holds the data and the pointer; a skin of the app's own lays out `@chart_area(cx, chart, style, insets)` around its plot, and `chart.plot()` gives where the plot lies in it.
 
 ## Level meters and waveforms
 
@@ -631,7 +631,7 @@ foreach (i, label : SIZES) {
 - Without state as well: `@tab_strip`, whose body draws each tab's content, and `@title_bar`, whose body draws its content, each with a look of the app's own (`TabStripLook`, `TitleBarLook`).
 - Property inspectors: `headless::PropertyInspector` keeps the label column's width and the closed groups; an app lays out rows of its own look with `@label_divider(cx, handle, style) { ... }`, the line after a label that drags the width. Node graphs: `headless::NodeGraph` keeps the nodes, links, selection and drags that `kit::NodeEditor` draws.
 - Toasts: `headless::Toaster` keeps the toasts (`toaster`, and the handle's `show`, `update`, `dismiss` and `dismiss_all`, which take a `headless::Toast` with the content) and their timers; `headless::@toaster(cx, toaster, stack ; Toast* t)` lays out the stack and calls its body for each toast, with no look of its own. `kit::@toasts` is the same macro, and `kit::toasts` draws every toast with `toast_card`.
-- Components with state (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`, `RangeSlider`, `Knob`, `Chart`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
+- Components with state (`Slider`, `Scrubber`, `Select`, `ListBox`, `Split`, `MenuBar`, `FileTree`, `CommandPalette`, `RangeSlider`, `Knob`, `ChartView`) are `headless` types (`kit::Slider` is `headless::Slider`) that render with their `skin`, a function with the component as `self`; without one they draw nothing. `kit::slider` and its siblings set the kit's skin (`kit::slider_skin`, ...), which draws in the component's `look_of`, else the kit's look. A skin replaces the drawing; to change only sizes and styles, set `look_of` ([above](#changing-a-components-look)). A skin of your own builds its elements with the macros that put the component's handlers on them:
 
 ```c3
 fn void bars(headless::Slider* self, Cx* cx) {
@@ -652,7 +652,7 @@ level.skin = &bars;
 | `ListBox` | `@list_box` holding an `@list_row` for each row in view |
 | `Split` | `@splitter` (the panes are laid out by `@split`) |
 | `RangeSlider` | `@range_track` (the body gets where the low and high thumbs are) |
-| `Chart` | `@chart_area` (the body draws the plot inside the insets; `chart.plot()` gives where) |
+| `ChartView` | `@chart_area` (the body draws the plot inside the insets; `chart.plot()` gives where) |
 | `Knob` | `@knob_area` (the body draws the knob; `angle()` gives where it points) |
 | `Dock` | a `DockLook` given to `@dock` |
 | `MenuBar` | `@menu_title`, `@menu_popup`, `@menu_item` |

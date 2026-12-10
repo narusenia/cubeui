@@ -24,7 +24,7 @@ fn void the_value_under_the_pointer_is_the_nearest_point_or_band_or_slice() {
 }
 
 struct Board {
-	Handle{kit::Chart} chart;
+	Handle{kit::ChartView} chart;
 }
 
 fn void Board.render(&self, Cx* cx) {
@@ -39,13 +39,13 @@ fn void the_pointer_over_a_chart_shows_the_values_there_and_a_signal_redraws_it(
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	double[4] visits = { 10, 40, 30, 20 };
-	kit::Chart c = kit::chart(LINE, labels: { "Q1", "Q2", "Q3", "Q4" }, height: 200);
+	kit::ChartView c = kit::chart(LINE, labels: { "Q1", "Q2", "Q3", "Q4" }, height: 200);
 	kit::ChartSeries[1] data = { { .name = "Visits", .values = &visits } };
 	c.source = qbui::signal(&app, (kit::ChartSeries[])&data);
-	Handle{kit::Chart} h = qbui::create(&app, c);
+	Handle{kit::ChartView} h = qbui::create(&app, c);
 	app.set_root(qbui::create{Board}(&app, { h }));
 	app.step(400, 300);
-	kit::Chart* chart = h.get(&app);
+	kit::ChartView* chart = h.get(&app);
 	float[4] plot = chart.plot();
 	test::@check(plot[2] > 0);
 

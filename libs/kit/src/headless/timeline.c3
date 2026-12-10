@@ -14,7 +14,7 @@ struct TimelineClip {
 }
 
 <* A row of clips that do not overlap, in order of time, with a name and switches that the app reads. *>
-struct Track {
+struct TimelineTrack {
 	String name; // not owned
 	List{TimelineClip} clips;
 	bool muted; // the app leaves it out of what it plays
@@ -22,7 +22,7 @@ struct Track {
 }
 
 <* The first and one past the last index of the clips of `self` that reach into `from` to `to`, by halving. *>
-fn sz[2] Track.visible(&self, double from, double to) {
+fn sz[2] TimelineTrack.visible(&self, double from, double to) {
 	// clips do not overlap, so their ends are in order too
 	sz lo = 0;
 	sz hi = self.clips.len();
@@ -55,7 +55,7 @@ enum TimelineDrag {
  `snap` seconds of them, and otherwise to multiples of `frame`.
 *>
 struct TimelineEdit {
-	List{Track} tracks;
+	List{TimelineTrack} tracks;
 	double frame; // seconds per frame, such as 1.0 / 30; 0 = no frame snapping
 	double snap; // how near an edge must be to snap to it, in seconds; the timeline sets it from pixels and the zoom
 	double playhead; // seconds
@@ -73,7 +73,7 @@ fn void TimelineEdit.free(&self) {
 <* Add a track of `clips`, in order of time and not overlapping; returns its index. *>
 fn sz TimelineEdit.add(&self, String name, TimelineClip ...clips) {
 	if (!self.tracks.allocator) self.tracks.init(mem);
-	Track t = { .name = name };
+	TimelineTrack t = { .name = name };
 	t.clips.init(mem);
 	foreach (c : clips) t.clips.push(c);
 	self.tracks.push(t);
@@ -105,7 +105,7 @@ fn void TimelineEdit.select_box(&self, double from, double to, sz first, sz last
 	double a = math::min(from, to);
 	double b = math::max(from, to);
 	for (sz i = math::min(first, last); i <= math::max(first, last) && i < self.tracks.len(); i++) {
-		Track* t = &self.tracks[i];
+		TimelineTrack* t = &self.tracks[i];
 		if (t.locked) continue;
 		sz[2] seen = t.visible(a, b);
 		for (sz c = seen[0]; c < seen[1]; c++) t.clips[c].selected = true;
@@ -118,7 +118,7 @@ fn void TimelineEdit.select_box(&self, double from, double to, sz first, sz last
  Nothing happens on a locked track.
 *>
 fn void TimelineEdit.press_clip(&self, sz track, sz clip, TimelineDrag drag = MOVE, bool add = false) {
-	Track* t = &self.tracks[track];
+	TimelineTrack* t = &self.tracks[track];
 	if (t.locked) return;
 	TimelineClip* c = &t.clips[clip];
 	if (add && c.selected) {
@@ -166,7 +166,7 @@ fn double snapped(TimelineEdit* self, double at, double by) @private {
 
 // The most the selected clips of `t` can move left (into [0]) and right ([1]) before they meet a clip that stays or
 // the start of time.
-fn double[2] room(Track* t) @private {
+fn double[2] room(TimelineTrack* t) @private {
 	double[2] r = { -double::max, double::max };
 	foreach (i, &c : t.clips) {
 		if (!c.selected) continue;
@@ -186,7 +186,7 @@ fn double[2] room(Track* t) @private {
 *>
 fn bool TimelineEdit.drag_to(&self, double by) {
 	if (self.drag != MOVE && self.drag != TRIM_START && self.drag != TRIM_END) return false;
-	Track* t = &self.tracks[self.track];
+	TimelineTrack* t = &self.tracks[self.track];
 	TimelineClip* held = &t.clips[self.clip];
 	double shortest = self.frame > 0 ? self.frame : 1e-6;
 	double delta;

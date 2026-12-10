@@ -3,7 +3,7 @@ module qbui::kit;
 import qbui, qbui::lucide, std::math;
 
 alias TimelineClip = headless::TimelineClip;
-alias Track = headless::Track;
+alias TimelineTrack = headless::TimelineTrack;
 alias TimelineEdit = headless::TimelineEdit;
 
 const float TRACK_H = 34; // a track's height, in logical pixels
@@ -70,7 +70,7 @@ fn void TimelineView.toggle_mute(&self, Cx* cx, int track) {
 
 <* Lock or unlock track `track`, as its header's button does; locking unselects its clips. *>
 fn void TimelineView.toggle_lock(&self, Cx* cx, int track) {
-	Track* t = &self.edit.tracks[track];
+	TimelineTrack* t = &self.edit.tracks[track];
 	t.locked = !t.locked;
 	if (t.locked) foreach (&c : t.clips) c.selected = false;
 	timeline_commit(self, cx);
@@ -108,7 +108,7 @@ fn sz track_at(float y) @private => (sz)math::max(y, 0.0f) / (sz)TRACK_H;
 fn void timeline_press(TimelineView* self, PanZoom* v, PointerEvent e) @private {
 	sz track = track_at(e.y);
 	if (track < self.edit.tracks.len()) {
-		Track* t = &self.edit.tracks[track];
+		TimelineTrack* t = &self.edit.tracks[track];
 		double margin = CLIP_EDGE / v.x.scale;
 		double time = v.x.to_content(e.x);
 		sz[2] near = t.visible(time - margin, time + margin);
@@ -202,7 +202,7 @@ fn void draw_time_ruler(Canvas* c, TimeRuler r) {
 	};
 }
 
-fn void track_header(Cx* cx, Track* track, int i) @private {
+fn void track_header(Cx* cx, TimelineTrack* track, int i) @private {
 	Theme* t = cx.theme();
 	Style row = {
 		.flex = ROW,
@@ -232,7 +232,7 @@ fn void track_header(Cx* cx, Track* track, int i) @private {
 	cx.box({ .h = 1, .bg = t.border });
 }
 
-fn void clip_box(Cx* cx, PanZoom* v, Track* track, TimelineClip* c) @private {
+fn void clip_box(Cx* cx, PanZoom* v, TimelineTrack* track, TimelineClip* c) @private {
 	Theme* t = cx.theme();
 	float x = (float)v.x.to_view(c.start);
 	float w = math::max((float)((c.end - c.start) * v.x.scale), 2.0f);

@@ -64,14 +64,14 @@ struct ChartLook {
 alias ChartLookOf = fn ChartLook(Theme* theme);
 
 <* How a chart renders: with `@chart_area` around its plot. *>
-alias ChartSkin = fn void(Chart* self, Cx* cx);
+alias ChartSkin = fn void(ChartView* self, Cx* cx);
 
 <*
  A chart of `series`, or of the series in `source` when it is set, so that setting the signal draws it again, with a
  label for each value. Make one with `chart`, create it as an entity and place it with `cx.view(handle)`. `hover` is
  one more than the index of the value under the pointer (for a pie, the slice), 0 when none.
 *>
-struct Chart {
+struct ChartView {
 	ChartKind kind;
 	ChartSeries[] series;
 	Signal{ChartSeries[]} source; // read instead of `series` when made
@@ -85,16 +85,22 @@ struct Chart {
 }
 
 <* A chart of `series` drawn as `kind`, without a skin. *>
-fn Chart chart(ChartKind kind, ChartSeries[] series = { }, String[] labels = { }, float width = 0, float height = 0) {
+fn ChartView chart(
+	ChartKind kind,
+	ChartSeries[] series = { },
+	String[] labels = { },
+	float width = 0,
+	float height = 0
+) {
 	return { .kind = kind, .series = series, .labels = labels, .width = width, .height = height };
 }
 
-fn void Chart.render(&self, Cx* cx) {
+fn void ChartView.render(&self, Cx* cx) {
 	if (self.skin) self.skin(self, cx);
 }
 
 <* The series to draw: those of `source` when it is set, read so the view follows it, else `series`. *>
-fn ChartSeries[] Chart.data(&self, Cx* cx) => self.source.generation ? self.source.get(cx) : self.series;
+fn ChartSeries[] ChartView.data(&self, Cx* cx) => self.source.generation ? self.source.get(cx) : self.series;
 
 <* How many values the longest series has. *>
 fn sz chart_points(ChartSeries[] data) {
@@ -143,7 +149,7 @@ fn int chart_slice_at(double[] values, float angle) {
 }
 
 <* Where the plot lies in the area: x, y, width and height; for a pie, the square its circle fills. *>
-fn float[4] Chart.plot(&self) {
+fn float[4] ChartView.plot(&self) {
 	float w = self.area.w - self.insets[0] - self.insets[2];
 	float h = self.area.h - self.insets[1] - self.insets[3];
 	if (self.kind != PIE) return { self.insets[0], self.insets[1], w, h };
@@ -152,7 +158,7 @@ fn float[4] Chart.plot(&self) {
 }
 
 <* Follow the pointer over the chart's area: `hover` becomes the value or slice under it. *>
-fn void Chart.use_pointer(&self, Cx* cx, PointerEvent e) {
+fn void ChartView.use_pointer(&self, Cx* cx, PointerEvent e) {
 	float[4] plot = self.plot();
 	float x = e.x - plot[0];
 	float y = e.y - plot[1];
@@ -177,7 +183,7 @@ fn void Chart.use_pointer(&self, Cx* cx, PointerEvent e) {
 }
 
 <* Forget the value under the pointer when it leaves. *>
-fn void Chart.left(&self, Cx* cx, bool over) {
+fn void ChartView.left(&self, Cx* cx, bool over) {
 	if (over || !self.hover) return cx.skip_render();
 	self.hover = 0;
 }
@@ -186,10 +192,10 @@ fn void Chart.left(&self, Cx* cx, bool over) {
  The chart's area, which follows the pointer; the body draws the plot in it, leaving `insets` (left, top, right,
  bottom) around it for labels.
 *>
-macro void @chart_area(Cx* cx, Chart* chart, Style style, float[4] insets; @body()) {
+macro void @chart_area(Cx* cx, ChartView* chart, Style style, float[4] insets; @body()) {
 	chart.insets = insets;
 	style.measure = &chart.area;
-	cx.@div(style, cx.on_pointer_move(&Chart.use_pointer), cx.on_hover(&Chart.left)) {
+	cx.@div(style, cx.on_pointer_move(&ChartView.use_pointer), cx.on_hover(&ChartView.left)) {
 		@body();
 	};
 }

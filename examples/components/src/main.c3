@@ -48,10 +48,10 @@ struct Gallery {
 	Handle{kit::Scrubber} frame;
 	Handle{kit::PanZoom} graph;
 	Handle{kit::NodeEditor} nodes;
-	Handle{kit::Chart} visits;
-	Handle{kit::Chart} sales;
-	Handle{kit::Chart} share;
-	Handle{kit::Chart} live;
+	Handle{kit::ChartView} visits;
+	Handle{kit::ChartView} sales;
+	Handle{kit::ChartView} share;
+	Handle{kit::ChartView} live;
 	Signal{kit::ChartSeries[]} live_data;
 	Handle{kit::Scrubber} progress;
 	bool reasoning_open;
@@ -739,7 +739,7 @@ fn Gallery new_gallery(App* app) {
 	nodes.graph.connect(noise, 0, mix, 2);
 	nodes.graph.connect(color, 0, mix, 0);
 	frame.look_of = &bar_look;
-	kit::Chart live = kit::chart(BAR, labels: months[..], height: 160);
+	kit::ChartView live = kit::chart(BAR, labels: months[..], height: 160);
 	live.source = qbui::signal(app, (kit::ChartSeries[])live_series[..]);
 	return {
 		.volume = qbui::create(app, kit::slider(40, 0, 100, 1)),

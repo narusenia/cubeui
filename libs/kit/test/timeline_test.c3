@@ -1,7 +1,7 @@
 module qbui::kit::timeline_test;
 import qbui, qbui::kit::headless;
 
-// Track 0 has clips at 0 to 2 and 3 to 5, track 1 one at 1 to 4; frames of 0.1 s, snapping within 0.15 s.
+// TimelineTrack 0 has clips at 0 to 2 and 3 to 5, track 1 one at 1 to 4; frames of 0.1 s, snapping within 0.15 s.
 fn headless::TimelineEdit two_tracks() {
 	headless::TimelineEdit e = { .frame = 0.1, .snap = 0.15, .playhead = 2.55 };
 	e.add("a", { .start = 0, .end = 2 }, { .start = 3, .end = 5 });

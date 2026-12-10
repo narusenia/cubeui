@@ -3,7 +3,7 @@
 module qbui::kit;
 import qbui, qbui::kit::headless, std::math;
 
-alias Chart = headless::Chart;
+alias ChartView = headless::ChartView;
 alias ChartKind = headless::ChartKind;
 alias ChartSeries = headless::ChartSeries;
 alias ChartLook = headless::ChartLook;
@@ -13,8 +13,14 @@ alias ChartLookOf = headless::ChartLookOf;
  A chart of `series` drawn as `kind` in the kit's look, `width` wide (0 fills its parent) and `height` high (0 takes
  the look's). Set `source` to a signal of series to draw what it holds.
 *>
-fn Chart chart(ChartKind kind, ChartSeries[] series = { }, String[] labels = { }, float width = 0, float height = 0) {
-	Chart c = headless::chart(kind, series, labels, width, height);
+fn ChartView chart(
+	ChartKind kind,
+	ChartSeries[] series = { },
+	String[] labels = { },
+	float width = 0,
+	float height = 0
+) {
+	ChartView c = headless::chart(kind, series, labels, width, height);
 	c.skin = &chart_skin;
 	return c;
 }
@@ -66,7 +72,7 @@ fn String chart_number(double v) {
 
 <* What the canvas of a chart draws. *>
 struct ChartPaint {
-	Chart* chart;
+	ChartView* chart;
 	ChartSeries[] data;
 	ChartLook look;
 }
@@ -75,7 +81,7 @@ fn Color series_color(ChartLook* look, ChartSeries s, sz i) => s.color.a ? s.col
 
 <* Draw the series of a chart, its grid and labels, and remember where the plot lies for the pointer. *>
 fn void draw_chart(Canvas* c, ChartPaint p) {
-	Chart* chart = p.chart;
+	ChartView* chart = p.chart;
 	ChartLook* look = &p.look;
 	if (chart.kind == PIE) {
 		draw_pie(c, p);
@@ -157,7 +163,7 @@ fn void draw_chart(Canvas* c, ChartPaint p) {
 }
 
 fn void draw_pie(Canvas* c, ChartPaint p) {
-	Chart* chart = p.chart;
+	ChartView* chart = p.chart;
 	float[4] plot = chart.plot();
 	float size = plot[2];
 	if (!p.data.len || size <= 0) return;
@@ -186,7 +192,7 @@ fn void draw_pie(Canvas* c, ChartPaint p) {
 }
 
 <* Draw a chart in its `look_of`, or in `chart_look` of the theme. *>
-fn void chart_skin(Chart* self, Cx* cx) {
+fn void chart_skin(ChartView* self, Cx* cx) {
 	Theme* t = cx.theme();
 	ChartLook look = self.look_of ? self.look_of(t) : chart_look(t);
 	ChartSeries[] data = self.data(cx);
@@ -226,7 +232,7 @@ fn void legend_item(Cx* cx, String name, Color color, ChartLook* look) {
 }
 
 <* The values under the pointer, beside where they are drawn. *>
-fn void chart_tooltip(Cx* cx, Chart* self, ChartSeries[] data, ChartLook* look) {
+fn void chart_tooltip(Cx* cx, ChartView* self, ChartSeries[] data, ChartLook* look) {
 	sz i = (sz)self.hover - 1;
 	float[4] plot = self.plot();
 	Style tip = look.tooltip;
