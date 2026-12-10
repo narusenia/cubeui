@@ -22,6 +22,7 @@ A handle is a small value (a slot index and a generation). It never dangles: onc
 |---|---|
 | `qbui::create(ctx, value)` | Stores a copy of `value` as a new entity. A type with `render` renders on the next frame |
 | `cx.own(value)` | As `create`, but the new entity is released with the entity of `cx`, as its signals are: `self.diff = cx.own(kit::diff_view(...));`. For entities made in a handler, which `create` would keep until the App ends |
+| `cx.adopt(handle)` | Releases an entity made before with the entity of `cx` from now on, as `own` would have; a component calls it in render for the entities its constructor made |
 | `h.get(ctx)` | The entity as `Type*`; a stale handle stops the app. The pointer stays valid until the entity is released. Read in `render`, it also makes the reader render again whenever this entity changes |
 | `h.try_get(ctx)` | As `get`, but `Type*?`: `STALE_HANDLE` when the entity may be gone, as in `if (try pane = h.try_get(cx))` |
 | `h.edit(ctx)` | The entity to change, as `Type*`: it and the views that read it render again on the next frame, so no `notify` is needed: `self.editor.edit(cx).wrap = true;`. For handlers and setup, not `render`. A stale handle stops the app |

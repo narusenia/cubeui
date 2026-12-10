@@ -68,6 +68,20 @@ fn void owned_entity_goes_with_its_owner() {
 	test::eq(@catch(child.try_get(&app)), qbui::STALE_HANDLE);
 }
 
+fn void adopted_entity_goes_with_its_owner() {
+	App app;
+	app.init(mem);
+	defer app.free();
+
+	CounterHandle parent = qbui::create(&app, { 1 });
+	CounterHandle child = qbui::create(&app, { 2 });
+	Cx cx = { .app = &app, .entity = parent.index, .elements = &app.message_arena };
+	cx.adopt(child);
+
+	parent.release(&app)!!;
+	test::eq(@catch(child.try_get(&app)), qbui::STALE_HANDLE);
+}
+
 fn void pointer_survives_later_creates() {
 	App app;
 	app.init(mem);

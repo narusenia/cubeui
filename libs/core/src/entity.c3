@@ -150,8 +150,19 @@ excuse STALE_HANDLE;
 *>
 macro Cx.own(&self, value) {
 	Handle{$Typeof(value)} h = qbui::create{$Typeof(value)}(self, value);
-	self.app.entities.own(h.index, self.entity);
+	self.adopt(h);
 	return h;
+}
+
+<*
+ Release the entity of `handle` with the entity of this context from now on, as if `own` had made it; a stale handle
+ does nothing. For a component that takes an entity made before it, such as the pan and zoom view of an editor.
+*>
+macro void Cx.adopt(&self, handle) {
+	entity::Store* store = &self.app.entities;
+	if (handle.index >= store.slots.len() || handle.index == self.entity) return;
+	entity::Slot* slot = &store.slots[handle.index];
+	if (slot.live && slot.generation == handle.generation) store.own(handle.index, self.entity);
 }
 
 module qbui <Type>;
