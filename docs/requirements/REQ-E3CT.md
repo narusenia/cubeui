@@ -64,8 +64,8 @@ e3ct (read "effect") makes failure, ownership and the lifetime of temporary memo
 
 ### Acceptance criteria
 
-- [ ] Unit test: a `Temp` read inside its pool, or inside a pool nested in it, passes
-- [ ] A test in a child process: a `Temp` read after its pool ended stops the program
+- [x] Unit test: a `Temp` read inside its pool, or inside a pool nested in it, passes
+- [x] A test in a child process: a `Temp` read after its pool ended stops the program
 
 ### Dependencies
 

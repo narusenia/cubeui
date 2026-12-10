@@ -2,7 +2,7 @@
 
 e3ct (read "effect") makes failure, ownership and the lifetime of temporary memory visible in C3 code, with checks in builds with safety checks that cost nothing in release builds. It does not import qbui, so it can be split out.
 
-It has two parts so far.
+It has three parts.
 
 Absent values: an optional, such as a handle's lookup, worked on without forcing it.
 
@@ -27,6 +27,19 @@ kept.free();                   // Doc.free, String.free(mem) or mem::free, as th
 ```
 
 In builds with safety checks a ledger of numbered owners, guarded by a mutex, stops the program when a copy frees the value a second time, or uses, frees or moves it after a free or a move, with the place the value was made and a stack trace. In builds without them `Own{T}` is only `T`; `mise run check:e3ct-release` checks that.
+
+Temporary lifetimes: `e3ct::@pool` is the standard `@pool` that, in builds with safety checks, keeps the generations of the live pools of the thread, and `Temp{T}` remembers the pool it was made in.
+
+```c3
+Temp{String} name;
+e3ct::@pool() {
+	name = e3ct::temp(string::tformat("row %d", i));
+	draw(name.get());   // fine, here and in pools nested in this one
+};
+name.get();             // stops the program: its pool ended
+```
+
+A standard `@pool` inside an e3ct pool has no generation, so values made there count for the e3ct pool around it: a read after the inner pool ended is missed, never stopped wrongly.
 
 ```sh
 c3ro test -p e3ct
