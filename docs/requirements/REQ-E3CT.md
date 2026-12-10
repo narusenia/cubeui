@@ -18,7 +18,7 @@ e3ct (read "effect") makes failure, ownership and the lifetime of temporary memo
 
 ### Acceptance criteria
 
-- [ ] Unit test: the body runs with the value when it is there and not otherwise, and each `on_absent` choice does what it says
+- [x] Unit test: the body runs with the value when it is there and not otherwise, and each `on_absent` choice does what it says
 
 ### Dependencies
 
