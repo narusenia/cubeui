@@ -203,6 +203,7 @@ fn void prompt_field(Cx* cx, PromptInput* self, Style placeholder) {
 }
 
 fn void PromptInput.render(&self, Cx* cx) {
+	cx.adopt(self.editor); // made with the component, released with it
 	if (self.skin) self.skin(self, cx);
 }
 

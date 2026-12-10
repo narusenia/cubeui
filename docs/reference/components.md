@@ -344,7 +344,7 @@ self.graph.get(cx).fit(0, -1, 10, 1, margin: 16);                 // show a cont
 
 ```c3
 // in main: the view, then the editor with its curves, times snapping to frames at 30 a second and values to whole numbers
-kit::CurveEditor ed = kit::curve_editor(qbui::create(&app, kit::pan_zoom(120, flip_y: true)), frame: 1.0 / 30, value_step: 1);
+kit::CurveEditor ed = kit::curve_editor(&app, kit::pan_zoom(120, flip_y: true), frame: 1.0 / 30, value_step: 1);
 ed.edit.add("x", qbui::rgb(0xe5484d), kit::headless::keyframe(0, 0, ease: 1), kit::headless::keyframe(4, 560, ease: 1));
 Handle{kit::CurveEditor} curves = qbui::create(&app, ed);
 
@@ -354,6 +354,7 @@ cx.view(self.curves);
 double x = self.curves.get(cx).edit.curves[0].value_at(self.time);
 ```
 
+- `kit::curve_editor`, `kit::timeline_view` and `kit::node_editor` take the App or a Cx and a `PanZoom` value (each has a default: `pan_zoom(flip_y: true)`, `pan_zoom(zoom_y: false)`, `pan_zoom(min_scale: 0.5, max_scale: 2)`); the editor makes it an entity, its `view`, and releases it with itself.
 - A `Curve` has a name, a color and its `Keyframe`s in order of time. A key has a time and a value, handles before and after it as offsets (`in_time`, `in_value`, `out_time`, `out_value`), how the segment to the next key goes (`interp`: `BEZIER`, `LINEAR` or `CONSTANT`), and whether its handles are `broken`. `headless::keyframe(time, value, ease:, interp:)` makes one with flat handles `ease` long. `value_at(time)` gives the curve's value, holding the first and the last key's value outside them; the handles' times are kept between their keys so that a curve has one value at each time.
 - A press selects a key, with Shift it joins or leaves the selection, and a drag moves the selected keys, the held one snapping to `frame` and `value_step` and the others moving as far. A drag from an empty place selects the keys in a box. The selected keys show their handles: a drag on one turns the other to stay on a line with it, and with Alt breaks them. A double click on a curve adds a key on it, and Delete or Backspace deletes the selected keys. The wheel and a middle drag zoom and pan as in a pan and zoom view.
 - `on_change` sends on every step of a drag, and `on_commit` once a change is done: at the end of a drag that changed a key and after an add or a delete, for an undo history. The app reads and changes `edit.curves` itself, and calls `notify` on the handle after a change of its own.
@@ -363,7 +364,7 @@ double x = self.curves.get(cx).edit.curves[0].value_at(self.time);
 
 ```c3
 // in main: a view that zooms only in time, then the timeline with its tracks, snapping to frames at 30 a second
-kit::TimelineView tl = kit::timeline_view(qbui::create(&app, kit::pan_zoom(60, zoom_y: false)), frame: 1.0 / 30);
+kit::TimelineView tl = kit::timeline_view(&app, kit::pan_zoom(60, zoom_y: false), frame: 1.0 / 30);
 tl.edit.add("Title", { .start = 0, .end = 4, .name = "intro", .color = qbui::rgb(0xe5484d) });
 Handle{kit::TimelineView} timeline = qbui::create(&app, tl);
 
@@ -427,7 +428,7 @@ kit::waveform(cx, self.samples[..], per_pixel: 48000 / pixels_a_second, style: {
 ## Node editors
 
 ```c3
-kit::NodeEditor nodes = kit::node_editor(qbui::create(app, kit::pan_zoom(min_scale: 0.5, max_scale: 2)));
+kit::NodeEditor nodes = kit::node_editor(app);
 int noise = nodes.graph.add("Noise", 20, 30, outputs: { "value" });
 int mix = nodes.graph.add("Mix", 240, 70, { "a", "b", "amount" }, { "color" });
 nodes.graph.connect(noise, 0, mix, 2);

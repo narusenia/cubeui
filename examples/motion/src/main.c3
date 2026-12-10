@@ -48,7 +48,7 @@ fn Handle{kit::CurveEditor} new_curves(App* app) {
 	view.y.scale = 0.36; // the heights and the x of the stage, 0 to 480, with room below the floor
 	view.y.min_scale = 0.01;
 	view.y.offset = 530;
-	kit::CurveEditor editor = kit::curve_editor(qbui::create(app, view), frame: 1.0 / FPS, value_step: 1);
+	kit::CurveEditor editor = kit::curve_editor(app, view, frame: 1.0 / FPS, value_step: 1);
 	editor.edit.add(
 		"x",
 		qbui::rgb(0xe5484d),
@@ -74,7 +74,7 @@ fn Handle{kit::CurveEditor} new_curves(App* app) {
 fn Handle{kit::TimelineView} new_timeline(App* app) {
 	kit::PanZoom view = kit::pan_zoom(60, min_scale: 5, max_scale: 2000, zoom_y: false);
 	view.x.offset = -0.2;
-	kit::TimelineView tl = kit::timeline_view(qbui::create(app, view), frame: 1.0 / FPS);
+	kit::TimelineView tl = kit::timeline_view(app, view, frame: 1.0 / FPS);
 	tl.edit.add("Red ball", { .start = 0, .end = BOUNCE, .name = "red", .color = qbui::rgb(0xe5484d) });
 	tl.edit.add("Blue ball", { .start = 1.5, .end = 1.5 + BOUNCE, .name = "blue", .color = qbui::rgb(0x3e93de) });
 	tl.edit.add("Green ball", { .start = 3.5, .end = 3.5 + BOUNCE, .name = "green", .color = qbui::rgb(0x30a46c) });

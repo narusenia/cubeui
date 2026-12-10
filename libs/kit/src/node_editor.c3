@@ -26,10 +26,11 @@ struct NodeEditor {
 }
 
 <*
- An editor in `view`, made with `pan_zoom` as the app likes; add nodes with `graph.add` and links with `graph.connect`.
+ An editor shown through `view`, a pan and zoom view the editor makes an entity of and releases with itself; add nodes
+ with `graph.add` and links with `graph.connect`. `ctx` is the App or a Cx.
 *>
-fn NodeEditor node_editor(Handle{PanZoom} view, Style style = { .grow = 1 }) {
-	return { .view = view, .style = style };
+macro NodeEditor node_editor(ctx, PanZoom view = pan_zoom(min_scale: 0.5, max_scale: 2), Style style = { .grow = 1 }) {
+	return { .view = qbui::create(ctx, view), .style = style };
 }
 
 <*
@@ -267,6 +268,7 @@ fn void node_box(Cx* cx, NodeEditor* self, PanZoom* v, int i) @private {
 
 <* Draw the editor in its pan and zoom view. *>
 fn void NodeEditor.render(&self, Cx* cx) {
+	cx.adopt(self.view);
 	Theme* t = cx.theme();
 	Style outer = self.style;
 	outer.flex = COLUMN;

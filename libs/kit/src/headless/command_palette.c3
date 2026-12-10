@@ -269,6 +269,7 @@ fn void CommandPalette.focus_input(&self, Cx* cx) {
 fn String CommandPalette.query(&self, Cx* cx) => self.input.get(cx).text();
 
 fn void CommandPalette.render(&self, Cx* cx) {
+	cx.adopt(self.input); // made with the component, released with it
 	if (!self.open) {
 		cx.box();
 		return;

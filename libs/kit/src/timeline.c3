@@ -33,11 +33,17 @@ struct TimelineView {
 }
 
 <*
- A timeline in `view`, made with `pan_zoom(zoom_y: false)`, whose times snap to multiples of `frame` (0 = none), with
- time codes counting frames when `frame` is set. Add tracks with `edit.add`.
+ A timeline shown through `view`, a pan and zoom view the timeline makes an entity of and releases with itself, whose
+ times snap to multiples of `frame` (0 = none), with time codes counting frames when `frame` is set. Add tracks with
+ `edit.add`. `ctx` is the App or a Cx.
 *>
-fn TimelineView timeline_view(Handle{PanZoom} view, double frame = 0, Style style = { .grow = 1 }) {
-	return { .edit = { .frame = frame }, .view = view, .style = style };
+macro TimelineView timeline_view(
+	ctx,
+	PanZoom view = pan_zoom(zoom_y: false),
+	double frame = 0,
+	Style style = { .grow = 1 }
+) {
+	return { .edit = { .frame = frame }, .view = qbui::create(ctx, view), .style = style };
 }
 
 <*
@@ -311,6 +317,7 @@ fn void tracks_area(TimelineView* self, Cx* cx, PanZoom* v) @private {
 
 <* Draw the track headers, and the ruler, the clips in view and the playhead in the view. *>
 fn void TimelineView.render(&self, Cx* cx) {
+	cx.adopt(self.view);
 	Theme* t = cx.theme();
 	Style outer = self.style;
 	outer.flex = ROW;

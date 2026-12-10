@@ -32,7 +32,8 @@ fn void keys_are_dragged_added_selected_in_a_box_and_deleted_by_the_pointer_and_
 	view.x.offset = -0.5; // time 0 at 50 pixels
 	view.y.offset = 2.5; // value 0 at 250 pixels
 	kit::CurveEditor ed = kit::curve_editor(
-		qbui::create(&app, view),
+		&app,
+		view,
 		frame: 0.1,
 		value_step: 0.1,
 		style: { .w = 400 + kit::RULER + 2, .h = 300 + kit::RULER + 2 } // the border on both sides

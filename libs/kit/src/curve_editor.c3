@@ -29,16 +29,18 @@ struct CurveEditor {
 }
 
 <*
- An editor in `view`, made with `pan_zoom(flip_y: true)` or as the app likes, whose times snap to multiples of
- `frame` and values to multiples of `value_step` (0 = no snapping). Add curves with `edit.add`.
+ An editor shown through `view`, a pan and zoom view the editor makes an entity of and releases with itself, whose
+ times snap to multiples of `frame` and values to multiples of `value_step` (0 = no snapping). Add curves with
+ `edit.add`. `ctx` is the App or a Cx.
 *>
-fn CurveEditor curve_editor(
-	Handle{PanZoom} view,
+macro CurveEditor curve_editor(
+	ctx,
+	PanZoom view = pan_zoom(flip_y: true),
 	double frame = 0,
 	double value_step = 0,
 	Style style = { .grow = 1 }
 ) {
-	return { .edit = { .frame = frame, .value_step = value_step }, .view = view, .style = style };
+	return { .edit = { .frame = frame, .value_step = value_step }, .view = qbui::create(ctx, view), .style = style };
 }
 
 <*
@@ -223,6 +225,7 @@ struct CurveView {
 
 <* Draw the editor in its pan and zoom view, with rulers. *>
 fn void CurveEditor.render(&self, Cx* cx) {
+	cx.adopt(self.view);
 	Style outer = self.style;
 	outer.flex = COLUMN;
 	// the view's region takes the focus, and the keys it does not use come up to here

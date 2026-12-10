@@ -171,6 +171,8 @@ fn void strip_mark(Cx* cx, float at) @private {
 
 <* Draw the square, the strips, the hex field and the scrubbers. *>
 fn void ColorPicker.render(&self, Cx* cx) {
+	cx.adopt(self.hex);
+	cx.adopt(self.channels);
 	Theme* t = cx.theme();
 	self.hex.on_change(cx, &ColorPicker.hex_changed);
 	self.channels.on_change(cx, &ColorPicker.channels_changed);

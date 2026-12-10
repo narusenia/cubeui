@@ -54,8 +54,7 @@ fn void node_editor_delete_during_wire_drag() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	Handle{kit::PanZoom} view = qbui::create(&app, kit::pan_zoom());
-	kit::NodeEditor editor = kit::node_editor(view);
+	kit::NodeEditor editor = kit::node_editor(&app, kit::pan_zoom());
 	editor.graph.add("Source", 20, 20, outputs: { "color" });
 	editor.graph.add("Blur", 300, 20, { "image" }, { "image" });
 	Handle{kit::NodeEditor} h = qbui::create(&app, editor);
@@ -81,7 +80,8 @@ fn void curve_editor_delete_during_key_drag() {
 	view.x.offset = -0.5;
 	view.y.offset = 2.5;
 	kit::CurveEditor ed = kit::curve_editor(
-		qbui::create(&app, view),
+		&app,
+		view,
 		frame: 0.1,
 		value_step: 0.1,
 		style: { .w = 400 + kit::RULER + 2, .h = 300 + kit::RULER + 2 }

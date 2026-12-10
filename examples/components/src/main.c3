@@ -731,7 +731,7 @@ fn Gallery new_gallery(App* app) {
 	graph.x.offset = -4.5; // 0, 0 near the middle of the view
 	graph.y.offset = 2.3;
 	kit::Scrubber frame = kit::scrubbers(sides[..], unit: "px", min: 1);
-	kit::NodeEditor nodes = kit::node_editor(qbui::create(app, kit::pan_zoom(min_scale: 0.5, max_scale: 2)));
+	kit::NodeEditor nodes = kit::node_editor(app);
 	int noise = nodes.graph.add("Noise", 20, 30, outputs: { "value" });
 	int color = nodes.graph.add("Color", 20, 160, outputs: { "color" });
 	int mix = nodes.graph.add("Mix", 240, 70, { "a", "b", "amount" }, { "color" });

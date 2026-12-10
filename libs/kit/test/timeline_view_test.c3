@@ -35,7 +35,8 @@ fn void clips_move_trim_and_select_by_the_pointer_and_only_those_in_view_are_lai
 	defer app.free();
 	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
 	kit::TimelineView tl = kit::timeline_view(
-		qbui::create(&app, kit::pan_zoom(SCALE, zoom_y: false)),
+		&app,
+		kit::pan_zoom(SCALE, zoom_y: false),
 		frame: 0.1,
 		style: { .w = LEFT + 400 + 1, .h = TOP + 2 * kit::TRACK_H + 1 }
 	);

@@ -17,8 +17,7 @@ fn void nodes_drag_by_their_title_wires_link_ports_and_delete_removes_the_select
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	Handle{kit::PanZoom} view = qbui::create(&app, kit::pan_zoom());
-	kit::NodeEditor editor = kit::node_editor(view);
+	kit::NodeEditor editor = kit::node_editor(&app, kit::pan_zoom());
 	int a = editor.graph.add("Source", 20, 20, outputs: { "color" });
 	int b = editor.graph.add("Blur", 300, 20, { "image" }, { "image" });
 	Handle{kit::NodeEditor} h = qbui::create(&app, editor);
@@ -72,8 +71,7 @@ fn void selecting_keeps_a_nodes_content_in_place_and_a_box_starts_empty() {
 	app.init(mem);
 	defer app.free();
 	app.load_font(NOTO)!!;
-	Handle{kit::PanZoom} view = qbui::create(&app, kit::pan_zoom());
-	kit::NodeEditor editor = kit::node_editor(view);
+	kit::NodeEditor editor = kit::node_editor(&app, kit::pan_zoom());
 	editor.graph.add("Source", 20, 20, outputs: { "color" });
 	Handle{kit::NodeEditor} h = qbui::create(&app, editor);
 	app.set_root(h);
@@ -95,4 +93,18 @@ fn void selecting_keeps_a_nodes_content_in_place_and_a_box_starts_empty() {
 	float widest = -1;
 	node_editor_helpers::selection_box_width(app.root_tree(), &widest);
 	test::eq(widest, 0f);
+}
+
+fn void the_editor_releases_its_view_with_itself() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font(NOTO)!!;
+	Handle{kit::NodeEditor} h = qbui::create(&app, kit::node_editor(&app));
+	Handle{kit::PanZoom} view = h.get(&app).view;
+	app.set_root(h);
+	app.step(800, 500);
+
+	h.release(&app)!!;
+	test::eq(@catch(view.try_get(&app)), qbui::STALE_HANDLE);
 }
