@@ -27,7 +27,7 @@ struct Handlers {
 }
 
 <* A value carried by a drag, as bytes of its type. *>
-struct Payload {
+struct Payload @private {
 	typeid type;
 	char[] bytes;
 }
@@ -38,7 +38,7 @@ struct Paths {
 }
 
 <* One `on_key` handler: the message for a key chord. *>
-struct KeyBinding {
+struct KeyBinding @private {
 	Chord chord;
 	Envelope* envelope;
 	KeyBinding* next;
@@ -48,7 +48,7 @@ struct KeyBinding {
 alias BindFn = fn void*(Allocator allocator, void* method, void* event);
 
 <* A method of the rendering entity that gets the event: made at render time, bound to an event when one comes. *>
-struct EventHandler {
+struct EventHandler @private {
 	uint index;
 	uint generation;
 	typeid type;
@@ -78,7 +78,7 @@ struct ScrollEvent {
 }
 
 <* Which input a handler answers. *>
-enum HandlerKind {
+enum HandlerKind @private {
 	CLICK,
 	RIGHT_CLICK,
 	MIDDLE_CLICK,

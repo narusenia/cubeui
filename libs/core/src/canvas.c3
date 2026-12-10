@@ -175,7 +175,7 @@ fn float Canvas.text_width(&self, String s, float size = 0) {
 alias CanvasFn = fn void(void* entity, Canvas* canvas, void* method);
 
 <* A canvas method bound to the entity that rendered the element. *>
-struct CanvasDraw {
+struct CanvasDraw @private {
 	void* entity;
 	CanvasFn call;
 	void* method; // in the element arena

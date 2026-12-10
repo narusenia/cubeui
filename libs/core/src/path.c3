@@ -10,7 +10,7 @@ enum FillRule {
 }
 
 <* What a path segment does. *>
-enum SegmentKind {
+enum SegmentKind @private {
 	MOVE,
 	LINE,
 	QUAD, // quadratic Bezier: p[0] control, p[1] end
@@ -19,7 +19,7 @@ enum SegmentKind {
 }
 
 <* One step of a path; points past what the kind uses are unset. *>
-struct Segment {
+struct Segment @private {
 	SegmentKind kind;
 	float[<2>][3] p;
 }

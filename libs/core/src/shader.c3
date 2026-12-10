@@ -19,7 +19,7 @@ struct Shader {
 }
 
 <* What a shader element draws with: its shader, the App time when it rendered and its two parameters. *>
-struct ShaderFill {
+struct ShaderFill @private {
 	Shader shader;
 	float time; // seconds
 	float[4] a, b;

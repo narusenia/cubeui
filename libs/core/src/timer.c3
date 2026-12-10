@@ -6,7 +6,7 @@ import qbui::message, std::time, std::collections::list;
 typedef TimerId = ulong;
 
 <* A message waiting for its time. The message lives in the App's allocator until the timer ends. *>
-struct Timer {
+struct Timer @private {
 	TimerId id;
 	Duration due; // since the App started
 	Duration interval; // 0: once

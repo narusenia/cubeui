@@ -36,7 +36,7 @@ fn void put_gradient(Quad* q, Gradient* g) @private {
 }
 
 <* The area quads are cut to: a rect with rounded corners. A rect width of 0 means no clip. *>
-struct Clip {
+struct Clip @private {
 	float[4] rect; // x, y, width, height in logical pixels
 	float[4] radius; // top-left, top-right, bottom-right, bottom-left
 	float fade; // 0 = opaque, 1 = invisible: how far quads inside fade out
@@ -246,7 +246,7 @@ const Duration SCROLL_BAR_FADE = 300 * time::MS;
 const int SCROLL_BAR_HOVER = 80;
 
 <* The thumbs of a scroll region; a width of 0 means the content fits that way and there is none. *>
-struct Thumbs {
+struct Thumbs @private {
 	flex::Rect vertical;
 	flex::Rect horizontal;
 }

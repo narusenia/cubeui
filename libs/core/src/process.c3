@@ -39,7 +39,7 @@ struct ProcessOutput {
 }
 
 <* A running program: its child, the thread that waits on it, and the method that gets its output. *>
-struct ChildProcess {
+struct ChildProcess @private {
 	ProcessId id;
 	App* app;
 	childproc::Child* child;

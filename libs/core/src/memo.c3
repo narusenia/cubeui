@@ -87,7 +87,7 @@ module qbui;
 import qbui::entity, qbui::memos, qbui::effects;
 
 <* A memo or effect: the entity and method it belongs to, and the slot that keeps it. *>
-struct Computed {
+struct Computed @private {
 	ulong owner; // index << 32 | generation
 	void* method;
 	void* work; // a resource's work, so two resources of one input method are two; else null

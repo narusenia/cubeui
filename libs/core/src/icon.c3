@@ -32,7 +32,7 @@ macro Icon icon(value) {
 }
 
 <* One `<path>` of an icon, in the units of its view box. *>
-struct IconShape {
+struct IconShape @private {
 	Path path;
 	FillRule rule;
 	bool filled;

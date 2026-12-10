@@ -28,7 +28,7 @@ enum MenuSupport {
 const ulong CONTEXT_MENU_IDS = 1ul << 32;
 
 <* A menu item that sends a message, with its id and parsed chord. *>
-struct MenuEntry {
+struct MenuEntry @private {
 	MenuItem* item;
 	Chord chord;
 	bool has_chord;

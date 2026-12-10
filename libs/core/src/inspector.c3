@@ -91,7 +91,7 @@ const float INSPECTOR_SIDE_MIN = 120;
 const int INSPECTOR_OPEN_DEPTH = 2;
 
 <* What the inspector shows. *>
-enum InspectorTab : (String label) {
+enum InspectorTab : (String label) @private {
 	ENTITIES { "Entities" }, // the live entities; the fields of the selected one
 	MESSAGES { "Messages" }, // the message log, newest first
 	ELEMENTS { "Elements" }, // the element tree of a window; the style, box and source of the selected element

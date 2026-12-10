@@ -134,7 +134,7 @@ struct App {
 }
 
 <* A delivered message, as the inspector's message log keeps it. *>
-struct LogEntry {
+struct LogEntry @private {
 	uint entity; // the slot index of the entity it went to
 	String type; // that entity's type
 	String label; // the message's type, or the handler as written

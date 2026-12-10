@@ -256,7 +256,7 @@ fn EventHandler* pointer_handler(Element* e, EventKind kind) @private {
  A scroll bar thumb held down by the pointer. `scroll` belongs to the entity at `entity`; the drag ends when
  that entity is released.
 *>
-struct ThumbDrag {
+struct ThumbDrag @private {
 	Scroll* scroll; // null = no drag
 	uint entity;
 	uint generation;
@@ -332,7 +332,7 @@ fn ThumbDrag thumb_at(Element* root, float x, float y) @private {
 }
 
 <* A press held on a scroll bar's track. *>
-struct TrackHold {
+struct TrackHold @private {
 	bool held;
 	float x, y; // the pointer
 	Duration next; // when it pages again
@@ -626,7 +626,7 @@ fn void scroll_by_key_message(void* entity, Cx* cx, void* event) @private {
 }
 
 <* Envelopes linked in the message arena, each delivered when the one before it calls `cx.propagate()`. *>
-struct Chain {
+struct Chain @private {
 	Allocator arena;
 	Envelope* first;
 	Envelope* last;

@@ -76,7 +76,7 @@ struct Fonts {
 }
 
 <* A color glyph in the image atlas, and where it sits from the pen, in physical pixels as in `text::Bitmap`. *>
-struct ColorGlyph {
+struct ColorGlyph @private {
 	Image image;
 	int left, top;
 }

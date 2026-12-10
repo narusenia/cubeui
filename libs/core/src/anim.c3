@@ -61,7 +61,7 @@ macro Cx.spring(&self, target, float stiffness = 0, float damping = 0, ulong key
 }
 
 <* The motion of one `cx.tween` or `cx.spring` call site, kept by the App. *>
-struct Animated {
+struct Animated @private {
 	anim::Tween{float[<4>]} tween;
 	anim::Spring{float[<4>]} spring;
 	uint index; // the entity that reads it
@@ -122,7 +122,7 @@ const uint TIMELINE_PARTS = 16;
 const int FOREVER = -1;
 
 <* One part of a Timeline: when it starts in a pass, how long it runs, and its easing. *>
-struct TimelinePart {
+struct TimelinePart @private {
 	Duration start;
 	Duration duration;
 	Ease ease;
