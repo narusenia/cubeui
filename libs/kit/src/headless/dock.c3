@@ -14,6 +14,18 @@ const float DOCK_LINE = 1;
 <* The narrowest a dock's pane gets along a split's axis, in logical pixels. *>
 const float DOCK_MIN = 60;
 
+<* Thickness of the outer root-split drop band along each perimeter edge of a split dock, in logical pixels. *>
+const float DOCK_OUTER_EDGE = 18;
+
+<* Thickness of the drop rail along empty left/right/bottom sides when dragging a tab in a striped dock. *>
+const float DOCK_STRIPE_RAIL = 14;
+
+<* Thickness of the top empty-side stripe drop rail so it sits above top-row tab centers without stealing tab drops. *>
+const float DOCK_TOP_STRIPE_RAIL = 8;
+
+<* Default share given to a panel docked on an outer root edge of a split dock. *>
+const float DOCK_OUTER_SHARE = 0.28;
+
 <* Where a dragged tab lands on a group: among its tabs, or in a new group on one side of it. *>
 enum DockSide {
 	MIDDLE,
@@ -51,6 +63,7 @@ struct DockPanel {
 	bool modified; // a document with changes not saved: a dot before its title
 	int group; // the node of its group; -1 = a closed document
 	int order; // place among its group's tabs, lowest first
+	int stripe_order; // place among its stripe's toggle buttons, lowest first
 }
 
 <* A node of a dock's tree: a split of two nodes, or a group of tabs. *>
@@ -85,6 +98,18 @@ struct DockZone {
 	DockSide side;
 }
 
+<* A tab-strip drop target: a group, and the panel to insert beside (-1 = at the end of the strip). *>
+struct DockTabTarget {
+	int group;
+	int panel;
+}
+
+<* A stripe drop target: a side stripe, and the toggle button's panel to insert beside (-1 = at the end). *>
+struct DockStripeTarget {
+	DockStripe side;
+	int panel;
+}
+
 <*
  Panels in groups of tabs, laid out in nested splits that the user rearranges: dragging a tab to the middle of a
  group adds it there, to a side of one splits the group. Make one with `dock`, register the panels with `add`,
@@ -95,6 +120,7 @@ struct Dock {
 	List{DockNode} nodes;
 	int root;
 	int orders; // the last order given to a tab
+	int stripe_orders; // the last stripe_order given to a toggle button
 	int sizing; // the split whose splitter is dragged; -1 = none
 	int hovered; // the split whose grip the pointer is over; -1 = none
 	float grab; // where the pointer took that splitter, from its top-left
@@ -216,6 +242,7 @@ fn int Dock.add(&self, String id, String title, Icon icon = { }, DockStripe stri
 			.sheet = sheet,
 			.group = group,
 			.order = ++self.orders,
+			.stripe_order = ++self.stripe_orders,
 		}
 	);
 	int panel = (int)self.panels.len() - 1;
@@ -348,29 +375,32 @@ fn void Dock.show(&self, Cx* cx, int panel) {
 fn void Dock.activate(&self, int panel) => self.set_hidden(panel, false);
 
 <*
- Move `panel` to `group`: among its tabs, or into a new group on `side` of it. A group left without tabs is removed,
- and its split gives the room to the other child.
+ Move `panel` to `group`: among its tabs, or into a new group on `side` of it (or along the outer perimeter of the
+ dock's root when `outer` is set). A group left without tabs is removed, and its split gives the room to the other
+ child.
 *>
-fn void Dock.move(&self, int panel, int group, DockSide side) {
+fn void Dock.move(&self, int panel, int group, DockSide side, bool outer = false) {
 	int from = self.panels[panel].group;
-	if (from == group && (side == MIDDLE || tabs(self, group) == 1)) {
-		self.nodes[group].shown = panel;
+	int target = outer && side != MIDDLE ? self.root : group;
+	if (from == target && (side == MIDDLE || tabs(self, from) == 1)) {
+		self.nodes[from].shown = panel;
 		return;
 	}
 
-	int to = group;
+	int to = target;
 	if (side != MIDDLE) {
 		to = new_node(self, { .live = true });
+		bool before = side == LEFT || side == TOP;
+		float share = outer ? (before ? DOCK_OUTER_SHARE : 1f - DOCK_OUTER_SHARE) : 0.5f;
 		int split = new_node(
 			self,
-			{ .live = true, .split = true, .vertical = side == TOP || side == BOTTOM, .share = 0.5 }
+			{ .live = true, .split = true, .vertical = side == TOP || side == BOTTOM, .share = share }
 		);
-		replace(self, group, split);
-		bool before = side == LEFT || side == TOP;
-		self.nodes[split].first = before ? to : group;
-		self.nodes[split].second = before ? group : to;
+		replace(self, target, split);
+		self.nodes[split].first = before ? to : target;
+		self.nodes[split].second = before ? target : to;
 		self.nodes[to].parent = split;
-		self.nodes[group].parent = split;
+		self.nodes[target].parent = split;
 	}
 	self.panels[panel].group = to;
 	self.panels[panel].order = ++self.orders;
@@ -387,15 +417,166 @@ fn void Dock.move(&self, int panel, int group, DockSide side) {
 }
 
 <*
- Move a tab dropped on a zone of this dock; tabs of another dock, the center panel, and tabs dropped among the center
- panel's are left where they are.
+ Move `panel` into `group`'s tab strip beside `target_panel` (-1 = at the end of the strip), reordering tabs when
+ `panel` is already in `group`. A group left without tabs is removed, and its split gives the room to the other child.
+*>
+fn void Dock.move_tab(&self, int panel, int group, int target_panel = -1) {
+	int from = self.panels[panel].group;
+	if (panel == target_panel && from == group) {
+		self.nodes[group].shown = panel;
+		if (self.panels[panel].document) self.active = panel;
+		return;
+	}
+
+	@pool() {
+		int[] vis = strip_tabs(self, group, tmem);
+		int[] all_before = sorted_tabs(self, group, tmem, true);
+		List{int} next_vis;
+		next_vis.init(tmem);
+		if (from == group) {
+			sz dst_pos = vis.len;
+			foreach (idx, p : vis) {
+				if (p == target_panel) {
+					dst_pos = idx;
+					break;
+				}
+			}
+			List{int} without;
+			without.init(tmem);
+			foreach (p : vis) if (p != panel) without.push(p);
+			sz insert_at = target_panel >= 0 && dst_pos < without.len() ? dst_pos : without.len();
+			for (sz i = 0; i < insert_at; i++) next_vis.push(without[i]);
+			next_vis.push(panel);
+			for (sz i = insert_at; i < without.len(); i++) next_vis.push(without[i]);
+		} else {
+			sz insert_at = vis.len;
+			if (target_panel >= 0) {
+				foreach (idx, p : vis) {
+					if (p == target_panel) {
+						insert_at = idx;
+						break;
+					}
+				}
+			}
+			for (sz i = 0; i < insert_at; i++) next_vis.push(vis[i]);
+			next_vis.push(panel);
+			for (sz i = insert_at; i < vis.len; i++) next_vis.push(vis[i]);
+			self.panels[panel].group = group;
+			self.panels[panel].hidden = false;
+		}
+		foreach (p : next_vis) self.panels[p].order = ++self.orders;
+		foreach (p : all_before) {
+			if (p == panel) continue;
+			bool in_vis;
+			foreach (v : next_vis) {
+				if (v == p) {
+					in_vis = true;
+					break;
+				}
+			}
+			if (!in_vis) self.panels[p].order = ++self.orders;
+		}
+	};
+
+	self.nodes[group].shown = panel;
+	if (self.panels[panel].document) self.active = panel;
+	if (from != group) {
+		if (!tabs(self, from)) {
+			remove_group(self, from);
+		} else if (self.nodes[from].shown == panel) {
+			self.nodes[from].shown = first_tab(self, from);
+		}
+		settle_center(self);
+	}
+}
+
+<*
+ Place `panel`'s toggle button in the stripe on `side`, beside `target_panel` (-1 = at the end of the stripe),
+ reordering when it is already on `side`. Center panels, documents, and detaching a sheet to `NONE` are ignored.
+*>
+fn void Dock.move_stripe(&self, int panel, DockStripe side, int target_panel = -1) {
+	DockPanel* p = &self.panels[panel];
+	if (p.center || p.document || closed(*p)) return;
+	if (side == NONE) {
+		if (p.sheet) return;
+		p.stripe = NONE;
+		return;
+	}
+	DockStripe from = p.stripe;
+	if (from == side && panel == target_panel) return;
+	if (p.sheet && p.pinned && from != side && self.pinned_shown[from.ordinal] == panel) {
+		self.pinned_shown[from.ordinal] = -1;
+		self.pinned_shown[side.ordinal] = panel;
+	}
+
+	@pool() {
+		int[] cur = stripe_panels(self, side, tmem);
+		List{int} next_list;
+		next_list.init(tmem);
+		if (from == side) {
+			sz dst_pos = cur.len;
+			foreach (idx, id : cur) {
+				if (id == target_panel) {
+					dst_pos = idx;
+					break;
+				}
+			}
+			List{int} without;
+			without.init(tmem);
+			foreach (id : cur) if (id != panel) without.push(id);
+			sz insert_at = target_panel >= 0 && dst_pos < without.len() ? dst_pos : without.len();
+			for (sz i = 0; i < insert_at; i++) next_list.push(without[i]);
+			next_list.push(panel);
+			for (sz i = insert_at; i < without.len(); i++) next_list.push(without[i]);
+		} else {
+			sz insert_at = cur.len;
+			if (target_panel >= 0) {
+				foreach (idx, id : cur) {
+					if (id == target_panel) {
+						insert_at = idx;
+						break;
+					}
+				}
+			}
+			for (sz i = 0; i < insert_at; i++) next_list.push(cur[i]);
+			next_list.push(panel);
+			for (sz i = insert_at; i < cur.len; i++) next_list.push(cur[i]);
+			p.stripe = side;
+		}
+		foreach (id : next_list) self.panels[id].stripe_order = ++self.stripe_orders;
+	};
+}
+
+<*
+ Move a tab dropped on a zone of this dock; tabs of another dock, the center panel, sheets, and tabs dropped among the
+ center panel's are left where they are.
 *>
 fn void Dock.drop(&self, Cx* cx, DockZone zone, DockTab tab) {
 	if (tab.dock != cx.entity || tab.panel < 0 || tab.panel >= self.panels.len()) return;
 	DockPanel* p = &self.panels[tab.panel];
-	if (p.center || p.document || (zone.side == MIDDLE && editor_group(self, zone.group))) return;
+	if (p.center || p.document || p.sheet || (zone.side == MIDDLE && editor_group(self, zone.group))) return;
 	int before = self.active;
 	self.move(tab.panel, zone.group, zone.side);
+	send_if_changed(self, cx, before);
+}
+
+<* Split the dock's root on `side` for a tool panel tab dropped on an outer perimeter zone. *>
+fn void Dock.drop_outer(&self, Cx* cx, DockSide side, DockTab tab) {
+	if (side == MIDDLE || tab.dock != cx.entity || tab.panel < 0 || tab.panel >= self.panels.len()) return;
+	DockPanel* p = &self.panels[tab.panel];
+	if (p.center || p.document || p.sheet) return;
+	int before = self.active;
+	self.move(tab.panel, self.root, side, outer: true);
+	send_if_changed(self, cx, before);
+}
+
+<* Move or reorder a tool panel tab dropped on a group's tab strip. *>
+fn void Dock.drop_tab(&self, Cx* cx, DockTabTarget target, DockTab tab) {
+	if (tab.dock != cx.entity || tab.panel < 0 || tab.panel >= self.panels.len()) return;
+	DockPanel* p = &self.panels[tab.panel];
+	if (p.center || p.document || p.sheet || editor_group(self, target.group)) return;
+	int before = self.active;
+	self.move_tab(tab.panel, target.group, target.panel);
 	send_if_changed(self, cx, before);
 }
 
@@ -407,6 +588,24 @@ fn void Dock.drop_document(&self, Cx* cx, DockZone zone, DockDocument doc) {
 	int before = self.active;
 	self.move(doc.panel, zone.group, zone.side);
 	send_if_changed(self, cx, before);
+}
+
+<* Move or reorder a document tab dropped on an editor group's tab strip. *>
+fn void Dock.drop_document_tab(&self, Cx* cx, DockTabTarget target, DockDocument doc) {
+	if (doc.dock != cx.entity || doc.panel < 0 || doc.panel >= self.panels.len()) return;
+	DockPanel* p = &self.panels[doc.panel];
+	if (!p.document || closed(*p) || !editor_group(self, target.group)) return;
+	int before = self.active;
+	self.move_tab(doc.panel, target.group, target.panel);
+	send_if_changed(self, cx, before);
+}
+
+<* Add, move, or reorder a panel's toggle button dropped on a side stripe. *>
+fn void Dock.drop_stripe(&self, Cx* cx, DockStripeTarget target, DockTab tab) {
+	if (tab.dock != cx.entity || tab.panel < 0 || tab.panel >= self.panels.len()) return;
+	DockPanel* p = &self.panels[tab.panel];
+	if (p.center || p.document || closed(*p)) return;
+	self.move_stripe(tab.panel, target.side, target.panel);
 }
 
 <*
@@ -556,7 +755,7 @@ fn String Dock.save(&self, Allocator allocator) {
 	@pool() {
 		DString out;
 		out.init(tmem);
-		write_node(self, &out, self.root);
+		write_node(self, &out, self.root, true);
 		return out.copy_str(allocator);
 	};
 }
@@ -588,8 +787,13 @@ fn void? Dock.load(&self, String text) {
 *>
 macro void @dock(Cx* cx, Handle{Dock} handle, DockLook look, Style style = { .grow = 1 }; @body(String id)) {
 	Dock* d = handle.get(cx); // read, so that changes lay the dock out again
-	bool dragging = cx.dragging(DockTab);
-	bool dragging_document = cx.dragging(DockDocument);
+	int drag_tab = dragged_panel(cx, handle, false);
+	int drag_doc = dragged_panel(cx, handle, true);
+	bool dragging = drag_tab >= 0;
+	bool dragging_document = drag_doc >= 0;
+	bool drag_is_sheet = dragging && d.panels[drag_tab].sheet;
+	bool any_stripe = has_any_stripe(d);
+	Color accent = drop_accent(&look);
 	List{DockStep} steps;
 	steps.init(cx.elements);
 	int root = collapse(d, d.root);
@@ -600,9 +804,9 @@ macro void @dock(Cx* cx, Handle{Dock} handle, DockLook look, Style style = { .gr
 	// stripes on the top or bottom put a column between the side stripes, and one between the side sheets
 	bool rows = has_stripe(d, TOP) || has_stripe(d, BOTTOM);
 	cx.@div(style) {
-		stripe(cx, handle, d, &look, LEFT);
+		stripe(cx, handle, d, &look, LEFT, dragging, drag_tab);
 		if (rows) cx.open({ .flex = COLUMN, .grow = 1 }, $$FILE, $$LINE);
-		stripe(cx, handle, d, &look, TOP);
+		stripe(cx, handle, d, &look, TOP, dragging, drag_tab);
 		// in the column, a set height of 1 that grows: the panes get the room the stripes leave, not their content's
 		// height, which the pinned rows would otherwise push past the window on every drag
 		cx.@div({ .flex = ROW, .grow = 1, .h = rows ? 1 : 0, .clip = true, .measure = &d.panes }) {
@@ -619,6 +823,9 @@ macro void @dock(Cx* cx, Handle{Dock} handle, DockLook look, Style style = { .gr
 				DockNode* n = &d.nodes[step.node];
 				if (step.close) {
 					grip(cx, handle, &look, step.node, n);
+					if (step.node == root && dragging && !drag_is_sheet && n.split) {
+						outer_zones(cx, handle, d, &look, n.area, n.vertical, any_stripe);
+					}
 					cx.close();
 					continue;
 				}
@@ -646,10 +853,13 @@ macro void @dock(Cx* cx, Handle{Dock} handle, DockLook look, Style style = { .gr
 				}
 				int[] tabs = strip_tabs(d, step.node, cx.elements);
 				bool editor = editor_group(d, step.node);
+				float strip_h = 0;
 				if (has_documents(d, step.node)) {
-					document_strip(cx, handle, d, &look, step.node, tabs);
+					document_strip(cx, handle, d, &look, step.node, tabs, dragging_document, drag_doc);
+					strip_h = look.document_strip.h + look.rule.h;
 					if (look.rule.h) cx.box(look.rule);
 				} else if (tabs.len > 1 || !d.panels[tabs[0]].center) {
+					strip_h = look.strip.h + look.rule.h;
 					cx.@div(strip) {
 						foreach (int i : tabs) {
 							bool shown = i == n.shown;
@@ -658,6 +868,9 @@ macro void @dock(Cx* cx, Handle{Dock} handle, DockLook look, Style style = { .gr
 							On drag; // the center panel stays where it is
 							if (!d.panels[i].center) drag = cx.drag((DockTab) { handle.index, i });
 							cx.@div(shown ? look.shown_tab : look.tab, cx.on_click(handle, &Dock.show, i), drag) {
+								if (dragging && !drag_is_sheet && !editor) {
+									cx.attach(cx.on_drop(handle, &Dock.drop_tab, (DockTabTarget) { step.node, i }));
+								}
 								if (marker.h) cx.box(marker);
 								cx.@div(look.label) {
 									Icon icon = d.panels[i].icon;
@@ -665,7 +878,19 @@ macro void @dock(Cx* cx, Handle{Dock} handle, DockLook look, Style style = { .gr
 									cx.text(d.panels[i].title, shown ? look.shown_title : look.title);
 								};
 							};
+							if (dragging && !drag_is_sheet && !editor && cx.drop_target() && drag_tab != i) {
+								bool after = d.panels[drag_tab].group == step.node
+									&& d.panels[drag_tab].order < d.panels[i].order;
+								mark_insertion(cx.parent.last_child, accent, false, after);
+							}
 							if (look.divider.w) cx.box(look.divider);
+						}
+						if (dragging && !drag_is_sheet && !editor) {
+							cx.box(
+								{ .grow = 1, .h = strip.h },
+								cx.on_drop(handle, &Dock.drop_tab, (DockTabTarget) { step.node, -1 })
+							);
+							if (cx.drop_target()) mark_insertion(cx.parent.last_child, accent, false, false);
 						}
 					};
 					if (look.rule.h) cx.box(look.rule);
@@ -673,8 +898,8 @@ macro void @dock(Cx* cx, Handle{Dock} handle, DockLook look, Style style = { .gr
 				cx.@div({ .flex = COLUMN, .grow = 1, .clip = true }) {
 					@body(d.panels[n.shown].id);
 				};
-				if (dragging) zones(cx, handle, &look, step.node, n.area, !editor, false);
-				if (dragging_document && editor) zones(cx, handle, &look, step.node, n.area, true, true);
+				if (dragging && !drag_is_sheet) zones(cx, handle, &look, step.node, n.area, strip_h, !editor, false);
+				if (dragging_document && editor) zones(cx, handle, &look, step.node, n.area, strip_h, true, true);
 				cx.close();
 			}
 			if (rows) {
@@ -690,15 +915,16 @@ macro void @dock(Cx* cx, Handle{Dock} handle, DockLook look, Style style = { .gr
 			};
 			pinned_grip(cx, handle, d, &look, LEFT);
 			pinned_grip(cx, handle, d, &look, RIGHT);
+			if (dragging && any_stripe) stripe_rails(cx, handle, d, &look);
 			if (d.open_sheet >= 0) {
 				@sheet(cx, handle, d, &look, d.open_sheet ; String id) {
 					@body(id);
 				};
 			}
 		};
-		stripe(cx, handle, d, &look, BOTTOM);
+		stripe(cx, handle, d, &look, BOTTOM, dragging, drag_tab);
 		if (rows) cx.close();
-		stripe(cx, handle, d, &look, RIGHT);
+		stripe(cx, handle, d, &look, RIGHT, dragging, drag_tab);
 	};
 }
 
@@ -717,8 +943,65 @@ fn bool is_row(DockStripe side) @private => side == TOP || side == BOTTOM;
 
 // Whether a panel has its toggle button in the stripe on `side`.
 fn bool has_stripe(Dock* d, DockStripe side) @private {
-	foreach (p : d.panels) if (p.stripe == side) return true;
+	foreach (p : d.panels) if (!closed(p) && p.stripe == side) return true;
 	return false;
+}
+
+// Whether any panel in the dock uses a side stripe.
+fn bool has_any_stripe(Dock* d) @private {
+	foreach (p : d.panels) if (!closed(p) && p.stripe != NONE) return true;
+	return false;
+}
+
+// The panels in the stripe on `side` in stripe order, in `allocator`.
+fn int[] stripe_panels(Dock* d, DockStripe side, Allocator allocator) @private {
+	List{int} out;
+	out.init(allocator);
+	foreach (i, p : d.panels) if (!closed(p) && p.stripe == side) out.push((int)i);
+	int[] list = out.array_view();
+	for (usz i = 1; i < list.len; i++) {
+		for (usz j = i; j > 0 && d.panels[list[j]].stripe_order < d.panels[list[j - 1]].stripe_order; j--) {
+			@swap(list[j], list[j - 1]);
+		}
+	}
+	return list;
+}
+
+// The panel index currently being dragged from this dock, or -1.
+fn int dragged_panel(Cx* cx, Handle{Dock} handle, bool document) @private {
+	if (document) {
+		if (!cx.dragging(DockDocument) || cx.app.drag.value.len < DockDocument::size) return -1;
+		DockDocument* drag = (DockDocument*)cx.app.drag.value.ptr;
+		return drag.dock == handle.index ? drag.panel : -1;
+	}
+	if (!cx.dragging(DockTab) || cx.app.drag.value.len < DockTab::size) return -1;
+	DockTab* drag = (DockTab*)cx.app.drag.value.ptr;
+	return drag.dock == handle.index ? drag.panel : -1;
+}
+
+// Crisp opaque accent color for drop-insertion indicators, derived from the dock look's preview style.
+fn Color drop_accent(DockLook* look) @private {
+	Color c = look.preview.border_color.a ? look.preview.border_color : look.preview.bg;
+	return c.a ? (Color) { c.r, c.g, c.b, 255 } : (Color) { 0x5E, 0x6A, 0xD2, 255 };
+}
+
+// Mark the edge of `el` where a dragged tab or stripe button will be inserted.
+fn void mark_insertion(Element* el, Color accent, bool vertical, bool after) @private {
+	if (!el) return;
+	el.style.border_color = accent;
+	if (vertical) {
+		if (after) {
+			el.style.border_bottom = 2;
+		} else {
+			el.style.border_top = 2;
+		}
+	} else {
+		if (after) {
+			el.style.border_right = 2;
+		} else {
+			el.style.border_left = 2;
+		}
+	}
 }
 
 // `size` of the pinned sheet on `side`, leaving the panes beside it at least DOCK_MIN once their room is known.
@@ -847,8 +1130,16 @@ fn void grip(Cx* cx, Handle{Dock} handle, DockLook* look, int split, DockNode* n
 	cx.box(grip, cx.on_pointer(handle, &Dock.size, split), cx.on_hover(handle, &Dock.hover, split));
 }
 
-// The toggle buttons of the panels whose stripe is `side`, in the order they were added; nothing when there are none.
-fn void stripe(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, DockStripe side) @private {
+// The toggle buttons of the panels whose stripe is `side`, in stripe order; nothing when there are none.
+fn void stripe(
+	Cx* cx,
+	Handle{Dock} handle,
+	Dock* d,
+	DockLook* look,
+	DockStripe side,
+	bool dragging,
+	int drag_tab
+) @private {
 	if (!has_stripe(d, side)) return;
 
 	bool row = is_row(side);
@@ -863,19 +1154,24 @@ fn void stripe(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, DockStripe 
 		column.flex = COLUMN;
 		line.w = DOCK_LINE;
 	}
+	Color accent = drop_accent(look);
+	int[] items = stripe_panels(d, side, cx.elements);
 	bool after = side == RIGHT || side == BOTTOM; // after the panes, with the line between
 	if (after) cx.box(line);
 	cx.@div(column) {
-		foreach (int i, p : d.panels) {
-			if (p.stripe != side) continue;
+		if (dragging) cx.attach(cx.on_drop(handle, &Dock.drop_stripe, (DockStripeTarget) { side, -1 }));
+		foreach (int i : items) {
+			DockPanel* p = &d.panels[i];
 			@tooltip_area(cx, p.title, d.showing(i) ? look.shown_toggle : look.toggle ; bool tip) {
 				cx.attach(cx.on_click(handle, &Dock.toggle, i));
+				if (!p.center) cx.attach(cx.drag((DockTab) { handle.index, i }));
+				if (dragging) cx.attach(cx.on_drop(handle, &Dock.drop_stripe, (DockStripeTarget) { side, i }));
 				if (p.icon.is_empty()) {
 					cx.text(p.title, look.toggle_icon);
 				} else {
 					cx.icon(p.icon, look.toggle_icon);
 				}
-				if (tip) {
+				if (tip && !dragging) {
 					// beside the button, or on its left at the window's right edge; for a row under it, or over it at
 					// the window's bottom edge, where a stripe on the bottom is
 					cx.@popup({ .side = row ? BELOW : RIGHT, .gap = 6 }, look.tip) {
@@ -883,9 +1179,61 @@ fn void stripe(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, DockStripe 
 					};
 				}
 			};
+			if (dragging && cx.drop_target() && drag_tab >= 0 && drag_tab != i) {
+				bool put_after = d.panels[drag_tab].stripe == side
+					&& d.panels[drag_tab].stripe_order < d.panels[i].stripe_order;
+				mark_insertion(cx.parent.last_child, accent, !row, put_after);
+			}
 		}
 	};
+	if (dragging && cx.drop_target()) {
+		Element* bar = cx.parent.last_child;
+		bar.style.bg = look.preview.bg.a ? look.preview.bg : accent.alpha(34);
+	}
 	if (!after) cx.box(line);
+}
+
+// Overlay drop rails along empty sides (`!has_stripe(d, side)`) inside `panes` while dragging a tab in a striped dock.
+fn void stripe_rails(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look) @private {
+	float w = d.panes.w;
+	float h = d.panes.h;
+	if (w <= 0 || h <= 0) return;
+	float rail = math::min(DOCK_STRIPE_RAIL, math::min(w, h) * 0.25f);
+	float top_rail = math::min(DOCK_TOP_STRIPE_RAIL, h * 0.2f);
+	float preview_w = math::min(36f, w * 0.25f);
+	float preview_h = math::min(36f, h * 0.25f);
+	float tab_clear = math::min(look.strip.h + look.rule.h, h * 0.35f);
+	Color accent = drop_accent(look);
+	Style hint = look.zone;
+	if (!hint.bg.a) hint.bg = accent.alpha(22);
+
+	DockStripe[4] sides = { LEFT, RIGHT, TOP, BOTTOM };
+	float[4][4] rails = {
+		{ 0, tab_clear, rail, math::max(h - tab_clear, 0f) },
+		{ w - rail, tab_clear, rail, math::max(h - tab_clear, 0f) },
+		{ 0, 0, w, top_rail },
+		{ rail, h - rail, math::max(w - 2 * rail, 0f), rail },
+	};
+	float[4][4] previews = {
+		{ 0, 0, preview_w, h },
+		{ w - preview_w, 0, preview_w, h },
+		{ 0, 0, w, preview_h },
+		{ 0, h - preview_h, w, preview_h },
+	};
+
+	cx.box({ .overlay = true, .z = 7 });
+	Element* preview = cx.parent.last_child;
+	foreach (idx, side : sides) {
+		if (has_stripe(d, side)) continue;
+		Style zone_style = placed_in(hint, rails[idx], d.panes, false);
+		zone_style.z = 8;
+		cx.box(zone_style, cx.on_drop(handle, &Dock.drop_stripe, (DockStripeTarget) { side, -1 }));
+		if (cx.drop_target()) {
+			Style p = placed_in(look.preview, previews[idx], d.panes, false);
+			p.z = 7;
+			preview.style = p;
+		}
+	}
 }
 
 // The style of the element of `node`, laid out in `parent` (-1 = alone): a split's first child has its share of the
@@ -1025,11 +1373,21 @@ fn int[] strip_tabs(Dock* d, int group, Allocator allocator) @private {
 
 // The strip of the editor group `group`, with the documents' tabs `tabs`, which scrolls sideways: each tab with its
 // icon, modified dot, title, detail and close button, and closed by a middle click as well.
-fn void document_strip(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, int group, int[] tabs) @private {
+fn void document_strip(
+	Cx* cx,
+	Handle{Dock} handle,
+	Dock* d,
+	DockLook* look,
+	int group,
+	int[] tabs,
+	bool dragging_document,
+	int drag_doc
+) @private {
 	DockNode* n = &d.nodes[group];
 	Style strip = look.document_strip;
 	strip.flex = ROW;
 	strip.scroll = &n.scroll;
+	Color accent = drop_accent(look);
 	// Left and Right on a focused tab show the one before or after the shown one, wrapping around, as `@tab` does
 	usz at;
 	foreach (usz i, panel : tabs) {
@@ -1052,6 +1410,9 @@ fn void document_strip(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, int
 				cx.on_right_click(handle, &Dock.ask_menu, panel),
 				cx.drag((DockDocument) { handle.index, panel })
 			) {
+				if (dragging_document) {
+					cx.attach(cx.on_drop(handle, &Dock.drop_document_tab, (DockTabTarget) { group, panel }));
+				}
 				Style marker = look.marker;
 				if (!shown) marker.bg = { };
 				if (marker.h) cx.box(marker);
@@ -1065,30 +1426,45 @@ fn void document_strip(Cx* cx, Handle{Dock} handle, Dock* d, DockLook* look, int
 					};
 				};
 			};
+			if (dragging_document && cx.drop_target() && drag_doc >= 0 && drag_doc != panel) {
+				bool put_after = d.panels[drag_doc].group == group && d.panels[drag_doc].order < p.order;
+				mark_insertion(cx.parent.last_child, accent, false, put_after);
+			}
 			if (look.divider.w) cx.box(look.divider);
+		}
+		if (dragging_document) {
+			cx.box(
+				{ .grow = 1, .h = strip.h },
+				cx.on_drop(handle, &Dock.drop_document_tab, (DockTabTarget) { group, -1 })
+			);
+			if (cx.drop_target()) mark_insertion(cx.parent.last_child, accent, false, false);
 		}
 	};
 }
 
-// The drop zones over a group `area` in size, the middle unless `middle` is off and a quarter along each side, under
-// them the preview of the zone under the pointer; with `document`, for a dragged document's tab.
+// The drop zones over a group `area` in size below its tab strip (`top`), the middle unless `middle` is off and a
+// quarter along each side, under them the preview of the zone under the pointer; with `document`, for a dragged
+// document's tab.
 fn void zones(
 	Cx* cx,
 	Handle{Dock} handle,
 	DockLook* look,
 	int group,
 	Measure area,
+	float top,
 	bool middle,
 	bool document
 ) @private {
 	float w = area.w;
 	float h = area.h;
+	float y0 = math::clamp(top, 0f, h);
+	float bh = math::max(h - y0, 0f);
 	float[4][5] zones = {
-		{ w / 4, h / 4, w / 2, h / 2 },
-		{ 0, 0, w / 4, h },
-		{ w * 3 / 4, 0, w / 4, h },
-		{ w / 4, 0, w / 2, h / 4 },
-		{ w / 4, h * 3 / 4, w / 2, h / 4 },
+		{ w / 4, y0 + bh / 4, w / 2, bh / 2 },
+		{ 0, y0, w / 4, bh },
+		{ w * 3 / 4, y0, w / 4, bh },
+		{ w / 4, y0, w / 2, bh / 4 },
+		{ w / 4, y0 + bh * 3 / 4, w / 2, bh / 4 },
 	};
 	float[4][5] previews = {
 		{ 0, 0, w, h },
@@ -1098,15 +1474,82 @@ fn void zones(
 		{ 0, h / 2, w, h / 2 },
 	};
 
-	cx.box({ .overlay = true }); // the preview, styled once the zone under the pointer is known
+	cx.box({ .overlay = true, .z = 1 }); // the preview, styled once the zone under the pointer is known
 	Element* preview = cx.parent.last_child;
 	foreach (side, r : zones) {
 		if (side == 0 && !middle) continue; // tool panels do not join an editor group
 		DockZone zone = { group, DockSide::from_ordinal(side) };
 		On drop = document ? cx.on_drop(handle, &Dock.drop_document, zone) : cx.on_drop(handle, &Dock.drop, zone);
-		cx.box(placed(look.zone, r, h), drop);
-		if (cx.drop_target()) preview.style = placed(look.preview, previews[side], h);
+		Style z_style = placed(look.zone, r, h);
+		z_style.z = 2;
+		cx.box(z_style, drop);
+		if (cx.drop_target()) {
+			Style p = placed(look.preview, previews[side], h);
+			p.z = 1;
+			preview.style = p;
+		}
 	}
+}
+
+// Outer perimeter drop zones on the dock's root split so a tab can be docked along the full LEFT, RIGHT, TOP, or
+// BOTTOM edge of the entire workspace.
+fn void outer_zones(
+	Cx* cx,
+	Handle{Dock} handle,
+	Dock* d,
+	DockLook* look,
+	Measure area,
+	bool vertical,
+	bool any_stripe
+) @private {
+	float w = area.w;
+	float h = area.h;
+	if (w <= 0 || h <= 0) return;
+	float rail = any_stripe ? math::min(DOCK_STRIPE_RAIL, math::min(w, h) * 0.25f) : 0f;
+	float edge = math::min(DOCK_OUTER_EDGE, math::min(w, h) * 0.12f);
+	float in_l = any_stripe && !has_stripe(d, LEFT) ? rail : 0f;
+	float in_r = any_stripe && !has_stripe(d, RIGHT) ? rail : 0f;
+	float in_b = any_stripe && !has_stripe(d, BOTTOM) ? rail : 0f;
+	// Start outer split bands below the top tab strip so dragging onto a top-row tab never splits the root instead.
+	float in_t = math::min(look.strip.h + look.rule.h, h * 0.35f);
+
+	DockSide[4] sides = { LEFT, RIGHT, TOP, BOTTOM };
+	float[4][4] rects = {
+		{ in_l, in_t + edge, edge, math::max(h - in_t - in_b - 2 * edge, 0f) },
+		{ w - in_r - edge, in_t + edge, edge, math::max(h - in_t - in_b - 2 * edge, 0f) },
+		{ in_l + edge, in_t, math::max(w - in_l - in_r - 2 * edge, 0f), edge },
+		{ in_l + edge, h - in_b - edge, math::max(w - in_l - in_r - 2 * edge, 0f), edge },
+	};
+	float[4][4] previews = {
+		{ 0, 0, w * DOCK_OUTER_SHARE, h },
+		{ w * (1f - DOCK_OUTER_SHARE), 0, w * DOCK_OUTER_SHARE, h },
+		{ 0, 0, w, h * DOCK_OUTER_SHARE },
+		{ 0, h * (1f - DOCK_OUTER_SHARE), w, h * DOCK_OUTER_SHARE },
+	};
+
+	cx.box({ .overlay = true, .z = 4 });
+	Element* preview = cx.parent.last_child;
+	foreach (idx, side : sides) {
+		Style z_style = placed_in(look.zone, rects[idx], area, vertical);
+		z_style.z = 5;
+		cx.box(z_style, cx.on_drop(handle, &Dock.drop_outer, side));
+		if (cx.drop_target()) {
+			Style p = placed_in(look.preview, previews[idx], area, vertical);
+			p.z = 4;
+			preview.style = p;
+		}
+	}
+}
+
+// `style` over the rect `r` (x, y, w, h) inside a `COLUMN` (`vertical = true`) or `ROW` (`vertical = false`) parent
+// measured as `area`, emitted after the parent's in-flow children.
+fn Style placed_in(Style style, float[4] r, Measure area, bool vertical) @private {
+	style.overlay = true;
+	style.x = vertical ? r[0] : r[0] - area.w;
+	style.y = vertical ? r[1] - area.h : r[1];
+	style.w = r[2];
+	style.h = r[3];
+	return style;
 }
 
 // `style` over the rect `r` (x, y, w, h) of a group `h` high, after its tabs and page.
@@ -1205,13 +1648,14 @@ fn void remove_group(Dock* d, int group) @private {
 	if (d.hovered == split) d.hovered = -1;
 }
 
-fn void write_node(Dock* d, DString* out, int node) @private {
+fn void write_node(Dock* d, DString* out, int node, bool is_root = false) @private {
 	DockNode* n = &d.nodes[node];
 	if (n.split) {
 		out.appendf(`{"split": "%s", "share": %g, "first": `, n.vertical ? "column" : "row", n.share);
 		write_node(d, out, n.first);
 		out.append_string(`, "second": `);
 		write_node(d, out, n.second);
+		if (is_root && has_any_stripe(d)) write_stripes(d, out);
 		out.append_char('}');
 		return;
 	}
@@ -1226,7 +1670,52 @@ fn void write_node(Dock* d, DString* out, int node) @private {
 	write_ids(d, out, node, false);
 	out.append_string(`], "pinned": [`);
 	write_ids(d, out, node, true);
-	out.append_string("]}");
+	out.append_char(']');
+	if (is_root && has_any_stripe(d)) write_stripes(d, out);
+	out.append_char('}');
+}
+
+fn void write_stripes(Dock* d, DString* out) @private {
+	DockStripe[4] sides = { LEFT, RIGHT, TOP, BOTTOM };
+	String[4] names = { "left", "right", "top", "bottom" };
+	out.append_string(`, "stripes": {`);
+	bool written;
+	foreach (idx, side : sides) {
+		int[] items = stripe_panels(d, side, tmem);
+		if (!items.len) continue;
+		if (written) out.append_string(", ");
+		out.appendf(`"%s": [`, names[idx]);
+		foreach (i, panel : items) {
+			if (i) out.append_string(", ");
+			write_string(out, d.panels[panel].id);
+		}
+		out.append_char(']');
+		written = true;
+	}
+	out.append_char('}');
+}
+
+fn void? read_stripes(Dock* d, Object* layout) @private {
+	Object*? stripes = layout.get("stripes");
+	if (catch stripes) return;
+	if (!stripes.is_map()) return NOT_A_DOCK_LAYOUT~;
+	foreach (&p : d.panels) {
+		if (closed(*p) || p.sheet) continue;
+		p.stripe = NONE;
+	}
+	DockStripe[4] sides = { LEFT, RIGHT, TOP, BOTTOM };
+	String[4] names = { "left", "right", "top", "bottom" };
+	foreach (idx, side : sides) {
+		Object*? arr = stripes.get(names[idx]);
+		if (catch arr) continue;
+		if (!arr.is_array()) return NOT_A_DOCK_LAYOUT~;
+		for (sz i = 0; i < arr.get_len(); i++) {
+			int panel = d.find(arr.get_string_at(i)!);
+			if (panel < 0 || d.panels[panel].center || d.panels[panel].document) continue;
+			d.panels[panel].stripe = side;
+			d.panels[panel].stripe_order = ++d.stripe_orders;
+		}
+	}
 }
 
 // The ids of the panels of `group` that are pinned sheets, or else of those hidden.
@@ -1267,6 +1756,7 @@ fn void? read_layout(Dock* d, Object* layout, int active) @private {
 		p.hidden = false;
 		p.pinned = false;
 	}
+	read_stripes(d, layout)!;
 	int root = read_node(d, layout, -1)!;
 	if (root < 0) root = new_node(d, { .live = true, .parent = -1 });
 	d.root = root;

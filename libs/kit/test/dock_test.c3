@@ -821,6 +821,259 @@ fn void an_app_changes_the_height_and_titles_of_the_tabs_in_the_dock_look() {
 	test::eq(tab.rect.h, 24f);
 }
 
+macro void @drag_tab(App* app, float from_x, float from_y, float to_x, float to_y) {
+	app.pointer({ .kind = POINTER_DOWN, .x = from_x, .y = from_y, .button = qbui::LEFT_BUTTON });
+	app.pointer({ .kind = POINTER_MOVE, .x = to_x, .y = to_y });
+	@step(app); // drag started: drop targets laid out
+	app.pointer({ .kind = POINTER_MOVE, .x = to_x + 1, .y = to_y });
+	@step(app); // hover target updated
+	app.pointer({ .kind = POINTER_UP, .x = to_x + 1, .y = to_y, .button = qbui::LEFT_BUTTON });
+	@step(app);
+}
+
+fn void dragging_a_tab_onto_another_tab_in_its_group_reorders_tabs() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::Dock value = kit::dock();
+	int files = value.add("files", "Files");
+	int outline = value.add("outline", "Outline");
+	int search = value.add("search", "Search");
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Window} window = qbui::create(&app, (Window) { dock });
+	app.set_root(window);
+	@step(&app);
+	dock.notify(&app);
+	@step(&app);
+
+	// Drag Files onto Outline -> [Outline, Files, Search]
+	Element* files_tab = dock_help::find_text(app.root_tree(), "Files").parent.parent;
+	Element* outline_tab = dock_help::find_text(app.root_tree(), "Outline").parent.parent;
+	@drag_tab(
+		&app,
+		files_tab.rect.x + files_tab.rect.w / 2,
+		files_tab.rect.y + files_tab.rect.h / 2,
+		outline_tab.rect.x + outline_tab.rect.w / 2,
+		outline_tab.rect.y + outline_tab.rect.h / 2
+	);
+	kit::Dock* d = dock.get(&app);
+	test::@check(d.panels[outline].order < d.panels[files].order && d.panels[files].order < d.panels[search].order);
+	test::eq(d.nodes[d.panels[files].group].shown, files);
+
+	// Drag Search onto Outline -> [Search, Outline, Files]
+	Element* search_tab = dock_help::find_text(app.root_tree(), "Search").parent.parent;
+	outline_tab = dock_help::find_text(app.root_tree(), "Outline").parent.parent;
+	@drag_tab(
+		&app,
+		search_tab.rect.x + search_tab.rect.w / 2,
+		search_tab.rect.y + search_tab.rect.h / 2,
+		outline_tab.rect.x + outline_tab.rect.w / 2,
+		outline_tab.rect.y + outline_tab.rect.h / 2
+	);
+	test::@check(d.panels[search].order < d.panels[outline].order && d.panels[outline].order < d.panels[files].order);
+
+	// Drag Search onto trailing empty space of the strip -> [Outline, Files, Search]
+	search_tab = dock_help::find_text(app.root_tree(), "Search").parent.parent;
+	@drag_tab(&app, search_tab.rect.x + 5, search_tab.rect.y + 5, 380, search_tab.rect.y + 5);
+	test::@check(d.panels[outline].order < d.panels[files].order && d.panels[files].order < d.panels[search].order);
+
+	String saved = d.save(mem);
+	defer saved.free(mem);
+	test::@check(saved.contains(`"tabs": ["outline", "files", "search"]`));
+}
+
+fn void dragging_a_tab_onto_another_groups_tab_inserts_before_it() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::Dock value = kit::dock();
+	int files = value.add("files", "Files");
+	int outline = value.add("outline", "Outline");
+	int term = value.add("terminal", "Terminal");
+	value.move(term, value.panels[files].group, RIGHT);
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Window} window = qbui::create(&app, (Window) { dock });
+	app.set_root(window);
+	@step(&app);
+	dock.notify(&app);
+	@step(&app);
+
+	Element* term_tab = dock_help::find_text(app.root_tree(), "Terminal").parent.parent;
+	Element* outline_tab = dock_help::find_text(app.root_tree(), "Outline").parent.parent;
+	@drag_tab(
+		&app,
+		term_tab.rect.x + term_tab.rect.w / 2,
+		term_tab.rect.y + term_tab.rect.h / 2,
+		outline_tab.rect.x + outline_tab.rect.w / 2,
+		outline_tab.rect.y + outline_tab.rect.h / 2
+	);
+	kit::Dock* d = dock.get(&app);
+	test::eq(d.panels[term].group, d.panels[files].group);
+	test::@check(!d.nodes[d.root].split, "emptied right group collapsed");
+	test::@check(d.panels[files].order < d.panels[term].order && d.panels[term].order < d.panels[outline].order);
+}
+
+fn void dragging_a_document_tab_reorders_documents() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::Dock value = kit::dock();
+	value.add_center("editor");
+	int a = value.open("a", "a.c3");
+	int b = value.open("b", "b.c3");
+	int c = value.open("c", "c.c3");
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Window} window = qbui::create(&app, (Window) { dock });
+	app.set_root(window);
+	@step(&app);
+	dock.notify(&app);
+	@step(&app);
+
+	Element* c_tab = dock_help::find_text(app.root_tree(), "c.c3").parent.parent;
+	Element* a_tab = dock_help::find_text(app.root_tree(), "a.c3").parent.parent;
+	@drag_tab(
+		&app,
+		c_tab.rect.x + c_tab.rect.w / 2,
+		c_tab.rect.y + c_tab.rect.h / 2,
+		a_tab.rect.x + a_tab.rect.w / 2,
+		a_tab.rect.y + a_tab.rect.h / 2
+	);
+	kit::Dock* d = dock.get(&app);
+	test::@check(d.panels[c].order < d.panels[a].order && d.panels[a].order < d.panels[b].order);
+	test::eq(d.active, c);
+}
+
+fn void dragging_a_tab_to_the_outer_edge_splits_the_dock_root() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	Handle{kit::Dock} dock = qbui::create(&app, three_groups());
+	Handle{Window} window = qbui::create(&app, (Window) { dock });
+	app.set_root(window);
+	@step(&app);
+	dock.notify(&app);
+	@step(&app);
+
+	// Drag Terminal to the outer LEFT edge of the 400x300 dock -> root becomes horizontal split with Terminal first.
+	Element* term_tab = dock_help::find_text(app.root_tree(), "Terminal").parent.parent;
+	@drag_tab(&app, term_tab.rect.x + 8, term_tab.rect.y + 8, 6, 150);
+	dock.notify(&app);
+	@step(&app);
+
+	kit::Dock* d = dock.get(&app);
+	int term = d.find("terminal");
+	DockNode root = d.nodes[d.root];
+	test::@check(root.split && !root.vertical, "root split horizontally on outer LEFT");
+	test::eq(d.panels[term].group, root.first);
+	test::@check(d.nodes[root.second].split, "remaining groups stayed intact on the right");
+
+	// Drag Terminal to the outer BOTTOM edge -> root becomes vertical split with Terminal spanning full width below.
+	term_tab = dock_help::find_text(app.root_tree(), "Terminal").parent.parent;
+	@drag_tab(&app, term_tab.rect.x + 8, term_tab.rect.y + 8, 200, 294);
+	dock.notify(&app);
+	@step(&app);
+
+	root = d.nodes[d.root];
+	test::@check(root.split && root.vertical, "root split vertically on outer BOTTOM");
+	test::eq(d.panels[term].group, root.second);
+	test::@check(d.nodes[root.first].split, "Files | Editor stayed intact above");
+}
+
+fn void dragging_tabs_and_stripe_buttons_adds_moves_and_reorders_side_stripes() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	app.load_font("../../test/fonts/NotoSansJP.ttf")!!;
+	kit::Dock value = @ide();
+	int inspector = value.add("inspector", "Inspector", qbui::icon(Lucide.SEARCH));
+	value.move(inspector, value.panels[value.find("output")].group, MIDDLE);
+	Handle{kit::Dock} dock = qbui::create(&app, value);
+	Handle{Ide} ide = qbui::create(&app, (Ide) { dock });
+	app.set_root(ide);
+	@step(&app);
+	dock.notify(&app);
+	@step(&app);
+
+	// 1. Drag Inspector tab onto the existing RIGHT stripe -> added after Output.
+	Element* insp_tab = dock_help::find_text(app.root_tree(), "Inspector").parent.parent;
+	Element* right_stripe = app.root_tree().last_child;
+	@drag_tab(
+		&app,
+		insp_tab.rect.x + 8,
+		insp_tab.rect.y + 8,
+		right_stripe.rect.x + right_stripe.rect.w / 2,
+		right_stripe.rect.y + right_stripe.rect.h - 10
+	);
+	dock.notify(&app);
+	@step(&app);
+
+	kit::Dock* d = dock.get(&app);
+	int output = d.find("output");
+	test::eq(d.panels[inspector].stripe, DockStripe.RIGHT);
+	test::@check(d.panels[output].stripe_order < d.panels[inspector].stripe_order);
+
+	// 2. Reorder within RIGHT stripe: drag Inspector's toggle button onto Output's toggle button.
+	right_stripe = app.root_tree().last_child;
+	Element* out_btn = right_stripe.first_child;
+	Element* insp_btn = out_btn.next;
+	@drag_tab(
+		&app,
+		insp_btn.rect.x + insp_btn.rect.w / 2,
+		insp_btn.rect.y + insp_btn.rect.h / 2,
+		out_btn.rect.x + out_btn.rect.w / 2,
+		out_btn.rect.y + out_btn.rect.h / 2
+	);
+	dock.notify(&app);
+	@step(&app);
+	test::@check(d.panels[inspector].stripe_order < d.panels[output].stripe_order, "Inspector moved above Output");
+
+	// 3. Drag Inspector's toggle button onto the empty TOP rail -> creates TOP stripe.
+	right_stripe = app.root_tree().last_child;
+	insp_btn = right_stripe.first_child;
+	Element* panes = app.root_tree().first_child.next.next;
+	@drag_tab(
+		&app,
+		insp_btn.rect.x + insp_btn.rect.w / 2,
+		insp_btn.rect.y + insp_btn.rect.h / 2,
+		panes.rect.x + panes.rect.w / 2,
+		panes.rect.y + 4
+	);
+	dock.notify(&app);
+	@step(&app);
+	test::eq(d.panels[inspector].stripe, DockStripe.TOP);
+
+	// 4. Drag Output's toggle button onto the empty BOTTOM rail -> creates BOTTOM stripe.
+	right_stripe = app.root_tree().last_child;
+	out_btn = right_stripe.first_child;
+	Element* middle = app.root_tree().first_child.next.next;
+	panes = middle.first_child.next.next; // after top stripe and its line
+	@drag_tab(
+		&app,
+		out_btn.rect.x + out_btn.rect.w / 2,
+		out_btn.rect.y + out_btn.rect.h / 2,
+		panes.rect.x + panes.rect.w / 2,
+		panes.rect.y + panes.rect.h - 4
+	);
+	dock.notify(&app);
+	@step(&app);
+	test::eq(d.panels[output].stripe, DockStripe.BOTTOM);
+
+	// 5. Save and reload preserves stripe assignments and order.
+	String saved = d.save(mem);
+	defer saved.free(mem);
+	kit::Dock again = @ide();
+	defer again.free();
+	again.add("inspector", "Inspector", qbui::icon(Lucide.SEARCH));
+	again.load(saved)!!;
+	test::eq(again.panels[again.find("inspector")].stripe, DockStripe.TOP);
+	test::eq(again.panels[again.find("output")].stripe, DockStripe.BOTTOM);
+	test::eq(again.panels[again.find("files")].stripe, DockStripe.LEFT);
+}
+
 module qbui::kit::dock_help;
 import qbui, qbui::kit;
 
