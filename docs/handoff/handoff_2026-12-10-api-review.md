@@ -24,5 +24,5 @@
 ## Next
 
 - qbed (agy) needs the renames above when it moves past `v0.8.5`; the user deferred that.
-- v0.10 work is on main: `examples/dashboard` (loading on a coroutine), synx (REQ-SYNX-001, 002), coroutines in an app (REQ-CORE-018) and e3ct (REQ-E3CT-001 to 003). Left for the release: its notes (the breaking changes above, plus `cx.go`, `qbui::work`, `cx.resource(..., on: COROUTINE)`, synx and e3ct), and the lower-priority API items above.
+- v0.10.0 is released. After it: `qbui::run` and charts that copy their data went in; a shorter menu item helper was dropped, since the item literal is short already and a second spelling is what the review warned against. A review by agy and codex of the v0.10 work found races and leaks in synx futures, awaits of reused slots, `qbui::work` threads outliving the App, and nested entity releases; all fixed with tests, the rest recorded in `docs/implementation/limitations.md`.
 - Fixed on the way: synx gave every finished coroutine's slot back as slot 0, which crashed the next start after one was reused, and on arm64 a backtrace taken inside a coroutine walked past its first frame (the stdlib recovers, but debuggers stop there).
