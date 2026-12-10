@@ -150,3 +150,24 @@ fn bool Task.done(self) {
 	if (try co = find_coroutine(self.scheduler, self.index, self.generation)) return co.state == DONE;
 	return true;
 }
+
+<*
+ Cancel the task and run it and its children until they have returned, now, without running the scheduler's other
+ coroutines: for a host about to free what the task uses. A task that is running, such as the caller's own, is only
+ cancelled.
+*>
+fn void Task.finish(self) {
+	Scheduler* s = self.scheduler;
+	Coroutine*? found = find_coroutine(s, self.index, self.generation);
+	if (catch found) return;
+	cancel_with(found, CANCELLED);
+	Scheduler* outer = current_scheduler;
+	current_scheduler = s;
+	defer current_scheduler = outer;
+	// shortcut: a bounded number of steps, for a coroutine that waits again after it was cancelled
+	for (int step = 0; step < 10_000 && found.generation == self.generation && found.state != DONE; step++) {
+		Coroutine*? next = ready_in(s, found);
+		if (catch next) break;
+		resume(s, { next.index, next.generation, next.wait_seq });
+	}
+}

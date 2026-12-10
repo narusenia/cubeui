@@ -137,6 +137,14 @@ fn Duration Scheduler.poll(&self, Duration now) {
 <* Whether a coroutine is ready, so `poll` has something to run now. *>
 fn bool Scheduler.has_ready(&self) => self.ready.len() > 0;
 
+<* Whether a coroutine is ready or a promise was completed, from any thread: `poll` has something to do now. *>
+fn bool Scheduler.pending(&self) {
+	if (self.ready.len()) return true;
+	self.inbox_lock.lock();
+	defer self.inbox_lock.unlock();
+	return self.inbox.len() > 0;
+}
+
 <* Whether any coroutine has not ended. *>
 fn bool Scheduler.busy(&self) {
 	foreach (co : self.slots) {
@@ -180,9 +188,10 @@ fn void resume(Scheduler* self, Ready r) @private {
 	Coroutine* co = self.slots[r.index];
 	if (!co || co.generation != r.generation || co.state != READY || co.wait_seq != r.seq) return;
 	co.state = RUNNING;
+	uint outer = self.running; // a coroutine that finishes a task resumes it from its own stack
 	self.running = co.index;
 	co.fiber.resume();
-	self.running = 0;
+	self.running = outer;
 	if (co.fiber.done) {
 		co.state = DONE;
 		if (!co.parent && !co.keep) give_back(self, co);
@@ -414,4 +423,13 @@ macro void? @timeout(Duration d; @body) {
 	}
 	@body();
 	if (co.interrupt == TIMED_OUT) return TIMED_OUT~;
+}
+
+// A coroutine of `co`'s tree that is ready to run.
+fn Coroutine*? ready_in(Scheduler* s, Coroutine* co) @private {
+	if (co.state == READY) return co;
+	for (uint c = co.first_child; c; c = s.slots[c].next_sibling) {
+		if (try found = ready_in(s, s.slots[c])) return found;
+	}
+	return NOT_IN_COROUTINE~;
 }

@@ -260,6 +260,22 @@ fn void completing_a_promise_whose_waiter_was_cancelled_returns_false_and_frees_
 	test::eq(coroutine_helpers::freed_value, 7);
 }
 
+fn void finish_runs_a_cancelled_task_to_its_end_now() {
+	Scheduler s;
+	s.init();
+	defer s.free();
+	Log log;
+	Log other;
+	Task{void} t = s.go(&coroutine_helpers::sleep_a_second, &log)!!;
+	s.go(&coroutine_helpers::sleep_100_ms, &other)!!;
+	s.poll((Duration)0);
+	t.finish();
+	test::eq(log.got, synx::CANCELLED);
+	test::eq(log.defers, 1);
+	test::@check(t.done());
+	test::@check(!other.flag);
+}
+
 fn void a_given_back_slot_is_used_again_with_a_new_generation() {
 	Scheduler s;
 	s.init();
