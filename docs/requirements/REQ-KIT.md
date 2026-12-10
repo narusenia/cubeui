@@ -433,7 +433,7 @@ Components added to the kit in v0.9 for two kinds of application: an AI agent's 
 ### Acceptance criteria
 
 - [x] Unit test: ticks fall on round values over a range, and the value under the pointer is the nearest point, band or slice; a chart given a signal draws again when it is notified
-- [ ] An image test of `examples/dashboard` draws an area, a bar and a pie chart on macOS, Linux and Windows
+- [x] An image test of `examples/dashboard` draws an area, a bar and a pie chart on macOS, Linux and Windows
 - [x] The components gallery shows each kind, one of them following a signal
 
 ### Dependencies
