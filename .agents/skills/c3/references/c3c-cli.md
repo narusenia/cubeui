@@ -122,6 +122,8 @@ fn void twice_works() @test
 - Runner exits 1 on any failure. The test runner uses a tracking allocator: a test that leaks heap memory **fails** with `LEAKS DETECTED!` (disable with `--test-noleak`).
 - Useful flags: `--test-filter <substr>`, `--test-show-output` (stdout is captured by default), `--test-quiet`.
 - `@benchmark` fns run via `c3c benchmark` / `compile-benchmark`.
+- One test in a child process (a crash it must cause): run the test program again with `--test-filter <name>` after `env::set_var("CHILD", "1")`, spawned with `INHERIT_ENV`, so the test knows it is the child. A crash reaches the parent as exit status 1 from `Process.join`. The program's path: `env::executable_path()` (macOS only), `libc::readlink("/proc/self/exe", ...)` (Linux), `win32::getModuleFileNameA(null, (Win32_LPSTR)&buf, buf.len)` (Windows; `import std::os::win32` compiles on every system).
+- `c3ro test` runs one test target per package; a check in another build mode (`--safe=no -O2`) is a `c3c compile-test --safe=no -O2 --test-filter <name> src/*.c3 test/*.c3` run of its own.
 
 ## Calling C
 
@@ -136,6 +138,8 @@ extern fn CInt puts(ZString s);
 - A C global variable: `extern void* url_attribute @cname("kCTFontURLAttribute");` (`examples/cli/extern_variable.c3`).
 - A module can link its own system libraries: `module m @feat(DARWIN) @link("CoreText.framework", "CoreFoundation.framework");`. List every library in one `@link`; a second `@link` gives `Repeat of attribute '@link' here.`
 - C sources in a project: `c-sources` (+ `c-include-dirs`, `cflags`). External libraries: `-l name` / `linked-libraries`. Forgetting them gives a linker error `Undefined symbols ... "_name"`.
+- Assembly for a whole function (a stack switch): `fn void* f(...) @naked @noinline @feat(AARCH64) { asm("..."); }`, one text `asm` in a raw string and nothing else. On x64 write Intel syntax between `.intel_syntax noprefix` and `.att_syntax prefix` (AT&T immediates start with `$`, which the backend reads as an operand). Gate each convention: `@feat(X86_64 & !WIN32)`, `@feat(X86_64 & WIN32)` (`examples/cli/naked_asm.c3`).
+- Check another target's assembly without its linker: `c3c compile-only --target linux-x64 --obj-out dir src/*.c3 main.c3` and `objdump -d --x86-asm-syntax=intel dir/<module>.o`. Only modules the given `main` uses are emitted.
 
 ## Scripts
 

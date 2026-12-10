@@ -159,6 +159,7 @@ io::printfn("shift %d", one + 1 << 2);     // 5
 io::printfn("zero-prefix %d %d", 0777, 0o777);  // 777 511
 ```
 `examples/syntax/precedence.c3`
+- There is no comma operator: `(n++, x)` fails with `Expected ')'.`. Call a helper that does both (`examples/errors/comma_operator.c3`).
 
 ## Modules, imports, visibility
 

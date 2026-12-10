@@ -102,6 +102,7 @@ Rule: `$if cond:` ... `$else` ... `$endif`. Colon after the head, `$end...` clos
 File: `examples/macros/compile_time.c3`
 
 - `$switch $x:` / `$case V:` / `$default:` / `$endswitch`; `$switch:` with no value acts like an if-chain.
+- An empty `$case A:` is grouped with the next `$case`, so `A` runs that body. To do nothing for one value, leave it to `$default:` (`examples/macros/ct_switch_empty_case.c3`).
 - `$for (...) {` fails: "Expected ':'.".
 - `$assert cond : "msg";` (also `$assert(cond);`). `$assert(cond, "msg")` fails: "Expected ')'.".
 - `$error "fmt %s", args;` aborts compilation with the message. Typical use: reject bad macro input in a `$default` branch.

@@ -83,6 +83,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `switch` cases do not fall through; use `nextcase;` to fall through. Not `fallthrough`
 - `for (int i = 0, j = 0; ...)` → `for (int i = 0, int j = 0; ...)`
 - `do x(); while (c);` → `do { x(); } while (c);`: a do loop needs braces
+- No comma operator: `(n++, x)` fails with `Expected ')'.`; call a helper that does both (`examples/errors/comma_operator.c3`)
 - `@private` on a method is ignored (a warning): make a private helper a function, `fn void helper(Foo* self) @private`
 - No overloading of functions or methods: use different names, default arguments, or a macro
 - Calling a generic function or macro from inside another generic module → give its parameters: `entity::create{Cell}(ctx, v)`; inference from the assigned type does not work there
@@ -163,6 +164,7 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - A macro with a normal parameter is not constant in a `const` initializer (`The expression must be a constant value.`), even with constant arguments. For both constant and runtime arguments take `long #n` and mark it `@safemacro` (no `@` in the name needed); `$n` takes constants only
 - `$eval` of a built name resolves where the macro is written, not at the caller: a library cannot find the caller's constants by name
 - `$assert cond : "msg";`, not `$assert(cond, "msg")`. `$for ...: ... $endfor`, no braces
+- An empty `$case A:` shares the next `$case`'s body: to do nothing for one value, leave it to `$default:` (`examples/macros/ct_switch_empty_case.c3`)
 - No top-level `$if`: mark declarations with `@feat(NAME)`
 - A wrapper that forwards a format string is not checked unless it has `@format(index)`; the index counts `self` in a method: `macro void Cx.textf(&self, String format, ...) @format(1)`
 - Per-field data for reflection → `@tag("unit", "px")` on members, read in `$foreach $m : T::members:` with `$m.has_tag`, `$m.get_tag`, `$m.name`, `value.$m`. A `$foreach` body is not a scope: wrap locals in `{ }` (`examples/macros/tag_members.c3`)
@@ -195,6 +197,9 @@ Each line: wrong habit → correct C3. Exact errors are in `examples/errors/`.
 - `import std::thread;` (not `threads`), `import std::collections::list;` / `std::collections::map;`
 - `c3c build` writes executables to `out/` unless `project.json` sets `"output"`
 - Program arguments after `--`: `c3c compile-run main.c3 -- a b`
+- A function wholly in assembly (a stack switch) → `fn ... @naked @noinline @feat(AARCH64)` whose body is one text `asm` statement in a raw string; on x64 wrap Intel syntax in `.intel_syntax noprefix` ... `.att_syntax prefix`, gated `@feat(X86_64 & !WIN32)` and `@feat(X86_64 & WIN32)`. Check another target's assembly with `c3c compile-only --target windows-x64 --obj-out dir` and a `main` that calls it: only modules `main` uses are emitted (`examples/cli/naked_asm.c3`)
+- One test in a child process: run the test program with `--test-filter name` and a variable set with `env::set_var` and `INHERIT_ENV`; a crash gives exit status 1. Its own path: `env::executable_path()` (macOS only), `libc::readlink("/proc/self/exe", ...)` on Linux, `win32::getModuleFileNameA(null, (Win32_LPSTR)&buf, buf.len)` on Windows; `import std::os::win32` compiles everywhere
+- `vm::alloc(size, PROTECTED)` only reserves on Windows: `vm::commit(ptr, len)` before writing (a guard page is the part left uncommitted)
 
 ## Docs versus compiler
 
