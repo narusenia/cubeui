@@ -417,8 +417,8 @@
 
 ### Acceptance criteria
 
-- [ ] Unit test: a coroutine waits for a worker's result and a timer in turn and sets a signal after each, while frames go on
-- [ ] Unit test: releasing the entity ends its coroutine, and nothing it waited for comes back to it
+- [x] Unit test: a coroutine waits for a worker's result and a timer in turn and sets a signal after each, while frames go on
+- [x] Unit test: releasing the entity ends its coroutine, and nothing it waited for comes back to it
 
 ### Dependencies
 

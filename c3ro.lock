@@ -14,6 +14,7 @@
     { "name": "qbui_vulkan", "source": "path", "location": "libs/backend/vulkan", "requested-by": [ "linux", "qbui_linux", "qbui_windows", "windows" ] },
     { "name": "qbui_windows", "source": "path", "location": "libs/backend/windows", "requested-by": [ "qbui" ] },
     { "name": "rope", "source": "path", "location": "libs/rope", "requested-by": [ "kit", "qbui_kit" ] },
+    { "name": "synx", "source": "path", "location": "libs/synx", "requested-by": [ "core", "qbui_core" ] },
     { "name": "text", "source": "path", "location": "libs/text", "requested-by": [ "core", "qbui_core" ] }
   ]
 }

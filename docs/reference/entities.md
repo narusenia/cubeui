@@ -353,7 +353,7 @@ fn void Clock.render(&self, Cx* cx) {
 
 ### Resources
 
-A resource is a value loaded on a worker thread, read like a signal. A method of the entity gives its input; when what that method read changes, the resource loads again.
+A resource is a value loaded on a worker thread, or a coroutine, read like a signal. A method of the entity gives its input; when what that method read changes, the resource loads again.
 
 ```c3
 // runs on a worker thread: it must not touch the App or any entity
@@ -376,6 +376,29 @@ fn void Doc.render(&self, Cx* cx) {
 - `work` runs as `spawn`'s work does: it gets a copy of the input and must not touch the App; a `String` input points at text the entity keeps, so keep it unchanged, and the entity alive, while it loads; an input in `tmem` goes before the load ends.
 - An entity can have several resources of one input method, one for each `work`.
 - The resource belongs to the entity and is found again by its input method.
+- `cx.resource(&Type.input, &work, on: COROUTINE)` runs `work` as a coroutine of the App on the main thread instead (see Coroutines): it may wait with `synx::sleep` and `qbui::work`, and a newer load cancels the older one.
+
+### Coroutines
+
+A method of an entity can run as a coroutine on the main thread: it waits for a worker or a timer and goes on in a later frame, without blocking the window. Coroutines come from synx and are polled each frame with the App's time.
+
+```c3
+fn int count_lines(String path) => ...; // on a worker thread: it must not touch the App
+
+fn void? Doc.load(&self, Cx* cx) {
+	self.lines.set(cx, qbui::work(&count_lines, self.path)!); // waits for the worker
+	synx::sleep(2 * time::SEC)!; // waits on the App's time
+	self.status.set(cx, "checked");
+}
+
+// in a handler or a render
+(void)cx.go(&Doc.load);
+```
+
+- `cx.go(&Type.method)` takes `fn void? Type.method(&self, Cx* cx)` of the entity of the Cx and starts it from the next frame. It returns a `synx::Task{void}`, to cancel it.
+- `qbui::work(&f, input)` runs `fn Value f(Input)` on a thread of its own and waits for its result. A child process's output is waited for the same way: run the program in `f` and return what it wrote.
+- The other waits of synx work too: `synx::@timeout`, futures, channels and child coroutines started with `synx::go`.
+- When the entity is released, the coroutine's waits return `synx::CANCELLED` and it runs to its end before the entity is freed; return the fault so its defers run. A worker it waited for finishes on its own, and its result is dropped.
 
 ## Nested views
 

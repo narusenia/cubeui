@@ -1,7 +1,7 @@
 // A sales dashboard: a year's numbers load on a worker as a resource, a memo filters them by region, and an effect
 // hands the result to charts that follow signals.
 module dashboard;
-import qbui, qbui::kit, std::math, std::thread, std::time;
+import qbui, qbui::kit, synx, std::math, std::time;
 
 // Globals rather than constants: the charts keep these slices, and a slice of a constant points at a copy.
 String[12] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
@@ -30,9 +30,9 @@ fn double sale(int year, sz region, sz month) {
 	return math::round(REGION_BASE[region] * season * growth * (0.85 + 0.3 * noise));
 }
 
-// Runs on a worker thread: it must not touch the App.
+// Runs as a coroutine on the main thread; the wait stands for a request to a server, and the window goes on meanwhile.
 fn Sales? load_sales(int year) {
-	if (load_time) thread::sleep(load_time);
+	if (load_time) synx::sleep(load_time)!;
 	Sales sales;
 	foreach (r, &region : sales.months) {
 		foreach (m, &value : *region) *value = sale(year, r, m);
@@ -93,7 +93,7 @@ fn int Dashboard.year_shown(&self, Cx* cx) => FIRST_YEAR + self.year.get(cx);
 
 // The memo: the loaded sales filtered by the chosen region.
 fn Shown Dashboard.shown(&self, Cx* cx) {
-	Sales? sales = cx.resource(&Dashboard.year_shown, &load_sales);
+	Sales? sales = cx.resource(&Dashboard.year_shown, &load_sales, on: COROUTINE);
 	if (catch sales) return { .loading = true };
 	int chosen = self.region.get(cx);
 	Shown s;

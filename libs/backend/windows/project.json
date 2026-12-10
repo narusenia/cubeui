@@ -1,5 +1,5 @@
 {
-  "dependencies": [ "qbui_core", "qbui_lucide", "qbui_vulkan", "flex", "harfbuzz", "text" ],
+  "dependencies": [ "qbui_core", "qbui_lucide", "qbui_vulkan", "flex", "harfbuzz", "synx", "text" ],
   "dependency-search-paths": [ "../../../.c3ro/deps" ],
   "langrev": "1",
   "version": "0.5.0",

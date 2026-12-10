@@ -44,12 +44,17 @@ struct Slot {
 	DescribeFn describe; // writes the fields; null in release builds
 }
 
+<* Told the slot index of an entity about to be freed, with the data set beside it. *>
+alias RemoveHook = fn void(void* data, uint index);
+
 <* Every entity of an App, indexed by slot; released slots are reused. *>
 struct Store {
 	Allocator allocator;
 	List{Slot} slots;
 	List{uint} free_slots;
 	bool released; // an entity was released since the views were last linked
+	RemoveHook removing; // called before an entity is freed, while it is still live; null = none
+	void* removing_data;
 }
 
 <* Set up an empty store whose entities live in `allocator`. *>
@@ -93,6 +98,7 @@ fn Slot*? Store.slot(&self, uint index, uint generation, typeid type) {
 
 <* Free the entity at `index` and its element arena, and mark the slot free for reuse. *>
 fn void Store.remove(&self, uint index) {
+	if (self.removing) self.removing(self.removing_data, index);
 	Slot* slot = &self.slots[index];
 	ulong key = (ulong)index << 32 | slot.generation;
 	self.drop(slot);

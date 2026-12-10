@@ -1,5 +1,5 @@
 module qbui;
-import qbui::entity, qbui::message, qbui::logging, std::core::mem::allocators, std::collections::list, std::collections::map, std::time, std::thread, std::math;
+import qbui::entity, qbui::message, qbui::logging, synx, std::core::mem::allocators, std::collections::list, std::collections::map, std::time, std::thread, std::math;
 
 <* Page size of each entity's element arena, in bytes. *>
 const sz ELEMENT_ARENA_PAGE = 4096;
@@ -131,6 +131,9 @@ struct App {
 	WatchId last_watch;
 	List{ChildProcess*} processes; // programs run for an entity; their threads report under task_lock
 	ProcessId last_process;
+	Scheduler coroutines; // the entities' coroutines, polled each frame with the App's time
+	Duration coroutines_due; // when the next of their timers is due
+	List{EntityCoroutine} entity_coroutines; // which entity each coroutine belongs to
 }
 
 <* A delivered message, as the inspector's message log keeps it. *>
@@ -173,6 +176,11 @@ fn App* App.init(&self, Allocator allocator) {
 	self.task_queue.init(allocator);
 	self.watches.init(allocator);
 	self.processes.init(allocator);
+	self.coroutines.init(&wake_for_coroutines, self, allocator);
+	self.coroutines_due = synx::NEVER;
+	self.entity_coroutines.init(allocator);
+	self.entities.removing = &end_entity_coroutines;
+	self.entities.removing_data = self;
 	self.task_lock.init()!!;
 	self.task_ready.init()!!;
 	self.started = clock::now();
@@ -199,6 +207,9 @@ fn void App.free(&self) {
 	$endif
 	foreach (p : self.dropped) p.free(self.allocator);
 	self.dropped.free();
+	self.coroutines.free(); // cancelled while their entities live
+	self.entity_coroutines.free();
+	self.entities.removing = null;
 	self.entities.stop_all(); // what tasks wait on, such as a child's pipe, closes before they are joined
 	end_watches(self);
 	end_processes(self);
@@ -291,6 +302,7 @@ fn void App.frame(&self) {
 	fire_timers(self);
 	step_drag_scroll(self);
 	foreach (w : self.windows) step_track_hold(self, w);
+	poll_coroutines(self);
 	self.deliver_messages();
 	reset_computes(self);
 	spread_changes(self);
@@ -327,12 +339,13 @@ fn void App.frame(&self) {
 
 <*
  Whether messages are queued, a timer is due, a task has finished, a watch saw changes, a program wrote or exited, a
- drag scrolls, a transition runs, or a live entity is dirty.
+ coroutine can go on, a drag scrolls, a transition runs, or a live entity is dirty.
 *>
 fn bool App.needs_frame(&self) {
 	if (self.messages.len() || timer_due(self) || task_done(self) || watch_pending(self) || process_pending(self)) {
 		return true;
 	}
+	if (self.coroutines.pending() || self.coroutines_due <= self.now()) return true;
 	if (self.drag.scrolling) return true;
 	foreach (w : self.windows) if (w.track_hold.held && w.track_hold.next <= self.now()) return true;
 	foreach (w : self.windows) if (w.transitions_running) return true;

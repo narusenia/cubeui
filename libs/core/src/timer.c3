@@ -93,6 +93,7 @@ fn Duration? next_due(App* self) @private {
 *>
 fn long App.wait_ms(&self) {
 	Duration due = next_due(self) ?? (Duration)long::max;
+	if (self.coroutines_due < due) due = self.coroutines_due;
 	foreach (w : self.windows) if (w.track_hold.held && w.track_hold.next < due) due = w.track_hold.next;
 	if (due == (Duration)long::max) return -1;
 	Duration left = due - self.now();

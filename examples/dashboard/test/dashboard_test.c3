@@ -31,7 +31,7 @@ macro Handle{Dashboard} @open(App* app) {
 	return h;
 }
 
-// Frames until the worker's load has come back and nothing is left to draw.
+// Frames until the load's coroutine has finished and nothing is left to draw.
 macro void settle(App* app) {
 	for (int i = 0; i < 200 && app.needs_frame() || i < 3; i++) {
 		app.step(WIDTH, HEIGHT);
