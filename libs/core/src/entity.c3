@@ -98,7 +98,12 @@ fn Slot*? Store.slot(&self, uint index, uint generation, typeid type) {
 
 <* Free the entity at `index` and its element arena, and mark the slot free for reuse. *>
 fn void Store.remove(&self, uint index) {
-	if (self.removing) self.removing(self.removing_data, index);
+	if (self.removing) {
+		uint generation = self.slots[index].generation;
+		self.removing(self.removing_data, index);
+		// what the hook ran, such as a coroutine's defers, may have released this entity already
+		if (!self.slots[index].live || self.slots[index].generation != generation) return;
+	}
 	Slot* slot = &self.slots[index];
 	ulong key = (ulong)index << 32 | slot.generation;
 	self.drop(slot);

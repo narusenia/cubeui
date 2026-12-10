@@ -76,6 +76,37 @@ fn void SlowSquare.render(&self, Cx* cx) {
 	cx.box({ .w = 10, .h = 10 });
 }
 
+int sleeper_defers;
+
+// Sleeps until cancelled; its defer releases `other` when it is set.
+struct Sleeper {
+	Handle{Sleeper} other;
+	bool releases;
+	bool started;
+}
+
+fn void? Sleeper.sleep(&self, Cx* cx) {
+	defer {
+		sleeper_defers++;
+		if (self.releases) (void)self.other.release(cx);
+	}
+	synx::sleep(time::SEC)!;
+}
+
+fn void? Sleeper.sleep_too(&self, Cx* cx) {
+	defer sleeper_defers++;
+	synx::sleep(time::SEC)!;
+}
+
+fn void Sleeper.render(&self, Cx* cx) {
+	if (!self.started) {
+		self.started = true;
+		(void)cx.go(&Sleeper.sleep);
+		(void)cx.go(&Sleeper.sleep_too);
+	}
+	cx.box({ .w = 10, .h = 10 });
+}
+
 module qbui::coroutine_test @test;
 import qbui, qbui::coroutine_helpers, std::thread, std::time;
 
@@ -138,4 +169,20 @@ fn void a_resource_loads_on_a_coroutine_that_waits_for_the_apps_time() {
 	test::@check(!s.loading);
 	test::eq(s.shown, 16);
 	test::eq(coroutine_helpers::loads_finished, 1);
+}
+
+fn void a_coroutine_that_releases_another_entity_as_it_ends_leaves_none_running() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	coroutine_helpers::sleeper_defers = 0;
+	Handle{Sleeper} b = qbui::create(&app, (Sleeper) { });
+	Handle{Sleeper} a = qbui::create(&app, (Sleeper) { .other = b, .releases = true });
+	app.frame();
+	app.frame(); // the four coroutines start and sleep
+	a.release(&app)!!; // a's first coroutine releases b as it ends
+	test::eq(coroutine_helpers::sleeper_defers, 4);
+	test::@check(!@ok(a.try_get(&app)));
+	test::@check(!@ok(b.try_get(&app)));
+	test::eq(app.entity_coroutines.len(), 0);
 }

@@ -86,12 +86,13 @@ fn bool compute(void* cell, Cx* cx) {
 	if (r.on_coroutine) {
 		if (r.task.scheduler) r.task.cancel(); // the older load is dropped anyway; stop its work
 		CoroutineLoad job = { cx.app, me, r.work, input, r.load_id };
-		if (try task = cx.app.coroutines.go(&load_on_coroutine, job)) {
+		synx::Task{void}? task = cx.app.coroutines.go(&load_on_coroutine, job);
+		if (catch err = task) {
+			r.ready = true;
+			r.err = err;
+		} else {
 			r.task = task;
 			qbui::adopt_coroutine(cx.app, cx.computed, task);
-		} else {
-			r.ready = true;
-			r.err = @catch(cx.app.coroutines.go(&load_on_coroutine, job));
 		}
 		return true;
 	}

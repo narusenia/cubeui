@@ -134,6 +134,7 @@ struct App {
 	Scheduler coroutines; // the entities' coroutines, polled each frame with the App's time
 	Duration coroutines_due; // when the next of their timers is due
 	List{EntityCoroutine} entity_coroutines; // which entity each coroutine belongs to
+	List{WorkThread*} work_threads; // started by `qbui::work`, joined once done
 }
 
 <* A delivered message, as the inspector's message log keeps it. *>
@@ -179,6 +180,7 @@ fn App* App.init(&self, Allocator allocator) {
 	self.coroutines.init(&wake_for_coroutines, self, allocator);
 	self.coroutines_due = synx::NEVER;
 	self.entity_coroutines.init(allocator);
+	self.work_threads.init(allocator);
 	self.entities.removing = &end_entity_coroutines;
 	self.entities.removing_data = self;
 	self.task_lock.init()!!;
@@ -207,6 +209,8 @@ fn void App.free(&self) {
 	$endif
 	foreach (p : self.dropped) p.free(self.allocator);
 	self.dropped.free();
+	join_work_threads(self, true); // they complete promises of the scheduler, so it goes after them
+	self.work_threads.free();
 	self.coroutines.free(); // cancelled while their entities live
 	self.entity_coroutines.free();
 	self.entities.removing = null;
