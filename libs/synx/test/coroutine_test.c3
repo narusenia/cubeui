@@ -259,3 +259,17 @@ fn void completing_a_promise_whose_waiter_was_cancelled_returns_false_and_frees_
 	test::@check(!coroutine_helpers::pending.complete(7));
 	test::eq(coroutine_helpers::freed_value, 7);
 }
+
+fn void a_given_back_slot_is_used_again_with_a_new_generation() {
+	Scheduler s;
+	s.init();
+	defer s.free();
+	Task{int} first = s.go(&coroutine_helpers::twice, 1)!!;
+	s.poll((Duration)0);
+	test::@check(first.done());
+	Task{int} second = s.go(&coroutine_helpers::twice, 2)!!;
+	test::eq(second.index, first.index);
+	test::@check(second.generation != first.generation);
+	s.poll((Duration)0);
+	test::@check(second.done());
+}

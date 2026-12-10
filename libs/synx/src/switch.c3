@@ -149,8 +149,11 @@ fn void* first_frame(Stack* stack, StartFn start, char* frames_top) @private {
 	ulong* top = (ulong*)frames_top;
 	$switch:
 		$case env::AARCH64:
-			ulong* sp = top - 20; // x19 to x30 and d8 to d15, all zero but x30, where `ret` goes
-			mem::clear(sp, 20 * 8);
+			// x19 to x30 and d8 to d15, all zero but x30, where `ret` goes, and x29, the frame pointer, which points at
+			// a frame record of zeros above them, so a backtrace walking the frames stops there
+			ulong* sp = top - 22;
+			mem::clear(sp, 22 * 8);
+			sp[10] = (ulong)(uptr)&sp[20];
 			sp[11] = (ulong)(uptr)start;
 			return sp;
 		$case env::X86_64 && !env::WIN32:

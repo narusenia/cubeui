@@ -278,9 +278,9 @@ fn void give_back(Scheduler* self, Coroutine* co) @private {
 	} else {
 		co.fiber.stack.free();
 	}
-	uint generation = co.generation + 1;
-	*co = { .generation = generation, .state = FREE };
-	self.free_slots.push(co.index);
+	uint index = co.index;
+	*co = { .generation = co.generation + 1, .state = FREE };
+	self.free_slots.push(index);
 }
 
 <* The coroutine of `index` and `generation`, if it has not been given back. *>
