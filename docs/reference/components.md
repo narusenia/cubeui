@@ -467,12 +467,13 @@ kit::@split(cx, self.sidebar; int side) {
 
 ## Docks the user rearranges
 
-A `Dock` holds panels in groups of tabs, in nested splits. The user drags a tab to the middle of a group to add it there, or to a side of one to split the group; while a tab is dragged, the part of the group it would take (the whole group, or the half on that side) is outlined. A group left without tabs goes, and its split gives the room to the other child.
+A `Dock` holds panels in groups of tabs, in nested splits. The user drags a tab onto another tab to reorder within a group, to the middle of a group to join it, to a side of a group or the outer edge of the dock to split, or onto a side stripe to attach it there; while a tab is dragged, the target drop region is outlined. A group left without tabs goes, and its split gives the room to the other child.
 
 ```c3
 kit::Dock dock = kit::dock();
 dock.add_center("editor"); // the main area: no tab when alone, never dragged or hidden
 dock.add("files", "Files", qbui::icon(Lucide.FOLDER), LEFT); // a stable id and the tab's title, copied as `open` copies them
+dock.set_title(dock.find("files"), "Explorer"); // update a panel title at runtime (e.g. when changing locale)
 if (catch dock.load(saved)) dock.load(DEFAULT_LAYOUT)!!;
 .dock = qbui::create(&app, dock),
 

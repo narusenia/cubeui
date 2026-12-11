@@ -20,6 +20,7 @@ fn void Card.render(&self, Cx* cx) {
 | `cx.text(s, style)` | Text that wraps to the width it gets |
 | `cx.textf(format, args..., style: style)` | Formatted text, as `string::format` formats it; the style comes last, named |
 | `cx.image(image, style)` | An image loaded with `app.load_image` |
+| `cx.external_texture(texture, style)` | An externally rendered GPU texture (`ExternalTexture { .handle, .width, .height }`) composited without CPU readback |
 | `cx.shader(shader, style, a:, b:, animated:)` | An element colored by a custom Slang shader from `app.shader` (see `examples/shader`) |
 | `cx.@shader(effect, style, a:, b:) { ... };` | An effect over the children: they are drawn first into a texture as large as the element, and the shader reads it with `content(uv)` from `tools/shaders/qbui.slang`, like a CSS filter; layout and clicks stay with the children |
 | `cx.icon(icon, style)` | An SVG icon in the style's color (see [Icons and canvases](drawing.md)) |
@@ -68,6 +69,8 @@ cx.image(self.logo, { .w = 64, .h = 32, .rounded = 8 });
 ```
 
 `load_image` decodes a PNG into the App's image atlas (2048 × 2048 pixels); the image lives until the App is freed. It fails with `IMAGE_UNREADABLE` or `IMAGE_ATLAS_FULL`. Keep the `Image` value in an entity or a global. An image made for 2x displays loads with its scale, `app.load_image("assets/logo@2x.png", 2)`: it takes half its pixels in logical pixels, so it is as large as the 1x image and sharp on a 2x display.
+
+`cx.external_texture(tex, style)` composites a caller-owned GPU texture (`id<MTLTexture>` on macOS Metal) directly in the quad pass, respecting rounded corners, clipping, fade and layout sizing; `cx.scale()` returns the current window's physical-to-logical pixel scale (1 when headless).
 
 ## Text fields
 

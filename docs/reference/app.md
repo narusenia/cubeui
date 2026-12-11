@@ -127,6 +127,8 @@ app.add_window(app.platform.open_window({ .title = "app" })!!, root.index, root.
 
 A backend implements two interfaces of the core: `Platform` for the application (events, opening windows, clipboard, appearance, waking the loop) and `Surface` for each window (size, drawing, cursor, text input, title, file dialogs). Events name their window with `Event.window`.
 
+To share a native GPU device and command queue with an external renderer (such as a 3D viewport rendered into an `ExternalTexture`), call `app.set_external_gpu(device, queue)` before opening the first window (`id<MTLDevice>` and `id<MTLCommandQueue>` on macOS Metal).
+
 ## Fonts
 
 Without a font loaded, `run` sets text in the font the system shows its own interface in (San Francisco on macOS). To use another, load it before `run`:
