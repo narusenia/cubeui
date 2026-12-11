@@ -41,6 +41,7 @@ cx.@div(qbui::sx().col().center().grow(1).p(16).rounded(4).bg(qbui::rgb(0x1a1a1a
 | `basis` | `float` | The size along the parent's main axis to start from before growing and shrinking, over `w` / `h` and the content; 0 = not set, `qbui::ZERO` = start from 0, so children with `.basis = qbui::ZERO, .grow = 1` share the room equally, as CSS `flex: 1` |
 | `overlay` | `bool` | Takes no room along the parent's main axis: the next sibling starts where it does, under it. For badges and layers |
 | `z` | `short` | Drawn over siblings of a lower `z` and pressed before them; siblings of one `z` keep tree order, later on top. Only among siblings, not across the tree |
+| `pointer_events` | `PointerEvents` | Hit-testing behavior: `AUTO` (default), `NONE` (this element and its children let clicks, hovers, scrolls and drops pass through), or `BOX_NONE` (this element's empty area passes through while its children remain interactive — ideal for floating HUD bars) |
 | `x`, `y` | `float` | Moves the element and its children after layout, without moving anything else |
 | `rotate` | `float` | Turns the element and its children clockwise around its center, in degrees, after layout: they draw and take presses where they turned to, and nothing else moves |
 | `scale` | `float` | Grows or shrinks the element and its children around its center after layout, as `rotate` does; 0 = 1 |

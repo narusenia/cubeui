@@ -174,3 +174,56 @@ fn void Plain.render(&self, Cx* cx) {
 	cx.@div({ }) {
 	};
 }
+
+struct PassThroughView {
+	int under_clicks;
+	int overlay_btn_clicks;
+}
+
+fn void PassThroughView.update(&self, Cx* cx, int msg) {
+	(void)cx;
+	if (msg == 1) self.under_clicks++;
+	if (msg == 2) self.overlay_btn_clicks++;
+}
+
+fn void PassThroughView.render(&self, Cx* cx) {
+	Handle{PassThroughView} me = qbui::current(cx);
+	cx.@div({ .w = 200, .h = 100 }) {
+		// Full-pane click-through overlay (NONE): clicks pass through both overlay and its child.
+		cx.@div({ .w = 200, .h = 100, .overlay = true, .z = 2, .pointer_events = NONE }) {
+			cx.@div({ .w = 80, .h = 40 }, cx.on_click(me, 2)) {
+			};
+		};
+		// Floating HUD bar (BOX_NONE): empty area passes through, child button at x=120..180 receives clicks.
+		cx.@div({ .w = 200, .h = 40, .pl = 120, .overlay = true, .z = 3, .pointer_events = BOX_NONE }) {
+			cx.@div({ .w = 60, .h = 30 }, cx.on_click(me, 2)) {
+			};
+		};
+		// Underlying interactive surface.
+		cx.@div({ .w = 200, .h = 100 }, cx.on_click(me, 1)) {
+		};
+	};
+}
+
+fn void pointer_events_none_and_box_none_pass_clicks_through() {
+	App app;
+	app.init(mem);
+	defer app.free();
+	Handle{PassThroughView} h = qbui::create{PassThroughView}(&app, { });
+	app.frame();
+	@pool() {
+		qbui::layout(app.root_tree(), 200, 100);
+	};
+
+	// Click over NONE overlay + its child -> passes straight through to underlying surface.
+	click(&app, 30, 15);
+	// Click over BOX_NONE empty padding area -> passes through to underlying surface.
+	click(&app, 100, 15);
+	// Click over BOX_NONE child button -> hits the button, not the underlying surface.
+	click(&app, 140, 15);
+	app.deliver_messages();
+
+	PassThroughView* v = h.get(&app);
+	test::eq(v.under_clicks, 2);
+	test::eq(v.overlay_btn_clicks, 1);
+}

@@ -403,6 +403,18 @@ macro Sx Sx.overlay(self, bool on = true) {
 	return self;
 }
 
+<* Sets `pointer_events`: AUTO = normal, NONE = click-through (subtree), BOX_NONE = container click-through only. *>
+macro Sx Sx.pointer_events(self, PointerEvents value) {
+	self.style.pointer_events = value;
+	return self;
+}
+
+<* Shorthand for `.pointer_events(NONE)` when `on` is true (or `AUTO` when false). *>
+macro Sx Sx.pass_through(self, bool on = true) {
+	self.style.pointer_events = on ? NONE : AUTO;
+	return self;
+}
+
 <* Sets `ellipsis`: text: one line, no wider than its parent allows, cut with "…" where it does not fit. *>
 macro Sx Sx.ellipsis(self, bool on = true) {
 	self.style.ellipsis = on;

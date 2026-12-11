@@ -14,6 +14,13 @@ enum BorderAt : char {
 	CENTER, // across the box's edge, taking room for its inner half
 	OUTSIDE, // around the box, taking no room, so its width never moves the content
 }
+
+<* How an element and its children take part in pointer hit testing. *>
+enum PointerEvents : char {
+	AUTO, // the element and its children receive pointer events (default)
+	NONE, // neither this element nor its children receive pointer events; clicks pass through to whatever lies underneath
+	BOX_NONE, // this element's own empty area lets clicks pass through, while its children still receive pointer events
+}
 <* Where children sit on the main axis. *>
 alias Justify = flex::Justify;
 <* A `w`, `h` or `basis` of exactly 0, where a plain 0 means "not set": `.w = qbui::ZERO`. *>
@@ -202,6 +209,7 @@ struct Style {
 	bool nowrap; // text: one line that never wraps, its spaces counted in its width
 	bool overlay; // takes no room along the parent's flex axis: the next sibling starts where it does, under it
 	short z; // drawn over siblings of a lower `z`, and pressed before them; those of one `z` in tree order
+	PointerEvents pointer_events; // AUTO = normal hit testing; NONE = click-through (subtree); BOX_NONE = container click-through, children interactive
 	bool ellipsis; // text: one line, no wider than its parent allows, cut with "…" where it does not fit
 	ushort max_lines; // wrapped text: at most this many lines, the last cut with "…" when there is more; 0 = all
 	bool clip; // cuts the children to the element's rounded rect, as a scroll region does, without scrolling

@@ -9,6 +9,7 @@ fn Element* hit_test(Element* root, float x, float y) => hit_popups(root, x, y) 
 
 // As hit_test, leaving popups out.
 fn Element* hit_tree(Element* e, float x, float y) @private {
+	if (e.style.pointer_events == NONE) return null;
 	if (e.style.transforms()) {
 		float[2] at = untransform(e, x, y); // in the element's own place, before it turned and scaled
 		x = at[0];
@@ -25,7 +26,9 @@ fn Element* hit_tree(Element* e, float x, float y) @private {
 		hit = child_hit; // drawn on top: a higher `z`, or a later sibling of the same
 		hit_z = c.style.z;
 	}
-	return hit ? hit : inside ? e : null;
+	if (hit) return hit;
+	if (e.style.pointer_events == BOX_NONE) return null;
+	return inside ? e : null;
 }
 
 <* Whether (x, y) is inside the rect; the right and bottom edges are outside. *>
