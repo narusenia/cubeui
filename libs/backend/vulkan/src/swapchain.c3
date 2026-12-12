@@ -127,9 +127,22 @@ fn void Swapchain.draw(
 	float scale,
 	text::Atlas* glyphs = null,
 	Images* images = null,
-	ShaderSource[] shaders = { }
+	ShaderSource[] shaders = { },
+	ExternalTexture[] external_textures = { }
 ) {
-	if (catch err = present(self, width, height, clear, quads, size, scale, glyphs, images, shaders)) {
+	if (catch err = present(
+		self,
+		width,
+		height,
+		clear,
+		quads,
+		size,
+		scale,
+		glyphs,
+		images,
+		shaders,
+		external_textures
+	)) {
 		logging::warn("the frame is skipped: %s", err);
 	}
 }
@@ -144,7 +157,8 @@ fn void? present(
 	float scale,
 	text::Atlas* glyphs,
 	Images* images,
-	ShaderSource[] shaders
+	ShaderSource[] shaders,
+	ExternalTexture[] external_textures
 ) @private {
 	if (!width || !height) return;
 	Renderer* r = self.renderer;
@@ -172,7 +186,8 @@ fn void? present(
 		scale,
 		glyphs,
 		images,
-		shaders
+		shaders,
+		external_textures
 	);
 	r.submit(self.acquired, self.rendered[index])!;
 	VkPresentInfoKHR info = {

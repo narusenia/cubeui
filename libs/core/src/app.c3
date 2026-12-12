@@ -200,8 +200,10 @@ fn App* App.init(&self, Allocator allocator) {
 }
 
 <*
- Supply an externally created native GPU device (`id<MTLDevice>` on macOS) and optional command queue
- (`id<MTLCommandQueue>` on macOS) to adopt when the default backend starts. Call before opening the first window.
+ Supply an externally created native GPU device (`id<MTLDevice>` on macOS; on Windows and Linux a pointer to a
+ `qbui_vulkan::ExternalGpu`, whose comment lists what the device needs) and optional command queue
+ (`id<MTLCommandQueue>` on macOS; unused with Vulkan, whose queue is in the ExternalGpu) to adopt when the default
+ backend starts. Call before opening the first window.
 *>
 fn void App.set_external_gpu(&self, void* device, void* queue = null) {
 	self.external_device = device;

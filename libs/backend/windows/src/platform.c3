@@ -21,6 +21,7 @@ struct Win32 (Platform) {
 	Win32_HWND helper; // message-only: receives `wake`
 	List{Win32Window*} windows;
 	Renderer renderer; // set up with the first window
+	ExternalGpu* external_gpu; // the app's device the renderer draws on, if it gave one
 	List{Event} queue; // translated events, taken from the front
 	sz next; // index of the next event to take in `queue`
 	List{String} texts; // copies of the queued events' text, freed once the queue is taken
@@ -35,10 +36,11 @@ struct Win32 (Platform) {
  Register qbui's window class and make the process aware of each monitor's pixel density, in a new Win32 allocated
  with `allocator`; `close` frees it. Fails, after logging why, when Win32 refuses.
 *>
-fn Win32*? start(Allocator allocator) {
+fn Win32*? start(Allocator allocator, ExternalGpu* external_gpu = null) {
 	// per-monitor pixel density with scaled title bars; refused (and harmless) when a manifest already set it
 	winapi::set_process_dpi_awareness_context(winapi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 	Win32* self = alloc::new(allocator, Win32);
+	self.external_gpu = external_gpu;
 	self.allocator = allocator;
 	self.instance = (Win32_HINSTANCE)win32::getModuleHandleW(null);
 	self.quit_after_frame = env::tget_var("QBUI_QUIT_AFTER_FIRST_FRAME") ?? "" == "1";
@@ -115,7 +117,8 @@ fn void? init_renderer(Win32* self, ZString[] instance_extensions, ZString[] dev
 		qbui_vulkan::PRESENT_FORMAT,
 		vk::IMAGE_LAYOUT_PRESENT_SRC_KHR,
 		instance_extensions,
-		device_extensions
+		device_extensions,
+		self.external_gpu
 	)!;
 	vk::load_presentation(self.renderer.instance)!;
 	vk::load_win32_surface(self.renderer.instance)!;

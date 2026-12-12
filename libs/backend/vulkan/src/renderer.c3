@@ -9,7 +9,25 @@ import qbui, text, std::math, std::collections::list, qbui_vulkan::vk, qbui_vulk
 excuse VULKAN_FAILED;
 // c3fmt on
 
-<* Draws quads on one Vulkan device; owns the device, its pipelines, atlas images and buffers, which `free` releases. *>
+<*
+ A Vulkan device made by the app, for the renderer to draw on instead of making its own: what
+ `App.set_external_gpu`'s `device` points to on Windows and Linux. The instance must have the extensions the windows
+ need (VK_KHR_surface and the platform's surface extension) and API version 1.1, and the device VK_KHR_swapchain;
+ `queue` is a queue of family `queue_family` that draws and presents. The app keeps all of it alive until the App is
+ freed, and submits work qbui samples (external textures) to the same queue before the frame.
+*>
+struct ExternalGpu {
+	VkInstance instance;
+	VkPhysicalDevice physical_device;
+	VkDevice device;
+	VkQueue queue;
+	uint queue_family;
+}
+
+<*
+ Draws quads on one Vulkan device; owns its pipelines, atlas images and buffers, which `free` releases, and the device
+ and instance unless they came from an `ExternalGpu`.
+*>
 struct Renderer {
 	VkInstance instance;
 	VkPhysicalDevice physical_device;
@@ -17,6 +35,7 @@ struct Renderer {
 	VkDevice device;
 	VkQueue queue;
 	uint queue_family;
+	bool borrowed; // the instance and device are an ExternalGpu's
 	VkCommandPool command_pool;
 	VkCommandBuffer cmd;
 	VkFence fence; // signaled when the last frame's commands completed
@@ -30,6 +49,7 @@ struct Renderer {
 	VkRenderPass layer_pass; // into an effect's content texture, left ready for sampling
 	Layer[LAYERS] layers; // the content textures of the frame's effects, in the order they come
 	ulong layers_made; // content textures made so far, for tests: they are made again only when their size changes
+	VkDescriptorSet[EXTERNALS] external_sets; // the main uniforms with an external texture as content
 	VkPipeline pipeline;
 	List{CustomPipeline} custom; // by place in the shaders `draw` gets
 	Sheet glyphs; // coverage, one byte per pixel
@@ -40,6 +60,8 @@ struct Renderer {
 
 <* Effects drawn in one frame; the content of those past it is drawn without them. *>
 const int LAYERS = 4;
+<* External textures drawn in one frame; those past it are not drawn. *>
+const int EXTERNALS = 4;
 // uniforms of the main pass and of each effect's content, each at an offset every device accepts
 const VkDeviceSize UNIFORM_STRIDE @private = 256;
 
@@ -101,12 +123,17 @@ fn Renderer*? Renderer.init(
 	int format,
 	int final_layout,
 	ZString[] instance_extensions = { },
-	ZString[] device_extensions = { }
+	ZString[] device_extensions = { },
+	ExternalGpu* external = null
 ) {
 	self.format = format;
 	self.glyphs = { .format = vk::FORMAT_R8_UNORM, .pixel_bytes = 1 };
 	self.images = { .format = vk::FORMAT_R8G8B8A8_UNORM, .pixel_bytes = 4 };
-	create_device(self, instance_extensions, device_extensions)!;
+	if (external) {
+		adopt_device(self, external)!;
+	} else {
+		create_device(self, instance_extensions, device_extensions)!;
+	}
 	create_commands(self)!;
 	self.render_pass = create_render_pass(self, final_layout)!;
 	self.layer_pass = create_render_pass(self, vk::IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)!;
@@ -135,11 +162,11 @@ fn void Renderer.free(&self) {
 		if (self.render_pass) vk::destroy_render_pass(self.device, self.render_pass, null);
 		if (self.fence) vk::destroy_fence(self.device, self.fence, null);
 		if (self.command_pool) vk::destroy_command_pool(self.device, self.command_pool, null);
-		vk::destroy_device(self.device, null);
+		if (!self.borrowed) vk::destroy_device(self.device, null);
 	}
 	self.custom.free();
 	// null when loading the instance functions failed
-	if (self.instance && vk::destroy_instance) vk::destroy_instance(self.instance, null);
+	if (self.instance && vk::destroy_instance && !self.borrowed) vk::destroy_instance(self.instance, null);
 	*self = { };
 }
 
@@ -197,7 +224,8 @@ fn void Renderer.draw(
 	float scale,
 	text::Atlas* glyphs = null,
 	Images* images = null,
-	ShaderSource[] shaders = { }
+	ShaderSource[] shaders = { },
+	ExternalTexture[] external_textures = { }
 ) {
 	if (!upload_atlases(self, glyphs, images)) {
 		logging::warn("uploading an atlas failed; the frame is drawn empty");
@@ -213,6 +241,10 @@ fn void Renderer.draw(
 		mem::copy(self.quads.mapped, quads.ptr, (sz)quads.len * Quad::size);
 		set_uniforms(self, 0, { { size.x, size.y }, scale, 0, { 0, 0 }, { 0, 0 } });
 		write_descriptors(self, self.set, 0);
+		foreach (i, tex : external_textures) {
+			if (i >= EXTERNALS) break;
+			if (tex.handle) write_descriptors(self, self.external_sets[i], 0, (VkImageView)(uptr)tex.handle);
+		}
 	}
 
 	// effects read their content, so it is drawn first, each into its own texture
@@ -255,6 +287,16 @@ fn void Renderer.draw(
 				}
 				layer++;
 				start = end + 1;
+				continue;
+			}
+			if (qbui::is_external_texture(&quads[start])) {
+				sz idx = qbui::external_texture_index(&quads[start]);
+				if (idx < EXTERNALS && idx < external_textures.len && external_textures[idx].handle) {
+					bind(self, self.external_sets[idx], width, height);
+					draw_run(self, quads, start, start + 1, shaders);
+					bind(self, self.set, width, height);
+				}
+				start++;
 				continue;
 			}
 			sz end = qbui::shader_run_end(quads, start);
@@ -463,11 +505,21 @@ fn void? create_device(Renderer* self, ZString[] instance_extensions, ZString[] 
 		.engine_name = "qbui",
 		.api_version = vk::API_VERSION_1_1
 	};
+	// On macOS the only driver is MoltenVK, which the loader lists only to instances that ask for portability drivers.
+	List{ZString} instance_list;
+	instance_list.tinit();
+	instance_list.push_all(instance_extensions);
+	VkFlags instance_flags = 0;
+	if (env::DARWIN) {
+		instance_list.push("VK_KHR_portability_enumeration");
+		instance_flags = vk::INSTANCE_CREATE_ENUMERATE_PORTABILITY;
+	}
 	VkInstanceCreateInfo instance_info = {
 		.s_type = vk::STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
+		.flags = instance_flags,
 		.application_info = &app,
-		.enabled_extension_count = (uint)instance_extensions.len,
-		.enabled_extension_names = instance_extensions.ptr
+		.enabled_extension_count = (uint)instance_list.len(),
+		.enabled_extension_names = instance_list.array_view().ptr
 	};
 	check(vk::create_instance(&instance_info, null, &self.instance), "vkCreateInstance")!;
 	vk::load_functions(self.instance)!;
@@ -481,15 +533,33 @@ fn void? create_device(Renderer* self, ZString[] instance_extensions, ZString[] 
 		.queue_count = 1,
 		.queue_priorities = &priority
 	};
+	// A portability driver must be told the app knows it is one.
+	List{ZString} device_list;
+	device_list.tinit();
+	device_list.push_all(device_extensions);
+	if (env::DARWIN) device_list.push("VK_KHR_portability_subset");
 	VkDeviceCreateInfo device_info = {
 		.s_type = vk::STRUCTURE_TYPE_DEVICE_CREATE_INFO,
 		.queue_create_info_count = 1,
 		.queue_create_infos = &queue_info,
-		.enabled_extension_count = (uint)device_extensions.len,
-		.enabled_extension_names = device_extensions.ptr
+		.enabled_extension_count = (uint)device_list.len(),
+		.enabled_extension_names = device_list.array_view().ptr
 	};
 	check(vk::create_device(self.physical_device, &device_info, null, &self.device), "vkCreateDevice")!;
 	vk::get_device_queue(self.device, self.queue_family, 0, &self.queue);
+}
+
+// Draw on the app's device: load the functions through its instance and keep both when the renderer is freed.
+fn void? adopt_device(Renderer* self, ExternalGpu* external) @private {
+	vk::load_loader()!;
+	self.instance = external.instance;
+	self.physical_device = external.physical_device;
+	self.device = external.device;
+	self.queue = external.queue;
+	self.queue_family = external.queue_family;
+	self.borrowed = true;
+	vk::load_functions(self.instance)!;
+	vk::get_physical_device_memory_properties(self.physical_device, &self.memory_properties);
 }
 
 // The first GPU, in the loader's order, with a queue family that draws.
@@ -628,8 +698,8 @@ fn void? create_descriptors(Renderer* self) @private {
 		"vkCreatePipelineLayout"
 	)!;
 
-	// the main set, and the two sets of each effect
-	uint sets = 1 + 2 * LAYERS;
+	// the main set, the two sets of each effect and one for each external texture
+	uint sets = 1 + 2 * LAYERS + EXTERNALS;
 	VkDescriptorPoolSize[3] sizes = {
 		{ vk::DESCRIPTOR_TYPE_UNIFORM_BUFFER, sets },
 		{ vk::DESCRIPTOR_TYPE_SAMPLED_IMAGE, 3 * sets },
@@ -652,6 +722,9 @@ fn void? create_descriptors(Renderer* self) @private {
 	foreach (&layer : self.layers) {
 		check(vk::allocate_descriptor_sets(self.device, &allocate, &layer.draw_set), "vkAllocateDescriptorSets")!;
 		check(vk::allocate_descriptor_sets(self.device, &allocate, &layer.read_set), "vkAllocateDescriptorSets")!;
+	}
+	foreach (&set : self.external_sets) {
+		check(vk::allocate_descriptor_sets(self.device, &allocate, set), "vkAllocateDescriptorSets")!;
 	}
 }
 

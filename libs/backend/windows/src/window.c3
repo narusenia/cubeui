@@ -292,9 +292,19 @@ fn void Win32Window.draw(
 	ShaderSource[] shaders,
 	ExternalTexture[] external_textures
 ) @dynamic {
-	(void)external_textures;
 	if (!self.width || !self.height) return; // minimized
-	self.swapchain.draw(self.width, self.height, clear, quads, self.size(), self.pixel_scale, glyphs, images, shaders);
+	self.swapchain.draw(
+		self.width,
+		self.height,
+		clear,
+		quads,
+		self.size(),
+		self.pixel_scale,
+		glyphs,
+		images,
+		shaders,
+		external_textures
+	);
 	self.platform.drawn = true;
 }
 

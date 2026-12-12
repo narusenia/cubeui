@@ -1,4 +1,4 @@
-module qbui_vulkan @test @feat(LINUX, WIN32);
+module qbui_vulkan @test @feat(LINUX, WIN32, VULKAN_ON_MACOS);
 import qbui, qbui_vulkan::reference, shader::shaders, std::collections::list, std::time, std::math;
 
 struct Boxes {
@@ -786,17 +786,83 @@ fn void a_turned_element_draws_where_it_turned_to() {
 	};
 }
 
-module qbui_vulkan::reference @feat(LINUX, WIN32);
+struct ExternalView {
+	ExternalTexture tex;
+}
+
+fn void ExternalView.render(&self, Cx* cx) {
+	cx.@div({ .bg = qbui::rgb(0x000000), .p = 10, .w = 60, .h = 60 }) {
+		cx.external_texture(self.tex, { .w = 40, .h = 40 });
+	};
+}
+
+fn void an_external_gpu_and_its_texture_composite_into_a_quad() {
+	// the app's device, with a 4x4 cyan image on it
+	Headless owner;
+	open_headless(&owner, 4, 4)!!;
+	defer owner.close();
+	Renderer* app_gpu = &owner.renderer;
+	Sheet cyan_image = { .format = vk::FORMAT_R8G8B8A8_UNORM, .pixel_bytes = 4 };
+	defer cyan_image.free(app_gpu);
+	char[4 * 4 * 4] cyan;
+	for (sz i = 0; i < cyan.len; i += 4) cyan[i:4] = (char[4]) { 0, 255, 255, 255 }[..];
+	app_gpu.begin()!!;
+	cyan_image.upload(app_gpu, 4, 4, &cyan)!!;
+	app_gpu.submit()!!;
+	app_gpu.wait()!!;
+
+	ExternalGpu gpu = {
+		app_gpu.instance,
+		app_gpu.physical_device,
+		app_gpu.device,
+		app_gpu.queue,
+		app_gpu.queue_family
+	};
+	Headless target;
+	open_headless(&target, 60, 60, 1, &gpu)!!;
+	defer target.close();
+	test::@check(target.renderer.device == app_gpu.device);
+
+	App app;
+	app.init(mem);
+	defer app.free();
+	qbui::create{ExternalView}(&app, { .tex = { .handle = (void*)(uptr)cyan_image.view, .width = 4, .height = 4 } });
+	app.frame();
+	Element* root = app.root_tree();
+	@pool() {
+		qbui::layout(root, 60, 60);
+		List{Quad} quads;
+		quads.tinit();
+		List{ExternalTexture} externals;
+		externals.tinit();
+		qbui::draw_list(root, &quads, external_textures: &externals);
+		test::eq(externals.len(), (sz)1);
+		char[] pixels = target.render(
+			root.style.bg,
+			quads.array_view(),
+			tmem,
+			external_textures: externals.array_view()
+		)!!;
+		char* center = &pixels[(30 * 60 + 30) * 4];
+		char* corner = &pixels[(2 * 60 + 2) * 4];
+		test::@check(center[0] < 10 && center[1] > 245 && center[2] > 245, "the external texture fills the middle");
+		test::@check(corner[0] < 10 && corner[1] < 10 && corner[2] < 10, "the padding keeps the background");
+	};
+}
+
+module qbui_vulkan::reference @feat(LINUX, WIN32, VULKAN_ON_MACOS);
 import std::io, std::os::env;
 
 // Images live in test/reference as binary PPM; QBUI_UPDATE_REFERENCE=1 rewrites them instead of comparing. Windows
-// keeps its own, because its text is rasterized by another engine.
+// keeps its own, because its text is rasterized by another engine; macOS (through MoltenVK) keeps its own only for the
+// images with text and shares the rest.
 const String REFERENCE_DIR = "test/reference/";
-const String SUFFIX = env::WIN32 ??? ".windows.ppm" : ".ppm";
+const String SUFFIX = env::WIN32 ??? ".windows.ppm" : env::DARWIN ??? ".macos.ppm" : ".ppm";
 const int TOLERANCE = 2; // per channel, for differences between GPUs
 
 fn void check(String name, char[] rgba, uint width, uint height) {
 	String path = REFERENCE_DIR.tconcat(name).tconcat(SUFFIX);
+	if (env::DARWIN && !file::exists(path)) path = REFERENCE_DIR.tconcat(name).tconcat(".ppm");
 	char[] actual = ppm(rgba, width, height);
 	if (env::tget_var("QBUI_UPDATE_REFERENCE") ?? "" == "1" || !file::exists(path)) {
 		file::save(path, actual)!!;

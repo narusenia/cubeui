@@ -4,7 +4,9 @@ import qbui_windows, qbui_vulkan, std::collections::list;
 
 // A surface of the default backend, which starts with the first one.
 fn Surface? open_surface(App* self, WindowOptions options) @private {
-	if (!self.platform) self.set_platform(qbui_windows::start(self.allocator)!);
+	if (!self.platform) self.set_platform(
+		qbui_windows::start(self.allocator, (qbui_vulkan::ExternalGpu*)self.external_device)!
+	);
 	return self.platform.open_window(options);
 }
 

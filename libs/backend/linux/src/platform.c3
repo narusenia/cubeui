@@ -49,6 +49,7 @@ struct Xlib (Platform) {
 	XimStyle im_style;
 	float scale; // physical pixels per logical pixel, from Xft.dpi; follows its changes
 	Renderer renderer; // set up with the first window
+	ExternalGpu* external_gpu; // the app's device the renderer draws on, if it gave one
 	List{XlibWindow*} windows;
 	List{Event} queue; // translated events, taken from the front
 	sz next; // index of the next event to take in `queue`
@@ -74,7 +75,7 @@ bool signalled @private;
  `close` frees it. Sets LC_CTYPE from the environment (C.UTF-8 when X does not support it), so the input method talks
  UTF-8. Fails, after logging why, when libX11 or the display is missing.
 *>
-fn Xlib*? start(Allocator allocator) {
+fn Xlib*? start(Allocator allocator, ExternalGpu* external_gpu = null) {
 	x11::load()!;
 	x11::Display* display = x11::open_display(null);
 	if (!display) {
@@ -83,6 +84,7 @@ fn Xlib*? start(Allocator allocator) {
 	}
 
 	Xlib* self = alloc::new(allocator, Xlib);
+	self.external_gpu = external_gpu;
 	self.allocator = allocator;
 	self.display = display;
 	self.screen = x11::default_screen(display);
@@ -232,7 +234,8 @@ fn void? init_renderer(Xlib* self, ZString[] instance_extensions, ZString[] devi
 		qbui_vulkan::PRESENT_FORMAT,
 		vk::IMAGE_LAYOUT_PRESENT_SRC_KHR,
 		instance_extensions,
-		device_extensions
+		device_extensions,
+		self.external_gpu
 	)!;
 	vk::load_presentation(self.renderer.instance)!;
 	vk::load_xlib_surface(self.renderer.instance)!;

@@ -48,6 +48,7 @@ const ulong WHOLE_SIZE = ~0ul;
 // VkStructureType
 const int STRUCTURE_TYPE_APPLICATION_INFO = 0;
 const int STRUCTURE_TYPE_INSTANCE_CREATE_INFO = 1;
+const VkFlags INSTANCE_CREATE_ENUMERATE_PORTABILITY = 0x1;
 const int STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO = 2;
 const int STRUCTURE_TYPE_DEVICE_CREATE_INFO = 3;
 const int STRUCTURE_TYPE_SUBMIT_INFO = 4;
@@ -1012,7 +1013,12 @@ fn void? load_loader() {
 		$case $feat(WIN32):
 			handle = os::dlopen_try("vulkan-1.dll");
 		$case $feat(MACOS):
-			handle = os::dlopen_try("libvulkan.1.dylib");
+			// Homebrew's prefixes are not on the default search path
+			handle = os::dlopen_try(
+				"libvulkan.1.dylib"
+			) ?? os::dlopen_try(
+				"/opt/homebrew/lib/libvulkan.1.dylib"
+			) ?? os::dlopen_try("/usr/local/lib/libvulkan.1.dylib");
 		$default:
 			handle = os::dlopen_try("libvulkan.so.1");
 	$endswitch

@@ -15,19 +15,19 @@ struct Headless {
 }
 
 <* A `width` x `height` logical-pixel target at `scale` physical pixels per logical pixel; cleans up when it fails. *>
-fn Headless*? open_headless(Headless* self, uint width, uint height, float scale = 1) {
+fn Headless*? open_headless(Headless* self, uint width, uint height, float scale = 1, ExternalGpu* external = null) {
 	*self = { };
 	defer catch self.close();
-	open_target(self, width, height, scale)!;
+	open_target(self, width, height, scale, external)!;
 	return self;
 }
 
-fn void? open_target(Headless* self, uint width, uint height, float scale) @private {
+fn void? open_target(Headless* self, uint width, uint height, float scale, ExternalGpu* external) @private {
 	self.scale = scale;
 	self.width = (uint)(width * scale);
 	self.height = (uint)(height * scale);
 	Renderer* r = &self.renderer;
-	r.init(vk::FORMAT_R8G8B8A8_UNORM, vk::IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)!;
+	r.init(vk::FORMAT_R8G8B8A8_UNORM, vk::IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, external: external)!;
 	r.create_image(
 		self.width,
 		self.height,
@@ -76,12 +76,25 @@ fn char[]? Headless.render(
 	Allocator allocator,
 	text::Atlas* glyphs = null,
 	Images* images = null,
-	ShaderSource[] shaders = { }
+	ShaderSource[] shaders = { },
+	ExternalTexture[] external_textures = { }
 ) {
 	Renderer* r = &self.renderer;
 	VkCommandBuffer cmd = r.begin()!;
 	float[<2>] size = { self.width / self.scale, self.height / self.scale };
-	r.draw(self.framebuffer, self.width, self.height, clear, quads, size, self.scale, glyphs, images, shaders);
+	r.draw(
+		self.framebuffer,
+		self.width,
+		self.height,
+		clear,
+		quads,
+		size,
+		self.scale,
+		glyphs,
+		images,
+		shaders,
+		external_textures
+	);
 	VkBufferImageCopy region = {
 		.image_subresource = { vk::IMAGE_ASPECT_COLOR, 0, 0, 1 },
 		.image_extent = { self.width, self.height, 1 }
