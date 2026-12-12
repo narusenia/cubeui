@@ -2,11 +2,18 @@
 module qbui_windows @feat(WIN32);
 import qbui, std::os::win32, qbui_windows::winapi;
 
-<* Give every window, and those opened later, `menus` as its menu bar; the App takes the chords of their items. *>
+<*
+ Give every framed window, and those opened later, `menus` as its menu bar; the App takes the chords of their items.
+ With only frameless windows, which have no room for a Win32 menu bar, the kit draws the menus in the window instead.
+*>
 fn MenuSupport Win32.set_menu_bar(&self, MenuItem[] menus) @dynamic {
 	self.menus = menus;
-	foreach (w : self.windows) attach_menu_bar(w);
-	return NATIVE;
+	bool framed;
+	foreach (w : self.windows) {
+		attach_menu_bar(w);
+		if (w.options.titlebar != NONE) framed = true;
+	}
+	return framed ? NATIVE : NONE;
 }
 
 <* Track `items` as a context menu at `x`, `y` in the window until one is chosen or it is dismissed. *>
