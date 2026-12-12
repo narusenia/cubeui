@@ -257,6 +257,21 @@ extern fn Win32_HRESULT co_initialize_ex(void* reserved, Win32_DWORD flags) @cna
 extern fn void co_uninitialize() @cname("CoUninitialize");
 extern fn void co_task_mem_free(void* memory) @cname("CoTaskMemFree");
 
+module qbui_windows::dwm @link("dwmapi") @feat(WIN32);
+import std::os::win32;
+
+const Win32_DWORD DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+const Win32_DWORD DWMWCP_ROUND = 2;
+
+struct Margins {
+	CInt left, right, top, bottom;
+}
+
+extern fn Win32_HRESULT extend_frame_into_client_area(
+	Win32_HWND hwnd,
+	Margins* margins
+) @cname("DwmExtendFrameIntoClientArea");
+
 module qbui_windows::comdlg @link("comdlg32") @feat(WIN32);
 import std::os::win32;
 

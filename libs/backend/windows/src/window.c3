@@ -1,6 +1,6 @@
 // qbui's Surface on Win32: a top-level window drawn through a Vulkan swapchain, whose messages become qbui's events.
 module qbui_windows @feat(WIN32);
-import qbui, text, std::math, std::os::win32, qbui_windows::imm, qbui_vulkan, qbui_vulkan::vk, qbui_windows::winapi, qbui_windows::shell, qbui_windows::logging;
+import qbui, text, std::math, std::os::win32, qbui_windows::imm, qbui_vulkan, qbui_vulkan::vk, qbui_windows::winapi, qbui_windows::dwm, qbui_windows::shell, qbui_windows::logging;
 
 <* Logical pixels per notch of a mouse wheel. *>
 const float SCROLL_UNIT = 10;
@@ -104,6 +104,7 @@ fn void? create(Win32Window* self) @private {
 		winapi::SWP_NOMOVE | winapi::SWP_NOZORDER | winapi::SWP_NOACTIVATE | winapi::SWP_FRAMECHANGED
 	);
 	self.set_dark_frame(p.prefers_dark);
+	if (options.titlebar == NONE) frame_frameless(self);
 
 	VkWin32SurfaceCreateInfoKHR surface_info = {
 		.s_type = vk::STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR,
@@ -128,6 +129,21 @@ fn Win32_SIZE outer_size(Win32Window* self, uint width, uint height) @private {
 	Win32_BOOL menu = winapi::get_menu(self.hwnd) ? 1 : 0; // the menu bar takes height from the window, not the client
 	winapi::adjust_window_rect_ex_for_dpi(&rect, style_of(&self.options), menu, 0, dpi);
 	return { rect.right - rect.left, rect.bottom - rect.top };
+}
+
+// A frameless window removes its frame in WM_NCCALCSIZE, which also loses what DWM draws around it. Extending the
+// DWM frame into the client area brings back the shadow and the one-pixel border (the app paints over the extended
+// part), and Windows 11 rounds the corners when asked; older versions ignore the corner attribute.
+fn void frame_frameless(Win32Window* self) @private {
+	dwm::Margins margins = { 1, 1, 1, 1 };
+	dwm::extend_frame_into_client_area(self.hwnd, &margins);
+	Win32_DWORD round = dwm::DWMWCP_ROUND;
+	win32::dwmSetWindowAttribute(
+		self.hwnd,
+		(Win32_DWMWINDOWATTRIBUTE)dwm::DWMWA_WINDOW_CORNER_PREFERENCE,
+		&round,
+		Win32_DWORD::size
+	);
 }
 
 <* Draw the title bar dark or light, as the apps theme is; ignored before Windows 10 20H1. *>
